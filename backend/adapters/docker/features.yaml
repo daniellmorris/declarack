@@ -28,6 +28,13 @@ features:
       - label: Local endpoints
         value: containers
     group: Swarm
+    actions:
+    - label: Remove network
+      operation: networks.remove
+      row:
+        id: Id
+      confirmation: Remove this network? Docker will reject removal if endpoints are
+        attached.
   containers:
     title: Local containers
     operation: containers.list
@@ -68,6 +75,27 @@ features:
       row:
         id: Id
       output: logs
+    - label: Start container
+      operation: containers.start
+      row:
+        id: Id
+      confirmation: Start this container?
+    - label: Stop container
+      operation: containers.stop
+      row:
+        id: Id
+      confirmation: Stop this container? Applications may become unavailable.
+    - label: Restart container
+      operation: containers.restart
+      row:
+        id: Id
+      confirmation: Restart this container? Applications will be briefly interrupted.
+    - label: Remove container
+      operation: containers.remove
+      row:
+        id: Id
+      confirmation: Remove this stopped container? Its writable layer will be deleted;
+        volumes are retained.
     group: Engine
   images:
     title: Images
@@ -78,16 +106,26 @@ features:
       value: $join(RepoTags, ", ")
     - label: ID
       value: Id
-    - label: Size in bytes
-      value: Size
+    - label: Local size
+      value: '($exists(Size) ? ($string($round(Size / (Size >= 1000000000 ? 1000000000
+        : 1000000), 2)) & (Size >= 1000000000 ? " GB" : " MB")) : "—")'
     group: Engine
+    actions:
+    - label: Remove image
+      operation: images.remove
+      row:
+        id: Id
+      confirmation: Remove this local image? Docker will reject removal if it is still
+        in use.
   disk_usage:
     title: Docker disk usage
     operation: docker.disk_usage
     rows: '[$]'
     columns:
-    - label: Image layers (bytes)
-      value: LayersSize
+    - label: Local image layers
+      value: '($exists(LayersSize) ? ($string($round(LayersSize / (LayersSize >= 1000000000
+        ? 1000000000 : 1000000), 2)) & (LayersSize >= 1000000000 ? " GB" : " MB"))
+        : "—")'
     - label: Images
       value: $count(Images)
     - label: Containers

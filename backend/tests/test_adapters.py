@@ -15,6 +15,25 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 class Adapters(unittest.TestCase):
+    def test_standalone_actions_use_non_force_docker_requests(self):
+        calls = []
+        registry = discover([ROOT / "backend" / "adapters"], {
+            "docker_request": lambda *args, **kwargs: calls.append((args, kwargs)),
+        })
+        dashboard = Dashboard({"targets": {"local": {
+            "connection": "docker_socket", "socket": "/tmp/docker.sock",
+            "features": ["containers", "images", "networks"],
+        }}}, registry)
+        dashboard.run("local", "images.remove", {"id": "sha256:" + "a" * 64})
+        self.assertEqual(calls[-1][0][0], "/images/sha256%3A" + "a" * 64 + "?force=false")
+        dashboard.run("local", "containers.remove", {"id": "a" * 64})
+        self.assertEqual(calls[-1][0][1], "DELETE")
+        self.assertIn("force=false&v=false", calls[-1][0][0])
+        dashboard.run("local", "containers.stop", {"id": "a" * 64})
+        self.assertTrue(calls[-1][0][0].endswith("/stop?t=10"))
+        with self.assertRaises(OperationError):
+            dashboard.run("local", "networks.remove", {"id": "../other"})
+
     def test_drop_in_adapter_registers_operation_without_core_edits(self):
         with TemporaryDirectory() as directory:
             folder = Path(directory) / "custom"

@@ -207,3 +207,68 @@ operations:
           stderr: 'true'
           timestamps: 'true'
           tail: 100
+  containers.start:
+    bindings:
+      docker_standalone:
+        executor: docker.request
+        method: POST
+        path: /containers/{id}/start
+        query: {}
+        inputs:
+          id:
+            type: docker_id
+  containers.stop:
+    bindings:
+      docker_standalone:
+        executor: docker.request
+        method: POST
+        path: /containers/{id}/stop
+        query:
+          t: 10
+        inputs:
+          id:
+            type: docker_id
+  containers.restart:
+    bindings:
+      docker_standalone:
+        executor: docker.request
+        method: POST
+        path: /containers/{id}/restart
+        query:
+          t: 10
+        inputs:
+          id:
+            type: docker_id
+  containers.remove:
+    bindings:
+      docker_standalone:
+        executor: docker.request
+        method: DELETE
+        path: /containers/{id}
+        query:
+          force: 'false'
+          v: 'false'
+        inputs:
+          id:
+            type: docker_id
+  images.remove:
+    bindings:
+      docker_standalone:
+        executor: docker.request
+        method: DELETE
+        path: /images/{id}
+        query:
+          force: 'false'
+        inputs:
+          id:
+            type: string
+  networks.remove:
+    bindings:
+      docker_standalone:
+        executor: docker.request
+        method: DELETE
+        path: /networks/{id}
+        query: {}
+        inputs:
+          id:
+            type: docker_id
