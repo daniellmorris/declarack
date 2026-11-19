@@ -31,6 +31,7 @@ class ContainerTerminals(unittest.TestCase):
         with self.assertRaises(OperationError):
             self.pool.run('/tmp/docker.sock', 'open', values)
         self.pool.run('/tmp/docker.sock', 'resize', {'session': token, 'cols': 100, 'rows': 30})
+        process.send_signal.assert_called_once_with(__import__('signal').SIGWINCH)
         self.pool.run('/tmp/docker.sock', 'close', {'session': token})
         self.assertFalse(self.pool.sessions)
         process.terminate.assert_called_once()

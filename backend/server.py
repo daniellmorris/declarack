@@ -111,7 +111,7 @@ class ApiError(Exception):
 
 class DockerConnection(http.client.HTTPConnection):
     def __init__(self, socket_path):
-        super().__init__("localhost", timeout=10)
+        super().__init__("localhost", timeout=15)
         self.socket_path = socket_path
 
     def connect(self):

@@ -4,6 +4,7 @@ import fcntl
 import os
 import pty
 import select
+import signal
 import struct
 import subprocess
 import termios
@@ -76,6 +77,7 @@ class Terminals:
             fd = session['fd']
             if operation == 'resize':
                 fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack('HHHH', values['rows'], values['cols'], 0, 0))
+                session['process'].send_signal(signal.SIGWINCH)
                 return {'ok': True}
             if operation == 'write':
                 payload = values['data'].encode()
