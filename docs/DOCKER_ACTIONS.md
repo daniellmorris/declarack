@@ -37,7 +37,9 @@ A feature defines its UI in `features.yaml`. For example:
 actual state and in-use checks at execution time. `icon`, `help`, and `variant`
 control generic button presentation. Row buttons use accessible labels and native
 tooltips; detail and create-page buttons retain visible text. Destructive actions
-use `variant: destructive` and a confirmation. Creation uses dedicated pages.
+use `variant: destructive` and a modal confirmation showing the target resource.
+Dialogs focus Cancel initially, contain keyboard focus, and support Escape before
+execution. Creation uses dedicated pages.
 `workflow.create_only` keeps create forms separate from inspect pages.
 
 Enabled features determine the backend operation allowlist. An action can be

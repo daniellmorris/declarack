@@ -1,6 +1,7 @@
 import React, { lazy, Suspense, useEffect, useState } from 'react';
 import jsonata from 'jsonata';
 import Workflow from './workflow';
+import ConfirmationDialog from './components/ui/confirmation-dialog';
 import ActionLabel from './components/ui/action-label';
 const ContainerTerminal = lazy(() => import('./terminal'));
 import { Activity, ArrowLeft, ArrowUpRight, Box, ChevronRight, CircleGauge, Cpu, HardDrive, Layers3, LayoutDashboard, ListChecks, Network, RefreshCw, Search, Server, Settings2, Shield, KeyRound, FileText } from 'lucide-react';
@@ -144,6 +145,7 @@ function Feature({ target, feature, item, api, revision, selectedNode }) {
 
   const actions = (feature.actions || []).filter(action => !action.hidden);
   const activate = (action, entry) => {
+    setError('');
     if (action.terminal) location.hash = link(target.id, feature.id, '~terminal:' + entry[action.row.id]);
     else setPending({action, entry});
   };
@@ -208,8 +210,11 @@ function Feature({ target, feature, item, api, revision, selectedNode }) {
         {actions.filter(action => details ? action.detail && (!action.requires || at(result, action.requires)) : !action.row && !action.detail).map(action =>
           <Button key={action.operation} disabled={busy || (details && !result)} title={action.help || action.confirmation || action.label} variant={action.variant} onClick={() => activate(action, details ? result : undefined)}><ActionLabel action={action}/></Button>)}
       </div>
-      {pending && <form className="editor-form confirmation rounded-lg border border-border bg-elevated/45 p-4" onSubmit={saveAction}>
-        <h2>{pending.action.label}</h2>
+      {pending && <ConfirmationDialog modal={Boolean(pending.action.confirmation)} title={pending.action.label} busy={busy} onCancel={() => setPending(null)}>
+      <form className="editor-form confirmation rounded-lg border border-border bg-elevated/45 p-4" onSubmit={saveAction}>
+        {!pending.action.confirmation && <h2>{pending.action.label}</h2>}
+        {pending.action.confirmation && <p className="text-sm text-muted-foreground">Target: {target.label}{pending.entry && " · " + display(pending.entry.Name || pending.entry.name || pending.entry.Spec?.Name || pending.entry.Names || pending.entry.RepoTags || pending.entry.Id || pending.entry.ID)}.</p>}
+        {error && pending.action.confirmation && <Alert variant="destructive" role="alert">{error}</Alert>}
         {pending.action.confirmation && <p>{pending.action.confirmation}</p>}
         {pending.action.help && pending.action.help !== pending.action.confirmation && <p className="text-sm text-muted-foreground">{pending.action.help}</p>}
         {Object.entries(pending.action.inputs).filter(([name]) => !pending.entry || !pending.action.row?.[name]).map(([name, schema]) =>
@@ -220,9 +225,9 @@ function Feature({ target, feature, item, api, revision, selectedNode }) {
               <Input name={name} required={schema.required !== false && schema.type !== 'boolean'} min={schema.min} max={schema.max}
                 type={schema.type === 'integer' ? 'number' : schema.type === 'boolean' ? 'checkbox' : 'text'} />}
           </label>)}
-        <div className="row-actions"><Button disabled={busy}>{pending.action.confirmation ? 'Confirm' : 'Apply'}</Button>
-          <Button type="button" variant="outline" disabled={busy} onClick={() => setPending(null)}>Cancel</Button></div>
-      </form>}
+        <div className="row-actions"><Button variant={pending.action.variant} disabled={busy}>{busy ? 'Working…' : pending.action.confirmation ? 'Confirm' : 'Apply'}</Button>
+          <Button data-dialog-cancel type="button" variant="outline" disabled={busy} onClick={() => setPending(null)}>Cancel</Button></div>
+      </form></ConfirmationDialog>}
       {notice && <Alert>{notice}</Alert>}
       {output !== null && <pre>{output || 'No output returned.'}</pre>}
       {error && <Alert variant="destructive" role="alert">{error}</Alert>}

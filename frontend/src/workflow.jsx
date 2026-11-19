@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import ActionLabel from './components/ui/action-label';
+import ConfirmationDialog from './components/ui/confirmation-dialog';
 import { Alert, Button, Input, Select, Textarea } from './components/ui/primitives';
 
 const read = (data, key) => key?.split('.').reduce((value, part) => value?.[part], data);
@@ -62,11 +63,11 @@ export default function Workflow({ definition, feature, creating, entry, nodes, 
       return;
     }
     setBusy(true);
-    setConfirmation(null);
     setError('');
     setOutput('');
     try {
       const response = await run(action.operation, inputs);
+      setConfirmation(null);
       if (action.reset) setForm(current => ({ ...current, ...Object.fromEntries(action.reset.map(key => [key, definition.defaults?.[key] ?? ''])) }));
       if (action.store) setResults(previous => ({ ...previous, [action.store]: response }));
       if (action.validate) setDirty(false);
@@ -146,10 +147,10 @@ export default function Workflow({ definition, feature, creating, entry, nodes, 
         </div>;
       })}
     </div>
-    {confirmation && <Alert className="confirmation"><p>{confirmation.message} Target: {feature.targetLabel}.</p><div className="row-actions">
+    {confirmation && <ConfirmationDialog title={confirmation.action.label} busy={busy} onCancel={() => setConfirmation(null)}><div className="space-y-4">{error && <Alert variant="destructive" role="alert">{error}</Alert>}<p>{confirmation.message} Target: {feature.targetLabel}.</p><div className="row-actions">
       <Button variant="destructive" disabled={busy} onClick={() => execute(confirmation.action)}>Confirm</Button>
-      <Button variant="outline" onClick={() => setConfirmation(null)}>Cancel</Button>
-    </div></Alert>}
+      <Button data-dialog-cancel variant="outline" disabled={busy} onClick={() => setConfirmation(null)}>Cancel</Button>
+    </div></div></ConfirmationDialog>}
     {busy && <p role="status">Working…</p>}
     {output && <pre role="status">{output}</pre>}
     {error && <pre className="form-error" role="alert">{error}</pre>}
