@@ -1,6 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import jsonata from 'jsonata';
 import Workflow from './workflow';
+import { Activity, ArrowLeft, ArrowUpRight, Box, ChevronRight, CircleGauge, Cpu, HardDrive, Layers3, LayoutDashboard, ListChecks, Network, RefreshCw, Search, Server, Settings2, Shield, KeyRound, FileText } from 'lucide-react';
+import { Alert, Badge, Button, Card, Input, Select, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Textarea } from './components/ui/primitives';
+
+const icons = { overview: LayoutDashboard, services: Layers3, nodes: Server, tasks: ListChecks, stacks: Box,
+  networks: Network, volumes: HardDrive, host_metrics: Activity, configs: FileText, secrets: KeyRound,
+  containers: Box, images: Layers3, disk_usage: CircleGauge, settings: Settings2, cpu: Cpu, shield: Shield };
+
+function FeatureIcon({ name, className = 'size-4 shrink-0' }) {
+  const Icon = icons[name] || Box;
+  return <Icon className={className} aria-hidden="true" />;
+}
 
 const link = (target, feature, item) => '#/' + [target, feature, item].filter(value => value !== undefined).map(encodeURIComponent).join('/');
 
@@ -19,6 +30,11 @@ function display(value) {
   if (typeof value === 'object') return Array.isArray(value) && value.every(item => typeof item !== 'object') ? value.join(', ') || '—' : JSON.stringify(value);
   return String(value);
 }
+function DisplayCell({ column, value, overrideTone }) {
+  const tone = overrideTone || (typeof value === 'string' ? column?.badges?.[value] : undefined);
+  return tone ? <Badge variant={tone} className="capitalize">{display(value)}</Badge> : display(value);
+}
+
 const at = (object, path) => path?.split('.').reduce((value, part) => value?.[part], object);
 const EMPTY = Object.freeze({});
 const array = value => value == null ? [] : Array.isArray(value) ? value : [value];
@@ -37,6 +53,7 @@ function Feature({ target, feature, item, api, revision, selectedNode }) {
   const details = item !== undefined && !creating ? feature.details : undefined;
   const workflow = feature.workflow && (creating || details);
   const [cards, setCards] = useState([]);
+  const [panels, setPanels] = useState([]);
   const [search, setSearch] = useState('');
   const run = (name, inputs) => api('v1/targets/' + encodeURIComponent(target.id) + '/operations/' + encodeURIComponent(name) + '/run',
     'POST', inputs).then(response => response.result);
@@ -44,7 +61,14 @@ function Feature({ target, feature, item, api, revision, selectedNode }) {
   async function updateResult(raw) {
     setResult(raw);
     if (feature.cards) {
-      setCards(await Promise.all(feature.cards.map(async card => ({ ...card, result: await evaluate(card.value, raw) }))));
+      setCards(await Promise.all(feature.cards.map(async card => ({ ...card, result: await evaluate(card.value, raw),
+        detail: card.caption ? await evaluate(card.caption, raw) : undefined }))));
+      setPanels(await Promise.all((feature.panels || []).map(async panel => ({ ...panel,
+        items: await Promise.all(array(await evaluate(panel.rows, raw)).map(async entry => ({
+          id: entry[panel.row_id], cells: await Promise.all(panel.columns.map(column => evaluate(column.value, entry))),
+          tones: await Promise.all(panel.columns.map(column => column.tone ? evaluate(column.tone, entry) : null)),
+        }))),
+      }))));
       return;
     }
     if (details) {
@@ -118,79 +142,99 @@ function Feature({ target, feature, item, api, revision, selectedNode }) {
   const back = () => { location.hash = link(target.id, feature.id); };
   const matchesSearch = ({cells}) => !search || cells.some(cell => display(cell).toLowerCase().includes(search.toLowerCase()));
   if (workflow) return <>
-    <a className="view-link back-link" href={link(target.id, feature.id)}>← Back to {feature.title.toLowerCase()}</a>
+    <a className="view-link back-link" href={link(target.id, feature.id)}><ArrowLeft className="size-4" aria-hidden="true" /> Back to {feature.title.toLowerCase()}</a>
     <div className="page-head"><h1>{title}</h1></div>
-    <section className="panel detail-body">
-      {error && <div className="notice error" role="alert">{error}</div>}
+    <Card className="detail-body">
+      {error && <Alert variant="destructive" role="alert">{error}</Alert>}
       {(creating || result !== undefined) && <Workflow definition={feature.workflow} feature={{...feature, targetLabel:target.label, provider:target.provider}}
         entry={result || EMPTY} creating={creating} nodes={nodes} run={run} evaluate={evaluate} display={display} reload={collect}
         back={back} open={id => { location.hash = link(target.id, feature.id, id); }} />}
-    </section>
+    </Card>
   </>;
   if (feature.cards) return <>
     <div className="page-head"><h1>{feature.title}</h1></div>
-    {error && <div className="notice error" role="alert">{error}</div>}
-    <div className="snapshot-grid">{cards.map(card => <a className="panel detail-body" key={card.label} href={link(target.id, card.feature)}>
-      <small>{card.label}</small><strong>{display(card.result)}</strong>
-    </a>)}</div>
+    {error && <Alert variant="destructive" role="alert">{error}</Alert>}
+    <div className="snapshot-grid">{cards.map(card => <Card asChild key={card.label}>
+      <a className="group grid gap-4 p-5 transition-colors hover:border-primary/45" href={link(target.id, card.feature)}>
+        <div className="flex items-center justify-between"><span className={'brand-mark ' + ({blue:'text-[#a6bbff] bg-[#1f2c4c] border-[#344c7d]', amber:'text-[#f3c499] bg-[#352920] border-[#5a4431]', purple:'text-[#c5afff] bg-[#2b2445] border-[#4d3c72]'}[card.tone] || '')}><FeatureIcon name={card.feature} /></span>
+          <ArrowUpRight className="size-4 text-muted-foreground group-hover:text-primary" aria-hidden="true" /></div>
+        <div><small>{card.label}</small><strong>{display(card.result)}</strong>{card.detail && <small className="mt-1">{card.detail}</small>}</div>
+      </a>
+    </Card>)}</div>
+    {panels.length > 0 && <div className="mt-5 grid gap-4 xl:grid-cols-2">
+      {panels.map(panel => <Card key={panel.title} className={panel.wide ? 'space-y-4 p-5 xl:col-span-2' : 'space-y-4 p-5'}>
+        <div className="flex items-center justify-between gap-2"><h2>{panel.title}</h2>
+          <a className="view-link" href={link(target.id, panel.feature)}>View all <ArrowUpRight className="size-4" aria-hidden="true" /></a>
+        </div>
+        {panel.items.length ? <Table>
+          <TableHeader><TableRow>{panel.columns.map(column => <TableHead scope="col" key={column.label}>{column.label}</TableHead>)}</TableRow></TableHeader>
+          <TableBody>{panel.items.map(row => <TableRow key={row.id}>{row.cells.map((value, index) => <TableCell key={index}>
+            {index === 0 && row.id ? <a className="view-link" href={link(target.id, panel.feature, row.id)}>{display(value)}</a>
+              : <DisplayCell value={value} column={panel.columns[index]} overrideTone={row.tones[index]} />}
+          </TableCell>)}</TableRow>)}</TableBody>
+        </Table> : <p className="empty">No matching resources.</p>}
+      </Card>)}
+    </div>}
   </>;
   return <>
-    {details && <a className="view-link back-link" href={link(target.id, feature.id)}>← Back to {feature.title.toLowerCase()}</a>}
+    {details && <a className="view-link back-link" href={link(target.id, feature.id)}><ArrowLeft className="size-4" aria-hidden="true" /> Back to {feature.title.toLowerCase()}</a>}
     <div className="page-head"><div><h1>{title}</h1>{feature.description && <p>{feature.description}</p>}</div></div>
-    <section className="panel detail-body">
+    <Card className="detail-body">
       <div className="row-actions">
-        {feature.selector && !details && <label>Node <select value={node} disabled={busy} onChange={event => { setNode(event.target.value); setResult(undefined); setRows([]); setPending(null); setError(''); }}>
+        {feature.selector && !details && <label className="flex items-center gap-2 text-sm text-muted-foreground">Node <Select value={node} disabled={busy} onChange={event => { setNode(event.target.value); setResult(undefined); setRows([]); setPending(null); setError(''); }}>
           {feature.inputs.node_id?.type === 'string' && <option value="all">All nodes</option>}
           {!node && <option value="">Choose a node</option>}
           {nodes.map(item => <option key={item.ID} value={item.ID}>{item.Description?.Hostname || item.ID}</option>)}
-        </select></label>}
-        {!details && feature.workflow?.create_label && <a className="primary" href={link(target.id, feature.id, '~new')}>{feature.workflow.create_label}</a>}
-        {!details && (feature.columns || []).length > 0 && <label className="search"><input type="search" placeholder="Search" aria-label="Search"
+        </Select></label>}
+        {!details && feature.workflow?.create_label && <Button asChild><a href={link(target.id, feature.id, '~new')}>{feature.workflow.create_label}</a></Button>}
+        {!details && (feature.columns || []).length > 0 && <label className="relative min-w-[12rem] flex-1 sm:max-w-64"><Search aria-hidden="true" className="pointer-events-none absolute top-3 left-3 size-4 text-muted-foreground" /><Input className="pl-9" type="search" placeholder="Search" aria-label="Search"
           value={search} onChange={event => setSearch(event.target.value)} /></label>}
-        <button className="secondary" onClick={collect} disabled={busy || (feature.inputs.node_id && !node)}>
+        <Button variant="outline" onClick={collect} disabled={busy || (feature.inputs.node_id && !node)}>
           {busy ? 'Working…' : feature.manual && result === undefined ? 'Collect' : 'Refresh'}
-        </button>
+        </Button>
         {actions.filter(action => details ? action.detail && (!action.requires || at(result, action.requires)) : !action.row && !action.detail).map(action =>
-          <button key={action.operation} className="primary" disabled={busy || (details && !result)} onClick={() => setPending({ action, entry: details ? result : undefined })}>{action.label}</button>)}
+          <Button key={action.operation} disabled={busy || (details && !result)} onClick={() => setPending({ action, entry: details ? result : undefined })}>{action.label}</Button>)}
       </div>
-      {pending && <form className="editor-form notice confirmation" onSubmit={saveAction}>
+      {pending && <form className="editor-form confirmation rounded-lg border border-border bg-elevated/45 p-4" onSubmit={saveAction}>
         <h2>{pending.action.label}</h2>
         {pending.action.confirmation && <p>{pending.action.confirmation}</p>}
         {Object.entries(pending.action.inputs).filter(([name]) => !pending.entry || !pending.action.row?.[name]).map(([name, schema]) =>
           <label key={name}>{schema.label || name.replaceAll('_', ' ')}
-            {name === 'node_id' && feature.selector ? <select name={name} required defaultValue={node === 'all' ? '' : node}>
+            {name === 'node_id' && feature.selector ? <Select name={name} required defaultValue={node === 'all' ? '' : node}>
               <option value="">Choose a node</option>{nodes.map(item => <option key={item.ID} value={item.ID}>{item.Description?.Hostname || item.ID}</option>)}
-            </select> : schema.type === 'choice' ? <select name={name}>{schema.choices.map(value => <option key={value}>{value}</option>)}</select> :
-              <input name={name} required={schema.required !== false && schema.type !== 'boolean'} min={schema.min} max={schema.max}
+            </Select> : schema.type === 'choice' ? <Select name={name}>{schema.choices.map(value => <option key={value}>{value}</option>)}</Select> :
+              <Input name={name} required={schema.required !== false && schema.type !== 'boolean'} min={schema.min} max={schema.max}
                 type={schema.type === 'integer' ? 'number' : schema.type === 'boolean' ? 'checkbox' : 'text'} />}
           </label>)}
-        <div className="row-actions"><button className="primary" disabled={busy}>{pending.action.confirmation ? 'Confirm' : 'Apply'}</button>
-          <button type="button" className="secondary" disabled={busy} onClick={() => setPending(null)}>Cancel</button></div>
+        <div className="row-actions"><Button disabled={busy}>{pending.action.confirmation ? 'Confirm' : 'Apply'}</Button>
+          <Button type="button" variant="outline" disabled={busy} onClick={() => setPending(null)}>Cancel</Button></div>
       </form>}
-      {notice && <p className="notice" role="status">{notice}</p>}
+      {notice && <Alert>{notice}</Alert>}
       {output !== null && <pre>{output || 'No output returned.'}</pre>}
-      {error && <div className="notice error" role="alert">{error}</div>}
-      {result?.nodes && <div className="notice" role="status">
-        <p>{result.nodes.filter(entry => !entry.error).length} of {result.nodes.length} nodes reported</p>
-        {result.nodes.filter(entry => entry.error).map(entry => <p key={entry.node_id}>{entry.node_name} · {entry.error}</p>)}
-      </div>}
+      {error && <Alert variant="destructive" role="alert">{error}</Alert>}
+      {result?.nodes && <Alert>
+        <Badge variant={result.nodes.every(entry => !entry.error) ? 'active' : 'muted'}>
+          {result.nodes.filter(entry => !entry.error).length} of {result.nodes.length} nodes reported
+        </Badge>
+        {result.nodes.filter(entry => entry.error).map(entry => <p key={entry.node_id} className="mt-2">{entry.node_name} · {entry.error}</p>)}
+      </Alert>}
       {details ? <dl>{rows.map(([label, value], index) => <div key={index}><dt>{label}</dt><dd>{display(value)}</dd></div>)}</dl> :
-        rows.length ? <div className="table-scroll configured-table"><table>
-          <thead><tr>{(feature.columns || []).map((column, index) => <th scope="col" key={index}>{column.label}</th>)}
-            {(feature.details || actions.some(action => action.row && !action.detail)) && <th scope="col">Actions</th>}</tr></thead>
-          <tbody>{rows.filter(matchesSearch).map(({ entry, cells }, index) => <tr key={index}>
-            {cells.map((value, column) => <td key={column}>{display(value)}</td>)}
-            {(feature.details || actions.some(action => action.row && !action.detail)) && <td><div className="row-actions">
-              {feature.details && entry?.[feature.details.row_id] && <a className="secondary"
-                href={link(target.id, feature.id, entry[feature.details.row_id])}>View details</a>}
-              {actions.filter(action => action.row && !action.detail).map(action => <button key={action.operation} className="secondary"
+        rows.length ? <div className="configured-table"><Table>
+          <TableHeader><TableRow>{(feature.columns || []).map((column, index) => <TableHead scope="col" key={index}>{column.label}</TableHead>)}
+            {(feature.details || actions.some(action => action.row && !action.detail)) && <TableHead scope="col">Actions</TableHead>}</TableRow></TableHeader>
+          <TableBody>{rows.filter(matchesSearch).map(({ entry, cells }, index) => <TableRow key={index}>
+            {cells.map((value, column) => <TableCell key={column}><DisplayCell value={value} column={feature.columns[column]} /></TableCell>)}
+            {(feature.details || actions.some(action => action.row && !action.detail)) && <TableCell><div className="row-actions">
+              {feature.details && entry?.[feature.details.row_id] && <Button asChild variant="outline"><a
+                href={link(target.id, feature.id, entry[feature.details.row_id])}>View details</a></Button>}
+              {actions.filter(action => action.row && !action.detail).map(action => <Button key={action.operation} variant="outline"
                 disabled={busy || Boolean(action.disabled && (Array.isArray(entry[action.disabled]) ? entry[action.disabled].length : entry[action.disabled]))}
-                onClick={() => setPending({ action, entry })}>{action.label}</button>)}
-            </div></td>}
-          </tr>)}</tbody>
-        </table></div> :
+                onClick={() => setPending({ action, entry })}>{action.label}</Button>)}
+            </div></TableCell>}
+          </TableRow>)}</TableBody>
+        </Table></div> :
           <p className="empty">{result !== undefined ? 'No matching resources.' : feature.manual ? 'Collect data when you need it.' : busy ? 'Loading…' : ''}</p>}
-    </section>
+    </Card>
   </>;
 }
 
@@ -232,18 +276,18 @@ function Settings({ api, saved }) {
   }
   return <>
     <div className="page-head"><h1>Settings</h1></div>
-    <section className="panel detail-body">
+    <Card className="detail-body">
       {config && <div className="editor-form">
-        <label>Dashboard YAML<textarea rows="24" spellCheck="false" value={content} onChange={event => setContent(event.target.value)} /></label>
-        <div className="row-actions"><button className="secondary" disabled={busy} onClick={() => apply(false)}>Validate</button>
-          {config.writable && <button className="primary" disabled={busy} onClick={() => apply(true)}>{config.applyLabel || 'Save settings'}</button>}</div>
+        <label>Dashboard YAML<Textarea rows="24" spellCheck="false" value={content} onChange={event => setContent(event.target.value)} /></label>
+        <div className="row-actions"><Button variant="outline" disabled={busy} onClick={() => apply(false)}>Validate</Button>
+          {config.writable && <Button disabled={busy} onClick={() => apply(true)}>{config.applyLabel || 'Save settings'}</Button>}</div>
       </div>}
       {config && <form className="editor-form" onSubmit={testConnection}>
-        <label>Target ID <input value={testTarget} onChange={event => setTestTarget(event.target.value)} required /></label>
-        <button className="secondary" disabled={busy}>Test connection</button>
+        <label>Target ID <Input value={testTarget} onChange={event => setTestTarget(event.target.value)} required /></label>
+        <Button variant="outline" disabled={busy}>Test connection</Button>
       </form>}
-      {status && <div className={status.error ? 'notice error' : 'notice'} role={status.error ? 'alert' : 'status'}>{status.error || status.message}{status.url && <a className="view-link" href={status.url}>View pull request</a>}</div>}
-    </section>
+      {status && <Alert variant={status.error ? 'destructive' : 'default'} role={status.error ? 'alert' : 'status'}>{status.error || status.message}{status.url && <a className="view-link" href={status.url}>View pull request</a>}</Alert>}
+    </Card>
   </>;
 }
 
@@ -258,23 +302,37 @@ export default function ConfiguredDashboard({ targets, api, settings, reload, le
   const selected = targets.find(target => target.id === (targetId || legacyWorkspace)) || targets[0];
   const settingsPage = targetId === 'settings' && !featureId && settings;
   const feature = selected.features.find(feature => feature.id === featureId) || selected.features[0];
+  const navigation = new Map();
+  for (const entry of selected.features) {
+    const group = entry.group || 'Workspace';
+    if (!navigation.has(group)) navigation.set(group, []);
+    navigation.get(group).push(entry);
+  }
+  if (settings) {
+    if (!navigation.has('Workspace')) navigation.set('Workspace', []);
+    navigation.get('Workspace').push({ id: 'settings', title: 'Settings', settings: true });
+  }
   return <>
     <aside className="sidebar">
-      <a className="brand" href={link(selected.id, selected.features[0]?.id)}>Swarm<span>Deck</span></a>
-      <div className="context"><div><strong>{selected.label}</strong><small>{selected.provider.replaceAll('_', ' ')}</small></div></div>
-      {targets.length > 1 && <label className="target-select">Target <select value={selected.id} onChange={event => {
+      <a className="brand" href={link(selected.id, selected.features[0]?.id)}><span className="brand-mark"><Box className="size-4" aria-hidden="true" /></span><span>Swarm<span className="text-primary">Deck</span></span></a>
+      <div className="context"><Server className="size-4 shrink-0 text-primary" aria-hidden="true"/><div className="min-w-0"><strong>{selected.label}</strong><small>{selected.provider.replaceAll('_', ' ')}</small></div></div>
+      {targets.length > 1 && <label className="target-select">Target <Select value={selected.id} onChange={event => {
         const next = targets.find(target => target.id === event.target.value);
         location.hash = link(next.id, next.features[0]?.id);
-      }}>{targets.map(target => <option key={target.id} value={target.id}>{target.label}</option>)}</select></label>}
-      <nav aria-label="Workspace">{selected.features.map(entry => <a key={entry.id} href={link(selected.id, entry.id)}
-        aria-current={!settingsPage && entry.id === feature?.id ? 'page' : undefined}>{entry.title}</a>)}
-        {settings && <a href="#/settings" aria-current={settingsPage ? 'page' : undefined}>Settings</a>}</nav>
+      }}>{targets.map(target => <option key={target.id} value={target.id}>{target.label}</option>)}</Select></label>}
+      <nav aria-label="Workspace">{[...navigation].map(([group, entries]) => <div className="nav-group" key={group}>
+        <div className="nav-label">{group}</div>
+        {entries.map(entry => <a key={entry.id} href={entry.settings ? '#/settings' : link(selected.id, entry.id)}
+          aria-current={(entry.settings ? settingsPage : !settingsPage && entry.id === feature?.id) ? 'page' : undefined}>
+          <FeatureIcon name={entry.id} />{entry.title}
+        </a>)}
+      </div>)}</nav>
     </aside>
     <div className="workspace">
-      <header className="topbar"><div id="breadcrumb"><span>{selected.label}</span>{settingsPage ? <strong>Settings</strong> : feature && <strong>{feature.title}</strong>}</div>
-        {!settingsPage && feature && !feature.manual && <button className="secondary" onClick={() => setRevision(previous => previous + 1)}>Refresh</button>}</header>
+      <header className="topbar"><div id="breadcrumb"><span className="truncate">{selected.label}</span><ChevronRight className="size-4 shrink-0" aria-hidden="true" />{settingsPage ? <strong>Settings</strong> : feature && <strong>{feature.title}</strong>}</div>
+        {!settingsPage && feature && !feature.manual && <Button variant="outline" onClick={() => setRevision(previous => previous + 1)}><RefreshCw aria-hidden="true" />Refresh</Button>}</header>
       <main>{settingsPage ? <Settings api={api} saved={reload} /> : feature ? <Feature key={JSON.stringify([selected.id, feature.id, item, selectedNode])} {...{ target: selected, feature, item, api, revision, selectedNode }} /> :
-        <div className="notice">No features are enabled for this target.</div>}</main>
+        <Alert>No features are enabled for this target.</Alert>}</main>
     </div>
   </>;
 }

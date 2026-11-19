@@ -56,7 +56,10 @@ def demo_docker(path, method="GET", body=None, *, binary=False, socket_path=None
         inventory = inventories.get("/" + pieces[0], CONTAINERS if pieces[0] == "containers" else [])
         item = next((item for item in inventory if (item.get("ID") or item.get("Id")) == pieces[1]), None)
         if item is not None and method == "GET":
-            return deepcopy(item)
+            result = deepcopy(item)
+            if pieces[0] == "containers" and pieces[-1] == "json":
+                result.update(Name=item["Names"][0], State={"Status": item["State"]})
+            return result
         if item is not None and method == "POST" and pieces[-1] == "update":
             item["Spec"] = deepcopy(body)
             if "ServiceStatus" in item:

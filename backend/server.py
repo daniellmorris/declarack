@@ -1006,10 +1006,26 @@ def swarm_feature(target, operation, values):
                 manager()
                 services, nodes, tasks = docker("/services?status=true"), docker("/nodes"), docker("/tasks")
             services = [item for item in services if (item["Spec"].get("Labels") or {}).get(AGENT_LABEL) != "1"]
-            ids = {item["ID"] for item in services}
+            service_names = {item["ID"]: item["Spec"]["Name"] for item in services}
+            node_names = {item["ID"]: item.get("Description", {}).get("Hostname") or item["ID"] for item in nodes}
+            status_rows = sorted((task for task in tasks if task["ServiceID"] in service_names),
+                                 key=lambda task: task["Status"].get("Timestamp", ""), reverse=True)[:5]
+            service_statuses = [item.get("ServiceStatus") or {} for item in services]
             return {"services": len(services), "nodes": len(nodes),
                     "stacks": len({name for item in services if (name := (item["Spec"].get("Labels") or {}).get("com.docker.stack.namespace"))}),
-                    "running": sum(task["Status"]["State"] == "running" and task["ServiceID"] in ids for task in tasks)}
+                    "running": sum(task["Status"]["State"] == "running" and task["ServiceID"] in service_names for task in tasks),
+                    "workloads": [{"id": item["ID"], "name": item["Spec"]["Name"],
+                                   "running": (item.get("ServiceStatus") or {}).get("RunningTasks"),
+                                   "desired": (item.get("ServiceStatus") or {}).get("DesiredTasks")}
+                                  for item in services[:5]],
+                    "behind": sum(item.get("RunningTasks", 0) < item.get("DesiredTasks", 0) for item in service_statuses),
+                    "ready": sum(item["Status"]["State"] == "ready" for item in nodes),
+                    "recent_tasks": [{"id": task["ID"], "service": service_names[task["ServiceID"]],
+                                      "node": node_names.get(task.get("NodeID"), "Unassigned"),
+                                      "state": task["Status"]["State"], "desired": task["DesiredState"]}
+                                     for task in status_rows],
+                    "members": [{"id": item["ID"], "name": item.get("Description", {}).get("Hostname") or item["ID"],
+                                 "role": item["Spec"]["Role"], "state": item["Status"]["State"]} for item in nodes[:5]]}
         if operation == "networks.inspect":
             return network_detail(values["id"], call=demo_docker if DEMO else docker)
         if operation in ("stacks.list", "stacks.inspect"):

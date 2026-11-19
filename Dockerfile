@@ -1,11 +1,10 @@
 FROM node:24-alpine AS frontend
 WORKDIR /build
-COPY frontend/package.json frontend/package-lock.json ./
-RUN --mount=type=secret,id=build_ca \
-    if [ -f /run/secrets/build_ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/build_ca; fi; npm ci
-COPY frontend/index.html ./
+COPY frontend/package.json frontend/package-lock.json frontend/index.html frontend/vite.config.js ./
 COPY frontend/src ./src
-RUN npm run build
+RUN --mount=type=secret,id=build_ca \
+    if [ -f /run/secrets/build_ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/build_ca; fi; \
+    npm ci && npm run build
 
 FROM docker:29-cli AS docker-cli
 

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import ConfiguredDashboard from './configured';
 import './style.css';
+import { Alert } from './components/ui/primitives';
 
 async function api(path, method = 'GET', body) {
   const response = await fetch('/api/' + path, {
@@ -18,9 +19,9 @@ function Bootstrap() {
   const [failure, setFailure] = useState('');
   const reload = () => api('v1/targets').then(setConfiguration);
   useEffect(() => { reload().catch(error => setFailure(error.message)); }, []);
-  if (!configuration?.targets.length) return <main><div className="notice" role={failure ? 'alert' : 'status'}>
+  if (!configuration?.targets.length) return <main><Alert variant={failure ? 'destructive' : 'default'} role={failure ? 'alert' : 'status'}>
     {failure || (configuration ? 'No dashboard targets are configured.' : 'Loading dashboard…')}
-  </div></main>;
+  </Alert></main>;
   return <ConfiguredDashboard targets={configuration.targets} api={api} settings={configuration.settings}
     legacyWorkspace={configuration.legacy_workspace} reload={reload} />;
 }

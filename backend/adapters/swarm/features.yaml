@@ -41,6 +41,7 @@ features:
       row:
         id: ID
       output: logs
+    group: Swarm
   nodes:
     title: Nodes
     operation: swarm.nodes.list
@@ -55,9 +56,31 @@ features:
     - &id003
       label: State
       value: Status.State
+      badges:
+        ready: active
+        running: active
+        active: active
+        complete: active
+        failed: destructive
+        rejected: destructive
+        down: destructive
+        dead: destructive
+        exited: muted
+        preparing: muted
     - &id004
       label: Availability
       value: Spec.Availability
+      badges:
+        ready: active
+        running: active
+        active: active
+        complete: active
+        failed: destructive
+        rejected: destructive
+        down: destructive
+        dead: destructive
+        exited: muted
+        preparing: muted
     actions:
     - label: Change availability
       operation: swarm.nodes.availability
@@ -77,6 +100,7 @@ features:
       - *id004
       - label: Address
         value: Status.Addr
+    group: Swarm
   tasks:
     title: Tasks
     operation: swarm.tasks.list
@@ -94,9 +118,31 @@ features:
     - &id008
       label: State
       value: Status.State
+      badges:
+        ready: active
+        running: active
+        active: active
+        complete: active
+        failed: destructive
+        rejected: destructive
+        down: destructive
+        dead: destructive
+        exited: muted
+        preparing: muted
     - &id009
       label: Desired
       value: DesiredState
+      badges:
+        ready: active
+        running: active
+        active: active
+        complete: active
+        failed: destructive
+        rejected: destructive
+        down: destructive
+        dead: destructive
+        exited: muted
+        preparing: muted
     details:
       operation: swarm.tasks.inspect
       row_id: ID
@@ -110,6 +156,7 @@ features:
       - *id009
       - label: Details
         value: Status.Err
+    group: Swarm
   host_metrics:
     title: Host metrics
     operation: host.metrics
@@ -129,3 +176,4 @@ features:
       value: uptime
     selector: swarm.nodes.list
     manual: true
+    group: Swarm

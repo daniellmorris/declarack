@@ -6,15 +6,66 @@ features:
     - label: Services
       value: services
       feature: services
+      caption: $string(behind) & " below desired replicas"
+      tone: mint
     - label: Nodes
       value: nodes
       feature: nodes
+      caption: $string(ready) & " ready"
+      tone: blue
     - label: Stacks
       value: stacks
       feature: stacks
+      tone: purple
     - label: Running tasks
       value: running
       feature: tasks
+      tone: amber
+    panels:
+    - title: Services
+      feature: services
+      rows: workloads
+      row_id: id
+      columns:
+      - label: Service
+        value: name
+      - label: Replicas
+        value: '$exists(running) and $exists(desired) ? $string(running) & " / " &
+          $string(desired) : null'
+        tone: 'running < desired ? "destructive" : null'
+    - title: Nodes
+      feature: nodes
+      rows: members
+      row_id: id
+      columns:
+      - label: Node
+        value: name
+      - label: Role
+        value: role
+      - label: State
+        value: state
+        badges:
+          ready: active
+          down: muted
+    - title: Recent tasks
+      feature: tasks
+      rows: recent_tasks
+      row_id: id
+      wide: true
+      columns:
+      - label: Service
+        value: service
+      - label: Node
+        value: node
+      - label: State
+        value: state
+        badges:
+          running: active
+          failed: destructive
+          preparing: muted
+      - label: Desired state
+        value: desired
+    group: Workspace
   stacks:
     title: Stacks
     operation: stacks.list
@@ -60,6 +111,7 @@ features:
         locked:
           creating: false
         changes_source: true
+        section: source
       - key: type
         label: Compose source
         type: select
@@ -68,6 +120,7 @@ features:
           folder: Mounted folder
           github: GitHub tag
         changes_source: true
+        section: source
       - key: yaml
         label: docker-compose.yml
         type: textarea
@@ -75,40 +128,47 @@ features:
         when:
           form.type: editor
         changes_source: true
+        section: source
       - key: folder
         label: Folder relative to source mount
         when:
           form.type: folder
         required: true
         changes_source: true
+        section: source
       - key: repo
         label: Repository
         when:
           form.type: github
         required: true
         changes_source: true
+        section: source
       - key: tag
         label: Git tag
         when:
           form.type: github
         required: true
         changes_source: true
+        section: source
       - key: path
         label: Compose path
         when:
           form.type: github
         changes_source: true
+        section: source
       - key: user
         label: GitHub username
         when:
           form.type: github
         changes_source: true
+        section: source
       - key: token
         label: Personal access token
         when:
           form.type: github
         type: password
         changes_source: true
+        section: source
       - key: mode
         label: Update mode
         type: select
@@ -123,6 +183,7 @@ features:
           selected: []
         reset_results:
         - volumes
+        section: deployment
       - key: clear
         label: Clear selected volumes during replacement
         type: checkbox
@@ -133,6 +194,7 @@ features:
           selected: []
         reset_results:
         - volumes
+        section: deployment
       - key: selected
         label: Volumes to delete
         type: selection
@@ -148,6 +210,7 @@ features:
         limit: 20
         description: Selected volume data is permanently deleted. Preview the source
           and review eligible volumes by node.
+        section: deployment
       actions:
       - label: Save source
         operation: stacks.save
@@ -168,6 +231,7 @@ features:
         open: name
         success: Source saved.
         primary: true
+        section: source
       - label: Preview
         operation: stacks.preview
         bind:
@@ -177,6 +241,7 @@ features:
         clean: true
         store: preview
         output: yaml
+        section: source
       - label: Validate
         operation: stacks.validate
         bind:
@@ -185,6 +250,7 @@ features:
           entry.saved: true
         clean: true
         output: output
+        section: source
       - label: Review volumes
         operation: stacks.volumes
         bind: &id001
@@ -200,6 +266,7 @@ features:
         store: volumes
         reset:
         - selected
+        section: deployment
       - label: Deploy stack
         operation: stacks.deploy
         bind: *id001
@@ -213,6 +280,7 @@ features:
         output: output
         reload: true
         primary: true
+        section: deployment
       - label: Update stack
         operation: stacks.deploy
         bind:
@@ -235,6 +303,7 @@ features:
         output: output
         reload: true
         primary: true
+        section: deployment
       - label: Update stack
         operation: stacks.deploy
         bind:
@@ -254,6 +323,7 @@ features:
         output: output
         reload: true
         primary: true
+        section: deployment
       - label: Remove deployed stack
         operation: stacks.remove
         bind:
@@ -264,6 +334,13 @@ features:
           retained.
         output: output
         reload: true
+        section: deployment
+      sections:
+      - id: source
+        title: Stack source
+      - id: deployment
+        title: Deployment
+    group: Swarm
   configs:
     title: Configs
     operation: configs.list
@@ -327,6 +404,7 @@ features:
         disabled: entry.usedBy
         confirmation: Remove this config?
         back: true
+    group: Swarm
   secrets:
     title: Secrets
     operation: secrets.list
@@ -386,3 +464,4 @@ features:
         disabled: entry.usedBy
         confirmation: Remove this secret?
         back: true
+    group: Swarm

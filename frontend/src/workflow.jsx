@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Alert, Button, Input, Select, Textarea } from './components/ui/primitives';
 
 const read = (data, key) => key?.split('.').reduce((value, part) => value?.[part], data);
 const matches = (data, rule) => Object.entries(rule || {}).every(([key, expected]) => read(data, key) === expected);
@@ -78,63 +79,75 @@ export default function Workflow({ definition, feature, creating, entry, nodes, 
     } finally { setBusy(false); }
   }
 
-  return <>
-    {summary.length > 0 && <dl>{summary.map(([label,value]) => <div key={label}><dt>{label}</dt><dd>{display(value)}</dd></div>)}</dl>}
-    {definition.readout && (entry[definition.readout.download] ?
-      <a className="secondary" download={entry[definition.readout.filename]} href={'data:application/octet-stream;base64,' + entry[definition.readout.download]}>Download file</a>
-      : entry[definition.readout.text] !== undefined && <pre>{entry[definition.readout.text]}</pre>)}
-    <div className="editor-form">
-      {visibleFields.map(field => {
+  function renderField(field) {
         const value = form[field.key];
         const disabled = busy || (field.locked && matches(context, field.locked));
         if (field.type === 'selection') {
           const choices = read(context, field.source);
-          return <section className="notice" key={field.key}>
+          return <Alert className="space-y-3" key={field.key}>
             <h2>{field.label}</h2>{field.description && <p>{field.description}</p>}
             {read(context, field.warnings)?.map(warning => <p key={warning}>{warning}</p>)}
             {choices && !choices.length && <p>{field.empty || 'No eligible items found.'}</p>}
             {choices?.map((item, index) => {
               const selected = Array.isArray(value) ? value : [];
               const checked = selected.includes(item);
-              return <label className="stack-checkbox" key={index}><input type="checkbox" checked={checked}
+              return <label className="stack-checkbox" key={index}><Input type="checkbox" checked={checked}
                 disabled={busy || (!checked && selected.length >= field.limit)} onChange={event =>
                   change(field, event.target.checked ? [...selected,item] : selected.filter(choice => choice !== item))} />
                 {field.label_fields.map(key => display(item[key])).join(' · ')}
               </label>;
             })}
-          </section>;
+          </Alert>;
         }
-        if (field.type === 'checkbox') return <label className="stack-checkbox" key={field.key}><input type="checkbox"
+        if (field.type === 'checkbox') return <label className="stack-checkbox" key={field.key}><Input type="checkbox"
           checked={Boolean(value)} disabled={disabled} onChange={event => change(field, event.target.checked)} />{field.label}</label>;
         return <label key={field.key}>{field.label}
-          {field.type === 'textarea' ? <textarea value={value || ''} rows={field.rows || 7} spellCheck={false}
+          {field.type === 'textarea' ? <Textarea value={value || ''} rows={field.rows || 7} spellCheck={false}
             disabled={disabled} onChange={event => change(field, event.target.value)} /> :
-            field.type === 'select' ? <select value={value || ''} disabled={disabled}
+            field.type === 'select' ? <Select value={value || ''} disabled={disabled}
               onChange={event => change(field, event.target.value)}>{Object.entries(field.choices).map(([option, label]) =>
-                <option key={option} value={option}>{label}</option>)}</select> :
-              field.type === 'node-picker' ? <select value={value || ''} disabled={disabled}
+                <option key={option} value={option}>{label}</option>)}</Select> :
+              field.type === 'node-picker' ? <Select value={value || ''} disabled={disabled}
               onChange={event => change(field, event.target.value)}><option value="">Choose a node</option>
               {nodes.map(node => <option key={node.ID} value={node.ID}>{node.Description?.Hostname || node.ID}</option>)}
-            </select> :
-            field.type === 'file' ? <input type="file" disabled={disabled} onChange={event => fileValue(field, event.target.files[0])} /> :
-                <input type={field.type || 'text'} value={value || ''} disabled={disabled} autoComplete={field.type === 'password' ? 'new-password' : 'off'}
+            </Select> :
+            field.type === 'file' ? <Input type="file" disabled={disabled} onChange={event => fileValue(field, event.target.files[0])} /> :
+                <Input type={field.type || 'text'} value={value || ''} disabled={disabled} autoComplete={field.type === 'password' ? 'new-password' : 'off'}
                   onChange={event => change(field, event.target.value)} />}
         </label>;
-      })}
-    </div>
-    <div className="row-actions editor-actions">
-      {definition.actions.filter(action => matches(context, action.when)).map(action => {
+  }
+
+  function renderAction(action) {
         const message = action.confirmation || action.confirmation_by?.choices[read(context, action.confirmation_by.field)];
         const disabled = busy || (action.clean && dirty) || (action.needs && !present(read(context, action.needs)))
           || (action.disabled && present(read(context, action.disabled)));
-        return <button key={action.label} className={action.primary ? 'primary' : 'secondary'} disabled={disabled}
-          onClick={() => message ? setConfirmation({ action, message }) : execute(action)}>{action.label}</button>;
+        return <Button key={action.label} variant={action.primary ? 'default' : 'outline'} disabled={disabled}
+          onClick={() => message ? setConfirmation({ action, message }) : execute(action)}>{action.label}</Button>;
+  }
+
+  const visibleActions = definition.actions.filter(action => matches(context, action.when));
+  const groups = definition.sections || [{ id: undefined }];
+  return <>
+    {summary.length > 0 && <dl>{summary.map(([label,value]) => <div key={label}><dt>{label}</dt><dd>{display(value)}</dd></div>)}</dl>}
+    {definition.readout && (entry[definition.readout.download] ?
+      <Button asChild variant="outline"><a download={entry[definition.readout.filename]} href={'data:application/octet-stream;base64,' + entry[definition.readout.download]}>Download file</a></Button>
+      : entry[definition.readout.text] !== undefined && <pre>{entry[definition.readout.text]}</pre>)}
+    <div className={definition.sections ? 'workflow-sections' : ''}>
+      {groups.map(group => {
+        const fields = visibleFields.filter(field => field.section === group.id);
+        const actions = visibleActions.filter(action => action.section === group.id);
+        if (!fields.length && !actions.length) return null;
+        return <div key={group.id || 'default'} className={definition.sections ? 'workflow-section' : ''}>
+          {group.title && <h2>{group.title}</h2>}
+          {fields.length > 0 && <div className="editor-form">{fields.map(renderField)}</div>}
+          {actions.length > 0 && <div className="row-actions editor-actions">{actions.map(renderAction)}</div>}
+        </div>;
       })}
     </div>
-    {confirmation && <div className="notice confirmation"><p>{confirmation.message} Target: {feature.targetLabel}.</p><div className="row-actions">
-      <button className="primary" disabled={busy} onClick={() => execute(confirmation.action)}>Confirm</button>
-      <button className="secondary" onClick={() => setConfirmation(null)}>Cancel</button>
-    </div></div>}
+    {confirmation && <Alert className="confirmation"><p>{confirmation.message} Target: {feature.targetLabel}.</p><div className="row-actions">
+      <Button variant="destructive" disabled={busy} onClick={() => execute(confirmation.action)}>Confirm</Button>
+      <Button variant="outline" onClick={() => setConfirmation(null)}>Cancel</Button>
+    </div></Alert>}
     {busy && <p role="status">Working…</p>}
     {output && <pre role="status">{output}</pre>}
     {error && <pre className="form-error" role="alert">{error}</pre>}

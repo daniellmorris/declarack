@@ -339,7 +339,7 @@ class Dashboard:
             features = []
             for key in settings.get("features", []):
                 info = self.features[key]
-                feature = {field: info[field] for field in ("title", "description", "manual", "rows", "columns", "details", "workflow", "cards") if field in info}
+                feature = {field: info[field] for field in ("title", "description", "group", "manual", "rows", "columns", "details", "workflow", "cards", "panels") if field in info}
                 if info.get("selector") in operations:
                     feature["selector"] = info["selector"]
                 feature.update(id=key, operation=info["operation"], inputs=operations[info["operation"]].get("inputs", {}),

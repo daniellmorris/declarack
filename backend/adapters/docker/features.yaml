@@ -27,6 +27,7 @@ features:
         value: $join(services.name, ", ")
       - label: Local endpoints
         value: containers
+    group: Swarm
   containers:
     title: Local containers
     operation: containers.list
@@ -38,6 +39,17 @@ features:
       value: Image
     - label: State
       value: State
+      badges:
+        ready: active
+        running: active
+        active: active
+        complete: active
+        failed: destructive
+        rejected: destructive
+        down: destructive
+        dead: destructive
+        exited: muted
+        preparing: muted
     - label: Status
       value: Status
     details:
@@ -56,6 +68,7 @@ features:
       row:
         id: Id
       output: logs
+    group: Engine
   images:
     title: Images
     operation: images.list
@@ -67,6 +80,7 @@ features:
       value: Id
     - label: Size in bytes
       value: Size
+    group: Engine
   disk_usage:
     title: Docker disk usage
     operation: docker.disk_usage
@@ -81,6 +95,7 @@ features:
     - label: Volumes
       value: $count(Volumes)
     manual: true
+    group: Engine
   volumes:
     title: Volumes
     operation: volumes.list
@@ -125,3 +140,4 @@ features:
         validate: true
         primary: true
         back: true
+    group: Swarm
