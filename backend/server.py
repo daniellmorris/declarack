@@ -17,13 +17,15 @@ import threading
 import time
 from uuid import uuid4
 from concurrent.futures import ThreadPoolExecutor
+from contextvars import ContextVar, copy_context
+from contextlib import contextmanager
 
 import yaml
 
-import node_agent
-from adapters_support import decode_output
-from configuration_store import FileSettings, GitHubSettings, SwarmSettings
-from dashboard_core import ConfigError, Dashboard, OperationError, discover, load_yaml, read_credential, UniqueKeys
+from backend import node_agent
+from backend.adapters_support import decode_output
+from backend.configuration_store import FileSettings, GitHubSettings, SwarmSettings
+from backend.dashboard_core import ConfigError, Dashboard, OperationError, discover, load_yaml, read_credential, UniqueKeys
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlsplit
 from urllib.request import Request, HTTPRedirectHandler, build_opener
@@ -31,7 +33,8 @@ from urllib.request import Request, HTTPRedirectHandler, build_opener
 from cryptography.fernet import Fernet, InvalidToken
 from flask import Flask, jsonify, request, send_from_directory
 from waitress import serve
-from ssh_transport import TunnelSpec, docker_socket, isolated_tunnels, pool
+from backend.demo_data import demo_docker
+from backend.ssh_transport import TunnelSpec, docker_socket, isolated_tunnels, pool
 
 DEMO = os.environ.get("SWARMDECK_MODE") == "demo"
 PASSWORD = os.environ.get("SWARMDECK_PASSWORD")
@@ -40,7 +43,7 @@ DASHBOARD = None
 LEGACY_TARGET = None
 SETTINGS = None
 SOCKET = os.environ.get("DOCKER_SOCKET", "/var/run/docker.sock")
-WEB = Path(__file__).resolve().parent / "dist"
+WEB = Path(__file__).resolve().parents[1] / "frontend" / "dist"
 STACK_ROOT = Path(os.environ.get("SWARMDECK_STACK_ROOT", "/stacks")).resolve()
 demo_dir = tempfile.TemporaryDirectory() if DEMO else None
 DATA = Path(demo_dir.name if DEMO else os.environ.get("SWARMDECK_DATA", "/data"))
@@ -49,6 +52,38 @@ ARCHIVE_MAX = 16 * 1024 * 1024
 NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,63}")
 RESOURCE_ID = re.compile(r"[a-z0-9]{12,64}")
 DEPLOY_LOCK = threading.Lock()
+FEATURE_TARGET = ContextVar("feature_target", default=None)
+STORE_LOCK = threading.Lock()
+DEPLOY_LOCKS = {}
+
+
+@contextmanager
+def feature_target(target):
+    token = FEATURE_TARGET.set(target)
+    try:
+        yield
+    finally:
+        FEATURE_TARGET.reset(token)
+
+
+def storage_path():
+    target = FEATURE_TARGET.get()
+    return DATA / "targets" / target["_storage"] if target and target.get("_storage") else DATA
+
+
+def feature_cipher():
+    with STORE_LOCK:
+        return init(storage_path())
+
+
+def stack_lock():
+    target = FEATURE_TARGET.get()
+    if not target:
+        return DEPLOY_LOCK
+    key = target.get("ssh_tunnel") or target["socket"]
+    with STORE_LOCK:
+        return DEPLOY_LOCKS.setdefault(key, threading.Lock())
+
 AGENT_SLOTS = threading.BoundedSemaphore(3)
 AGENT_IMAGE = os.environ.get("SWARMDECK_AGENT_IMAGE", "")
 HOST_METRICS = os.environ.get("SWARMDECK_HOST_METRICS") == "1"
@@ -86,7 +121,8 @@ class DockerConnection(http.client.HTTPConnection):
 
 
 def manager_socket():
-    return docker_socket(LEGACY_TARGET) if LEGACY_TARGET is not None else SOCKET
+    target = FEATURE_TARGET.get() or LEGACY_TARGET
+    return docker_socket(target) if target is not None else SOCKET
 
 
 def docker(path, method="GET", body=None, *, binary=False, socket_path=None):
@@ -116,14 +152,15 @@ def manager():
         raise ApiError("Connect SwarmDeck to an active Swarm manager.", 409)
 
 
-def init():
-    DATA.mkdir(mode=0o700, parents=True, exist_ok=True)
-    with sqlite3.connect(DATA / "swarmdeck.sqlite") as db:
+def init(directory=None):
+    directory = directory or DATA
+    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with sqlite3.connect(directory / "swarmdeck.sqlite") as db:
         db.execute("""CREATE TABLE IF NOT EXISTS stacks (
             name TEXT PRIMARY KEY, source TEXT NOT NULL, token BLOB,
             deployed TEXT, commit_sha TEXT
         )""")
-    keyfile = DATA / "credential.key"
+    keyfile = directory / "credential.key"
     try:
         with open(keyfile, "xb", opener=lambda path, flags: os.open(path, flags, 0o600)) as key:
             key.write(Fernet.generate_key())
@@ -133,7 +170,9 @@ def init():
 
 
 def records(name=None):
-    with sqlite3.connect(DATA / "swarmdeck.sqlite") as db:
+    if FEATURE_TARGET.get() and not (storage_path() / "swarmdeck.sqlite").exists():
+        return [] if name is None else None
+    with sqlite3.connect(storage_path() / "swarmdeck.sqlite") as db:
         if name is None:
             return db.execute("SELECT name,source,deployed,commit_sha,token IS NOT NULL FROM stacks ORDER BY name").fetchall()
         return db.execute("SELECT source,token FROM stacks WHERE name=?", (name,)).fetchone()
@@ -179,7 +218,7 @@ def authorize():
         expected = "Basic " + base64.b64encode(f"{USERNAME}:{PASSWORD}".encode()).decode()
         if not hmac.compare_digest(request.headers.get("Authorization", "").encode(), expected.encode()):
             return "SwarmDeck login required.", 401, {"WWW-Authenticate": 'Basic realm="SwarmDeck", charset="UTF-8"'}
-    if DASHBOARD is not None and not DASHBOARD.legacy_workspace and request.path.startswith("/api/") and not request.path.startswith("/api/v1/"):
+    if DASHBOARD is not None and not (DASHBOARD.legacy_workspace or LEGACY_TARGET is not None) and request.path.startswith("/api/") and not request.path.startswith("/api/v1/"):
         raise ApiError("Use operations configured for this dashboard.", 404)
     if request.method in ("POST", "PUT", "DELETE", "PATCH"):
         if request.headers.get("X-SwarmDeck-Action") != "1" or request.headers.get("Sec-Fetch-Site") == "cross-site":
@@ -316,18 +355,19 @@ def networks():
 
 
 @app.get("/api/networks/<network_id>")
-def network_detail(network_id):
+def network_detail(network_id, call=None):
     if not re.fullmatch(r"[a-z0-9]{12,64}", network_id):
         raise ApiError("Unknown network.", 404)
-    network = docker("/networks/" + network_id)
+    call = call or docker
+    network = call("/networks/" + network_id)
     detail = network_fields(network)
     detail["containers"] = [
         {"id": item_id, "name": item.get("Name") or item_id, "ipv4": item.get("IPv4Address"), "ipv6": item.get("IPv6Address")}
         for item_id, item in (network.get("Containers") or {}).items()
     ]
     detail["services"] = []
-    if detail["scope"] == "swarm" and docker("/info").get("Swarm", {}).get("ControlAvailable"):
-        for service in docker("/services"):
+    if detail["scope"] == "swarm" and call("/info").get("Swarm", {}).get("ControlAvailable"):
+        for service in call("/services"):
             spec = service["Spec"]
             if (spec.get("Labels") or {}).get(AGENT_LABEL) == "1":
                 continue
@@ -386,12 +426,12 @@ def apply_docker_update(call, kind, item_id, action, body):
 
 
 @app.route("/api/resources/<kind>", methods=["GET", "POST"])
-def resources(kind):
+def resources(kind, body=None):
     if kind not in DEMO_RESOURCES:
         raise ApiError("Unknown resource type.", 404)
     manager()
-    if request.method == "POST":
-        body = json_body()
+    if body is not None or (request.method == "POST" and FEATURE_TARGET.get() is None):
+        body = json_body() if body is None else body
         name = valid_name(body.get("name"))
         if "base64" in body:
             encoded = text_field(body, "base64", 700 * 1024)
@@ -424,11 +464,12 @@ def resources(kind):
 
 
 @app.route("/api/resources/<kind>/<item_id>", methods=["GET", "DELETE"])
-def resource(kind, item_id):
+def resource(kind, item_id, remove=None):
     if kind not in DEMO_RESOURCES or not (NAME.fullmatch(item_id) if DEMO else RESOURCE_ID.fullmatch(item_id)):
         raise ApiError("Unknown resource.", 404)
     manager()
-    if request.method == "DELETE":
+    removing = remove if remove is not None else request.method == "DELETE"
+    if removing:
         if DEMO:
             DEMO_RESOURCES[kind].pop(item_id, None)
         else:
@@ -453,10 +494,11 @@ def stack_sources():
 
 
 @app.put("/api/stacks/<name>")
-def save_stack(name):
+def save_stack(name, body=None):
     manager()
     valid_name(name)
-    body = json_body()
+    body = json_body() if body is None else body
+    cipher = feature_cipher() if FEATURE_TARGET.get() else CIPHER
     mode = body.get("type")
     saved_token = None
     if mode == "editor":
@@ -481,14 +523,14 @@ def save_stack(name):
         if token and not user:
             raise ApiError("Enter a GitHub username with the PAT.")
         if token:
-            saved_token = CIPHER.encrypt(token.encode())
+            saved_token = cipher.encrypt(token.encode())
         elif user and current:
             old = json.loads(current[0])
             if old.get("repo") == repo and old.get("user") == user:
                 saved_token = current[1]
     else:
         raise ApiError("Choose a stack source.")
-    with sqlite3.connect(DATA / "swarmdeck.sqlite") as db:
+    with sqlite3.connect(storage_path() / "swarmdeck.sqlite") as db:
         db.execute("""INSERT INTO stacks (name,source,token) VALUES (?,?,?)
                       ON CONFLICT(name) DO UPDATE SET source=excluded.source, token=excluded.token""",
                    (name, json.dumps(source), saved_token))
@@ -520,7 +562,7 @@ def github_get(url, token, limit):
 
 def checkout(source, encrypted, target):
     try:
-        token = CIPHER.decrypt(encrypted).decode() if encrypted else ""
+        token = (feature_cipher() if FEATURE_TARGET.get() else CIPHER).decrypt(encrypted).decode() if encrypted else ""
     except InvalidToken as exc:
         raise ApiError("Re-enter the GitHub PAT for this stack.", 409) from exc
     base = f"https://api.github.com/repos/{source['repo']}"
@@ -603,8 +645,8 @@ def reviewed_volume_names(stack, content):
 
 def stack_volume_job(node, stack, operation, values):
     binding = {"mount_profile": "docker_socket", "output": "agent_json", "write": operation.endswith("-remove")}
-    command = ["python", "/app/node_agent.py", operation, json.dumps({"stack": stack, **values})]
-    return worker_operation(node, None, None, binding=binding, command=command)
+    command = ["python", "-m", "backend.node_agent", operation, json.dumps({"stack": stack, **values})]
+    return worker_operation(node, None, None, target=FEATURE_TARGET.get(), binding=binding, command=command)
 
 
 def scan_stack_volumes(stack, content, selected_nodes=None):
@@ -636,7 +678,7 @@ def scan_stack_volumes(stack, content, selected_nodes=None):
             return [], [f"{label}: {error.message}"]
 
     with ThreadPoolExecutor(max_workers=3) as pool:
-        results = list(pool.map(collect, nodes))
+        results = list(pool.map(lambda pair: pair[0].run(collect, pair[1]), [(copy_context(), node) for node in nodes]))
     return {"items": [item for items, _ in results for item in items],
             "warnings": [warning for _, warnings in results for warning in warnings]}
 
@@ -688,12 +730,13 @@ def deploy_stack(name, mode, directory, content, clear=None):
 
 
 @app.post("/api/stacks/<name>/<operation>")
-def stack_operation(name, operation):
+def stack_operation(name, operation, body=None):
     valid_name(name)
     if operation not in ("preview", "validate", "deploy", "remove", "volumes"):
         raise ApiError("Unknown stack operation.", 404)
     manager()
-    if not DEPLOY_LOCK.acquire(blocking=False):
+    lock = stack_lock()
+    if not lock.acquire(blocking=False):
         raise ApiError("Another stack operation is running.", 409)
     try:
         if operation == "remove":
@@ -712,7 +755,8 @@ def stack_operation(name, operation):
                 compose = target / "docker-compose.yml"
                 compose.write_text(source["yaml"], encoding="utf-8")
             elif source["type"] == "folder":
-                folder = within(STACK_ROOT, relative(source["folder"]))
+                target_settings = FEATURE_TARGET.get() or LEGACY_TARGET or {}
+                folder = within(Path(target_settings.get("stack_root", STACK_ROOT)).resolve(), relative(source["folder"]))
                 compose = within(folder, Path("docker-compose.yml"))
                 if not compose.is_file():
                     compose = within(folder, Path("docker-compose.yaml"))
@@ -724,7 +768,7 @@ def stack_operation(name, operation):
             if operation == "validate":
                 run_cli(["config", "--compose-file", "-"], compose.parent, content)
                 return {"output": "Compose validation passed.", "commit": sha}
-            body = json_body()
+            body = json_body() if body is None else body
             if hashlib.sha256(content.encode()).hexdigest() != body.get("digest") or sha != body.get("commit"):
                 raise ApiError("The source changed. Preview it again before deploying.", 409)
             if operation == "volumes":
@@ -739,11 +783,11 @@ def stack_operation(name, operation):
             if DEMO:
                 return {"output": "Demo mode: no changes were sent to Docker.", "commit": sha}
             output = deploy_stack(name, mode, compose.parent, content, clear)
-            with sqlite3.connect(DATA / "swarmdeck.sqlite") as db:
+            with sqlite3.connect(storage_path() / "swarmdeck.sqlite") as db:
                 db.execute("UPDATE stacks SET deployed=strftime('%Y-%m-%dT%H:%M:%SZ','now'), commit_sha=? WHERE name=?", (sha, name))
             return {"output": output or "Docker accepted the deployment.", "commit": sha}
     finally:
-        DEPLOY_LOCK.release()
+        lock.release()
 
 
 
@@ -792,7 +836,7 @@ def worker_spec(node_id, job_name, operation, volume_name, *, target=None, bindi
     mounts = [{"Type": "bind", "Source": source, "Target": target, "ReadOnly": host_metrics,
                **({"BindOptions": {"NonRecursive": True}} if target == "/host-disk" else {})}
               for source, target in sources.items()]
-    args = command or ["python", "/app/node_agent.py", operation]
+    args = command or ["python", "-m", "backend.node_agent", operation]
     if volume_name:
         args.append(volume_name)
     return {"Name": job_name, "Labels": {AGENT_LABEL: "1", AGENT_TTL: str(int(time.time()) + 180)},
@@ -953,11 +997,77 @@ def setup_settings(path):
     raise ConfigError("Choose file, swarm, or git config storage.")
 
 
-def load_dashboard(path, adapter_directory=None):
+def swarm_feature(target, operation, values):
+    with feature_target(target):
+        if operation == "overview":
+            if DEMO:
+                services, nodes, tasks = demo_docker("/services"), demo_docker("/nodes"), demo_docker("/tasks")
+            else:
+                manager()
+                services, nodes, tasks = docker("/services?status=true"), docker("/nodes"), docker("/tasks")
+            services = [item for item in services if (item["Spec"].get("Labels") or {}).get(AGENT_LABEL) != "1"]
+            ids = {item["ID"] for item in services}
+            return {"services": len(services), "nodes": len(nodes),
+                    "stacks": len({name for item in services if (name := (item["Spec"].get("Labels") or {}).get("com.docker.stack.namespace"))}),
+                    "running": sum(task["Status"]["State"] == "running" and task["ServiceID"] in ids for task in tasks)}
+        if operation == "networks.inspect":
+            return network_detail(values["id"], call=demo_docker if DEMO else docker)
+        if operation in ("stacks.list", "stacks.inspect"):
+            saved = {item["name"]: item for item in stack_sources()["items"]}
+            if DEMO:
+                deployed = {"edge", "frontend", "backend"}
+            else:
+                manager()
+                deployed = {stack for service in docker("/services")
+                            if (stack := (service["Spec"].get("Labels") or {}).get("com.docker.stack.namespace"))}
+            if operation == "stacks.inspect":
+                name = valid_name(values["name"])
+                return {**saved.get(name, {"name": name}), "running": name in deployed, "saved": name in saved}
+            return {"items": [{**saved.get(name, {"name": name}), "running": name in deployed}
+                              for name in sorted(deployed | saved.keys())]}
+        if operation == "stacks.save":
+            return save_stack(values["name"], values)
+        if operation.startswith("stacks."):
+            return stack_operation(values["name"], operation.partition(".")[2], values)
+        kind, _, action = operation.partition(".")
+        if action == "list":
+            return resources(kind)
+        if action == "create":
+            return resources(kind, values)[0]
+        if action == "remove":
+            return resource(kind, values["id"], remove=True)
+        if action == "inspect":
+            item = next((entry for entry in resources(kind)["items"] if entry["id"] == values["id"]), None)
+            if not item:
+                raise ApiError("Resource not found.", 404)
+            return {**item, **(resource(kind, values["id"], remove=False) if kind == "configs" else {})}
+        raise ApiError("Unknown workflow operation.", 404)
+
+
+def load_dashboard(path=None, adapter_directory=None):
     roots = [Path(__file__).resolve().parent / "adapters", Path(adapter_directory or "/etc/swarmdeck/adapters")]
     services = {"docker_request": docker, "agent_run": node_agent.run, "swarm_exec": configured_worker,
-                "docker_update": apply_docker_update, "docker_log_text": log_text}
-    return Dashboard(load_yaml(Path(path)), discover(roots, services))
+                "docker_update": apply_docker_update, "docker_log_text": log_text, "swarm_feature": swarm_feature}
+    if DEMO:
+        def demo_worker(call, target, node_id, binding, command):
+            operation, *args = command[3:]
+            return demo_node_operation(f"n{int(node_id)}", operation, args[0] if args else None)
+        services.update(docker_request=demo_docker, swarm_exec=demo_worker)
+    if path:
+        config = load_yaml(Path(path))
+    else:
+        try:
+            swarm = DEMO or bool(docker("/info").get("Swarm", {}).get("ControlAvailable"))
+        except ApiError:
+            swarm = True
+        features = ["overview", "services", "nodes", "stacks", "tasks", "configs", "secrets", "volumes", "host_metrics",
+                    "networks", "containers"] if swarm else ["containers", "networks", "volumes", "images", "disk_usage"]
+        config = {"targets": {"local": {"connection": "docker_socket", "socket": SOCKET, "swarm": swarm,
+                  "features": features, "label": "Production Swarm" if DEMO else "Local Docker",
+                  "agent_image": AGENT_IMAGE, "host_metrics": HOST_METRICS}}}
+        if swarm:
+            config["legacy_workspace"] = "local"
+    return Dashboard(config, discover(roots, services))
 
 
 if __name__ == "__main__":
@@ -981,7 +1091,11 @@ if __name__ == "__main__":
             METRICS_DISK_PATH = target.get("metrics_disk_path", METRICS_DISK_PATH)
     if not DEMO and not PASSWORD:
         raise SystemExit("Set SWARMDECK_PASSWORD or run with SWARMDECK_MODE=demo.")
-    if DASHBOARD is None or DASHBOARD.legacy_workspace:
+    if DASHBOARD is None:
+        CIPHER = init()
+        DASHBOARD = load_dashboard()
+        LEGACY_TARGET = DASHBOARD.targets["local"][1]
+    elif DASHBOARD.legacy_workspace:
         CIPHER = init()
     ensure_cleanup(DASHBOARD)
     serve(app, host=os.environ.get("HOST", "127.0.0.1"), port=int(os.environ.get("PORT", "8080")),

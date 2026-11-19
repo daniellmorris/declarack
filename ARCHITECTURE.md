@@ -2,6 +2,12 @@
 
 SwarmDeck becomes a small dashboard framework with Docker Swarm as its first full application. The same Python backend and React frontend can connect to a standalone Docker engine, an SSH host, or a generic upstream HTTP API. Adapters ship in the same production image. The dashboard can discover additional adapter packages from an operator-mounted directory when it starts.
 
+## Repository layout
+
+- `backend/` contains the Python application, built-in adapters and their YAML definitions, the worker entry point, and backend tests.
+- `frontend/` contains the React renderer, shared workflow controls, styles, and Vite package files.
+- The repository root contains deployment files, dependencies for the Python backend, and example configuration.
+
 ## What goes where
 
 | Layer | Owns |
@@ -16,7 +22,7 @@ An adapter implements a reusable mechanism. Adding a new list or inspect operati
 
 ## Adapter discovery
 
-Each adapter occupies one directory with a manifest and a Python entry point. The image includes the built-in packages under `/app/adapters`. Operators can mount an optional read-only directory at `/etc/swarmdeck/adapters` for additional packages.
+Each adapter occupies one directory with a manifest and a Python entry point. The image includes the built-in packages under `/app/backend/adapters`. Operators can mount an optional read-only directory at `/etc/swarmdeck/adapters` for additional packages.
 
 ```text
 adapters/
@@ -51,7 +57,7 @@ To add an adapter, put its directory under one of the discovery roots, make its 
 
 Adapter Python runs inside the dashboard process with its credentials and connection permissions. Treat an adapter directory like application code and restrict who can modify it. The Settings UI edits dashboard configuration. Adapter installation and changes to trusted execution definitions happen through deployment.
 
-The initial implementation includes Docker socket, Swarm node jobs, SSH, and HTTP adapters. Legacy-only workflows can be enabled on one configured Swarm target with `legacy_workspace`. See [README.md](README.md) for deployment switches.
+The initial implementation includes Docker socket, Swarm node jobs, SSH, and HTTP adapters. Stack, config, and secret views use the same renderer as other features. Use `legacy_workspace` to associate an existing database and bookmarks with one configured Swarm target. See [README.md](README.md) for deployment switches.
 
 ## Connections and operations
 
@@ -101,7 +107,7 @@ operations:
         inputs:
           node_id: {type: string}
         all_nodes: true
-        command: [python, /app/node_agent.py, volumes]
+        command: [python, -m, backend.node_agent, volumes]
         mount_profile: docker_socket
         output: agent_json
       docker_standalone:

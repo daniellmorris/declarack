@@ -1,10 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import jsonata from 'jsonata';
+import Workflow from './workflow';
 
 const link = (target, feature, item) => '#/' + [target, feature, item].filter(value => value !== undefined).map(encodeURIComponent).join('/');
 
 function route() {
-  try { return location.hash.slice(2).split('/').map(decodeURIComponent); }
+  try {
+    if (location.hash.startsWith('#/')) return location.hash.slice(2).split('/').map(decodeURIComponent);
+    const [section, action, id] = location.hash.slice(1).split('/').map(decodeURIComponent);
+    return ['', action === 'metrics' ? 'host_metrics' : section, action === 'new' ? '~new' : action === 'metrics' ? undefined : id,
+      action === 'metrics' ? id : undefined];
+  }
   catch { return []; }
 }
 async function evaluate(query, data) { return jsonata(query).evaluate(data); }
@@ -13,11 +19,13 @@ function display(value) {
   if (typeof value === 'object') return Array.isArray(value) && value.every(item => typeof item !== 'object') ? value.join(', ') || '—' : JSON.stringify(value);
   return String(value);
 }
+const at = (object, path) => path?.split('.').reduce((value, part) => value?.[part], object);
+const EMPTY = Object.freeze({});
 const array = value => value == null ? [] : Array.isArray(value) ? value : [value];
 
-function Feature({ target, feature, item, api, revision }) {
+function Feature({ target, feature, item, api, revision, selectedNode }) {
   const [nodes, setNodes] = useState([]);
-  const [node, setNode] = useState(feature.inputs.node_id?.type === 'string' ? 'all' : '');
+  const [node, setNode] = useState(selectedNode || (feature.inputs.node_id?.type === 'string' ? 'all' : ''));
   const [result, setResult] = useState();
   const [rows, setRows] = useState([]);
   const [pending, setPending] = useState(null);
@@ -25,12 +33,20 @@ function Feature({ target, feature, item, api, revision }) {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [output, setOutput] = useState(null);
-  const details = item !== undefined ? feature.details : undefined;
+  const creating = item === '~new' && Boolean(feature.workflow?.create_label);
+  const details = item !== undefined && !creating ? feature.details : undefined;
+  const workflow = feature.workflow && (creating || details);
+  const [cards, setCards] = useState([]);
+  const [search, setSearch] = useState('');
   const run = (name, inputs) => api('v1/targets/' + encodeURIComponent(target.id) + '/operations/' + encodeURIComponent(name) + '/run',
     'POST', inputs).then(response => response.result);
 
   async function updateResult(raw) {
     setResult(raw);
+    if (feature.cards) {
+      setCards(await Promise.all(feature.cards.map(async card => ({ ...card, result: await evaluate(card.value, raw) }))));
+      return;
+    }
     if (details) {
       setRows(await Promise.all(details.fields.map(async field => [field.label, await evaluate(field.value, raw)])));
       return;
@@ -63,7 +79,7 @@ function Feature({ target, feature, item, api, revision }) {
   }, [feature.selector, revision]);
 
   useEffect(() => {
-    if ((details || !feature.manual) && (!feature.inputs.node_id || node)) collect();
+    if (!creating && (details || !feature.manual) && (!feature.inputs.node_id || node)) collect();
   }, [revision]);
 
   async function saveAction(event) {
@@ -98,7 +114,26 @@ function Feature({ target, feature, item, api, revision }) {
   }
 
   const actions = feature.actions || [];
-  const title = details ? display(result?.Name || result?.Spec?.Name || item) : feature.title;
+  const title = creating ? feature.workflow.create_label : details ? display(at(result, details.title) || result?.name || result?.Name || result?.Spec?.Name || item) : feature.title;
+  const back = () => { location.hash = link(target.id, feature.id); };
+  const matchesSearch = ({cells}) => !search || cells.some(cell => display(cell).toLowerCase().includes(search.toLowerCase()));
+  if (workflow) return <>
+    <a className="view-link back-link" href={link(target.id, feature.id)}>← Back to {feature.title.toLowerCase()}</a>
+    <div className="page-head"><h1>{title}</h1></div>
+    <section className="panel detail-body">
+      {error && <div className="notice error" role="alert">{error}</div>}
+      {(creating || result !== undefined) && <Workflow definition={feature.workflow} feature={{...feature, targetLabel:target.label, provider:target.provider}}
+        entry={result || EMPTY} creating={creating} nodes={nodes} run={run} evaluate={evaluate} display={display} reload={collect}
+        back={back} open={id => { location.hash = link(target.id, feature.id, id); }} />}
+    </section>
+  </>;
+  if (feature.cards) return <>
+    <div className="page-head"><h1>{feature.title}</h1></div>
+    {error && <div className="notice error" role="alert">{error}</div>}
+    <div className="snapshot-grid">{cards.map(card => <a className="panel detail-body" key={card.label} href={link(target.id, card.feature)}>
+      <small>{card.label}</small><strong>{display(card.result)}</strong>
+    </a>)}</div>
+  </>;
   return <>
     {details && <a className="view-link back-link" href={link(target.id, feature.id)}>← Back to {feature.title.toLowerCase()}</a>}
     <div className="page-head"><div><h1>{title}</h1>{feature.description && <p>{feature.description}</p>}</div></div>
@@ -109,11 +144,14 @@ function Feature({ target, feature, item, api, revision }) {
           {!node && <option value="">Choose a node</option>}
           {nodes.map(item => <option key={item.ID} value={item.ID}>{item.Description?.Hostname || item.ID}</option>)}
         </select></label>}
+        {!details && feature.workflow?.create_label && <a className="primary" href={link(target.id, feature.id, '~new')}>{feature.workflow.create_label}</a>}
+        {!details && (feature.columns || []).length > 0 && <label className="search"><input type="search" placeholder="Search" aria-label="Search"
+          value={search} onChange={event => setSearch(event.target.value)} /></label>}
         <button className="secondary" onClick={collect} disabled={busy || (feature.inputs.node_id && !node)}>
           {busy ? 'Working…' : feature.manual && result === undefined ? 'Collect' : 'Refresh'}
         </button>
-        {actions.filter(action => details ? action.detail && (!action.replicated || result?.Spec?.Mode?.Replicated) : !action.row && !action.detail).map(action =>
-          <button key={action.operation} className="primary" disabled={busy} onClick={() => setPending({ action, entry: details ? result : undefined })}>{action.label}</button>)}
+        {actions.filter(action => details ? action.detail && (!action.requires || at(result, action.requires)) : !action.row && !action.detail).map(action =>
+          <button key={action.operation} className="primary" disabled={busy || (details && !result)} onClick={() => setPending({ action, entry: details ? result : undefined })}>{action.label}</button>)}
       </div>
       {pending && <form className="editor-form notice confirmation" onSubmit={saveAction}>
         <h2>{pending.action.label}</h2>
@@ -140,13 +178,13 @@ function Feature({ target, feature, item, api, revision }) {
         rows.length ? <div className="table-scroll configured-table"><table>
           <thead><tr>{(feature.columns || []).map((column, index) => <th scope="col" key={index}>{column.label}</th>)}
             {(feature.details || actions.some(action => action.row && !action.detail)) && <th scope="col">Actions</th>}</tr></thead>
-          <tbody>{rows.map(({ entry, cells }, index) => <tr key={index}>
+          <tbody>{rows.filter(matchesSearch).map(({ entry, cells }, index) => <tr key={index}>
             {cells.map((value, column) => <td key={column}>{display(value)}</td>)}
             {(feature.details || actions.some(action => action.row && !action.detail)) && <td><div className="row-actions">
               {feature.details && entry?.[feature.details.row_id] && <a className="secondary"
                 href={link(target.id, feature.id, entry[feature.details.row_id])}>View details</a>}
               {actions.filter(action => action.row && !action.detail).map(action => <button key={action.operation} className="secondary"
-                disabled={busy || (action.operation === 'volumes.remove' && entry.containers?.length > 0)}
+                disabled={busy || Boolean(action.disabled && (Array.isArray(entry[action.disabled]) ? entry[action.disabled].length : entry[action.disabled]))}
                 onClick={() => setPending({ action, entry })}>{action.label}</button>)}
             </div></td>}
           </tr>)}</tbody>
@@ -210,14 +248,14 @@ function Settings({ api, saved }) {
 }
 
 export default function ConfiguredDashboard({ targets, api, settings, reload, legacyWorkspace }) {
-  const [[targetId, featureId, item], setRoute] = useState(route);
+  const [[targetId, featureId, item, selectedNode], setRoute] = useState(route);
   const [revision, setRevision] = useState(0);
   useEffect(() => {
     const update = () => { setRoute(route()); window.scrollTo(0, 0); };
     window.addEventListener('hashchange', update);
     return () => window.removeEventListener('hashchange', update);
   }, []);
-  const selected = targets.find(target => target.id === targetId) || targets[0];
+  const selected = targets.find(target => target.id === (targetId || legacyWorkspace)) || targets[0];
   const settingsPage = targetId === 'settings' && !featureId && settings;
   const feature = selected.features.find(feature => feature.id === featureId) || selected.features[0];
   return <>
@@ -230,13 +268,12 @@ export default function ConfiguredDashboard({ targets, api, settings, reload, le
       }}>{targets.map(target => <option key={target.id} value={target.id}>{target.label}</option>)}</select></label>}
       <nav aria-label="Workspace">{selected.features.map(entry => <a key={entry.id} href={link(selected.id, entry.id)}
         aria-current={!settingsPage && entry.id === feature?.id ? 'page' : undefined}>{entry.title}</a>)}
-        {legacyWorkspace && <a href="#overview">Swarm workspace</a>}
         {settings && <a href="#/settings" aria-current={settingsPage ? 'page' : undefined}>Settings</a>}</nav>
     </aside>
     <div className="workspace">
       <header className="topbar"><div id="breadcrumb"><span>{selected.label}</span>{settingsPage ? <strong>Settings</strong> : feature && <strong>{feature.title}</strong>}</div>
         {!settingsPage && feature && !feature.manual && <button className="secondary" onClick={() => setRevision(previous => previous + 1)}>Refresh</button>}</header>
-      <main>{settingsPage ? <Settings api={api} saved={reload} /> : feature ? <Feature key={JSON.stringify([selected.id, feature.id, item])} {...{ target: selected, feature, item, api, revision }} /> :
+      <main>{settingsPage ? <Settings api={api} saved={reload} /> : feature ? <Feature key={JSON.stringify([selected.id, feature.id, item, selectedNode])} {...{ target: selected, feature, item, api, revision, selectedNode }} /> :
         <div className="notice">No features are enabled for this target.</div>}</main>
     </div>
   </>;

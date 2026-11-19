@@ -120,7 +120,7 @@ def run(operation, name, docker):
 
 
 def main():
-    from server import ApiError, docker, valid_name
+    from backend.server import ApiError, docker, valid_name
 
     try:
         operation, *args = sys.argv[1:]

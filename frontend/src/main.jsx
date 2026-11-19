@@ -1,0 +1,28 @@
+import React, { useEffect, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import ConfiguredDashboard from './configured';
+import './style.css';
+
+async function api(path, method = 'GET', body) {
+  const response = await fetch('/api/' + path, {
+    method, headers: method === 'GET' ? {} : { 'Content-Type': 'application/json', 'X-SwarmDeck-Action': '1' },
+    body: body === undefined ? undefined : JSON.stringify(body)
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error([data.error || 'Request failed (' + response.status + ').', data.output].filter(Boolean).join('\n'));
+  return data;
+}
+
+function Bootstrap() {
+  const [configuration, setConfiguration] = useState(null);
+  const [failure, setFailure] = useState('');
+  const reload = () => api('v1/targets').then(setConfiguration);
+  useEffect(() => { reload().catch(error => setFailure(error.message)); }, []);
+  if (!configuration?.targets.length) return <main><div className="notice" role={failure ? 'alert' : 'status'}>
+    {failure || (configuration ? 'No dashboard targets are configured.' : 'Loading dashboard…')}
+  </div></main>;
+  return <ConfiguredDashboard targets={configuration.targets} api={api} settings={configuration.settings}
+    legacyWorkspace={configuration.legacy_workspace} reload={reload} />;
+}
+
+createRoot(document.getElementById('root')).render(<Bootstrap />);

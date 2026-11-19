@@ -1,9 +1,9 @@
 from pathlib import Path
 import shlex
 
-from adapters_support import command_arguments, decode_output, run_command, validate_command
-from dashboard_core import ConfigError
-from ssh_transport import ssh_arguments
+from backend.adapters_support import command_arguments, decode_output, run_command, validate_command
+from backend.dashboard_core import ConfigError
+from backend.ssh_transport import ssh_arguments
 
 
 def validate(binding, schema):

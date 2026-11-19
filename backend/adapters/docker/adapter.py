@@ -1,13 +1,15 @@
 
-from dashboard_core import ConfigError, OperationError, absolute
-from adapters_support import request_body, request_path, validate_request
-from ssh_transport import TunnelSpec, docker_socket
+from backend.dashboard_core import ConfigError, OperationError, absolute
+from backend.adapters_support import request_body, request_path, validate_request
+from backend.ssh_transport import TunnelSpec, docker_socket
 
 
 def prepare(settings):
     if type(settings.get("swarm", False)) is not bool:
         raise ConfigError("swarm must be a boolean.")
     target = dict(settings)
+    if "stack_root" in target:
+        absolute(target["stack_root"], "Stack source root")
     if "ssh_tunnel" in target:
         if "socket" in target:
             raise ConfigError("Choose a Docker socket or a managed SSH tunnel.")

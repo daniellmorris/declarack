@@ -1,6 +1,0 @@
-id: swarm
-api_version: 1
-entrypoint: adapter.py:register
-depends_on: [docker]
-operations: [operations.yaml]
-features: [features.yaml]

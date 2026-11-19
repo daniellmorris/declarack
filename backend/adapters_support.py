@@ -5,7 +5,7 @@ import subprocess
 import tempfile
 from urllib.parse import quote, urlencode
 
-from dashboard_core import ConfigError, OperationError
+from backend.dashboard_core import ConfigError, OperationError
 
 MAX_OUTPUT = 2 * 1024 * 1024
 

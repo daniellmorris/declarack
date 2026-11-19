@@ -11,7 +11,7 @@ targets:
   #   swarm: true
   #   agent_image: registry.example.com/swarmdeck:0.3
   #   host_metrics: true
-  #   features: [services, nodes, tasks, networks, volumes, host_metrics]
+  #   features: [overview, services, nodes, tasks, stacks, configs, secrets, networks, volumes, host_metrics]
 
   # backup:
   #   connection: ssh
@@ -26,7 +26,7 @@ targets:
 #   username: admin
 #   password_file: /run/secrets/swarmdeck_admin_password
 
-# Keep the full existing Swarm workspace and SQLite stack records when migrating:
+# Associate existing SQLite stack records and old bookmarks with a configured target:
 # legacy_workspace: production
 
 # Generic upstream example. Add the target inside "targets", then add these at

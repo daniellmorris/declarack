@@ -31,47 +31,85 @@ features:
     - label: Scale service
       operation: swarm.services.scale
       detail: true
-      replicated: true
-      row: {id: ID}
+      row:
+        id: ID
       confirmation: Apply the selected replica count?
+      requires: Spec.Mode.Replicated
     - label: Load logs
       operation: swarm.services.logs
       detail: true
-      row: {id: ID}
+      row:
+        id: ID
       output: logs
   nodes:
     title: Nodes
     operation: swarm.nodes.list
     rows: $
     columns:
-    - label: Hostname
+    - &id001
+      label: Hostname
       value: Description.Hostname
-    - label: Role
+    - &id002
+      label: Role
       value: Spec.Role
-    - label: State
+    - &id003
+      label: State
       value: Status.State
-    - label: Availability
+    - &id004
+      label: Availability
       value: Spec.Availability
     actions:
     - label: Change availability
       operation: swarm.nodes.availability
-      row: {id: ID}
+      row:
+        id: ID
       confirmation: Changing availability may reschedule running tasks.
+      detail: true
+    details:
+      operation: swarm.nodes.inspect
+      row_id: ID
+      input: id
+      title: Description.Hostname
+      fields:
+      - *id001
+      - *id002
+      - *id003
+      - *id004
+      - label: Address
+        value: Status.Addr
   tasks:
     title: Tasks
     operation: swarm.tasks.list
     rows: $
     columns:
-    - label: Task
+    - &id005
+      label: Task
       value: ID
-    - label: Service
+    - &id006
+      label: Service
       value: ServiceID
-    - label: Node
+    - &id007
+      label: Node
       value: NodeID
-    - label: State
+    - &id008
+      label: State
       value: Status.State
-    - label: Desired
+    - &id009
+      label: Desired
       value: DesiredState
+    details:
+      operation: swarm.tasks.inspect
+      row_id: ID
+      input: id
+      title: ID
+      fields:
+      - *id005
+      - *id006
+      - *id007
+      - *id008
+      - *id009
+      - label: Details
+        value: Status.Err
   host_metrics:
     title: Host metrics
     operation: host.metrics

@@ -3,8 +3,8 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
-from adapters_support import MAX_OUTPUT, decode_output, request_body, request_path, validate_request
-from dashboard_core import ConfigError, OperationError, read_credential
+from backend.adapters_support import MAX_OUTPUT, decode_output, request_body, request_path, validate_request
+from backend.dashboard_core import ConfigError, OperationError, read_credential
 
 
 class NoRedirect(HTTPRedirectHandler):

@@ -49,11 +49,11 @@ docker run --rm -e SWARMDECK_MODE=demo -p 127.0.0.1:8080:8080 swarmdeck
 The demo uses sample inventory and temporary data. For local development with Node 22.12+ and Python 3.12+, run:
 
 ```sh
-npm ci
-npm run build
+npm --prefix frontend ci
+npm --prefix frontend run build
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
-SWARMDECK_MODE=demo .venv/bin/python server.py
+SWARMDECK_MODE=demo .venv/bin/python -m backend.server
 ```
 
 A local Docker CLI enables Compose validation in the demo. Networks with a private CA can pass a host CA bundle to Docker BuildKit with `--secret id=build_ca,src=/path/to/ca-bundle.crt`. This only affects dependency installation during the build.
@@ -63,7 +63,7 @@ A local Docker CLI enables Compose validation in the demo. Networks with a priva
 Build and publish this same image to a registry that the Swarm nodes can pull from. Set `SWARMDECK_AGENT_IMAGE` to that image reference on the manager, preferably by digest. Use the same version for the dashboard and node jobs.
 
 - In **Volumes**, choose a node or all nodes and select **Refresh volumes**. Each result shows the node, volume driver, and local container attachments. Create a named local volume on a selected node or remove an unused volume. Docker enforces its own in-use checks. Removing a volume deletes its data.
-- To enable host metrics, set `SWARMDECK_HOST_METRICS=1` on the dashboard. Open a node’s **Metrics** tab to collect CPU, memory, host disk, swap, network throughput, kernel, and uptime. Each snapshot shows its collection time. Disk capacity is measured on the filesystem containing `/etc` by default. Set `SWARMDECK_HOST_DISK_PATH` to an absolute directory on a different node filesystem, such as the Docker data directory, to measure it instead.
+- To enable host metrics, set `SWARMDECK_HOST_METRICS=1` on the dashboard. Open **Host metrics**, select a node, and choose **Collect** to see CPU, memory, host disk, swap, network throughput, kernel, and uptime. Each snapshot shows its collection time. Disk capacity is measured on the filesystem containing `/etc` by default. Set `SWARMDECK_HOST_DISK_PATH` to an absolute directory on a different node filesystem, such as the Docker data directory, to measure it instead.
 - Volume jobs mount the selected node’s Docker socket. If all worker sockets use an alternate path, set `SWARMDECK_WORKER_SOCKET` to that host path. Metrics jobs use read-only Linux host mounts.
 - Jobs require a ready, active Linux node and a Docker Engine with support for replicated jobs. The manager pins each job by node ID, reads its JSON result via Docker task logs, and removes the job. A timed-out write can have an unknown outcome, so refresh the volume list before retrying. No inbound callback or persistent worker process is required.
 
@@ -77,9 +77,9 @@ Resource details and creation forms have their own URLs. Use the back link or yo
 
 The original single-manager setup works without a config file. To use configured targets, start with [dashboard.example.yaml](dashboard.example.yaml), mount it as `/etc/swarmdeck/dashboard.yaml`, and set `SWARMDECK_CONFIG=/etc/swarmdeck/dashboard.yaml`. Mount the sockets and credential files referenced by that config. Use `auth.password_file` for a mounted password secret or set `SWARMDECK_PASSWORD` for development.
 
-The example enables standalone Docker. Add a Swarm manager, an SSH host, or an upstream HTTP API as another target. Swarm never uses SSH to reach workers. SSH host metrics require `python3` on the remote Linux host and an OpenSSH-format identity readable by the dashboard. Set `legacy_workspace: <swarm-target-id>` to retain the full existing Swarm workspace, including Stacks, Configs, and Secrets. The legacy workspace uses its existing SQLite storage. A configured deployment without that workspace does not initialize SQLite.
+The example enables standalone Docker. Add a Swarm manager, an SSH host, or an upstream HTTP API as another target. Swarm never uses SSH to reach workers. SSH host metrics require `python3` on the remote Linux host and an OpenSSH-format identity readable by the dashboard. Enable `stacks`, `configs`, and `secrets` in each applicable Swarm target. The same YAML renderer serves configured targets and single-manager installs. Use `legacy_workspace: <swarm-target-id>` to associate pre-existing saved stacks and bookmark routes with that target. Other targets keep stack sources in separate subdirectories of the data volume. SwarmDeck creates a target’s SQLite store when a source is first saved.
 
-The app discovers built-in adapters in `/app/adapters` and additional packages in `/etc/swarmdeck/adapters` or `SWARMDECK_ADAPTER_DIR`. Mount additional adapters read-only and restart to load them. An adapter can register a connection, operation executor, and optional YAML files with operations and features. See the [architecture writeup](ARCHITECTURE.md) for the boundaries and the existing `adapters/` packages for the actual config schema.
+The app discovers built-in adapters in `/app/backend/adapters` and additional packages in `/etc/swarmdeck/adapters` or `SWARMDECK_ADAPTER_DIR`. Mount additional adapters read-only and restart to load them. An adapter can register a connection, operation executor, and optional YAML files with operations and features. See the [architecture writeup](ARCHITECTURE.md) for the boundaries and the existing `backend/adapters/` packages for the actual config schema.
 
 ### Settings storage
 
@@ -91,7 +91,7 @@ Settings can validate YAML and test a target connection. Choose how it applies c
 
 Authentication, adapter packages, and operation and feature definitions are deployment settings. They cannot be changed from the dashboard's Settings editor.
 
-Run the adapter and storage tests with `python -m unittest discover -s tests` after installing the Python dependencies.
+Run the adapter and storage tests with `python -m unittest discover -s backend/tests` after installing the Python dependencies.
 
 ### Remote Docker over a managed SSH tunnel
 
@@ -108,11 +108,11 @@ targets:
       identity_file: /run/secrets/production_ssh_key
       known_hosts_file: /etc/swarmdeck/known_hosts
       remote_socket: /var/run/docker.sock
-    features: [services, nodes, tasks, networks, volumes, host_metrics]
+    features: [overview, services, nodes, tasks, stacks, configs, secrets, networks, volumes, host_metrics]
     agent_image: registry.example.com/swarmdeck:0.3
     host_metrics: true
 ```
 
 Mount the OpenSSH-format private key and a verified `known_hosts` file in the container. Set the private key mount to mode `0400` and make it readable by the dashboard process. The manager's SSH server must allow stream-local forwarding and the SSH account must be able to access the manager's Docker socket. A nonstandard SSH port can be set with `port`. The socket is private to the dashboard container. Use a separate target for each manager. Swarm reaches workers via the manager's Docker API.
 
-The optional Swarm workspace and its bundled Docker CLI use the selected manager connection too. The Swarm-backed Settings store still uses its deployment-side manager socket, configured separately with `SWARMDECK_CONFIG_SOCKET`.
+Stack operations and the bundled Docker CLI use the selected manager connection too. The Swarm-backed Settings store still uses its deployment-side manager socket, configured separately with `SWARMDECK_CONFIG_SOCKET`.

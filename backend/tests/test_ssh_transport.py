@@ -3,9 +3,9 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from dashboard_core import ConfigError, OperationError
-from server import load_dashboard
-from ssh_transport import TunnelPool, TunnelSpec
+from backend.dashboard_core import ConfigError, OperationError
+from backend.server import load_dashboard
+from backend.ssh_transport import TunnelPool, TunnelSpec
 
 
 class ManagedTunnel(unittest.TestCase):
@@ -28,7 +28,7 @@ class ManagedTunnel(unittest.TestCase):
     def test_reuses_tunnel_and_retires_removed_connection(self):
         spec = TunnelSpec(("ssh", "--", "manager"), "/var/run/docker.sock")
         pool = TunnelPool()
-        with patch("ssh_transport.Tunnel") as tunnel:
+        with patch("backend.ssh_transport.Tunnel") as tunnel:
             tunnel.return_value.socket.return_value = "/private/docker.sock"
             self.assertEqual(pool.socket(spec), "/private/docker.sock")
             self.assertEqual(pool.socket(spec), "/private/docker.sock")

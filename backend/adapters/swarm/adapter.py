@@ -1,8 +1,8 @@
 from concurrent.futures import ThreadPoolExecutor
 
-from adapters_support import command_arguments, validate_command
-from dashboard_core import ConfigError, DOCKER_ID, OperationError
-from ssh_transport import docker_socket
+from backend.adapters_support import command_arguments, validate_command
+from backend.dashboard_core import ConfigError, DOCKER_ID, OperationError
+from backend.ssh_transport import docker_socket
 
 
 def validate(binding, schema):
@@ -72,3 +72,14 @@ def register(registry, services):
 
     registry.executor("swarm.exec", "docker_socket", validate, execute)
     registry.executor("swarm.update", "docker_socket", validate_update, update)
+
+    workflows = {"overview", "networks.inspect", "stacks.list", "stacks.inspect", "stacks.save",
+                 "stacks.preview", "stacks.validate", "stacks.deploy", "stacks.remove", "stacks.volumes",
+                 *(f"{kind}.{action}" for kind in ("configs", "secrets") for action in ("list", "inspect", "create", "remove"))}
+
+    def validate_workflow(binding, schema):
+        if binding.get("handler") not in workflows:
+            raise ConfigError("Unknown Swarm workflow handler.")
+
+    registry.executor("swarm.workflow", "docker_socket", validate_workflow,
+                      lambda target, binding, inputs: services["swarm_feature"](target, binding["handler"], inputs))

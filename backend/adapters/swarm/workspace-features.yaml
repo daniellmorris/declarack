@@ -1,0 +1,388 @@
+features:
+  overview:
+    title: Cluster overview
+    operation: overview.read
+    cards:
+    - label: Services
+      value: services
+      feature: services
+    - label: Nodes
+      value: nodes
+      feature: nodes
+    - label: Stacks
+      value: stacks
+      feature: stacks
+    - label: Running tasks
+      value: running
+      feature: tasks
+  stacks:
+    title: Stacks
+    operation: stacks.list
+    rows: items
+    columns:
+    - label: Stack
+      value: name
+    - label: Source
+      value: type
+    - label: Repository or folder
+      value: 'repo ? repo & " @ " & tag : folder'
+    - label: Deployed
+      value: 'running ? "Yes" : "No"'
+    - label: Last deployed commit
+      value: commit
+    details:
+      operation: stacks.inspect
+      row_id: name
+      input: name
+      fields: []
+    workflow:
+      create_label: New stack
+      defaults:
+        type: editor
+        mode: update
+        selected: []
+        clear: false
+      summary:
+      - label: Saved repository
+        value: repo
+      - label: Git tag
+        value: tag
+      - label: Compose path
+        value: path
+      - label: Saved GitHub token
+        value: 'type = "github" ? (hasToken ? "Yes" : "No") : null'
+      - label: Last deployed commit
+        value: commit
+      fields:
+      - key: name
+        label: Stack name
+        required: true
+        locked:
+          creating: false
+        changes_source: true
+      - key: type
+        label: Compose source
+        type: select
+        choices:
+          editor: Compose editor
+          folder: Mounted folder
+          github: GitHub tag
+        changes_source: true
+      - key: yaml
+        label: docker-compose.yml
+        type: textarea
+        rows: 12
+        when:
+          form.type: editor
+        changes_source: true
+      - key: folder
+        label: Folder relative to source mount
+        when:
+          form.type: folder
+        required: true
+        changes_source: true
+      - key: repo
+        label: Repository
+        when:
+          form.type: github
+        required: true
+        changes_source: true
+      - key: tag
+        label: Git tag
+        when:
+          form.type: github
+        required: true
+        changes_source: true
+      - key: path
+        label: Compose path
+        when:
+          form.type: github
+        changes_source: true
+      - key: user
+        label: GitHub username
+        when:
+          form.type: github
+        changes_source: true
+      - key: token
+        label: Personal access token
+        when:
+          form.type: github
+        type: password
+        changes_source: true
+      - key: mode
+        label: Update mode
+        type: select
+        when:
+          entry.running: true
+        choices:
+          update: Update in place
+          prune: Update and remove orphaned services
+          replace: Replace stack
+        reset:
+          clear: false
+          selected: []
+        reset_results:
+        - volumes
+      - key: clear
+        label: Clear selected volumes during replacement
+        type: checkbox
+        when:
+          entry.running: true
+          form.mode: replace
+        reset:
+          selected: []
+        reset_results:
+        - volumes
+      - key: selected
+        label: Volumes to delete
+        type: selection
+        source: results.volumes.items
+        label_fields:
+        - name
+        - nodeName
+        warnings: results.volumes.warnings
+        when:
+          form.clear: true
+          form.mode: replace
+          entry.running: true
+        limit: 20
+        description: Selected volume data is permanently deleted. Preview the source
+          and review eligible volumes by node.
+      actions:
+      - label: Save source
+        operation: stacks.save
+        bind:
+          name: form.name
+          type: form.type
+          yaml: form.yaml
+          folder: form.folder
+          repo: form.repo
+          tag: form.tag
+          path: form.path
+          user: form.user
+          token: form.token
+        validate: true
+        reload: true
+        reset:
+        - token
+        open: name
+        success: Source saved.
+        primary: true
+      - label: Preview
+        operation: stacks.preview
+        bind:
+          name: form.name
+        when:
+          entry.saved: true
+        clean: true
+        store: preview
+        output: yaml
+      - label: Validate
+        operation: stacks.validate
+        bind:
+          name: form.name
+        when:
+          entry.saved: true
+        clean: true
+        output: output
+      - label: Review volumes
+        operation: stacks.volumes
+        bind: &id001
+          name: form.name
+          digest: results.preview.digest
+          commit: results.preview.commit
+        when:
+          form.clear: true
+          form.mode: replace
+          entry.running: true
+        needs: results.preview.digest
+        clean: true
+        store: volumes
+        reset:
+        - selected
+      - label: Deploy stack
+        operation: stacks.deploy
+        bind: *id001
+        values:
+          mode: update
+        when:
+          entry.running: false
+        needs: results.preview.digest
+        clean: true
+        confirmation: Deploy the reviewed Compose source?
+        output: output
+        reload: true
+        primary: true
+      - label: Update stack
+        operation: stacks.deploy
+        bind:
+          name: form.name
+          digest: results.preview.digest
+          commit: results.preview.commit
+          mode: form.mode
+        when:
+          entry.running: true
+          form.clear: false
+        needs: results.preview.digest
+        clean: true
+        confirmation_by:
+          field: form.mode
+          choices:
+            update: Update this stack in place?
+            prune: Remove services absent from the reviewed Compose file?
+            replace: Remove and redeploy this stack? Expect downtime. Volumes are
+              retained.
+        output: output
+        reload: true
+        primary: true
+      - label: Update stack
+        operation: stacks.deploy
+        bind:
+          name: form.name
+          digest: results.preview.digest
+          commit: results.preview.commit
+          mode: form.mode
+          clear_volumes: form.selected
+        when:
+          entry.running: true
+          form.clear: true
+          form.mode: replace
+        needs: form.selected
+        clean: true
+        confirmation: Replace this stack and permanently delete the selected volumes?
+          Expect downtime.
+        output: output
+        reload: true
+        primary: true
+      - label: Remove deployed stack
+        operation: stacks.remove
+        bind:
+          name: entry.name
+        when:
+          entry.running: true
+        confirmation: Remove this deployed stack? Its saved source and volumes are
+          retained.
+        output: output
+        reload: true
+  configs:
+    title: Configs
+    operation: configs.list
+    rows: items
+    columns:
+    - label: Name
+      value: name
+    - label: Used by
+      value: $join(usedBy, ", ")
+    - label: Created
+      value: created
+    details:
+      operation: configs.inspect
+      row_id: id
+      input: id
+      fields: []
+    workflow:
+      create_label: Create config
+      summary:
+      - label: Used by
+        value: $join(usedBy, ", ")
+      - label: Created
+        value: created
+      readout:
+        text: data
+        download: base64
+        filename: name
+      fields:
+      - key: name
+        label: Name
+        required: true
+        when:
+          creating: true
+      - key: data
+        label: Value
+        type: textarea
+        when:
+          creating: true
+      - key: base64
+        label: Or upload a file
+        type: file
+        when:
+          creating: true
+      actions:
+      - label: Create config
+        operation: configs.create
+        bind:
+          name: form.name
+          data: form.data
+          base64: form.base64
+        when:
+          creating: true
+        validate: true
+        back: true
+      - label: Remove config
+        operation: configs.remove
+        bind:
+          id: entry.id
+        when:
+          creating: false
+        disabled: entry.usedBy
+        confirmation: Remove this config?
+        back: true
+  secrets:
+    title: Secrets
+    operation: secrets.list
+    rows: items
+    columns:
+    - label: Name
+      value: name
+    - label: Used by
+      value: $join(usedBy, ", ")
+    - label: Created
+      value: created
+    details:
+      operation: secrets.inspect
+      row_id: id
+      input: id
+      fields: []
+    workflow:
+      create_label: Create secret
+      summary:
+      - label: Used by
+        value: $join(usedBy, ", ")
+      - label: Created
+        value: created
+      fields:
+      - key: name
+        label: Name
+        required: true
+        when:
+          creating: true
+      - key: data
+        label: Value
+        type: textarea
+        when:
+          creating: true
+      - key: base64
+        label: Or upload a file
+        type: file
+        when:
+          creating: true
+      actions:
+      - label: Create secret
+        operation: secrets.create
+        bind:
+          name: form.name
+          data: form.data
+          base64: form.base64
+        when:
+          creating: true
+        validate: true
+        back: true
+      - label: Remove secret
+        operation: secrets.remove
+        bind:
+          id: entry.id
+        when:
+          creating: false
+        disabled: entry.usedBy
+        confirmation: Remove this secret?
+        back: true

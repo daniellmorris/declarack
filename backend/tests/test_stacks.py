@@ -2,7 +2,7 @@ import base64
 import unittest
 from unittest.mock import patch
 
-import server
+from backend import server
 
 
 class StackRemoval(unittest.TestCase):
@@ -104,3 +104,38 @@ volumes:
             "stack": "web", "service_ids": ["stack-service"], "names": ["web_good", "web_busy", "web_external", "web_shared"]
         })["items"]
         self.assertEqual(items, [{"name": "web_good", "created": "timestamp"}])
+
+
+class TargetScopedStacks(unittest.TestCase):
+    def test_named_sources_and_tokens_are_isolated_and_original_storage_is_preserved(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+
+        with TemporaryDirectory() as directory, patch.multiple(server, DEMO=True, DATA=Path(directory)):
+            seed = Path(directory) / "dashboard.yaml"
+            seed.write_text("""legacy_workspace: production
+targets:
+  production:
+    connection: docker_socket
+    socket: /tmp/production.sock
+    swarm: true
+    features: [stacks]
+  staging:
+    connection: docker_socket
+    socket: /tmp/staging.sock
+    swarm: true
+    features: [stacks]
+""")
+            dashboard = server.load_dashboard(seed)
+            self.assertEqual(dashboard.run("staging", "stacks.inspect", {"name": "frontend"})["saved"], False)
+            self.assertFalse((Path(directory) / "targets").exists())
+            for target in ("production", "staging"):
+                dashboard.run(target, "stacks.save", {"name": "frontend", "type": "github",
+                              "repo": "example/platform", "tag": target, "user": "user", "token": "test"})
+            for target in ("production", "staging"):
+                source = dashboard.run(target, "stacks.inspect", {"name": "frontend"})
+                self.assertEqual(source["tag"], target)
+                self.assertTrue(source["hasToken"])
+                self.assertNotIn("token", source)
+            self.assertTrue((Path(directory) / "swarmdeck.sqlite").is_file())
+            self.assertTrue((Path(directory) / "targets" / "staging" / "swarmdeck.sqlite").is_file())

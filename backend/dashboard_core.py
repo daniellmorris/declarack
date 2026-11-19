@@ -191,6 +191,10 @@ def arguments(schema, supplied):
             valid = type(value) is int and field.get("min", 0) <= value <= field.get("max", 1000)
         elif kind == "boolean":
             valid = type(value) is bool
+        elif kind == "text":
+            valid = isinstance(value, str) and len(value.encode()) <= 700 * 1024 and "\0" not in value
+        elif kind == "list":
+            valid = isinstance(value, list) and len(value) <= 20
         else:
             valid = isinstance(value, str) and len(value) <= 512 and "\0" not in value
             if valid and kind == "docker_id":
@@ -209,7 +213,7 @@ def input_schema(fields, context):
     for name, field in mapping(fields, context).items():
         named(name, context)
         kind = mapping(field, name).get("type")
-        if kind not in ("string", "integer", "boolean", "docker_id", "volume_name", "choice"):
+        if kind not in ("string", "integer", "boolean", "docker_id", "volume_name", "choice", "text", "list"):
             raise ConfigError(f"{context}: unsupported input type for {name}.")
         if kind == "choice":
             choices = field.get("choices")
@@ -255,7 +259,11 @@ class Dashboard:
             actions = feature.get("actions", [])
             if not isinstance(actions, list):
                 raise ConfigError(f"{name}: expected a list of actions.")
-            references = [feature.get("operation"), *(mapping(action, name).get("operation") for action in actions)]
+            workflow = mapping(feature.get("workflow", {}), name)
+            workflow_actions = workflow.get("actions", [])
+            if not isinstance(workflow_actions, list):
+                raise ConfigError(f"{name}: workflow actions must be a list.")
+            references = [feature.get("operation"), *(mapping(action, name).get("operation") for action in workflow_actions), *(mapping(action, name).get("operation") for action in actions)]
             if "selector" in feature:
                 references.append(feature["selector"])
             if "details" in feature:
@@ -281,6 +289,11 @@ class Dashboard:
             features = settings.get("features", [])
             if not isinstance(features, list):
                 raise ConfigError(f"{name}: features must be a list.")
+            if name == config.get("legacy_workspace"):
+                features = list(dict.fromkeys([*features, "overview", "stacks", "configs", "secrets"]))
+                settings = {**settings, "features": features}
+            if isinstance(state, dict) and settings["connection"] == "docker_socket":
+                state["_storage"] = None if name == config.get("legacy_workspace") else name
             available = {key: definition["bindings"][provider] for key, definition in self.operations.items()
                          if provider in definition["bindings"]}
             for operation, binding in available.items():
@@ -299,6 +312,10 @@ class Dashboard:
                        [self.features[feature]["operation"], *(action["operation"] for action in self.features[feature].get("actions", []))]}
             for feature in (self.features[key] for key in features):
                 allowed.update([feature.get("selector"), feature.get("details", {}).get("operation")])
+                workflow_operations = [action["operation"] for action in feature.get("workflow", {}).get("actions", [])]
+                if any(operation not in available for operation in workflow_operations):
+                    raise ConfigError(f"{name}: feature has an incompatible workflow operation.")
+                allowed.update(workflow_operations)
             self.targets[name] = (settings, state, provider, {key: value for key, value in available.items() if key in allowed})
         if not self.targets:
             raise ConfigError("Configure at least one dashboard target.")
@@ -322,7 +339,7 @@ class Dashboard:
             features = []
             for key in settings.get("features", []):
                 info = self.features[key]
-                feature = {field: info[field] for field in ("title", "description", "manual", "rows", "columns", "details") if field in info}
+                feature = {field: info[field] for field in ("title", "description", "manual", "rows", "columns", "details", "workflow", "cards") if field in info}
                 if info.get("selector") in operations:
                     feature["selector"] = info["selector"]
                 feature.update(id=key, operation=info["operation"], inputs=operations[info["operation"]].get("inputs", {}),

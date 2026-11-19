@@ -20,9 +20,13 @@ features:
       - label: Driver
         value: Driver
       - label: IPAM driver
-        value: IPAM.Driver
+        value: 'ipamDriver ? ipamDriver : IPAM.Driver'
       - label: Subnets
-        value: IPAM.Config
+        value: 'subnets ? subnets : IPAM.Config'
+      - label: Swarm services
+        value: $join(services.name, ", ")
+      - label: Local endpoints
+        value: containers
   containers:
     title: Local containers
     operation: containers.list
@@ -36,6 +40,22 @@ features:
       value: State
     - label: Status
       value: Status
+    details:
+      operation: containers.inspect
+      row_id: Id
+      input: id
+      fields:
+      - label: State
+        value: State.Status
+      - label: Image ID
+        value: Image
+    actions:
+    - label: Load logs
+      operation: containers.logs
+      detail: true
+      row:
+        id: Id
+      output: logs
   images:
     title: Images
     operation: images.list
@@ -77,11 +97,31 @@ features:
     selector: swarm.nodes.list
     manual: true
     actions:
-    - label: Create volume
-      operation: volumes.create
     - label: Remove volume
       operation: volumes.remove
       row:
         name: name
         node_id: node_id
       confirmation: Remove this volume and its data?
+      disabled: containers
+    workflow:
+      create_label: Create volume
+      fields:
+      - key: name
+        label: Volume name
+        required: true
+      - key: node_id
+        label: Node
+        type: node-picker
+        required: true
+        when:
+          provider: docker_swarm
+      actions:
+      - label: Create volume
+        operation: volumes.create
+        bind:
+          name: form.name
+          node_id: form.node_id
+        validate: true
+        primary: true
+        back: true

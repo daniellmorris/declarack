@@ -9,7 +9,7 @@ from threading import Lock
 
 import yaml
 
-from dashboard_core import ConfigError, Dashboard, OperationError, UniqueKeys, mapping
+from backend.dashboard_core import ConfigError, Dashboard, OperationError, UniqueKeys, mapping
 
 
 class FileSettings:

@@ -11,7 +11,7 @@ from tempfile import TemporaryDirectory
 from threading import Event, Lock, Thread
 from time import monotonic
 
-from dashboard_core import ConfigError, OperationError, absolute
+from backend.dashboard_core import ConfigError, OperationError, absolute
 
 
 def ssh_arguments(settings):

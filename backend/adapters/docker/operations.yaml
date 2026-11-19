@@ -26,19 +26,10 @@ operations:
   networks.inspect:
     bindings:
       docker_swarm:
-        executor: docker.request
-        path: /networks/{id}
-        fields:
-        - Id
-        - Name
-        - Scope
-        - Driver
-        - Ingress
-        - Internal
-        - Attachable
-        - IPAM
+        executor: swarm.workflow
+        handler: networks.inspect
         inputs:
-          id: &id001
+          id:
             type: docker_id
       docker_standalone:
         executor: docker.request
@@ -53,7 +44,8 @@ operations:
         - Attachable
         - IPAM
         inputs:
-          id: *id001
+          id:
+            type: docker_id
   containers.list:
     bindings:
       docker_swarm:
@@ -110,7 +102,8 @@ operations:
         write: false
         command:
         - python
-        - /app/node_agent.py
+        - -m
+        - backend.node_agent
         - volumes
         inputs:
           node_id:
@@ -128,19 +121,20 @@ operations:
         write: true
         command:
         - python
-        - /app/node_agent.py
+        - -m
+        - backend.node_agent
         - volume-create
         - '{name}'
         inputs:
-          node_id: &id003
+          node_id: &id002
             type: docker_id
-          name: &id002
+          name: &id001
             type: volume_name
       docker_standalone:
         executor: docker.volumes
         operation: volume-create
         inputs:
-          name: *id002
+          name: *id001
   volumes.remove:
     bindings:
       docker_swarm:
@@ -151,14 +145,65 @@ operations:
         write: true
         command:
         - python
-        - /app/node_agent.py
+        - -m
+        - backend.node_agent
         - volume-remove
         - '{name}'
         inputs:
-          node_id: *id003
-          name: *id002
+          node_id: *id002
+          name: *id001
       docker_standalone:
         executor: docker.volumes
         operation: volume-remove
         inputs:
-          name: *id002
+          name: *id001
+  containers.inspect:
+    bindings:
+      docker_swarm:
+        executor: docker.request
+        path: /containers/{id}/json
+        inputs:
+          id:
+            type: docker_id
+        fields:
+        - Id
+        - Name
+        - State
+        - Image
+      docker_standalone:
+        executor: docker.request
+        path: /containers/{id}/json
+        inputs:
+          id:
+            type: docker_id
+        fields:
+        - Id
+        - Name
+        - State
+        - Image
+  containers.logs:
+    bindings:
+      docker_swarm:
+        executor: docker.request
+        path: /containers/{id}/logs
+        inputs:
+          id:
+            type: docker_id
+        output: docker_logs
+        query:
+          stdout: 'true'
+          stderr: 'true'
+          timestamps: 'true'
+          tail: 100
+      docker_standalone:
+        executor: docker.request
+        path: /containers/{id}/logs
+        inputs:
+          id:
+            type: docker_id
+        output: docker_logs
+        query:
+          stdout: 'true'
+          stderr: 'true'
+          timestamps: 'true'
+          tail: 100

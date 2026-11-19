@@ -29,7 +29,7 @@ operations:
       docker_swarm:
         executor: docker.request
         path: /nodes
-        fields:
+        fields: &id001
         - ID
         - Spec
         - Description
@@ -41,7 +41,7 @@ operations:
       docker_swarm:
         executor: docker.request
         path: /tasks
-        fields:
+        fields: &id002
         - ID
         - ServiceID
         - NodeID
@@ -58,7 +58,8 @@ operations:
         write: false
         command:
         - python
-        - /app/node_agent.py
+        - -m
+        - backend.node_agent
         - metrics
         inputs:
           node_id:
@@ -76,22 +77,56 @@ operations:
         executor: swarm.update
         action: scale
         inputs:
-          id: {type: docker_id}
-          replicas: {type: integer, min: 0, max: 1000}
+          id:
+            type: docker_id
+          replicas:
+            type: integer
+            min: 0
+            max: 1000
   swarm.services.logs:
     bindings:
       docker_swarm:
         executor: docker.request
         path: /services/{id}/logs
-        query: {stdout: 'true', stderr: 'true', timestamps: 'true', tail: 100}
+        query:
+          stdout: 'true'
+          stderr: 'true'
+          timestamps: 'true'
+          tail: 100
         output: docker_logs
         inputs:
-          id: {type: docker_id}
+          id:
+            type: docker_id
   swarm.nodes.availability:
     bindings:
       docker_swarm:
         executor: swarm.update
         action: availability
         inputs:
-          id: {type: docker_id}
-          availability: {type: choice, choices: [active, pause, drain]}
+          id:
+            type: docker_id
+          availability:
+            type: choice
+            choices:
+            - active
+            - pause
+            - drain
+  swarm.nodes.inspect:
+    bindings:
+      docker_swarm:
+        executor: docker.request
+        path: /nodes/{id}
+        fields: *id001
+        projection: nodes
+        inputs:
+          id:
+            type: docker_id
+  swarm.tasks.inspect:
+    bindings:
+      docker_swarm:
+        executor: docker.request
+        path: /tasks/{id}
+        fields: *id002
+        inputs:
+          id:
+            type: docker_id

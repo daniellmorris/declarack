@@ -7,11 +7,11 @@ from threading import Thread
 import unittest
 from unittest.mock import patch
 
-from configuration_store import FileSettings, GitHubSettings, SwarmSettings
-from dashboard_core import ConfigError, Dashboard, OperationError, discover, load_yaml
-from server import load_dashboard
+from backend.configuration_store import FileSettings, GitHubSettings, SwarmSettings
+from backend.dashboard_core import ConfigError, Dashboard, OperationError, discover, load_yaml
+from backend.server import load_dashboard
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 
 
 class Adapters(unittest.TestCase):
@@ -65,7 +65,7 @@ def register(registry, services):
                         "inputs": {"item": {"type": "string"}},
                     }}}},
                 }
-                dashboard = Dashboard(config, discover([ROOT / "adapters"], {}))
+                dashboard = Dashboard(config, discover([ROOT / "backend" / "adapters"], {}))
                 self.assertEqual(dashboard.run("http", "probe", {"item": "a/b"}), {"path": "/items/a%2Fb?item=a%2Fb"})
             finally:
                 upstream.shutdown()
@@ -83,7 +83,7 @@ def register(registry, services):
                 raise OperationError("Unavailable.", 409)
             return {"items": [{"name": "data"}]}
 
-        registry = discover([ROOT / "adapters"], {"docker_request": lambda path, *args, **kwargs: responses[path], "swarm_exec": worker})
+        registry = discover([ROOT / "backend" / "adapters"], {"docker_request": lambda path, *args, **kwargs: responses[path], "swarm_exec": worker})
         config = {"targets": {"swarm": {"connection": "docker_socket", "socket": "/tmp/docker.sock", "swarm": True,
                                        "features": ["volumes", "host_metrics"]}}}
         registry.features["host_metrics"].pop("manual")

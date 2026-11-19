@@ -1,0 +1,144 @@
+operations:
+  overview.read:
+    bindings:
+      docker_swarm:
+        executor: swarm.workflow
+        handler: overview
+  swarm.networks.inspect:
+    bindings:
+      docker_swarm:
+        executor: swarm.workflow
+        handler: networks.inspect
+        inputs:
+          id: &id001
+            type: string
+  stacks.list:
+    bindings:
+      docker_swarm:
+        executor: swarm.workflow
+        handler: stacks.list
+  stacks.inspect:
+    bindings:
+      docker_swarm:
+        executor: swarm.workflow
+        handler: stacks.inspect
+        inputs:
+          name: *id001
+  stacks.save:
+    bindings:
+      docker_swarm:
+        executor: swarm.workflow
+        handler: stacks.save
+        inputs:
+          name: *id001
+          type: *id001
+          yaml: &id003
+            type: text
+            required: false
+          folder: &id002
+            type: string
+            required: false
+          repo: *id002
+          tag: *id002
+          path: *id002
+          user: *id002
+          token: *id002
+  stacks.preview:
+    bindings:
+      docker_swarm:
+        executor: swarm.workflow
+        handler: stacks.preview
+        inputs:
+          name: *id001
+  stacks.validate:
+    bindings:
+      docker_swarm:
+        executor: swarm.workflow
+        handler: stacks.validate
+        inputs:
+          name: *id001
+  stacks.deploy:
+    bindings:
+      docker_swarm:
+        executor: swarm.workflow
+        handler: stacks.deploy
+        inputs:
+          name: *id001
+          digest: *id001
+          commit: *id002
+          mode: *id002
+          clear_volumes:
+            type: list
+            required: false
+  stacks.remove:
+    bindings:
+      docker_swarm:
+        executor: swarm.workflow
+        handler: stacks.remove
+        inputs:
+          name: *id001
+  stacks.volumes:
+    bindings:
+      docker_swarm:
+        executor: swarm.workflow
+        handler: stacks.volumes
+        inputs:
+          name: *id001
+          digest: *id001
+          commit: *id002
+  configs.list:
+    bindings:
+      docker_swarm:
+        executor: swarm.workflow
+        handler: configs.list
+  configs.inspect:
+    bindings:
+      docker_swarm:
+        executor: swarm.workflow
+        handler: configs.inspect
+        inputs:
+          id: *id001
+  configs.create:
+    bindings:
+      docker_swarm:
+        executor: swarm.workflow
+        handler: configs.create
+        inputs:
+          name: *id001
+          data: *id003
+          base64: *id003
+  configs.remove:
+    bindings:
+      docker_swarm:
+        executor: swarm.workflow
+        handler: configs.remove
+        inputs:
+          id: *id001
+  secrets.list:
+    bindings:
+      docker_swarm:
+        executor: swarm.workflow
+        handler: secrets.list
+  secrets.inspect:
+    bindings:
+      docker_swarm:
+        executor: swarm.workflow
+        handler: secrets.inspect
+        inputs:
+          id: *id001
+  secrets.create:
+    bindings:
+      docker_swarm:
+        executor: swarm.workflow
+        handler: secrets.create
+        inputs:
+          name: *id001
+          data: *id003
+          base64: *id003
+  secrets.remove:
+    bindings:
+      docker_swarm:
+        executor: swarm.workflow
+        handler: secrets.remove
+        inputs:
+          id: *id001
