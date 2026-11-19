@@ -116,3 +116,7 @@ targets:
 Mount the OpenSSH-format private key and a verified `known_hosts` file in the container. Set the private key mount to mode `0400` and make it readable by the dashboard process. The manager's SSH server must allow stream-local forwarding and the SSH account must be able to access the manager's Docker socket. A nonstandard SSH port can be set with `port`. The socket is private to the dashboard container. Use a separate target for each manager. Swarm reaches workers via the manager's Docker API.
 
 Stack operations and the bundled Docker CLI use the selected manager connection too. The Swarm-backed Settings store still uses its deployment-side manager socket, configured separately with `SWARMDECK_CONFIG_SOCKET`.
+
+## Docker actions and interactive terminals
+
+See [Docker GUI action coverage](docs/DOCKER_ACTIONS.md) for the implemented action matrix, configuration examples, terminal behavior, and remaining CLI coverage.

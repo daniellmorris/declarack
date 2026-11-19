@@ -26,7 +26,7 @@ features:
       - label: Swarm services
         value: $join(services.name, ", ")
       - label: Local endpoints
-        value: containers
+        value: 'containers ? containers : Containers'
     group: Swarm
     actions:
     - label: Remove network
@@ -35,6 +35,49 @@ features:
         id: Id
       confirmation: Remove this network? Docker will reject removal if endpoints are
         attached.
+      icon: trash
+      help: Remove this network? Docker will reject removal if endpoints are attached.
+      variant: destructive
+    - label: Connect container
+      operation: networks.connect
+      icon: network
+      help: Connect a container using its full Docker ID.
+      row:
+        id: Id
+      confirmation: Change this container network attachment?
+    - label: Disconnect container
+      operation: networks.disconnect
+      icon: network
+      help: Disconnect a container using its full Docker ID.
+      row:
+        id: Id
+      confirmation: Change this container network attachment?
+    workflow:
+      create_only: true
+      create_label: Create network
+      defaults:
+        internal: false
+      fields:
+      - key: name
+        label: Network name
+        required: true
+      - key: internal
+        label: Internal network (no external connectivity)
+        type: checkbox
+      actions:
+      - label: Create network
+        operation: networks.create
+        bind:
+          name: form.name
+          internal: form.internal
+        validate: true
+        primary: true
+        back: true
+        icon: plus
+        help: Create network
+    group_by_provider:
+      docker_standalone: Engine
+      docker_swarm: Swarm
   containers:
     title: Local containers
     operation: containers.list
@@ -75,28 +118,130 @@ features:
       row:
         id: Id
       output: logs
+      icon: logs
+      help: Load logs
     - label: Start container
       operation: containers.start
       row:
         id: Id
       confirmation: Start this container?
+      icon: play
+      help: Start this container?
+      enabled_when: State = "exited" or State = "created"
     - label: Stop container
       operation: containers.stop
       row:
         id: Id
       confirmation: Stop this container? Applications may become unavailable.
+      icon: stop
+      help: Stop this container? Applications may become unavailable.
+      enabled_when: State = "running"
     - label: Restart container
       operation: containers.restart
       row:
         id: Id
       confirmation: Restart this container? Applications will be briefly interrupted.
+      icon: restart
+      help: Restart this container? Applications will be briefly interrupted.
+      enabled_when: State = "running"
     - label: Remove container
       operation: containers.remove
       row:
         id: Id
       confirmation: Remove this stopped container? Its writable layer will be deleted;
         volumes are retained.
+      icon: trash
+      help: Remove this stopped container? Its writable layer will be deleted; volumes
+        are retained.
+      variant: destructive
+      enabled_when: State != "running" and State != "paused"
+    - label: Pause container
+      operation: containers.pause
+      icon: pause
+      help: Suspend all container processes without stopping them.
+      row:
+        id: Id
+      confirmation: Suspend all container processes without stopping them.
+      enabled_when: State = "running"
+    - label: Resume container
+      operation: containers.unpause
+      icon: play
+      help: Resume a paused container.
+      row:
+        id: Id
+      confirmation: Resume a paused container.
+      enabled_when: State = "paused"
+    - label: Rename container
+      operation: containers.rename
+      icon: edit
+      help: Change the Docker container name.
+      row:
+        id: Id
+      confirmation: Change the Docker container name.
+    - label: Container stats
+      operation: containers.stats
+      icon: activity
+      help: Collect one CPU, memory, network and process snapshot.
+      row:
+        id: Id
+      output: $
+    - label: Open terminal
+      operation: containers.terminal.open
+      icon: terminal
+      help: Open an interactive shell in this engine-local container. The shell must
+        exist in its image.
+      row:
+        id: Id
+      terminal:
+        read: containers.terminal.read
+        write: containers.terminal.write
+        resize: containers.terminal.resize
+        close: containers.terminal.close
+      enabled_when: State = "running"
+    - label: Terminal read
+      operation: containers.terminal.read
+      icon: terminal
+      help: Terminal session transport.
+      hidden: true
+    - label: Terminal write
+      operation: containers.terminal.write
+      icon: terminal
+      help: Terminal session transport.
+      hidden: true
+    - label: Terminal resize
+      operation: containers.terminal.resize
+      icon: terminal
+      help: Terminal session transport.
+      hidden: true
+    - label: Terminal close
+      operation: containers.terminal.close
+      icon: terminal
+      help: Terminal session transport.
+      hidden: true
     group: Engine
+    workflow:
+      create_only: true
+      create_label: Create container
+      fields:
+      - key: name
+        label: Container name
+        required: true
+      - key: image
+        label: Local image reference
+        required: true
+        description: Pull the image first. The container uses the image default command
+          and is created stopped.
+      actions:
+      - label: Create container
+        operation: containers.create
+        icon: plus
+        help: Create a stopped container using an existing image.
+        bind:
+          name: form.name
+          image: form.image
+        validate: true
+        primary: true
+        back: true
   images:
     title: Images
     operation: images.list
@@ -117,6 +262,50 @@ features:
         id: Id
       confirmation: Remove this local image? Docker will reject removal if it is still
         in use.
+      icon: trash
+      help: Remove this local image? Docker will reject removal if it is still in
+        use.
+      variant: destructive
+    - label: Tag image
+      operation: images.tag
+      icon: tag
+      help: Add a local repository and tag alias. This does not push the image.
+      row:
+        id: Id
+    details:
+      operation: images.inspect
+      row_id: Id
+      input: id
+      fields:
+      - label: Tags
+        value: $join(RepoTags, ", ")
+      - label: Digests
+        value: $join(RepoDigests, ", ")
+      - label: Architecture
+        value: Architecture
+      - label: OS
+        value: Os
+      - label: Created
+        value: Created
+    workflow:
+      create_only: true
+      create_label: Pull image
+      fields:
+      - key: reference
+        label: Image reference
+        required: true
+        description: Repository with tag or digest, for example alpine:3.22. Uses
+          the dashboard Docker CLI registry credentials.
+      actions:
+      - label: Pull image
+        operation: images.pull
+        bind:
+          reference: form.reference
+        validate: true
+        primary: true
+        back: true
+        icon: plus
+        help: Pull image
   disk_usage:
     title: Docker disk usage
     operation: docker.disk_usage
@@ -157,6 +346,9 @@ features:
         node_id: node_id
       confirmation: Remove this volume and its data?
       disabled: containers
+      icon: trash
+      help: Remove this volume and its data?
+      variant: destructive
     workflow:
       create_label: Create volume
       fields:
@@ -178,4 +370,9 @@ features:
         validate: true
         primary: true
         back: true
+        icon: plus
+        help: Create volume
     group: Swarm
+    group_by_provider:
+      docker_standalone: Engine
+      docker_swarm: Swarm

@@ -130,3 +130,20 @@ operations:
         inputs:
           id:
             type: docker_id
+  swarm.services.restart:
+    bindings:
+      docker_swarm:
+        executor: swarm.update
+        action: restart
+        inputs:
+          id:
+            type: docker_id
+  swarm.services.remove:
+    bindings:
+      docker_swarm:
+        executor: docker.request
+        method: DELETE
+        path: /services/{id}
+        inputs:
+          id:
+            type: docker_id

@@ -54,7 +54,7 @@ def register(registry, services):
         with ThreadPoolExecutor(max_workers=3) as pool:
             return {"nodes": list(pool.map(run, nodes))}
 
-    mutations = {"scale": "services", "availability": "nodes"}
+    mutations = {"scale": "services", "restart": "services", "availability": "nodes"}
 
     def validate_update(binding, schema):
         if binding.get("action") not in mutations or schema.get("id", {}).get("type") != "docker_id":

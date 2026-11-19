@@ -1,6 +1,6 @@
 
 from backend.dashboard_core import ConfigError, OperationError, absolute
-from backend.adapters_support import request_body, request_path, validate_request
+from backend.adapters_support import request_body, request_path, validate_request, run_command
 from backend.ssh_transport import TunnelSpec, docker_socket
 
 
@@ -67,3 +67,30 @@ def register(registry, services):
 
     registry.executor("docker.request", "docker_socket", validate_request, execute)
     registry.executor("docker.volumes", "docker_socket", validate_volume, volume_action)
+
+    from backend.container_terminal import terminals
+
+    def validate_terminal(binding, schema):
+        if binding.get("operation") not in ("open", "read", "write", "resize", "close"):
+            raise ConfigError("Unknown terminal operation.")
+
+    def terminal(target, binding, inputs):
+        if services.get("demo_mode"):
+            raise OperationError("Interactive terminals are unavailable in demo mode.", 409)
+        return terminals.run(docker_socket(target), binding["operation"], inputs)
+
+    registry.executor("docker.terminal", "docker_socket", validate_terminal, terminal)
+
+    def validate_pull(binding, schema):
+        if schema.get("reference", {}).get("type") != "string":
+            raise ConfigError("Image pull requires a reference input.")
+
+    def pull(target, binding, inputs):
+        if services.get("demo_mode"):
+            raise OperationError("Image pulls are unavailable in demo mode.", 409)
+        reference = inputs["reference"]
+        if not reference or reference.startswith("-") or any(c.isspace() for c in reference):
+            raise OperationError("Enter an image repository with an optional tag or digest.")
+        return {"output": run_command(["docker", "--host", "unix://" + docker_socket(target), "image", "pull", reference], timeout=120).decode(errors="replace")}
+
+    registry.executor("docker.pull", "docker_socket", validate_pull, pull)

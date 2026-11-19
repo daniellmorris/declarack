@@ -43,6 +43,7 @@ operations:
         - Internal
         - Attachable
         - IPAM
+        - Containers
         inputs:
           id:
             type: docker_id
@@ -272,3 +273,243 @@ operations:
         inputs:
           id:
             type: docker_id
+  containers.pause:
+    bindings:
+      docker_standalone:
+        executor: docker.request
+        path: /containers/{id}/pause
+        method: POST
+        inputs: &id003
+          id: &id004
+            type: docker_id
+  containers.unpause:
+    bindings:
+      docker_standalone:
+        executor: docker.request
+        path: /containers/{id}/unpause
+        method: POST
+        inputs: *id003
+  containers.rename:
+    bindings:
+      docker_standalone:
+        executor: docker.request
+        path: /containers/{id}/rename
+        method: POST
+        inputs:
+          id: *id004
+          name:
+            type: volume_name
+        query:
+          name: '{name}'
+  containers.stats:
+    bindings:
+      docker_standalone:
+        executor: docker.request
+        path: /containers/{id}/stats
+        method: GET
+        inputs: *id003
+        query:
+          stream: 'false'
+          one-shot: 'true'
+        fields:
+        - read
+        - cpu_stats
+        - precpu_stats
+        - memory_stats
+        - networks
+        - pids_stats
+  images.inspect:
+    bindings:
+      docker_standalone:
+        executor: docker.request
+        path: /images/{id}/json
+        method: GET
+        inputs:
+          id:
+            type: string
+        fields:
+        - Id
+        - RepoTags
+        - RepoDigests
+        - Size
+        - Architecture
+        - Os
+        - Created
+  images.tag:
+    bindings:
+      docker_standalone:
+        executor: docker.request
+        path: /images/{id}/tag
+        method: POST
+        inputs:
+          id:
+            type: string
+          repository:
+            type: string
+          tag:
+            type: string
+        query:
+          repo: '{repository}'
+          tag: '{tag}'
+  networks.create:
+    bindings:
+      docker_standalone:
+        executor: docker.request
+        path: /networks/create
+        method: POST
+        inputs: &id005
+          name:
+            type: volume_name
+          internal:
+            type: boolean
+        body: &id006
+          Name: '{name}'
+          Driver: bridge
+          Internal: '{internal}'
+      docker_swarm:
+        executor: docker.request
+        path: /networks/create
+        method: POST
+        inputs: *id005
+        body: *id006
+  networks.connect:
+    bindings:
+      docker_standalone:
+        executor: docker.request
+        path: /networks/{id}/connect
+        method: POST
+        inputs:
+          id: *id004
+          container:
+            type: docker_id
+            label: Container ID
+        body:
+          Container: '{container}'
+  networks.disconnect:
+    bindings:
+      docker_standalone:
+        executor: docker.request
+        path: /networks/{id}/disconnect
+        method: POST
+        inputs:
+          id: *id004
+          container:
+            type: docker_id
+            label: Container ID
+        body:
+          Container: '{container}'
+  containers.terminal.open:
+    bindings:
+      docker_standalone:
+        executor: docker.terminal
+        operation: open
+        inputs: &id007
+          id: *id004
+          shell:
+            type: choice
+            choices:
+            - /bin/sh
+            - /bin/bash
+            - /bin/ash
+          user:
+            type: string
+            required: false
+          cols:
+            type: integer
+            min: 20
+            max: 300
+          rows:
+            type: integer
+            min: 5
+            max: 100
+      docker_swarm:
+        executor: docker.terminal
+        operation: open
+        inputs: *id007
+  containers.terminal.read:
+    bindings:
+      docker_standalone:
+        executor: docker.terminal
+        operation: read
+        inputs: &id008
+          session:
+            type: string
+      docker_swarm:
+        executor: docker.terminal
+        operation: read
+        inputs: *id008
+  containers.terminal.write:
+    bindings:
+      docker_standalone:
+        executor: docker.terminal
+        operation: write
+        inputs: &id009
+          data:
+            type: text
+          session:
+            type: string
+      docker_swarm:
+        executor: docker.terminal
+        operation: write
+        inputs: *id009
+  containers.terminal.resize:
+    bindings:
+      docker_standalone:
+        executor: docker.terminal
+        operation: resize
+        inputs: &id010
+          cols:
+            type: integer
+            min: 20
+            max: 300
+          rows:
+            type: integer
+            min: 5
+            max: 100
+          session:
+            type: string
+      docker_swarm:
+        executor: docker.terminal
+        operation: resize
+        inputs: *id010
+  containers.terminal.close:
+    bindings:
+      docker_standalone:
+        executor: docker.terminal
+        operation: close
+        inputs: &id011
+          session:
+            type: string
+      docker_swarm:
+        executor: docker.terminal
+        operation: close
+        inputs: *id011
+  containers.create:
+    bindings:
+      docker_standalone:
+        executor: docker.request
+        method: POST
+        path: /containers/create
+        query: &id012
+          name: '{name}'
+        body: &id013
+          Image: '{image}'
+        inputs: &id014
+          name:
+            type: volume_name
+          image:
+            type: string
+      docker_swarm:
+        executor: docker.request
+        method: POST
+        path: /containers/create
+        query: *id012
+        body: *id013
+        inputs: *id014
+  images.pull:
+    bindings:
+      docker_standalone:
+        executor: docker.pull
+        inputs:
+          reference:
+            type: string

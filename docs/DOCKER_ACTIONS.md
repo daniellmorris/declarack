@@ -1,0 +1,82 @@
+# Docker GUI action coverage
+
+SwarmDeck exposes operations through adapter YAML, not resource-specific JSX.
+The table distinguishes implemented actions from candidates for broader Docker CLI coverage.
+
+| Resource | Implemented | Next useful actions |
+| --- | --- | --- |
+| Containers (standalone) | List/inspect, create stopped from a local image, start, stop, restart, pause/resume, rename, one-shot stats, logs, remove stopped container, interactive terminal | Command/env/ports/mounts/restart-policy editor, CPU/memory limits, health details, process list, filesystem changes, copy files, recreate from saved definition |
+| Images (standalone) | List/inspect, local MB/GB sizes, pull by reference, add tag, non-force removal | Registry credential references, push, build from Dockerfile/Git, import/export, history, explicit untag versus removal |
+| Networks | List/inspect; standalone create local bridge, connect/disconnect by container ID, non-force removal | IPAM/subnet/gateway configuration, overlay creation, labels, driver options, endpoint aliases |
+| Volumes | Inventory/attachments, create named local volume, remove unused volume; Swarm uses node jobs | Inspect labels/options, driver configuration, backup/restore using short-lived jobs |
+| Services (Swarm) | List/inspect, scale, rolling restart, logs, remove | Versioned edits to image/resources/placement/update policy, rollback, create from structured form |
+| Nodes (Swarm) | List/inspect, scheduling availability | Labels, manager promotion/demotion, removal with quorum checks |
+| Tasks (Swarm) | List/inspect | Correlated logs and troubleshooting links; tasks are scheduler-owned, not directly restarted |
+| Stacks (Swarm) | Source editor/preview/validation, deploy/update/prune/replace/remove and selected volume cleanup | Registry credentials, deployment history and comparison |
+| Configs/secrets (Swarm) | Create, inspect metadata/usage, remove; config content viewing | Rotation workflow updating service references; secrets cannot be read back from Docker |
+| Engine/storage | On-demand disk usage | Version/info/events, filtered prune with a preview and explicit resource/data scope |
+| Hosts (SSH) | On-demand metrics | Explicit allowlisted host actions; Swarm never SSHs to workers |
+
+## Configured actions
+
+An operation defines execution and validated inputs in `backend/adapters/docker/operations.yaml`.
+A feature defines its UI in `features.yaml`. For example:
+
+```yaml
+- label: Pause container
+  operation: containers.pause
+  icon: pause
+  help: Suspend all container processes without stopping them.
+  confirmation: Suspend all container processes without stopping them.
+  enabled_when: State = "running"
+  row:
+    id: Id
+```
+
+`enabled_when` is JSONata used for row-button availability. Docker still enforces
+actual state and in-use checks at execution time. `icon`, `help`, and `variant`
+control generic button presentation. Row buttons use accessible labels and native
+tooltips; detail and create-page buttons retain visible text. Destructive actions
+use `variant: destructive` and a confirmation. Creation uses dedicated pages.
+`workflow.create_only` keeps create forms separate from inspect pages.
+
+Enabled features determine the backend operation allowlist. An action can be
+removed by overriding its feature definition in deployment configuration; hiding
+a button alone is not authorization. Internal terminal transport operations are
+explicitly listed as hidden feature actions so they remain part of that allowlist.
+
+## Interactive container terminals
+
+Open **Local containers → Open terminal**. Select `/bin/sh`, `/bin/bash`, or
+`/bin/ash` (it must exist in the image) and optionally an exec user. Connect runs
+`docker exec -it` against the selected target's Unix socket or managed tunnel.
+The default user is the container's configured user, with no privileged exec flag.
+The shell does not change the container's main command.
+
+The bundled Docker CLI and Python's POSIX PTY support provide the backend; xterm.js
+renders the shell. Authenticated same-origin operations carry input, resize events,
+and bounded output over short HTTP polls, preserving the existing Waitress server.
+Output stays in memory and is not written to application logs. There are at most
+eight terminals per process, with five-minute cleanup after the last input/resize.
+Disconnect and navigation close the local CLI connection; background commands
+started inside the container may continue. There is no session reconnection or
+cross-instance session sharing. Multi-replica deployments require sticky routing.
+Demo mode refuses terminal and image-pull execution.
+
+On a Swarm target, terminals access only containers visible to the connected
+manager engine. Docker's manager API does not proxy worker-container exec. Worker
+terminal transport is not implemented; it must not be replaced with worker SSH.
+
+## Scope and verification
+
+Container creation currently uses the image's default command, creates the
+container stopped, and requires an image already present. Pull the image first.
+Image pull uses the dashboard CLI's existing registry credentials and has a
+120-second timeout; registry login/secret management is not implemented here.
+Network creation currently creates a local bridge; it does not create an overlay.
+Removal never forces deletion and container removal never deletes its volumes.
+
+Unit tests exercise non-force requests, terminal command arguments, limits,
+socket isolation, binary output, input size bounds, and versioned service restart.
+Live smoke tests use disposable Alpine containers to verify interactive exec,
+resize, and disconnect. Existing workloads are not used for mutation tests.

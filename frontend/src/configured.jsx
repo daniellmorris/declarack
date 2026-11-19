@@ -1,6 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useState } from 'react';
 import jsonata from 'jsonata';
 import Workflow from './workflow';
+import ActionLabel from './components/ui/action-label';
+const ContainerTerminal = lazy(() => import('./terminal'));
 import { Activity, ArrowLeft, ArrowUpRight, Box, ChevronRight, CircleGauge, Cpu, HardDrive, Layers3, LayoutDashboard, ListChecks, Network, RefreshCw, Search, Server, Settings2, Shield, KeyRound, FileText } from 'lucide-react';
 import { Alert, Badge, Button, Card, Input, Select, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Textarea } from './components/ui/primitives';
 
@@ -49,9 +51,10 @@ function Feature({ target, feature, item, api, revision, selectedNode }) {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [output, setOutput] = useState(null);
+  const terminalMode = item?.startsWith('~terminal:');
   const creating = item === '~new' && Boolean(feature.workflow?.create_label);
-  const details = item !== undefined && !creating ? feature.details : undefined;
-  const workflow = feature.workflow && (creating || details);
+  const details = item !== undefined && !creating && !terminalMode ? feature.details : undefined;
+  const workflow = feature.workflow && (creating || (details && !feature.workflow.create_only));
   const [cards, setCards] = useState([]);
   const [panels, setPanels] = useState([]);
   const [search, setSearch] = useState('');
@@ -77,7 +80,8 @@ function Feature({ target, feature, item, api, revision, selectedNode }) {
     }
     const entries = array(await evaluate(feature.rows || '$', raw));
     setRows(await Promise.all(entries.map(async entry => ({
-      entry, cells: await Promise.all((feature.columns || []).map(column => evaluate(column.value, entry)))
+      entry, cells: await Promise.all((feature.columns || []).map(column => evaluate(column.value, entry))),
+      enabled: await Promise.all((feature.actions || []).map(action => action.enabled_when ? evaluate(action.enabled_when, entry) : true))
     }))));
   }
 
@@ -103,7 +107,7 @@ function Feature({ target, feature, item, api, revision, selectedNode }) {
   }, [feature.selector, revision]);
 
   useEffect(() => {
-    if (!creating && (details || !feature.manual) && (!feature.inputs.node_id || node)) collect();
+    if (!terminalMode && !creating && (details || !feature.manual) && (!feature.inputs.node_id || node)) collect();
   }, [revision]);
 
   async function saveAction(event) {
@@ -123,10 +127,11 @@ function Feature({ target, feature, item, api, revision, selectedNode }) {
     setBusy(true);
     try {
       const response = await run(action.operation, params);
-      if (action.output) setOutput(response?.[action.output]);
+      if (action.output) setOutput(action.output === '$' ? JSON.stringify(response, null, 2) : response?.[action.output]);
       setPending(null);
       setNotice(action.label + ' completed.');
-      if (!action.output && (details || result !== undefined)) await collect();
+      if (action.back && details) location.hash = link(target.id, feature.id);
+      else if (!action.output && (details || result !== undefined)) await collect();
     } catch (err) {
       setError(err.message);
       if (result !== undefined) {
@@ -137,7 +142,15 @@ function Feature({ target, feature, item, api, revision, selectedNode }) {
     finally { setBusy(false); }
   }
 
-  const actions = feature.actions || [];
+  const actions = (feature.actions || []).filter(action => !action.hidden);
+  const activate = (action, entry) => {
+    if (action.terminal) location.hash = link(target.id, feature.id, '~terminal:' + entry[action.row.id]);
+    else setPending({action, entry});
+  };
+  if (terminalMode) {
+    const action = actions.find(action => action.terminal);
+    return action ? <Suspense fallback={<Alert>Loading terminal…</Alert>}><ContainerTerminal action={action} entry={{[action.row.id]:item.slice(10)}} run={run} back={() => {location.hash=link(target.id,feature.id);}}/></Suspense> : <Alert>Terminal is unavailable for this target.</Alert>;
+  }
   const title = creating ? feature.workflow.create_label : details ? display(at(result, details.title) || result?.name || result?.Name || result?.Spec?.Name || item) : feature.title;
   const back = () => { location.hash = link(target.id, feature.id); };
   const matchesSearch = ({cells}) => !search || cells.some(cell => display(cell).toLowerCase().includes(search.toLowerCase()));
@@ -186,18 +199,19 @@ function Feature({ target, feature, item, api, revision, selectedNode }) {
           {!node && <option value="">Choose a node</option>}
           {nodes.map(item => <option key={item.ID} value={item.ID}>{item.Description?.Hostname || item.ID}</option>)}
         </Select></label>}
-        {!details && feature.workflow?.create_label && <Button asChild><a href={link(target.id, feature.id, '~new')}>{feature.workflow.create_label}</a></Button>}
+        {!details && feature.workflow?.create_label && <Button asChild><a href={link(target.id, feature.id, '~new')}><ActionLabel action={{label:feature.workflow.create_label, icon:'plus'}}/></a></Button>}
         {!details && (feature.columns || []).length > 0 && <label className="relative min-w-[12rem] flex-1 sm:max-w-64"><Search aria-hidden="true" className="pointer-events-none absolute top-3 left-3 size-4 text-muted-foreground" /><Input className="pl-9" type="search" placeholder="Search" aria-label="Search"
           value={search} onChange={event => setSearch(event.target.value)} /></label>}
         <Button variant="outline" onClick={collect} disabled={busy || (feature.inputs.node_id && !node)}>
           {busy ? 'Working…' : feature.manual && result === undefined ? 'Collect' : 'Refresh'}
         </Button>
         {actions.filter(action => details ? action.detail && (!action.requires || at(result, action.requires)) : !action.row && !action.detail).map(action =>
-          <Button key={action.operation} disabled={busy || (details && !result)} onClick={() => setPending({ action, entry: details ? result : undefined })}>{action.label}</Button>)}
+          <Button key={action.operation} disabled={busy || (details && !result)} title={action.help || action.confirmation || action.label} variant={action.variant} onClick={() => activate(action, details ? result : undefined)}><ActionLabel action={action}/></Button>)}
       </div>
       {pending && <form className="editor-form confirmation rounded-lg border border-border bg-elevated/45 p-4" onSubmit={saveAction}>
         <h2>{pending.action.label}</h2>
         {pending.action.confirmation && <p>{pending.action.confirmation}</p>}
+        {pending.action.help && pending.action.help !== pending.action.confirmation && <p className="text-sm text-muted-foreground">{pending.action.help}</p>}
         {Object.entries(pending.action.inputs).filter(([name]) => !pending.entry || !pending.action.row?.[name]).map(([name, schema]) =>
           <label key={name}>{schema.label || name.replaceAll('_', ' ')}
             {name === 'node_id' && feature.selector ? <Select name={name} required defaultValue={node === 'all' ? '' : node}>
@@ -222,14 +236,14 @@ function Feature({ target, feature, item, api, revision, selectedNode }) {
         rows.length ? <div className="configured-table"><Table>
           <TableHeader><TableRow>{(feature.columns || []).map((column, index) => <TableHead scope="col" key={index}>{column.label}</TableHead>)}
             {(feature.details || actions.some(action => action.row && !action.detail)) && <TableHead scope="col">Actions</TableHead>}</TableRow></TableHeader>
-          <TableBody>{rows.filter(matchesSearch).map(({ entry, cells }, index) => <TableRow key={index}>
+          <TableBody>{rows.filter(matchesSearch).map(({ entry, cells, enabled }, index) => <TableRow key={index}>
             {cells.map((value, column) => <TableCell key={column}><DisplayCell value={value} column={feature.columns[column]} /></TableCell>)}
             {(feature.details || actions.some(action => action.row && !action.detail)) && <TableCell><div className="row-actions">
               {feature.details && entry?.[feature.details.row_id] && <Button asChild variant="outline"><a
                 href={link(target.id, feature.id, entry[feature.details.row_id])}>View details</a></Button>}
-              {actions.filter(action => action.row && !action.detail).map(action => <Button key={action.operation} variant="outline"
-                disabled={busy || Boolean(action.disabled && (Array.isArray(entry[action.disabled]) ? entry[action.disabled].length : entry[action.disabled]))}
-                onClick={() => setPending({ action, entry })}>{action.label}</Button>)}
+              {actions.filter(action => action.row && !action.detail).map(action => <span key={action.operation} className="inline-flex" title={action.help || action.confirmation || action.label}><Button variant={action.variant || "outline"} title={action.help || action.confirmation || action.label} aria-label={action.label} className="h-8 w-8 p-0 [&_span]:sr-only"
+                disabled={busy || enabled?.[(feature.actions || []).indexOf(action)] === false || Boolean(action.disabled && (Array.isArray(entry[action.disabled]) ? entry[action.disabled].length : entry[action.disabled]))}
+                onClick={() => activate(action, entry)}><ActionLabel action={action}/></Button></span>)}
             </div></TableCell>}
           </TableRow>)}</TableBody>
         </Table></div> :

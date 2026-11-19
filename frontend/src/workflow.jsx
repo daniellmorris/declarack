@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import ActionLabel from './components/ui/action-label';
 import { Alert, Button, Input, Select, Textarea } from './components/ui/primitives';
 
 const read = (data, key) => key?.split('.').reduce((value, part) => value?.[part], data);
@@ -114,6 +115,7 @@ export default function Workflow({ definition, feature, creating, entry, nodes, 
             field.type === 'file' ? <Input type="file" disabled={disabled} onChange={event => fileValue(field, event.target.files[0])} /> :
                 <Input type={field.type || 'text'} value={value || ''} disabled={disabled} autoComplete={field.type === 'password' ? 'new-password' : 'off'}
                   onChange={event => change(field, event.target.value)} />}
+          {field.description && <small className="text-muted-foreground">{field.description}</small>}
         </label>;
   }
 
@@ -121,8 +123,8 @@ export default function Workflow({ definition, feature, creating, entry, nodes, 
         const message = action.confirmation || action.confirmation_by?.choices[read(context, action.confirmation_by.field)];
         const disabled = busy || (action.clean && dirty) || (action.needs && !present(read(context, action.needs)))
           || (action.disabled && present(read(context, action.disabled)));
-        return <Button key={action.label} variant={action.primary ? 'default' : 'outline'} disabled={disabled}
-          onClick={() => message ? setConfirmation({ action, message }) : execute(action)}>{action.label}</Button>;
+        return <Button key={action.label} variant={action.variant || (action.primary ? 'default' : 'outline')} title={action.help || message || action.label} disabled={disabled}
+          onClick={() => message ? setConfirmation({ action, message }) : execute(action)}><ActionLabel action={action}/></Button>;
   }
 
   const visibleActions = definition.actions.filter(action => matches(context, action.when));

@@ -416,6 +416,8 @@ def apply_docker_update(call, kind, item_id, action, body):
         if type(replicas) is not int or not 0 <= replicas <= 1000 or "Replicated" not in spec["Mode"]:
             raise ApiError("Choose 0 to 1000 replicas for a replicated service.")
         spec["Mode"]["Replicated"]["Replicas"] = replicas
+    elif action == "restart":
+        spec["TaskTemplate"]["ForceUpdate"] = spec["TaskTemplate"].get("ForceUpdate", 0) + 1
     else:
         availability = body.get("availability")
         if availability not in ("active", "pause", "drain"):
@@ -1062,7 +1064,7 @@ def swarm_feature(target, operation, values):
 
 def load_dashboard(path=None, adapter_directory=None):
     roots = [Path(__file__).resolve().parent / "adapters", Path(adapter_directory or "/etc/swarmdeck/adapters")]
-    services = {"docker_request": docker, "agent_run": node_agent.run, "swarm_exec": configured_worker,
+    services = {"demo_mode": DEMO, "docker_request": docker, "agent_run": node_agent.run, "swarm_exec": configured_worker,
                 "docker_update": apply_docker_update, "docker_log_text": log_text, "swarm_feature": swarm_feature}
     if DEMO:
         def demo_worker(call, target, node_id, binding, command):

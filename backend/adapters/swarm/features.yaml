@@ -35,12 +35,36 @@ features:
         id: ID
       confirmation: Apply the selected replica count?
       requires: Spec.Mode.Replicated
+      help: Apply the selected replica count?
+      icon: settings
     - label: Load logs
       operation: swarm.services.logs
       detail: true
       row:
         id: ID
       output: logs
+      help: Load logs
+      icon: logs
+    - label: Restart service
+      operation: swarm.services.restart
+      detail: true
+      row:
+        id: ID
+      icon: restart
+      help: Force a rolling replacement of service tasks using its current update
+        policy.
+      confirmation: Restart all tasks in this service using a rolling update?
+    - label: Remove service
+      operation: swarm.services.remove
+      detail: true
+      row:
+        id: ID
+      icon: trash
+      variant: destructive
+      help: Delete the service and its tasks. Volumes are retained. For stack-managed
+        services, update the stack source too.
+      confirmation: Remove this service and stop all its tasks?
+      back: true
     group: Swarm
   nodes:
     title: Nodes
@@ -88,6 +112,8 @@ features:
         id: ID
       confirmation: Changing availability may reschedule running tasks.
       detail: true
+      help: Changing availability may reschedule running tasks.
+      icon: settings
     details:
       operation: swarm.nodes.inspect
       row_id: ID
