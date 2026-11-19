@@ -1,0 +1,49 @@
+targets:
+  lab:
+    label: Local Docker
+    connection: docker_socket
+    socket: /var/run/docker.sock
+    features: [containers, images, networks, volumes, disk_usage]
+
+  # production:
+  #   connection: docker_socket
+  #   socket: /var/run/docker.sock
+  #   swarm: true
+  #   agent_image: registry.example.com/swarmdeck:0.3
+  #   host_metrics: true
+  #   features: [services, nodes, tasks, networks, volumes, host_metrics]
+
+  # backup:
+  #   connection: ssh
+  #   host: backup.example.com
+  #   user: dashboard
+  #   identity_file: /run/secrets/backup_ssh_key
+  #   known_hosts_file: /etc/swarmdeck/known_hosts
+  #   features: [host_metrics]
+
+# auth:
+#   provider: basic
+#   username: admin
+#   password_file: /run/secrets/swarmdeck_admin_password
+
+# Keep the full existing Swarm workspace and SQLite stack records when migrating:
+# legacy_workspace: production
+
+# Generic upstream example. Add the target inside "targets", then add these at
+# the top level:
+# operations:
+#   inventory.list:
+#     bindings:
+#       http: {executor: http.request, method: GET, path: /assets}
+# features:
+#   asset_inventory:
+#     title: Assets
+#     operation: inventory.list
+#     rows: items
+#     columns: [{label: Name, value: name}]
+#
+# Target settings:
+#   connection: http
+#   base_url: https://inventory.example.com
+#   bearer_token_file: /run/secrets/inventory_token
+#   features: [asset_inventory]

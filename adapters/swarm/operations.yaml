@@ -1,0 +1,97 @@
+operations:
+  swarm.services.list:
+    bindings:
+      docker_swarm:
+        executor: docker.request
+        path: /services
+        fields:
+        - ID
+        - Spec
+        - ServiceStatus
+        query:
+          status: 'true'
+        projection: services
+  swarm.services.inspect:
+    bindings:
+      docker_swarm:
+        executor: docker.request
+        path: /services/{id}
+        fields:
+        - ID
+        - Spec
+        - ServiceStatus
+        inputs:
+          id:
+            type: docker_id
+        projection: services
+  swarm.nodes.list:
+    bindings:
+      docker_swarm:
+        executor: docker.request
+        path: /nodes
+        fields:
+        - ID
+        - Spec
+        - Description
+        - Status
+        - ManagerStatus
+        projection: nodes
+  swarm.tasks.list:
+    bindings:
+      docker_swarm:
+        executor: docker.request
+        path: /tasks
+        fields:
+        - ID
+        - ServiceID
+        - NodeID
+        - Status
+        - DesiredState
+  host.metrics:
+    on_demand: true
+    bindings:
+      docker_swarm:
+        executor: swarm.exec
+        mount_profile: host_metrics
+        output: agent_json
+        all_nodes: true
+        write: false
+        command:
+        - python
+        - /app/node_agent.py
+        - metrics
+        inputs:
+          node_id:
+            type: string
+      ssh:
+        executor: ssh.exec
+        command:
+        - python3
+        - '-'
+        script: host_metrics
+        output: json
+  swarm.services.scale:
+    bindings:
+      docker_swarm:
+        executor: swarm.update
+        action: scale
+        inputs:
+          id: {type: docker_id}
+          replicas: {type: integer, min: 0, max: 1000}
+  swarm.services.logs:
+    bindings:
+      docker_swarm:
+        executor: docker.request
+        path: /services/{id}/logs
+        query: {stdout: 'true', stderr: 'true', timestamps: 'true', tail: 100}
+        output: docker_logs
+        inputs:
+          id: {type: docker_id}
+  swarm.nodes.availability:
+    bindings:
+      docker_swarm:
+        executor: swarm.update
+        action: availability
+        inputs:
+          id: {type: docker_id}
+          availability: {type: choice, choices: [active, pause, drain]}

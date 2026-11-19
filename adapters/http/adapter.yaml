@@ -1,0 +1,3 @@
+id: http
+api_version: 1
+entrypoint: adapter.py:register

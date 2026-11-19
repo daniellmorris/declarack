@@ -1,0 +1,3 @@
+id: ssh
+api_version: 1
+entrypoint: adapter.py:register

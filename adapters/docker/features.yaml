@@ -1,0 +1,87 @@
+features:
+  networks:
+    title: Networks
+    operation: networks.list
+    rows: $
+    columns:
+    - label: Name
+      value: Name
+    - label: Driver
+      value: Driver
+    - label: Scope
+      value: Scope
+    details:
+      operation: networks.inspect
+      row_id: Id
+      input: id
+      fields:
+      - label: Name
+        value: Name
+      - label: Driver
+        value: Driver
+      - label: IPAM driver
+        value: IPAM.Driver
+      - label: Subnets
+        value: IPAM.Config
+  containers:
+    title: Local containers
+    operation: containers.list
+    rows: $
+    columns:
+    - label: Name
+      value: $join(Names, ", ")
+    - label: Image
+      value: Image
+    - label: State
+      value: State
+    - label: Status
+      value: Status
+  images:
+    title: Images
+    operation: images.list
+    rows: $
+    columns:
+    - label: Tags
+      value: $join(RepoTags, ", ")
+    - label: ID
+      value: Id
+    - label: Size in bytes
+      value: Size
+  disk_usage:
+    title: Docker disk usage
+    operation: docker.disk_usage
+    rows: '[$]'
+    columns:
+    - label: Image layers (bytes)
+      value: LayersSize
+    - label: Images
+      value: $count(Images)
+    - label: Containers
+      value: $count(Containers)
+    - label: Volumes
+      value: $count(Volumes)
+    manual: true
+  volumes:
+    title: Volumes
+    operation: volumes.list
+    rows: 'nodes ? [nodes.result.items] : items'
+    columns:
+    - label: Name
+      value: name
+    - label: Node
+      value: node_name
+    - label: Driver
+      value: driver
+    - label: Attached containers
+      value: $join(containers, ", ")
+    selector: swarm.nodes.list
+    manual: true
+    actions:
+    - label: Create volume
+      operation: volumes.create
+    - label: Remove volume
+      operation: volumes.remove
+      row:
+        name: name
+        node_id: node_id
+      confirmation: Remove this volume and its data?

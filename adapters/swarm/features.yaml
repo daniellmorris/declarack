@@ -1,0 +1,93 @@
+features:
+  services:
+    title: Services
+    operation: swarm.services.list
+    rows: $
+    columns:
+    - label: Service
+      value: Spec.Name
+    - label: Image
+      value: Spec.TaskTemplate.ContainerSpec.Image
+    - label: Running
+      value: ServiceStatus.RunningTasks
+    - label: Desired
+      value: ServiceStatus.DesiredTasks
+    details:
+      operation: swarm.services.inspect
+      row_id: ID
+      input: id
+      fields:
+      - label: Service
+        value: Spec.Name
+      - label: Mode
+        value: Spec.Mode
+      - label: Published ports
+        value: Spec.EndpointSpec.Ports
+      - label: Placement
+        value: Spec.TaskTemplate.Placement
+      - label: Resources
+        value: Spec.TaskTemplate.Resources
+    actions:
+    - label: Scale service
+      operation: swarm.services.scale
+      detail: true
+      replicated: true
+      row: {id: ID}
+      confirmation: Apply the selected replica count?
+    - label: Load logs
+      operation: swarm.services.logs
+      detail: true
+      row: {id: ID}
+      output: logs
+  nodes:
+    title: Nodes
+    operation: swarm.nodes.list
+    rows: $
+    columns:
+    - label: Hostname
+      value: Description.Hostname
+    - label: Role
+      value: Spec.Role
+    - label: State
+      value: Status.State
+    - label: Availability
+      value: Spec.Availability
+    actions:
+    - label: Change availability
+      operation: swarm.nodes.availability
+      row: {id: ID}
+      confirmation: Changing availability may reschedule running tasks.
+  tasks:
+    title: Tasks
+    operation: swarm.tasks.list
+    rows: $
+    columns:
+    - label: Task
+      value: ID
+    - label: Service
+      value: ServiceID
+    - label: Node
+      value: NodeID
+    - label: State
+      value: Status.State
+    - label: Desired
+      value: DesiredState
+  host_metrics:
+    title: Host metrics
+    operation: host.metrics
+    rows: 'nodes ? [nodes.result] : [$]'
+    columns:
+    - label: Node
+      value: node_name
+    - label: Sampled
+      value: sampledAt
+    - label: CPU %
+      value: cpu
+    - label: Memory available (bytes)
+      value: memory.MemAvailable
+    - label: Disk available (bytes)
+      value: disk.available
+    - label: Uptime (seconds)
+      value: uptime
+    selector: swarm.nodes.list
+    manual: true

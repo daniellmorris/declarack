@@ -1,0 +1,27 @@
+from pathlib import Path
+import shlex
+
+from adapters_support import command_arguments, decode_output, run_command, validate_command
+from dashboard_core import ConfigError
+from ssh_transport import ssh_arguments
+
+
+def validate(binding, schema):
+    validate_command(binding, schema)
+    if binding.get("script") not in (None, "host_metrics"):
+        raise ConfigError("Unknown SSH collector script.")
+
+
+def execute(target, binding, inputs):
+    script = b""
+    if binding.get("script") == "host_metrics":
+        source = Path(__file__).resolve().parents[2] / "node_agent.py"
+        script = source.read_bytes().split(b'if __name__ == "__main__":')[0] + b'\nprint(json.dumps(metrics(local=True)))\n'
+    command = shlex.join(command_arguments(binding, inputs))
+    raw = run_command([*target, command], script=script)
+    return decode_output(raw, binding.get("output", "json"))
+
+
+def register(registry, services):
+    registry.connection("ssh", ssh_arguments, lambda target: "ssh", lambda target: run_command([*target, "true"]))
+    registry.executor("ssh.exec", "ssh", validate, execute)

@@ -1,0 +1,354 @@
+"""Discovery and dispatch for deployment-managed dashboard definitions."""
+
+from dataclasses import dataclass
+from importlib.util import module_from_spec, spec_from_file_location
+from pathlib import Path
+import re
+import sys
+from types import MappingProxyType
+
+import yaml
+
+ID = re.compile(r"[a-z][a-z0-9_.-]{0,79}")
+DOCKER_ID = re.compile(r"[a-z0-9]{12,64}")
+VOLUME_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{1,127}")
+
+
+class ConfigError(ValueError):
+    pass
+
+
+class OperationError(Exception):
+    def __init__(self, message, status=400):
+        super().__init__(message)
+        self.status = status
+
+
+class UniqueKeys(yaml.SafeLoader):
+    def construct_mapping(self, node, deep=False):
+        keys = set()
+        for key, _ in node.value:
+            value = self.construct_object(key, deep=deep)
+            if not isinstance(value, (str, int, float, bool, type(None))) or value in keys:
+                raise ConfigError(f"Invalid or duplicate YAML key at line {key.start_mark.line + 1}.")
+            keys.add(value)
+        return super().construct_mapping(node, deep=deep)
+
+
+def mapping(value, context):
+    if not isinstance(value, dict):
+        raise ConfigError(f"{context} must be a mapping.")
+    return value
+
+
+def load_yaml(path):
+    try:
+        if path.stat().st_size > 1024 * 1024:
+            raise ConfigError(f"{path}: YAML exceeds 1 MiB.")
+        return mapping(yaml.load(path.read_text(), Loader=UniqueKeys), str(path))
+    except (OSError, yaml.YAMLError) as exc:
+        raise ConfigError(f"Could not load {path}: {exc}") from exc
+
+
+def package_path(root, name):
+    if not isinstance(name, str) or not name:
+        raise ConfigError(f"{root}: expected a package-relative file.")
+    path = (root / name).resolve()
+    if not path.is_relative_to(root.resolve()) or not path.is_file():
+        raise ConfigError(f"{root}: invalid package file {name}.")
+    return path
+
+
+def named(name, context):
+    if not isinstance(name, str) or not ID.fullmatch(name):
+        raise ConfigError(f"{context}: invalid identifier {name!r}.")
+    return name
+
+
+def absolute(value, label):
+    if not isinstance(value, str) or not Path(value).is_absolute():
+        raise ConfigError(f"{label} must be an absolute path.")
+    return value
+
+
+def read_credential(path):
+    try:
+        value = Path(absolute(path, "Credential file")).read_text().rstrip("\r\n")
+    except (OSError, ValueError) as exc:
+        raise ConfigError("Could not read configured credential file.") from exc
+    if not value or any(character in value for character in "\r\n\0"):
+        raise ConfigError("Credential file must contain a single nonempty value.")
+    return value
+
+
+@dataclass(frozen=True)
+class Connector:
+    prepare: object
+    describe: object
+    probe: object = None
+
+
+@dataclass(frozen=True)
+class Executor:
+    connection: str
+    validate: object
+    execute: object
+
+
+class Registry:
+    def __init__(self):
+        self.connectors = {}
+        self.executors = {}
+        self.operations = {}
+        self.features = {}
+
+    @staticmethod
+    def add(store, name, value):
+        named(name, "Registry")
+        if name in store:
+            raise ConfigError(f"Duplicate registry identifier {name}.")
+        store[name] = value
+
+    def connection(self, name, prepare, describe, probe=None):
+        self.add(self.connectors, name, Connector(prepare, describe, probe))
+
+    def executor(self, name, connection, validate, execute):
+        self.add(self.executors, name, Executor(connection, validate, execute))
+
+
+def discover(roots, services):
+    packages = {}
+    registry = Registry()
+    for root in roots:
+        if not root.exists():
+            continue
+        for path in sorted(root.glob("*/adapter.yaml")):
+            manifest = load_yaml(path)
+            adapter_id = named(manifest.get("id"), str(path))
+            if type(manifest.get("api_version")) is not int or manifest["api_version"] != 1:
+                raise ConfigError(f"{path}: unsupported adapter API version.")
+            registry.add(packages, adapter_id, (path.parent, manifest))
+
+    loading, loaded = set(), set()
+
+    def register(adapter_id):
+        if adapter_id in loaded:
+            return
+        if adapter_id in loading or adapter_id not in packages:
+            raise ConfigError(f"Missing or cyclic adapter dependency: {adapter_id}.")
+        loading.add(adapter_id)
+        root, manifest = packages[adapter_id]
+        dependencies = manifest.get("depends_on", [])
+        if not isinstance(dependencies, list):
+            raise ConfigError(f"{adapter_id}: depends_on must be a list.")
+        for dependency in dependencies:
+            register(named(dependency, adapter_id))
+        entrypoint = manifest.get("entrypoint", "")
+        if not isinstance(entrypoint, str) or ":" not in entrypoint:
+            raise ConfigError(f"{adapter_id}: expected file:function entrypoint.")
+        file, function = entrypoint.rsplit(":", 1)
+        path = package_path(root, file)
+        module_name = "_swarmdeck_adapter_" + adapter_id.encode().hex()
+        spec = spec_from_file_location(module_name, path, submodule_search_locations=[str(root)])
+        if not spec or not spec.loader:
+            raise ConfigError(f"{adapter_id}: cannot import {file}.")
+        module = module_from_spec(spec)
+        sys.modules[module_name] = module
+        try:
+            spec.loader.exec_module(module)
+            getattr(module, function)(registry, MappingProxyType(services))
+        except Exception as exc:
+            sys.modules.pop(module_name, None)
+            raise ConfigError(f"{adapter_id}: {exc}") from exc
+        for kind in ("operations", "features"):
+            files = manifest.get(kind, [])
+            if not isinstance(files, list):
+                raise ConfigError(f"{adapter_id}: {kind} must be a list of files.")
+            for file in files:
+                document = load_yaml(package_path(root, file))
+                for name, definition in mapping(document.get(kind), str(file)).items():
+                    registry.add(getattr(registry, kind), name, mapping(definition, name))
+        loading.remove(adapter_id)
+        loaded.add(adapter_id)
+
+    for adapter_id in packages:
+        register(adapter_id)
+    return registry
+
+
+def arguments(schema, supplied):
+    if not isinstance(supplied, dict) or set(supplied) - schema.keys():
+        raise OperationError("Provide only the declared input fields.")
+    result = {}
+    for name, field in schema.items():
+        if name not in supplied:
+            if field.get("required", True):
+                raise OperationError(f"Missing input {name}.")
+            continue
+        value = supplied[name]
+        kind = field["type"]
+        if kind == "integer":
+            valid = type(value) is int and field.get("min", 0) <= value <= field.get("max", 1000)
+        elif kind == "boolean":
+            valid = type(value) is bool
+        else:
+            valid = isinstance(value, str) and len(value) <= 512 and "\0" not in value
+            if valid and kind == "docker_id":
+                valid = bool(DOCKER_ID.fullmatch(value))
+            elif valid and kind == "volume_name":
+                valid = bool(VOLUME_NAME.fullmatch(value))
+            elif valid and kind == "choice":
+                valid = value in field["choices"]
+        if not valid:
+            raise OperationError(f"Invalid input {name}.")
+        result[name] = value
+    return result
+
+
+def input_schema(fields, context):
+    for name, field in mapping(fields, context).items():
+        named(name, context)
+        kind = mapping(field, name).get("type")
+        if kind not in ("string", "integer", "boolean", "docker_id", "volume_name", "choice"):
+            raise ConfigError(f"{context}: unsupported input type for {name}.")
+        if kind == "choice":
+            choices = field.get("choices")
+            if not isinstance(choices, list) or not choices or not all(isinstance(value, str) for value in choices):
+                raise ConfigError(f"{context}: {name} requires a list of choices.")
+        if kind == "integer" and (type(field.get("min", 0)) is not int or type(field.get("max", 1000)) is not int
+                                  or field.get("min", 0) > field.get("max", 1000)):
+            raise ConfigError(f"{context}: invalid integer bounds for {name}.")
+    return fields
+
+
+def define_fields(fields, feature):
+    if not isinstance(fields, list) or any(not isinstance(field, dict) or
+            not all(isinstance(field.get(key), str) for key in ("label", "value")) for field in fields):
+        raise ConfigError(f"{feature}: columns and fields require labels and JSONata expressions.")
+
+
+class Dashboard:
+    def __init__(self, config, registry):
+        self.registry = registry
+        self.operations = dict(registry.operations)
+        self.features = dict(registry.features)
+        self.targets = {}
+        for kind in ("operations", "features"):
+            store = getattr(self, kind)
+            for name, definition in mapping(config.get(kind, {}), kind).items():
+                registry.add(store, name, mapping(definition, name))
+        for name, operation in self.operations.items():
+            bindings = mapping(operation.get("bindings"), name)
+            if not bindings:
+                raise ConfigError(f"{name}: define at least one binding.")
+            for target_type, binding in bindings.items():
+                target_type = named(target_type, name)
+                binding = mapping(binding, name)
+                executor = registry.executors.get(binding.get("executor"))
+                if executor is None:
+                    raise ConfigError(f"{name}: unknown executor {binding.get('executor')}.")
+                schema = input_schema(binding.get("inputs", {}), name)
+                executor.validate(binding, schema)
+        for name, feature in self.features.items():
+            if not isinstance(feature.get("title"), str):
+                raise ConfigError(f"{name}: expected a title.")
+            actions = feature.get("actions", [])
+            if not isinstance(actions, list):
+                raise ConfigError(f"{name}: expected a list of actions.")
+            references = [feature.get("operation"), *(mapping(action, name).get("operation") for action in actions)]
+            if "selector" in feature:
+                references.append(feature["selector"])
+            if "details" in feature:
+                references.append(mapping(feature["details"], name).get("operation"))
+            for reference in references:
+                if not isinstance(reference, str) or reference not in self.operations:
+                    raise ConfigError(f"{name}: unknown operation {reference!r}.")
+            columns = feature.get("columns", [])
+            define_fields(columns, name)
+            if "details" in feature:
+                details = feature["details"]
+                define_fields(details.get("fields"), name)
+                if self.operations[details["operation"]].get("on_demand"):
+                    raise ConfigError(f"{name}: on-demand operations cannot load automatically in detail views.")
+        for name, settings in mapping(config.get("targets"), "targets").items():
+            named(name, "targets")
+            settings = mapping(settings, name)
+            connector = registry.connectors.get(settings.get("connection"))
+            if connector is None:
+                raise ConfigError(f"{name}: unknown connection {settings.get('connection')}.")
+            state = connector.prepare(settings)
+            provider = connector.describe(state)
+            features = settings.get("features", [])
+            if not isinstance(features, list):
+                raise ConfigError(f"{name}: features must be a list.")
+            available = {key: definition["bindings"][provider] for key, definition in self.operations.items()
+                         if provider in definition["bindings"]}
+            for operation, binding in available.items():
+                if registry.executors[binding["executor"]].connection != settings["connection"]:
+                    raise ConfigError(f"{name}: {operation} uses an incompatible executor.")
+            for feature in features:
+                if not isinstance(feature, str) or feature not in self.features:
+                    raise ConfigError(f"{name}: unknown feature {feature!r}.")
+                definition = self.features[feature]
+                if definition["operation"] not in available:
+                    raise ConfigError(f"{name}: feature {feature} has no compatible operation.")
+                detail_operation = definition.get("details", {}).get("operation")
+                if detail_operation and detail_operation not in available:
+                    raise ConfigError(f"{name}: feature {feature} has no compatible detail operation.")
+            allowed = {operation for feature in features for operation in
+                       [self.features[feature]["operation"], *(action["operation"] for action in self.features[feature].get("actions", []))]}
+            for feature in (self.features[key] for key in features):
+                allowed.update([feature.get("selector"), feature.get("details", {}).get("operation")])
+            self.targets[name] = (settings, state, provider, {key: value for key, value in available.items() if key in allowed})
+        if not self.targets:
+            raise ConfigError("Configure at least one dashboard target.")
+        self.legacy_workspace = config.get("legacy_workspace")
+        if self.legacy_workspace is not None and (
+            not isinstance(self.legacy_workspace, str) or self.legacy_workspace not in self.targets
+            or self.targets[self.legacy_workspace][2] != "docker_swarm"
+        ):
+            raise ConfigError("legacy_workspace must name a configured Swarm target.")
+        auth = mapping(config.get("auth", {}), "auth")
+        if auth and auth.get("provider", "basic") != "basic":
+            raise ConfigError("Unsupported authentication provider.")
+        self.username = auth.get("username", "admin")
+        if not isinstance(self.username, str) or not self.username or ":" in self.username:
+            raise ConfigError("Invalid Basic Auth username.")
+        self.password = read_credential(auth["password_file"]) if "password_file" in auth else None
+
+    def public(self):
+        targets = []
+        for name, (settings, _, provider, operations) in self.targets.items():
+            features = []
+            for key in settings.get("features", []):
+                info = self.features[key]
+                feature = {field: info[field] for field in ("title", "description", "manual", "rows", "columns", "details") if field in info}
+                if info.get("selector") in operations:
+                    feature["selector"] = info["selector"]
+                feature.update(id=key, operation=info["operation"], inputs=operations[info["operation"]].get("inputs", {}),
+                               manual=bool(info.get("manual") or self.operations[info["operation"]].get("on_demand")))
+                feature["actions"] = [dict(action, inputs=operations[action["operation"]].get("inputs", {}))
+                                      for action in info.get("actions", []) if action["operation"] in operations]
+                features.append(feature)
+            targets.append({"id": name, "label": settings.get("label", name), "provider": provider, "features": features})
+        return {"targets": targets, "legacy_workspace": self.legacy_workspace}
+
+    def probe(self, target_id):
+        if target_id not in self.targets:
+            raise OperationError("Unknown target.", 404)
+        settings, state, _, _ = self.targets[target_id]
+        probe = self.registry.connectors[settings["connection"]].probe
+        if probe is None:
+            raise OperationError("This adapter does not provide a connection test.", 409)
+        probe(state)
+        return {"ok": True}
+
+    def run(self, target_id, operation, params):
+        if target_id not in self.targets:
+            raise OperationError("Unknown target.", 404)
+        _, target, _, operations = self.targets[target_id]
+        if operation not in operations:
+            raise OperationError("Operation unavailable on this target.", 404)
+        binding = operations[operation]
+        inputs = arguments(binding.get("inputs", {}), params)
+        return self.registry.executors[binding["executor"]].execute(target, binding, inputs)

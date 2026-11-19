@@ -1,0 +1,17 @@
+**
+!Dockerfile
+!requirements.txt
+!server.py
+!node_agent.py
+!package.json
+!package-lock.json
+!index.html
+!src/
+!src/**
+!dashboard_core.py
+!adapters_support.py
+!adapters/
+!adapters/**
+adapters/**/__pycache__/
+!configuration_store.py
+!ssh_transport.py

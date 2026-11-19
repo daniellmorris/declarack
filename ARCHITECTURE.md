@@ -1,0 +1,147 @@
+# SwarmDeck adapter architecture
+
+SwarmDeck becomes a small dashboard framework with Docker Swarm as its first full application. The same Python backend and React frontend can connect to a standalone Docker engine, an SSH host, or a generic upstream HTTP API. Adapters ship in the same production image. The dashboard can discover additional adapter packages from an operator-mounted directory when it starts.
+
+## What goes where
+
+| Layer | Owns |
+| --- | --- |
+| Core | Authentication, configuration loading, target resolution, operation validation and dispatch, and consistent results and errors |
+| Adapters | Connections and reusable execution behavior such as Docker socket requests, SSH commands, HTTP requests, and short-lived Swarm jobs |
+| Operation definitions | Named calls, typed arguments, request or command configuration, result format, and supported execution scopes |
+| Feature definitions | Navigation, routes, tables, forms, metrics cards, actions, and JSONata display mappings |
+| Deployment configuration | Config storage selection, target addresses, enabled features, adapter directory, and references to mounted credentials |
+
+An adapter implements a reusable mechanism. Adding a new list or inspect operation that uses an existing mechanism usually means adding configuration. Adding a new connection type or a workflow that needs coordination means adding adapter code.
+
+## Adapter discovery
+
+Each adapter occupies one directory with a manifest and a Python entry point. The image includes the built-in packages under `/app/adapters`. Operators can mount an optional read-only directory at `/etc/swarmdeck/adapters` for additional packages.
+
+```text
+adapters/
+  docker/
+    adapter.yaml
+    adapter.py
+  swarm/
+    adapter.yaml
+    adapter.py
+  ssh/
+    adapter.yaml
+    adapter.py
+  http/
+    adapter.yaml
+    adapter.py
+```
+
+Example manifest for the Swarm adapter:
+
+```yaml
+id: swarm
+api_version: 1
+entrypoint: adapter.py:register
+depends_on: [docker]
+```
+
+At startup, the core reads the manifests, checks their IDs and interface versions, then loads adapters in dependency order. Each entry point registers the connection types and execution methods it supplies, along with schemas for their configuration. The core validates the target, operation, and feature definitions against that registry before serving the application. Duplicate IDs, missing dependencies, unsupported versions, and unknown references are startup errors that name the affected package or config entry.
+
+An adapter can also bundle operation and feature definitions. Its manifest lists those files by path relative to the package directory. Discovery makes the definitions available, and the installation config chooses which features to enable on each target. A package that registers only a connection or executor can be used by definitions supplied elsewhere in the deployment.
+
+To add an adapter, put its directory under one of the discovery roots, make its dependencies available in the image if it has any, reference its registered connection or execution method in config, and restart the dashboard. The core and generic UI renderer require no changes. Feature definitions can use the shared UI components. A bespoke React page still needs a frontend build.
+
+Adapter Python runs inside the dashboard process with its credentials and connection permissions. Treat an adapter directory like application code and restrict who can modify it. The Settings UI edits dashboard configuration. Adapter installation and changes to trusted execution definitions happen through deployment.
+
+The initial implementation includes Docker socket, Swarm node jobs, SSH, and HTTP adapters. Legacy-only workflows can be enabled on one configured Swarm target with `legacy_workspace`. See [README.md](README.md) for deployment switches.
+
+## Connections and operations
+
+A target defines where a request goes. An operation defines what happens there. The names a feature invokes exist only when the loaded operation definitions register them.
+
+```yaml
+# dashboard.yaml
+targets:
+  production:
+    connection: docker_socket
+    socket: /var/run/docker.sock
+    swarm: true
+    agent_image: registry.example.com/swarmdeck:0.3
+    features: [services, volumes, host_metrics]
+  lab:
+    connection: docker_socket
+    socket: /run/docker-lab.sock
+    features: [volumes, networks]
+  backup:
+    connection: ssh
+    host: backup.example.com
+    user: dashboard
+    identity_file: /run/secrets/backup_ssh_key
+    known_hosts_file: /etc/swarmdeck/known_hosts
+    features: [host_metrics]
+  inventory:
+    connection: http
+    base_url: https://inventory.example.com
+    bearer_token_file: /run/secrets/inventory_token
+    features: [asset_inventory]
+
+auth:
+  provider: basic
+  username: admin
+  password_file: /run/secrets/swarmdeck_admin_password
+```
+
+An operation can have more than one binding. Here, `volumes.list` uses a node-local collector on Swarm and an engine request on standalone Docker.
+
+```yaml
+# operations/volumes.yaml
+operations:
+  volumes.list:
+    bindings:
+      docker_swarm:
+        executor: swarm.exec
+        inputs:
+          node_id: {type: string}
+        all_nodes: true
+        command: [python, /app/node_agent.py, volumes]
+        mount_profile: docker_socket
+        output: agent_json
+      docker_standalone:
+        executor: docker.volumes
+        operation: volumes
+```
+
+A Docker socket target with `swarm: true` selects the `docker_swarm` binding and must reach a manager. Other Docker socket targets select `docker_standalone`. An operation call identifies the target, the operation, and its declared inputs. The core selects the matching binding before dispatch.
+
+An upstream integration can use the same model with an HTTP target and a `request` binding. The trusted config supplies the origin, credentials, method, and route. Calls supply typed values for declared fields. Request runners encode path segments and query values. Command runners pass declared arguments to the configured executable. SSH verifies host keys and quotes remote command arguments. The dashboard does not forward credentials across HTTP redirects to a different origin.
+
+Multiple bindings for an operation should expose a documented shared result shape. The volume collectors return name, driver, and local container attachments on both targets. Swarm adds node identity. All-node results wrap the individual responses so the view can report partial failures.
+
+## Swarm behavior
+
+Swarm uses the **manager's Docker socket** for all cluster access. An inspect operation is a direct request. An `exec` operation scoped to a Swarm node uses the same connection to start a short-lived job pinned to that node. The job runs from the dashboard image, emits structured output to stdout, and exits. The manager reads the task logs and removes the job. Worker operations have no SSH fallback or network callback.
+
+An explicit **All nodes** request takes a snapshot of the selected nodes and fans out with bounded concurrency. The runner returns one result or error per node, including unavailable nodes. The feature can flatten successful results into a table or calculate a summary while showing how many nodes reported. Volume writes stay scoped to one node. If a write times out and its outcome is uncertain, refresh the affected node's state before retrying.
+
+Keep coordination in reusable code. Swarm owns job placement and cleanup, version-aware service and node updates, and stack deployment through the manager. Simple inventory requests belong in operation config. Stack workflows can call code for Git checkout, preview validation, and deployment.
+
+## Views, state, and settings
+
+Feature definitions tie operations to routes and shared UI components. For example, Volumes declares an inventory table, a node selector on Swarm, and create and remove actions. JSONata can transform rows or compute totals. Resource IDs, action inputs, and authorization remain independently validated by the backend. Details and creation forms retain their own URLs.
+
+Metrics are **on demand** for every target. Opening a view launches no collector. An explicit request can sample counters briefly and return one snapshot. Keep snapshots in memory with their timestamps. Swarm and SSH can expose the same host metrics page by returning the same fields.
+
+Use one authoritative configuration source per installation. The core exposes the same Settings workflow for all sources:
+
+| Storage | Apply behavior |
+| --- | --- |
+| Mounted file | Atomically replace a validated file and retain the previous revision |
+| Git | Open a pull request and apply the merged revision through deployment |
+| Swarm config | Create a versioned config and update the dashboard service to mount it at the same path |
+
+Validate the expected revision before saving. Credentials stay in mounted secrets. A Swarm config can reference an already mounted secret for authentication. Docker and Git can hold durable runtime state and declared stack sources, so the dashboard needs no database in stateless mode. Keep SQLite optional for existing GUI-managed drafts and source records.
+
+## Adoption
+
+1. Introduce the adapter registry and extract Networks as the first configured feature. Prove the same network view works on a Swarm manager and a standalone Docker engine.
+2. Extract Volumes and Host Metrics. Verify direct engine calls, node-pinned jobs, explicit fan-out, and SSH collection with a shared metrics response. Confirm that opening a metrics page launches no work.
+3. Migrate the remaining Swarm features and prove a generic upstream HTTP integration by adding its adapter and config without changing core code. Preserve the existing single-manager setup and bookmarks during the migration.
+4. Add the Settings storage adapters and test config conflicts, reload, rollback, and mounted-secret authentication. Run live smoke tests with a Swarm manager and worker, a standalone engine, and a Linux SSH host. Measure the production image against the 50 MB compressed target.

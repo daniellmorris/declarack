@@ -1,0 +1,145 @@
+"""One-shot operations executed on a selected Swarm node."""
+
+from datetime import datetime, timezone
+import json
+import os
+from pathlib import Path
+import sys
+import time
+from urllib.parse import quote
+
+PREFIX = "swarmdeck-result:"
+VOLUME_OPS = {"volumes", "volume-create", "volume-remove"}
+METRIC_MOUNTS = {
+    "/proc/stat": "/host-stat",
+    "/proc/meminfo": "/host-meminfo",
+    "/proc/loadavg": "/host-loadavg",
+    "/proc/uptime": "/host-uptime",
+    "/proc/1/net/dev": "/host-net",
+    "/proc/sys/kernel/osrelease": "/host-kernel",
+}
+
+
+def now():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def volumes(docker):
+    response = docker("/volumes")
+    attached = {}
+    for container in docker("/containers/json?all=true"):
+        for mount in container.get("Mounts") or []:
+            if mount.get("Type") == "volume":
+                names = container.get("Names") or [container["Id"][:12]]
+                attached.setdefault(mount["Name"], []).append(names[0].lstrip("/"))
+    return {"items": [{"name": item["Name"], "driver": item["Driver"], "scope": item["Scope"],
+                       "containers": sorted(set(attached.get(item["Name"], [])))}
+                      for item in response.get("Volumes") or []],
+            "warnings": response.get("Warnings") or []}
+
+
+
+def owned_volume(volume, stack):
+    return (volume.get("Scope") == "local" and volume.get("Driver") == "local"
+            and not volume.get("Options") and bool(volume.get("CreatedAt"))
+            and (volume.get("Labels") or {}).get("com.docker.stack.namespace") == stack)
+
+
+def stack_volumes(docker, payload, remove=False):
+    stack = payload["stack"]
+    if remove:
+        for item in payload["items"]:
+            path = "/volumes/" + quote(item["name"], safe="")
+            volume = docker(path)
+            if not owned_volume(volume, stack) or volume["CreatedAt"] != item["created"]:
+                raise ValueError("A selected volume changed after review: " + item["name"])
+            docker(path, "DELETE")
+        return {"ok": True}
+
+    names = set(payload["names"])
+    service_ids = set(payload["service_ids"])
+    foreign = {mount["Name"] for container in docker("/containers/json?all=true")
+               if (container.get("Labels") or {}).get("com.docker.swarm.service.id") not in service_ids
+               for mount in container.get("Mounts") or [] if mount.get("Type") == "volume"}
+    response = docker("/volumes")
+    return {"items": [{"name": volume["Name"], "created": volume["CreatedAt"]}
+                      for volume in response.get("Volumes") or []
+                      if volume["Name"] in names - foreign and owned_volume(volume, stack)],
+            "warnings": response.get("Warnings") or []}
+
+def cpu(path):
+    values = list(map(int, Path(path).read_text().splitlines()[0].split()[1:9]))
+    return sum(values), values[3] + values[4]
+
+
+def network(path):
+    result = {}
+    for line in Path(path).read_text().splitlines()[2:]:
+        name, counters = line.split(":", 1)
+        fields = counters.split()
+        result[name.strip()] = (int(fields[0]), int(fields[8]))
+    return result
+
+
+def metrics(local=False):
+    paths = {target: source if local else target for source, target in METRIC_MOUNTS.items()}
+    disk_path = "/" if local else os.environ["SWARMDECK_HOST_DISK_PATH"]
+    before, interfaces_before, started = cpu(paths["/host-stat"]), network(paths["/host-net"]), time.monotonic()
+    time.sleep(1)
+    after, interfaces_after = cpu(paths["/host-stat"]), network(paths["/host-net"])
+    elapsed = time.monotonic() - started
+    total = after[0] - before[0]
+    idle = after[1] - before[1]
+    memory = {}
+    for line in Path(paths["/host-meminfo"]).read_text().splitlines():
+        key, value = line.split(":", 1)
+        if key in ("MemTotal", "MemAvailable", "SwapTotal", "SwapFree"):
+            memory[key] = int(value.split()[0]) * 1024
+    disk = os.statvfs(disk_path if local else "/host-disk")
+    return {"sampledAt": now(), "cpu": round(max(0, min(100, (total - idle) * 100 / total)), 1) if total > 0 else None,
+            "load": list(map(float, Path(paths["/host-loadavg"]).read_text().split()[:3])),
+            "memory": memory, "disk": {"path": disk_path, "total": disk.f_blocks * disk.f_frsize, "available": disk.f_bavail * disk.f_frsize},
+            "network": [{"name": name, "rx": round(max(0, counts[0] - interfaces_before[name][0]) / elapsed),
+                         "tx": round(max(0, counts[1] - interfaces_before[name][1]) / elapsed)}
+                        for name, counts in sorted(interfaces_after.items()) if name in interfaces_before],
+            "uptime": float(Path(paths["/host-uptime"]).read_text().split()[0]), "kernel": Path(paths["/host-kernel"]).read_text().strip()}
+
+
+def run(operation, name, docker):
+    if operation == "metrics":
+        return metrics()
+    if operation == "volumes":
+        return volumes(docker)
+    if operation == "volume-create":
+        docker("/volumes/create", "POST", {"Name": name, "Driver": "local"})
+        return {"ok": True}
+    if operation == "volume-remove":
+        docker("/volumes/" + quote(name, safe=""), "DELETE")
+        return {"ok": True}
+    raise ValueError("Unknown agent operation.")
+
+
+def main():
+    from server import ApiError, docker, valid_name
+
+    try:
+        operation, *args = sys.argv[1:]
+        if operation in ("stack-volumes", "stack-volumes-remove") and len(args) == 1:
+            result = stack_volumes(docker, json.loads(args[0]), remove=operation.endswith("-remove"))
+        else:
+            name = valid_name(args[0]) if operation in ("volume-create", "volume-remove") and args else None
+            if len(args) != (1 if operation in ("volume-create", "volume-remove") else 0):
+                raise ValueError("Invalid agent arguments.")
+            result = run(operation, name, docker)
+        payload = json.dumps({"result": result}, separators=(",", ":"))
+        if len(payload.encode()) > 256 * 1024:
+            raise ValueError("Agent result exceeds 256 KiB.")
+    except ApiError as error:
+        payload = json.dumps({"error": error.message, "status": error.status})
+    except (OSError, ValueError, KeyError, IndexError) as error:
+        payload = json.dumps({"error": str(error), "status": 502})
+    print(PREFIX + payload, flush=True)
+
+
+if __name__ == "__main__":
+    main()

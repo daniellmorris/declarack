@@ -1,0 +1,164 @@
+operations:
+  networks.list:
+    bindings:
+      docker_swarm:
+        executor: docker.request
+        path: /networks
+        fields:
+        - Id
+        - Name
+        - Scope
+        - Driver
+        - Ingress
+        - Internal
+        - Attachable
+      docker_standalone:
+        executor: docker.request
+        path: /networks
+        fields:
+        - Id
+        - Name
+        - Scope
+        - Driver
+        - Ingress
+        - Internal
+        - Attachable
+  networks.inspect:
+    bindings:
+      docker_swarm:
+        executor: docker.request
+        path: /networks/{id}
+        fields:
+        - Id
+        - Name
+        - Scope
+        - Driver
+        - Ingress
+        - Internal
+        - Attachable
+        - IPAM
+        inputs:
+          id: &id001
+            type: docker_id
+      docker_standalone:
+        executor: docker.request
+        path: /networks/{id}
+        fields:
+        - Id
+        - Name
+        - Scope
+        - Driver
+        - Ingress
+        - Internal
+        - Attachable
+        - IPAM
+        inputs:
+          id: *id001
+  containers.list:
+    bindings:
+      docker_swarm:
+        executor: docker.request
+        path: /containers/json
+        fields:
+        - Id
+        - Names
+        - Image
+        - State
+        - Status
+        query:
+          all: 'true'
+      docker_standalone:
+        executor: docker.request
+        path: /containers/json
+        fields:
+        - Id
+        - Names
+        - Image
+        - State
+        - Status
+        query:
+          all: 'true'
+  images.list:
+    bindings:
+      docker_standalone:
+        executor: docker.request
+        path: /images/json
+        fields:
+        - Id
+        - RepoTags
+        - Size
+        - Created
+  docker.disk_usage:
+    on_demand: true
+    bindings:
+      docker_standalone:
+        executor: docker.request
+        path: /system/df
+        fields:
+        - LayersSize
+        - Images
+        - Containers
+        - Volumes
+        - BuildCache
+  volumes.list:
+    bindings:
+      docker_swarm:
+        executor: swarm.exec
+        mount_profile: docker_socket
+        output: agent_json
+        all_nodes: true
+        write: false
+        command:
+        - python
+        - /app/node_agent.py
+        - volumes
+        inputs:
+          node_id:
+            type: string
+      docker_standalone:
+        executor: docker.volumes
+        operation: volumes
+  volumes.create:
+    bindings:
+      docker_swarm:
+        executor: swarm.exec
+        mount_profile: docker_socket
+        output: agent_json
+        all_nodes: false
+        write: true
+        command:
+        - python
+        - /app/node_agent.py
+        - volume-create
+        - '{name}'
+        inputs:
+          node_id: &id003
+            type: docker_id
+          name: &id002
+            type: volume_name
+      docker_standalone:
+        executor: docker.volumes
+        operation: volume-create
+        inputs:
+          name: *id002
+  volumes.remove:
+    bindings:
+      docker_swarm:
+        executor: swarm.exec
+        mount_profile: docker_socket
+        output: agent_json
+        all_nodes: false
+        write: true
+        command:
+        - python
+        - /app/node_agent.py
+        - volume-remove
+        - '{name}'
+        inputs:
+          node_id: *id003
+          name: *id002
+      docker_standalone:
+        executor: docker.volumes
+        operation: volume-remove
+        inputs:
+          name: *id002

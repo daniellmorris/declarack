@@ -1,0 +1,67 @@
+
+from dashboard_core import ConfigError, OperationError, absolute
+from adapters_support import request_body, request_path, validate_request
+from ssh_transport import TunnelSpec, docker_socket
+
+
+def prepare(settings):
+    if type(settings.get("swarm", False)) is not bool:
+        raise ConfigError("swarm must be a boolean.")
+    target = dict(settings)
+    if "ssh_tunnel" in target:
+        if "socket" in target:
+            raise ConfigError("Choose a Docker socket or a managed SSH tunnel.")
+        target["ssh_tunnel"] = TunnelSpec.from_settings(target["ssh_tunnel"])
+    else:
+        absolute(target.get("socket"), "Docker socket")
+    return target
+
+
+def register(registry, services):
+    def probe(target):
+        info = services["docker_request"]("/info", socket_path=docker_socket(target))
+        if target.get("swarm") and not info.get("Swarm", {}).get("ControlAvailable"):
+            raise OperationError("This target must be an active Swarm manager.", 409)
+
+    registry.connection("docker_socket", prepare, lambda target: "docker_swarm" if target.get("swarm") else "docker_standalone", probe)
+
+    def execute(target, binding, inputs):
+        if target.get("swarm"):
+            probe(target)
+        logs = binding.get("output") == "docker_logs"
+        result = services["docker_request"](request_path(binding, inputs), binding.get("method", "GET"),
+                                            request_body(binding, inputs), socket_path=docker_socket(target), binary=logs)
+        if logs:
+            return {"logs": services["docker_log_text"](result)}
+        fields = binding.get("fields")
+        if not fields or result is None:
+            return result
+
+        def project(item):
+            value = {key: item[key] for key in fields if key in item}
+            if binding.get("projection") == "services":
+                spec = item["Spec"]
+                task = spec.get("TaskTemplate", {})
+                value["Spec"] = {
+                    "Name": spec["Name"], "Mode": spec.get("Mode"), "EndpointSpec": spec.get("EndpointSpec"),
+                    "TaskTemplate": {"ContainerSpec": {"Image": task.get("ContainerSpec", {}).get("Image")},
+                                     "Placement": task.get("Placement"), "Resources": task.get("Resources")},
+                }
+            elif binding.get("projection") == "nodes":
+                value["Description"] = {"Hostname": item.get("Description", {}).get("Hostname")}
+                value["Spec"] = {key: item["Spec"].get(key) for key in ("Role", "Availability")}
+            return value
+
+        return [project(item) for item in result] if isinstance(result, list) else project(result)
+
+    def volume_action(target, binding, inputs):
+        response = services["docker_request"]
+        call = lambda path, method="GET", body=None: response(path, method, body, socket_path=docker_socket(target))
+        return services["agent_run"](binding["operation"], inputs.get("name"), call)
+
+    def validate_volume(binding, schema):
+        if binding.get("operation") not in ("volumes", "volume-create", "volume-remove"):
+            raise ConfigError("Unknown Docker volume operation.")
+
+    registry.executor("docker.request", "docker_socket", validate_request, execute)
+    registry.executor("docker.volumes", "docker_socket", validate_volume, volume_action)
