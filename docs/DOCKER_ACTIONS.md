@@ -129,3 +129,16 @@ plain JSON text, clipboard copy, and local JSON download. Copy/download always
 include the entire response, even when the tree is filtered. No external JSON
 viewer or new backend dependency is required. Swarm volume inspection requires
 publishing the same updated image for the dashboard and its node jobs.
+
+## Inventory sorting
+
+Click a data-column header to sort ascending; click it again for descending.
+Headers show a direction arrow and expose `aria-sort` for assistive technology.
+Sorting applies after full-inventory search and before pagination, and returns
+the table to page one. Missing values stay at the bottom in either direction.
+Names use natural ordering (for example, node-2 before node-10).
+
+Columns can define a JSONata `sort_value` separately from their displayed `value`.
+Image/volume size columns sort by raw byte counts rather than their MB/GB labels.
+Run the frontend sorting checks with
+`node --test frontend/src/lib/sort-rows.test.mjs`.

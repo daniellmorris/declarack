@@ -1,11 +1,12 @@
 import React, { lazy, Suspense, useEffect, useState } from 'react';
 import jsonata from 'jsonata';
+import { sortRows } from './lib/sort-rows.mjs';
 import Workflow from './workflow';
 import ConfirmationDialog from './components/ui/confirmation-dialog';
 import JsonInspector, { StructuredValue } from './components/ui/json-inspector';
 import ActionLabel from './components/ui/action-label';
 const ContainerTerminal = lazy(() => import('./terminal'));
-import { Activity, ArrowLeft, ArrowUpRight, Box, ChevronRight, CircleGauge, Cpu, HardDrive, Layers3, LayoutDashboard, ListChecks, Network, RefreshCw, Search, Server, Settings2, Shield, KeyRound, FileText } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, Activity, ArrowLeft, ArrowUpRight, Box, ChevronRight, CircleGauge, Cpu, HardDrive, Layers3, LayoutDashboard, ListChecks, Network, RefreshCw, Search, Server, Settings2, Shield, KeyRound, FileText } from 'lucide-react';
 import { Alert, Badge, Button, Card, Input, Select, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Textarea } from './components/ui/primitives';
 
 const icons = { overview: LayoutDashboard, services: Layers3, nodes: Server, tasks: ListChecks, stacks: Box,
@@ -76,6 +77,7 @@ function Feature({ target, feature, item, api, revision, selectedNode }) {
   const [search, setSearch] = useState('');
   const [pageSize, setPageSize] = useState(() => {const saved=Number(localStorage.getItem('swarmdeck-page-size'));return [10,25,50,100,250].includes(saved)?saved:25;});
   const [page, setPage] = useState(1);
+  const [sort, setSort] = useState({column:null, direction:'asc'});
   useEffect(() => {setPage(1);}, [search, pageSize]);
   const run = (name, inputs) => api('v1/targets/' + encodeURIComponent(target.id) + '/operations/' + encodeURIComponent(name) + '/run',
     'POST', inputs).then(response => response.result);
@@ -98,10 +100,13 @@ function Feature({ target, feature, item, api, revision, selectedNode }) {
       return;
     }
     const entries = array(await evaluate(feature.rows || '$', raw));
-    setRows(await Promise.all(entries.map(async entry => ({
-      entry, cells: await Promise.all((feature.columns || []).map(column => evaluate(column.value, entry))),
-      enabled: await Promise.all((feature.actions || []).map(action => action.enabled_when ? evaluate(action.enabled_when, entry) : true))
-    }))));
+    setRows(await Promise.all(entries.map(async entry => {
+      const cells = await Promise.all((feature.columns || []).map(column => evaluate(column.value, entry)));
+      return {entry, cells,
+        sortValues: await Promise.all((feature.columns || []).map((column, index) => column.sort_value ? evaluate(column.sort_value, entry) : cells[index])),
+        enabled: await Promise.all((feature.actions || []).map(action => action.enabled_when ? evaluate(action.enabled_when, entry) : true))};
+    })));
+
   }
 
   async function collect() {
@@ -181,7 +186,7 @@ function Feature({ target, feature, item, api, revision, selectedNode }) {
   const title = creating ? feature.workflow.create_label : details ? display(at(result, details.title) || result?.name || result?.Name || result?.Spec?.Name || item) : feature.title;
   const back = () => { location.hash = link(target.id, feature.id); };
   const matchesSearch = ({cells}) => !search || cells.some(cell => display(cell).toLowerCase().includes(search.toLowerCase()));
-  const filteredRows = rows.filter(matchesSearch);
+  const filteredRows = sortRows(rows.filter(matchesSearch), sort.column, sort.direction);
   const pageCount = Math.max(1, Math.ceil(filteredRows.length / pageSize));
   const currentPage = Math.min(page, pageCount);
   const pagedRows = filteredRows.slice((currentPage - 1) * pageSize, currentPage * pageSize);
@@ -275,7 +280,7 @@ function Feature({ target, feature, item, api, revision, selectedNode }) {
       {!details && result !== undefined && <p className="text-xs text-muted-foreground">{filteredRows.length} of {rows.length} resources · {visibleColumns.length} columns</p>}
       {details ? <dl className="detail-grid">{rows.map(([label, value], index) => <div key={index}><dt>{label}</dt><dd><StructuredValue value={value}/></dd></div>)}</dl> :
         rows.length ? <div className="configured-table"><Table>
-          <TableHeader><TableRow>{visibleColumns.map(column => <TableHead scope="col" key={column.index}>{column.label}</TableHead>)}
+          <TableHeader><TableRow>{visibleColumns.map(column => <TableHead scope="col" key={column.index} aria-sort={sort.column === column.index ? (sort.direction === 'asc' ? 'ascending' : 'descending') : 'none'}><button type="button" className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-sm text-left hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring" aria-label={'Sort by ' + column.label} title={'Sort ' + (sort.column === column.index && sort.direction === 'asc' ? 'descending' : 'ascending')} onClick={()=>{setSort({column:column.index,direction:sort.column===column.index&&sort.direction==='asc'?'desc':'asc'});setPage(1);}}>{column.label}{sort.column===column.index?(sort.direction==='asc'?<ArrowUp className="size-3" aria-hidden="true"/>:<ArrowDown className="size-3" aria-hidden="true"/>):<ArrowUpDown className="size-3 opacity-40" aria-hidden="true"/>}</button></TableHead>)}
             {(actions.some(action => action.row && !action.detail)) && <TableHead scope="col">Actions</TableHead>}</TableRow></TableHeader>
           <TableBody>{filteredRows.length === 0 && <TableRow><TableCell colSpan={visibleColumns.length + (actions.some(action => action.row && !action.detail) ? 1 : 0)}>No matching resources.</TableCell></TableRow>}{pagedRows.map(({ entry, cells, enabled }, index) => <TableRow key={index}>
             {visibleColumns.map(column => <TableCell key={column.index}>{column.index === visibleColumns[0]?.index && feature.details && entry?.[feature.details.row_id] ? <a className="view-link" href={link(target.id, feature.id, entry[feature.details.row_id])}><DisplayCell value={cells[column.index]} column={column}/></a> : <DisplayCell value={cells[column.index]} column={column}/>}</TableCell>)}

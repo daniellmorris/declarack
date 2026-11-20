@@ -97,8 +97,8 @@
   .density-compact [data-slot="table"] th { @apply h-8 px-2.5; }
   .density-compact [data-slot="table"] .view-link { @apply text-xs; }
   .density-compact [data-slot="table"] .row-actions { @apply gap-1; }
-  .density-compact [data-slot="table"] button { @apply size-7; }
-  .density-compact [data-slot="table"] button svg { @apply size-3.5; }
+  .density-compact [data-slot="table"] td button { @apply size-7; }
+  .density-compact [data-slot="table"] td button svg { @apply size-3.5; }
   .detail-body .detail-grid { @apply grid gap-px border-0 bg-border sm:grid-cols-2; }
   .detail-body .detail-grid > div { @apply min-w-0 grid-cols-1 gap-1 bg-surface px-3 py-2; }
   .column-picker { @apply relative; }

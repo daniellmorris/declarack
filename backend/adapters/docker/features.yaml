@@ -129,6 +129,7 @@ features:
     - label: Created
       value: $fromMillis(Created * 1000)
       optional: true
+      sort_value: Created
     - label: Mounts
       value: $count(Mounts)
       optional: true
@@ -324,9 +325,11 @@ features:
     - label: Local size
       value: '($exists(Size) ? ($string($round(Size / (Size >= 1000000000 ? 1000000000
         : 1000000), 2)) & (Size >= 1000000000 ? " GB" : " MB")) : "—")'
+      sort_value: Size
     - label: Created
       value: $fromMillis(Created * 1000)
       optional: true
+      sort_value: Created
     group: Engine
     actions:
     - label: Remove image
@@ -407,6 +410,7 @@ features:
       value: '($exists(LayersSize) ? ($string($round(LayersSize / (LayersSize >= 1000000000
         ? 1000000000 : 1000000), 2)) & (LayersSize >= 1000000000 ? " GB" : " MB"))
         : "—")'
+      sort_value: LayersSize
     - label: Images
       value: $count(Images)
     - label: Containers
@@ -428,6 +432,7 @@ features:
         "<0.01 MB" : ($string($round(size_bytes / (size_bytes >= 1000000000 ? 1000000000
         : 1000000), 2)) & (size_bytes >= 1000000000 ? " GB" : " MB"))) : (size_status
         = "unavailable" ? "Unavailable" : "Not collected")'
+      sort_value: size_bytes
     - label: Node
       value: node_name
       optional_by_provider:
@@ -437,6 +442,7 @@ features:
       value: driver
     - label: Attached containers
       value: $join(containers, ", ")
+      sort_value: $count(containers)
     - label: Size collected at
       value: sampled_at
       optional: true
