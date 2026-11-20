@@ -3,6 +3,9 @@ features:
     title: Compose projects
     group: Workspace
     operation: compose.list
+    environment:
+      cards:
+      - {label: Compose projects, value: '$count(items)'}
     rows: items
     columns:
     - label: Project

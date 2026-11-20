@@ -2,6 +2,7 @@ import React, { lazy, Suspense, useEffect, useState } from 'react';
 import jsonata from 'jsonata';
 import { sortRows } from './lib/sort-rows.mjs';
 import Workflow from './workflow';
+import Environments from './environments';
 import ConfirmationDialog from './components/ui/confirmation-dialog';
 import RelatedResources, { ExpandableResourceRow } from './related-resources';
 import JsonInspector, { StructuredValue } from './components/ui/json-inspector';
@@ -366,10 +367,11 @@ export default function ConfiguredDashboard({ targets, api, settings, reload, le
     return () => window.removeEventListener('hashchange', update);
   }, []);
   const selected = targets.find(target => target.id === (targetId || legacyWorkspace)) || targets[0];
+  const environmentsPage = (targetId === 'environments' && !featureId) || (!targetId && !featureId);
   const settingsPage = targetId === 'settings' && !featureId && settings;
   const feature = selected.features.find(feature => feature.id === featureId) || selected.features[0];
   const navigation = new Map();
-  for (const entry of selected.features) {
+  for (const entry of environmentsPage ? [] : selected.features) {
     const group = entry.group || 'Workspace';
     if (!navigation.has(group)) navigation.set(group, []);
     navigation.get(group).push(entry);
@@ -380,24 +382,24 @@ export default function ConfiguredDashboard({ targets, api, settings, reload, le
   }
   return <>
     <aside className="sidebar">
-      <a className="brand" href={link(selected.id, selected.features[0]?.id)}><span className="brand-mark"><Box className="size-4" aria-hidden="true" /></span><span>Swarm<span className="text-primary">Deck</span></span></a>
-      <div className="context"><Server className="size-4 shrink-0 text-primary" aria-hidden="true"/><div className="min-w-0"><strong>{selected.label}</strong><small>{selected.provider.replaceAll('_', ' ')}</small></div></div>
-      {targets.length > 1 && <label className="target-select">Target <Select value={selected.id} onChange={event => {
+      <a className="brand" href="#/environments"><span className="brand-mark"><Box className="size-4" aria-hidden="true" /></span><span>Swarm<span className="text-primary">Deck</span></span></a>
+      <div className="context"><Server className="size-4 shrink-0 text-primary" aria-hidden="true"/><div className="min-w-0"><strong>{environmentsPage ? 'All environments' : selected.label}</strong><small>{environmentsPage ? targets.length + ' configured workspaces' : selected.provider.replaceAll('_', ' ')}</small></div></div>
+      {targets.length > 1 && <label className="target-select">Environment <Select aria-label="Select environment" value={environmentsPage ? '' : selected.id} onChange={event => {
         const next = targets.find(target => target.id === event.target.value);
         location.hash = link(next.id, next.features[0]?.id);
-      }}>{targets.map(target => <option key={target.id} value={target.id}>{target.label}</option>)}</Select></label>}
-      <nav aria-label="Workspace">{[...navigation].map(([group, entries]) => <div className="nav-group" key={group}>
+      }}><option value="" disabled>Select environment…</option>{targets.map(target => <option key={target.id} value={target.id}>{target.label}</option>)}</Select></label>}
+      <nav aria-label="Workspace"><a href="#/environments" aria-current={environmentsPage ? 'page' : undefined}><LayoutDashboard className="size-4" aria-hidden="true"/>Environments</a>{[...navigation].map(([group, entries]) => <div className="nav-group" key={group}>
         <div className="nav-label">{group}</div>
         {entries.map(entry => <a key={entry.id} href={entry.settings ? '#/settings' : link(selected.id, entry.id)}
-          aria-current={(entry.settings ? settingsPage : !settingsPage && entry.id === feature?.id) ? 'page' : undefined}>
+          aria-current={(entry.settings ? settingsPage : !settingsPage && !environmentsPage && entry.id === feature?.id) ? 'page' : undefined}>
           <FeatureIcon name={entry.id} />{entry.title}
         </a>)}
       </div>)}</nav>
     </aside>
     <div className="workspace">
-      <header className="topbar"><div id="breadcrumb"><span className="truncate">{selected.label}</span><ChevronRight className="size-4 shrink-0" aria-hidden="true" />{settingsPage ? <strong>Settings</strong> : feature && <strong>{feature.title}</strong>}</div>
-        {!settingsPage && feature && !feature.manual && <Button variant="outline" onClick={() => setRevision(previous => previous + 1)}><RefreshCw aria-hidden="true" />Refresh</Button>}</header>
-      <main>{settingsPage ? <Settings api={api} saved={reload} /> : feature ? <Feature key={JSON.stringify([selected.id, feature.id, item, selectedNode])} {...{ target: selected, feature, item, api, revision, selectedNode }} /> :
+      <header className="topbar"><div id="breadcrumb"><span className="truncate">{environmentsPage ? 'Workspace' : selected.label}</span><ChevronRight className="size-4 shrink-0" aria-hidden="true" />{environmentsPage ? <strong>Environments</strong> : settingsPage ? <strong>Settings</strong> : feature && <strong>{feature.title}</strong>}</div>
+        {!settingsPage && (environmentsPage || (feature && !feature.manual)) && <Button variant="outline" onClick={() => setRevision(previous => previous + 1)}><RefreshCw aria-hidden="true" />Refresh</Button>}</header>
+      <main>{environmentsPage ? <Environments {...{targets, api, evaluate, link, display, revision}}/> : settingsPage ? <Settings api={api} saved={reload} /> : feature ? <Feature key={JSON.stringify([selected.id, feature.id, item, selectedNode])} {...{ target: selected, feature, item, api, revision, selectedNode }} /> :
         <Alert>No features are enabled for this target.</Alert>}</main>
     </div>
   </>;

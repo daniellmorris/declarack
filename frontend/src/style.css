@@ -109,3 +109,15 @@
   .json-leaf strong { @apply font-normal text-foreground; }
   .json-text { @apply max-h-[34rem] whitespace-pre; overflow-wrap: normal; }
 }
+
+@layer components {
+  .environments-grid { @apply grid items-stretch gap-4 xl:grid-cols-2; }
+  .environments-grid > div { @apply min-w-0; }
+  .environment-card { @apply flex h-full flex-col gap-4 p-4; }
+  .environment-metrics { @apply grid grid-cols-2 gap-2 sm:grid-cols-3; }
+  .environment-metrics:empty { @apply hidden; }
+  .environment-metric { @apply min-w-0 rounded-lg border border-border bg-canvas/40 p-3 transition-colors hover:bg-elevated; }
+  .environment-metric span, .environment-metric small { @apply block text-xs text-muted-foreground; }
+  .environment-metric strong { @apply mt-1 block text-2xl font-semibold; }
+  .environment-feature { @apply rounded-md border border-border px-2 py-1 text-xs text-muted-foreground hover:bg-elevated hover:text-foreground; }
+}

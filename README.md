@@ -150,3 +150,49 @@ filesystem. A local mount cannot expose a remote Docker host's files; SSH-tunnel
 targets require an explicit per-target mapping. When running the Python development
 server directly on the same host as the Compose source files, use
 `SWARMDECK_COMPOSE_HOST_ROOT=/` without a container bind mount.
+
+## Multi-environment dashboard
+
+The home page (`#/environments`) summarizes all configured targets. Each environment
+has its own snapshot, refresh button, feature links, and **Open workspace** action.
+Search by label, target ID, or provider. Existing target and resource bookmarks
+continue to work. Add environments under `targets` in the configured dashboard;
+this page does not discover or create remote connections automatically.
+
+Standalone Docker summaries show Compose projects, total/running/not-running
+containers, and image counts when those features are enabled. Swarm overview
+summaries show services, ready nodes, stacks, and services below desired replicas.
+A failed summary is isolated to its environment; partial results remain usable.
+**Loaded** means summary requests succeeded, rather than a health guarantee.
+Targets without summary definitions still offer links into their workspaces,
+including SSH hosts whose metrics require manual collection.
+
+Collection runs only on page entry or explicit refresh, with at most four requests
+in flight and a 15-second client timeout per request. Leaving the page cancels
+pending browser requests; it does not guarantee cancellation of work already
+started on a remote server. No host-metric or volume-inventory jobs are started by
+this dashboard.
+
+Adapters and custom features opt in using the existing feature operation and
+JSONata expressions, for example:
+
+```yaml
+features:
+  asset_inventory:
+    title: Assets
+    operation: inventory.list
+    rows: items
+    columns: [{label: Name, value: name}]
+    environment:
+      cards:
+        - {label: Assets, value: '$count(items)'}
+        - label: Unhealthy
+          value: '$count(items[healthy = false])'
+          tone: '$count(items[healthy = false]) > 0 ? "destructive" : null'
+```
+
+Each card supports `label`, JSONata `value`, optional JSONata `caption` and `tone`,
+and an optional destination `feature`. Environment summaries must use operations
+without inputs and cannot be marked manual or on demand. Declare summaries only
+for inexpensive read operations. They inherit each target's enabled features and
+operation permissions; connection settings and credentials are not sent to the UI.

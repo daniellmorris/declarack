@@ -2,6 +2,12 @@ features:
   overview:
     title: Cluster overview
     operation: overview.read
+    environment:
+      cards:
+      - {label: Services, value: services, feature: services}
+      - {label: Nodes ready, value: ready, feature: nodes, caption: '$string(nodes) & " total nodes"'}
+      - {label: Stacks, value: stacks, feature: stacks}
+      - {label: Below desired replicas, value: behind, feature: services, tone: 'behind > 0 ? "destructive" : null'}
     cards:
     - label: Services
       value: services

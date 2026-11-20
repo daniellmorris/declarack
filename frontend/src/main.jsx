@@ -4,9 +4,9 @@ import ConfiguredDashboard from './configured';
 import './style.css';
 import { Alert } from './components/ui/primitives';
 
-async function api(path, method = 'GET', body) {
+async function api(path, method = 'GET', body, options = {}) {
   const response = await fetch('/api/' + path, {
-    method, headers: method === 'GET' ? {} : { 'Content-Type': 'application/json', 'X-SwarmDeck-Action': '1' },
+    ...options, method, headers: method === 'GET' ? {} : { 'Content-Type': 'application/json', 'X-SwarmDeck-Action': '1' },
     body: body === undefined ? undefined : JSON.stringify(body)
   });
   const data = await response.json().catch(() => ({}));

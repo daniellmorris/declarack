@@ -99,6 +99,11 @@ features:
   containers:
     title: Local containers
     operation: containers.list
+    environment:
+      cards:
+      - {label: Containers, value: '$count($)'}
+      - {label: Running, value: '$count($[State = "running"])'}
+      - {label: Not running, value: '$count($[State != "running"])'}
     rows: $
     columns:
     - label: Name
@@ -314,6 +319,9 @@ features:
   images:
     title: Images
     operation: images.list
+    environment:
+      cards:
+      - {label: Images, value: '$count($)'}
     rows: $
     columns:
     - label: Tags
