@@ -1,6 +1,7 @@
 targets:
   lab:
     label: Local Docker
+    # host_root: /mnt/host  # Optional read-only mapping for reported Compose file paths.
     connection: docker_socket
     socket: /var/run/docker.sock
     features: [compose, containers, images, networks, volumes, disk_usage]

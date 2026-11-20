@@ -122,3 +122,31 @@ Stack operations and the bundled Docker CLI use the selected manager connection 
 See [Docker GUI action coverage](docs/DOCKER_ACTIONS.md) for the implemented action matrix, configuration examples, terminal behavior, and remaining CLI coverage.
 
 Standalone Docker targets also expose **Compose projects** for discovery, saved inline/mounted sources, and reviewed lifecycle actions. Swarm task terminals use temporary node relay jobs when `agent_image` is configured. See the action coverage document for setup and constraints.
+
+## View existing Compose files from the host
+
+Optionally mount the host filesystem read-only and expose reported Compose files:
+
+```sh
+# Native Linux Docker host:
+docker compose -f compose.yaml -f compose.host-files.yaml up -d --build
+
+# Docker Desktop on macOS (reported paths under /Users):
+docker compose -f compose.yaml -f compose.host-files.macos.yaml up -d --build
+```
+
+These optional overrides set `SWARMDECK_COMPOSE_HOST_ROOT=/mnt/host`. Native Linux
+mounts `/` there; the macOS override mounts `/Users` at `/mnt/host/Users` because
+Docker Desktop's `/` is the Linux VM filesystem. Narrower read-only binds work too
+when they preserve the reported absolute path beneath `/mnt/host`.
+
+Open a Compose project and select **View host Compose files**. Missing, unreadable,
+non-regular or oversized files are reported individually. The viewer reads files;
+it does not save a deployment source or alter the project. A host-root mount grants
+the dashboard read access to the selected host paths, so it is opt-in.
+
+For multiple targets, set each target's `host_root` to the matching mounted host
+filesystem. A local mount cannot expose a remote Docker host's files; SSH-tunnel
+targets require an explicit per-target mapping. When running the Python development
+server directly on the same host as the Compose source files, use
+`SWARMDECK_COMPOSE_HOST_ROOT=/` without a container bind mount.

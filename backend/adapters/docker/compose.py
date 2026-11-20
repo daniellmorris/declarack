@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import stat
 import tempfile
 import threading
 from urllib.parse import urlencode
@@ -18,7 +19,7 @@ from backend.dashboard_core import ConfigError, OperationError
 from backend.ssh_transport import docker_socket
 
 PROJECT = "com.docker.compose.project"
-ACTIONS = {"list", "inspect", "resources", "save", "preview", "validate", "up", "stop", "start", "restart", "down"}
+ACTIONS = {"list", "inspect", "resources", "host_source", "save", "preview", "validate", "up", "stop", "start", "restart", "down"}
 WRITES = {"up", "stop", "start", "restart", "down"}
 _LOCKS = {}
 _LOCK_GUARD = threading.Lock()
@@ -112,6 +113,98 @@ class Compose:
     def call(self, target, path):
         return self.services["docker_request"](path, socket_path=docker_socket(target))
 
+    def host_root(self, target):
+        # A local filesystem mount does not describe a remote SSH engine's host.
+        root = target.get("host_root")
+        if root is None and not target.get("ssh_tunnel"):
+            root = os.environ.get("SWARMDECK_COMPOSE_HOST_ROOT")
+        if not root:
+            return None
+        path = Path(root)
+        if not path.is_absolute():
+            raise OperationError("Compose host_root must be an absolute mounted directory.")
+        return path.resolve()
+
+    def host_files(self, target, reported):
+        root = self.host_root(target)
+        if not root:
+            return []
+        paths = reported if isinstance(reported, list) else str(reported or "").split(",")
+        result = []
+        for value in paths[:16]:
+            value = str(value).strip()
+            if not value:
+                continue
+            record = {"path": value, "available": False}
+            try:
+                path = Path(value)
+                if not path.is_absolute() or ".." in path.parts or "\0" in value:
+                    raise ValueError("Reported path is not an absolute host path.")
+                mapped = (root / value.lstrip("/")).resolve()
+                if not mapped.is_relative_to(root):
+                    raise ValueError("File link resolves outside the host mount.")
+                record["mapped_path"] = str(mapped)
+                if not mapped.is_file():
+                    raise ValueError("Missing or inaccessible in the host mount.")
+                if not os.access(mapped, os.R_OK):
+                    raise ValueError("File is not readable by the dashboard process.")
+                if mapped.stat().st_size > 512 * 1024:
+                    raise ValueError("File exceeds the 512 KiB viewing limit.")
+                record["available"] = True
+            except (ValueError, OSError) as error:
+                record["error"] = str(error)
+            result.append(record)
+        return result
+
+    def read_host_file(self, target, record):
+        # Resolve links within the configured mount, then open each component
+        # without following replacement symlinks between validation and read.
+        root = self.host_root(target)
+        relative = Path(record["mapped_path"]).relative_to(root)
+        directory = os.open(root, os.O_RDONLY | os.O_DIRECTORY)
+        file_fd = None
+        try:
+            for component in relative.parts[:-1]:
+                following = os.open(component, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=directory)
+                os.close(directory)
+                directory = following
+            file_fd = os.open(relative.parts[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory)
+            metadata = os.fstat(file_fd)
+            if not stat.S_ISREG(metadata.st_mode):
+                raise ValueError("Reported Compose source is not a regular file.")
+            with os.fdopen(file_fd, "rb") as source:
+                file_fd = None
+                content = source.read(512 * 1024 + 1)
+            if len(content) > 512 * 1024:
+                raise ValueError("File exceeds the 512 KiB viewing limit.")
+            return content.decode("utf-8-sig")
+        finally:
+            if file_fd is not None:
+                os.close(file_fd)
+            os.close(directory)
+
+    def host_source(self, target, name):
+        if not self.host_root(target):
+            raise OperationError("Configure host_root or SWARMDECK_COMPOSE_HOST_ROOT to view host files.", 409)
+        entry = next((row for row in self.inventory(target)["items"] if row["name"] == name), None)
+        if entry is None:
+            raise OperationError("Compose project not found.", 404)
+        files = self.host_files(target, entry.get("configFiles"))
+        output = []
+        total = 0
+        for record in files:
+            if record["available"]:
+                try:
+                    content = self.read_host_file(target, record)
+                    total += len(content.encode())
+                    if total > MAX_OUTPUT:
+                        raise ValueError("Combined source files exceed 2 MiB.")
+                    record["yaml"] = content
+                except (OSError, ValueError, UnicodeError) as error:
+                    record.update(available=False, error=str(error))
+            output.append("# " + record["path"] + "\n" + (record.get("yaml", "# " + record.get("error", "Unavailable"))))
+        return {"files": files, "yaml": "\n---\n".join(output) if output else "No Compose config paths were reported by Docker."}
+
     def resources(self, target, name=None):
         filters = {"label": [PROJECT + "=" + name if name else PROJECT]}
         query = urlencode({"filters": json.dumps(filters)})
@@ -148,6 +241,13 @@ class Compose:
             entry.setdefault("saved", False)
             entry.setdefault("type", "unavailable")
             entry["sourceAvailability"] = "Saved source; availability checked on open" if entry["saved"] else "Unavailable: explicitly save a source to manage"
+            if self.host_root(target):
+                entry["hostFiles"] = self.host_files(target, entry.get("configFiles"))
+                entry["hostFilesConfigured"] = bool(entry["hostFiles"])
+                available = sum(record["available"] for record in entry["hostFiles"])
+                entry["hostSourceAvailability"] = f"{available} of {len(entry['hostFiles'])} reported files accessible"
+                if not entry["saved"] and available:
+                    entry["sourceAvailability"] = "Host file available for viewing; no saved deployment source"
         return {"items": sorted(projects.values(), key=lambda row: row["name"]), "warning": warning}
 
     def resolved(self, target, name):
@@ -178,6 +278,8 @@ class Compose:
         with lock:
             if action == "resources":
                 return self.resources(target, name)
+            if action == "host_source":
+                return self.host_source(target, name)
             if action == "save":
                 mode = inputs.get("type")
                 if mode == "inline":
@@ -203,8 +305,9 @@ class Compose:
                     entry["sourceAvailable"] = self.location(target, name, source).is_file()
                     entry["sourceAvailability"] = "Available" if entry["sourceAvailable"] else "Saved source is inaccessible"
                 else:
-                    entry.update(type="inline", sourceAvailable=False,
-                                 sourceAvailability="Unavailable: Docker ConfigFiles are host metadata, not readable dashboard source. Save a source explicitly.")
+                    entry.update(type="inline", sourceAvailable=False)
+                    if not entry.get("hostFilesConfigured"):
+                        entry["sourceAvailability"] = "Host paths are metadata only without a host mount. Save a source or configure a read-only host mount to view reported files."
                 return entry
             path, content, digest = self.resolved(target, name)
             if action == "preview":

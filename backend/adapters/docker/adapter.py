@@ -8,6 +8,8 @@ def prepare(settings):
     if type(settings.get("swarm", False)) is not bool:
         raise ConfigError("swarm must be a boolean.")
     target = dict(settings)
+    if "host_root" in target:
+        absolute(target["host_root"], "Compose host filesystem mount")
     if "stack_root" in target:
         absolute(target["stack_root"], "Stack source root")
     if "ssh_tunnel" in target:

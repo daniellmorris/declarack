@@ -224,3 +224,25 @@ terminal transport, authentication path, input/output, resize and cleanup on the
 local single-node Swarm. Separate physical worker hosts were not available for a
 multi-host integration test; unit tests verify distinct worker/manager placement
 and scope validation. Normal Swarm encrypted-overlay connectivity is required.
+
+
+## Viewing discovered host Compose files
+
+An optional read-only host mount enables **View host Compose files** on discovered
+project pages. Set `SWARMDECK_COMPOSE_HOST_ROOT=/mnt/host`, or `host_root` per target.
+A reported `/srv/app/compose.yaml` maps to `/mnt/host/srv/app/compose.yaml`. Discovery
+checks file metadata; file contents are read only by the explicit viewer action.
+The viewer handles multiple reported config files without importing or deploying
+them. Original files and the project's saved source remain unchanged.
+
+Native Linux can use `compose.host-files.yaml` to bind `/` read-only at `/mnt/host`.
+Docker Desktop macOS should use `compose.host-files.macos.yaml`, which preserves
+`/Users/...` paths under `/mnt/host/Users/...`. Binding Desktop's `/` exposes the
+Linux VM root and does not provide the original macOS Compose paths.
+
+The reader confines resolved paths to the configured mount, opens components
+without following replacement symlinks, permits regular UTF-8 files only, and
+bounds each file to 512 KiB and combined content to 2 MiB (up to 16 reported files).
+Missing files and read errors are returned per file. Remote SSH engine targets
+never inherit the local global filesystem mapping; configure their own matching
+mount explicitly. Host-root mounts are opt-in and may be narrowed to project roots.

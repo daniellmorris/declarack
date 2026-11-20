@@ -35,6 +35,8 @@ features:
         value: sourceAvailability
       - label: Reported host config paths (metadata only)
         value: configFiles
+      - label: Host file availability
+        value: hostSourceAvailability
       fields:
       - key: name
         label: Project name
@@ -82,6 +84,15 @@ features:
         type: checkbox
         section: deployment
       actions:
+      - label: View host Compose files
+        operation: compose.host_source
+        bind:
+          name: form.name
+        when:
+          entry.hostFilesConfigured: true
+        output: yaml
+        section: source
+        icon: logs
       - label: Save source
         operation: compose.save
         bind:

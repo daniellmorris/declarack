@@ -262,5 +262,60 @@ class CommandTests(unittest.TestCase):
                 compose.run(["mock-docker"])
 
 
+class HostComposeFiles(unittest.TestCase):
+    def setUp(self):
+        self.temp = TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name) / 'host'
+        self.root.mkdir()
+        self.path = self.root / 'srv/app/compose.yaml'
+        self.path.parent.mkdir(parents=True)
+        self.path.write_text(YAML)
+        self.target = {'socket':'/tmp/mock.sock', 'host_root':str(self.root), '_storage':'host-test'}
+        self.workflow = compose.Compose({'docker_request':Mock()})
+        self.cli = patch.object(compose, 'run', return_value=json.dumps([
+            {'Name':'web','Status':'running(1)','ConfigFiles':'/srv/app/compose.yaml,/srv/app/missing.yaml'}])).start()
+        self.addCleanup(patch.stopall)
+        patch.dict(os.environ, {'SWARMDECK_DATA': str(Path(self.temp.name)/'data')}).start()
+
+    def test_discovery_checks_metadata_without_reading_or_saving_sources(self):
+        with patch.object(self.workflow, 'read_host_file') as read:
+            entry = self.workflow.execute(self.target, 'inspect', {'name':'web'})
+        self.assertTrue(entry['hostFilesConfigured'])
+        self.assertEqual([record['available'] for record in entry['hostFiles']], [True,False])
+        self.assertFalse(entry['saved'])
+        self.assertFalse(entry['sourceAvailable'])
+        read.assert_not_called()
+        self.assertFalse(self.workflow.storage(self.target).exists())
+
+    def test_reads_existing_files_and_reports_missing_without_modifying_project(self):
+        result = self.workflow.execute(self.target, 'host_source', {'name':'web'})
+        self.assertEqual(result['files'][0]['yaml'], YAML)
+        self.assertFalse(result['files'][1]['available'])
+        self.assertIn('Missing',result['yaml'])
+        self.assertEqual(self.path.read_text(),YAML)
+        self.assertEqual(len(self.cli.call_args_list),1)
+        self.assertIn('ls',self.cli.call_args.args[0])
+
+    def test_path_escape_and_nonregular_files_are_unavailable(self):
+        outside = Path(self.temp.name)/'outside.yaml'; outside.write_text('private')
+        (self.root/'escape.yaml').symlink_to(outside)
+        result=self.workflow.host_files(self.target,'/escape.yaml,/srv/../outside.yaml,/srv/app')
+        self.assertTrue(all(not record['available'] for record in result))
+
+    def test_large_and_invalid_utf8_files_have_explicit_errors(self):
+        self.path.write_bytes(b'x'*(512*1024+1))
+        result=self.workflow.host_source(self.target,'web')
+        self.assertIn('512 KiB',result['files'][0]['error'])
+        self.path.write_bytes(b'\xff\xfe')
+        result=self.workflow.host_source(self.target,'web')
+        self.assertFalse(result['files'][0]['available'])
+
+    def test_remote_targets_require_an_explicit_target_mount(self):
+        with patch.dict(os.environ, {'SWARMDECK_COMPOSE_HOST_ROOT':str(self.root)}):
+            self.assertIsNone(self.workflow.host_root({'ssh_tunnel':object()}))
+            self.assertEqual(self.workflow.host_root({'ssh_tunnel':object(),'host_root':str(self.root)}),self.root.resolve())
+
+
 if __name__ == "__main__":
     unittest.main()

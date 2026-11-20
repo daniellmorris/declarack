@@ -91,3 +91,12 @@ operations:
         executor: docker.compose
         action: down
         inputs: *lifecycle
+  compose.host_source:
+    on_demand: true
+    bindings:
+      docker_standalone:
+        executor: docker.compose
+        action: host_source
+        inputs:
+          name:
+            type: string
