@@ -75,6 +75,8 @@ Resource details and creation forms have their own URLs. Use the back link or yo
 
 ## Configured targets and adapters
 
+The main YAML is SwarmDeck's **system configuration**: it controls connections, capabilities, execution definitions, UI presentation, and authentication. Read the [complete configuration guide](docs/CONFIGURATION.md) for schemas, examples, storage modes, edit restrictions, and runtime settings. A [complete custom API example](docs/examples/http-environments.yaml) is included.
+
 The original single-manager setup works without a config file. To use configured targets, start with [dashboard.example.yaml](dashboard.example.yaml), mount it as `/etc/swarmdeck/dashboard.yaml`, and set `SWARMDECK_CONFIG=/etc/swarmdeck/dashboard.yaml`. Mount the sockets and credential files referenced by that config. Use `auth.password_file` for a mounted password secret or set `SWARMDECK_PASSWORD` for development.
 
 The example enables standalone Docker. Add a Swarm manager, an SSH host, or an upstream HTTP API as another target. Swarm never uses SSH to reach workers. SSH host metrics require `python3` on the remote Linux host and an OpenSSH-format identity readable by the dashboard. Enable `stacks`, `configs`, and `secrets` in each applicable Swarm target. The same YAML renderer serves configured targets and single-manager installs. Use `legacy_workspace: <swarm-target-id>` to associate pre-existing saved stacks and bookmark routes with that target. Other targets keep stack sources in separate subdirectories of the data volume. SwarmDeck creates a target’s SQLite store when a source is first saved.
@@ -83,7 +85,7 @@ The app discovers built-in adapters in `/app/backend/adapters` and additional pa
 
 ### Settings storage
 
-Settings can validate YAML and test a target connection. Choose how it applies changes:
+Settings can validate supported target changes and test a target connection. Changes to top-level operations, features, authentication, or legacy-workspace settings currently require deployment and restart; see the configuration guide. Choose how supported edits apply:
 
 - **File** is the default. Set `SWARMDECK_CONFIG_EDIT=1` and mount the enclosing directory writable for atomic saves. The preceding revision is retained next to it with a `.previous` suffix.
 - **Swarm** uses `SWARMDECK_CONFIG_STORE=swarm` and `SWARMDECK_CONFIG_SERVICE` to select the dashboard service. The mount target defaults to `SWARMDECK_CONFIG` and can be overridden with `SWARMDECK_CONFIG_MOUNT`. The service update uses the manager socket, optionally overridden by `SWARMDECK_CONFIG_SOCKET`. Docker service rollback can restore the prior config attachment while its config still exists.

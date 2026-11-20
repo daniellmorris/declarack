@@ -1,5 +1,10 @@
 # SwarmDeck adapter architecture
 
+For the implemented configuration schema and operational behavior, see the
+[system configuration guide](docs/CONFIGURATION.md). The main YAML configures the
+system, including its dashboard presentation. This architecture document also
+contains adoption goals; the guide distinguishes those from current behavior.
+
 SwarmDeck becomes a small dashboard framework with Docker Swarm as its first full application. The same Python backend and React frontend can connect to a standalone Docker engine, an SSH host, or a generic upstream HTTP API. Adapters ship in the same production image. The dashboard can discover additional adapter packages from an operator-mounted directory when it starts.
 
 ## Repository layout
@@ -55,7 +60,7 @@ An adapter can also bundle operation and feature definitions. Its manifest lists
 
 To add an adapter, put its directory under one of the discovery roots, make its dependencies available in the image if it has any, reference its registered connection or execution method in config, and restart the dashboard. The core and generic UI renderer require no changes. Feature definitions can use the shared UI components. A bespoke React page still needs a frontend build.
 
-Adapter Python runs inside the dashboard process with its credentials and connection permissions. Treat an adapter directory like application code and restrict who can modify it. The Settings UI edits dashboard configuration. Adapter installation and changes to trusted execution definitions happen through deployment.
+Adapter Python runs inside the dashboard process with its credentials and connection permissions. Treat an adapter directory like application code and restrict who can modify it. The Settings UI edits supported target settings. Top-level operation, feature, authentication, and legacy-workspace changes happen through deployment; see the configuration guide for the exact restriction. Adapter installation also happens through deployment.
 
 The initial implementation includes Docker socket, Swarm node jobs, SSH, and HTTP adapters. Stack, config, and secret views use the same renderer as other features. Use `legacy_workspace` to associate an existing database and bookmarks with one configured Swarm target. See [README.md](README.md) for deployment switches.
 
@@ -143,7 +148,7 @@ Use one authoritative configuration source per installation. The core exposes th
 | Git | Open a pull request and apply the merged revision through deployment |
 | Swarm config | Create a versioned config and update the dashboard service to mount it at the same path |
 
-Validate the expected revision before saving. Credentials stay in mounted secrets. A Swarm config can reference an already mounted secret for authentication. Docker and Git can hold durable runtime state and declared stack sources, so the dashboard needs no database in stateless mode. Keep SQLite optional for existing GUI-managed drafts and source records.
+Validate the expected revision before saving. Credentials stay in mounted secrets. A Swarm config can reference an already mounted secret for authentication. Swarm config storage manages the system configuration, not all application state. Current GUI-managed stack sources and encrypted PATs still use SQLite plus a local credential key; saved Compose sources also use the data directory. Persist that directory when using these workflows. A fully stateless source-management mode remains an architectural goal.
 
 ## Adoption
 

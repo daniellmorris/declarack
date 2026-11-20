@@ -1,3 +1,6 @@
+# SwarmDeck system configuration (connections, capabilities, UI, and auth).
+# Guide: docs/CONFIGURATION.md
+# Complete custom API example: docs/examples/http-environments.yaml
 targets:
   lab:
     label: Local Docker
