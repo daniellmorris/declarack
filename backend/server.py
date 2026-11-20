@@ -321,6 +321,41 @@ def update_configuration_file():
         return SETTINGS.update(body.get("path"), body.get("yaml"), body.get("revision"), DASHBOARD)
 
 
+CHECK_ENGINE = None
+CHECK_ENGINE_LOCK = threading.Lock()
+
+
+def check_engine():
+    global CHECK_ENGINE
+    from backend.checks import CheckEngine
+    with CHECK_ENGINE_LOCK:
+        if CHECK_ENGINE is None:
+            CHECK_ENGINE = CheckEngine(DATA, lambda: DASHBOARD)
+    return CHECK_ENGINE
+
+
+@app.get("/api/v1/checks")
+def checks_status():
+    return check_engine().status()
+
+
+@app.get("/api/v1/checks/<check_id>")
+def check_details(check_id):
+    return check_engine().status(check_id)
+
+
+@app.post("/api/v1/checks/<check_id>/<action>")
+def check_action(check_id, action):
+    engine = check_engine()
+    if action == 'run':
+        engine.run(check_id)
+    elif action in ('pause', 'resume'):
+        return engine.pause(check_id, action == 'pause')
+    else:
+        raise ApiError('Unknown check action.', 404)
+    return engine.status(check_id)
+
+
 @app.post("/api/v1/settings/validate")
 def validate_settings():
     if SETTINGS is None:
@@ -1222,5 +1257,6 @@ if __name__ == "__main__":
     elif DASHBOARD.legacy_workspace:
         CIPHER = init()
     ensure_cleanup(DASHBOARD)
+    check_engine().start()
     serve(app, host=os.environ.get("HOST", "127.0.0.1"), port=int(os.environ.get("PORT", "8080")),
           threads=6, max_request_body_size=1024 * 1024)

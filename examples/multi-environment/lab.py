@@ -164,7 +164,7 @@ def configure(mode):
     config_dir = RUNTIME/'config'
     config_dir.mkdir(mode=0o700, exist_ok=True)
     for filename, section in [('00-system.yaml','auth'), ('10-targets.yaml','targets'),
-                              ('20-operations.yaml','operations'), ('30-features.yaml','features'), ('40-pages.yaml','pages')]:
+                              ('20-operations.yaml','operations'), ('30-features.yaml','features'), ('40-pages.yaml','pages'), ('60-environments.yaml','environments'), ('70-checks.yaml','checks')]:
         write_yaml(config_dir/filename, {section: merged[section]})
 
     # Host-side variant, for running Python directly instead of the lab GUI container.

@@ -3,3 +3,5 @@ waitress==3.0.2
 cryptography==46.0.5
 
 PyYAML==6.0.3
+
+jsonata-python==0.7.2

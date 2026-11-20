@@ -281,3 +281,5 @@ and an optional destination `feature`. Environment summaries must use operations
 without inputs and cannot be marked manual or on demand. Declare summaries only
 for inexpensive read operations. They inherit each target's enabled features and
 operation permissions; connection settings and credentials are not sent to the UI.
+
+See [Targets, environments, and persisted checks](docs/ENVIRONMENTS_AND_CHECKS.md) for grouping connections and scheduled monitoring.

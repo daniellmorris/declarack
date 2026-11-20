@@ -1002,3 +1002,5 @@ ignored. Test custom integrations against representative responses and review th
 executor's behavior before enabling actions. There is no arbitrary JS/Python
 expression evaluator embedded in system YAML; use the supported JSONata mappings,
 input templates, and registered execution mechanisms.
+
+See [Targets, environments, and persisted checks](ENVIRONMENTS_AND_CHECKS.md) for grouping connections and scheduled monitoring.

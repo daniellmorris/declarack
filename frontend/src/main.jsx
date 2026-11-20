@@ -22,7 +22,7 @@ function Bootstrap() {
   if (!configuration?.targets.length) return <main><Alert variant={failure ? 'destructive' : 'default'} role={failure ? 'alert' : 'status'}>
     {failure || (configuration ? 'No dashboard targets are configured.' : 'Loading dashboard…')}
   </Alert></main>;
-  return <ConfiguredDashboard targets={configuration.targets} pages={configuration.pages || []} api={api} settings={configuration.settings}
+  return <ConfiguredDashboard targets={configuration.targets} pages={configuration.pages || []} environments={configuration.environments || []} api={api} settings={configuration.settings}
     legacyWorkspace={configuration.legacy_workspace} reload={reload} />;
 }
 

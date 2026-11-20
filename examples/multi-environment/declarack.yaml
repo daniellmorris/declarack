@@ -273,3 +273,39 @@ pages:
       - label: Last error
         value: lastError
         truncate: true
+
+# Targets are connections; only these explicit groups appear as environments.
+environments:
+  swarm-a:
+    label: Swarm A
+    targets: [swarm_a]
+    pages: [lab]
+  swarm-b:
+    label: Swarm B
+    targets: [swarm_b]
+    pages: [lab]
+  local:
+    label: Local Docker
+    targets: [host]
+  monitoring:
+    label: Monitoring
+    targets: [grafana, prometheus]
+
+checks:
+  swarm-a-manager:
+    title: Swarm A manager connection
+    target: swarm_a
+    every: 60s
+    failure_threshold: 3
+    recovery_threshold: 2
+  swarm-b-manager:
+    title: Swarm B manager connection
+    target: swarm_b
+    every: 60s
+    failure_threshold: 3
+    recovery_threshold: 2
+  grafana:
+    title: Grafana connection
+    target: grafana
+    every: 60s
+    failure_threshold: 2

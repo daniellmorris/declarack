@@ -3,7 +3,7 @@ import { ArrowUpRight, RefreshCw, Search, Server } from 'lucide-react';
 import { Alert, Badge, Button, Card, Input } from './components/ui/primitives';
 import { collectEnvironment, createLimiter, environmentStatus } from './lib/environment-summary.mjs';
 
-function EnvironmentCard({ target, api, evaluate, link, display, revision, limit }) {
+export function EnvironmentCard({ target, api, evaluate, link, display, revision, limit }) {
   const [refresh, setRefresh] = useState(0);
   const [sections, setSections] = useState({});
   useEffect(() => {
@@ -48,16 +48,16 @@ function EnvironmentCard({ target, api, evaluate, link, display, revision, limit
   </Card>;
 }
 
-export default function Environments({ targets, api, evaluate, link, display, revision }) {
+export default function Environments({ targets, api, evaluate, link, display, revision, title = 'Targets' }) {
   const [search, setSearch] = useState('');
   const limit = useMemo(() => createLimiter(4), []);
   // Keep cards mounted while filtering so search does not trigger new collection.
   const matches = target => [target.id, target.label, target.provider.replaceAll('_', ' ')].some(value => value.toLowerCase().includes(search.toLowerCase()));
   return <>
-    <div className="page-head"><div><h1>Environments</h1><p className="mt-2 text-sm text-muted-foreground">Your Docker, Swarm, and connected workspaces in one place.</p></div><Badge>{targets.length} configured</Badge></div>
+    <div className="page-head"><div><h1>{title}</h1><p className="mt-2 text-sm text-muted-foreground">Your Docker, Swarm, and connected workspaces in one place.</p></div><Badge>{targets.length} configured</Badge></div>
     <Alert className="mb-4">Summaries are snapshots collected when you open or refresh this page. Loaded means the configured summary requests succeeded, not that every workload is healthy.</Alert>
-    <div className="mb-4 flex max-w-md items-center gap-2"><Search className="size-4 text-muted-foreground" aria-hidden="true"/><Input aria-label="Search environments" placeholder="Search environments…" value={search} onChange={event => setSearch(event.target.value)}/></div>
+    <div className="mb-4 flex max-w-md items-center gap-2"><Search className="size-4 text-muted-foreground" aria-hidden="true"/><Input aria-label="Search environments" placeholder="Search targets…" value={search} onChange={event => setSearch(event.target.value)}/></div>
     <div className="environments-grid">{targets.map(target => <div key={target.id} hidden={!matches(target)}><EnvironmentCard {...{ target, api, evaluate, link, display, revision, limit }}/></div>)}</div>
-    {!targets.some(matches) && <p className="empty">No environments match your search.</p>}
+    {!targets.some(matches) && <p className="empty">No targets match your search.</p>}
   </>;
 }

@@ -239,3 +239,22 @@ Node-local volume jobs were verified on both nodes of each Swarm. An interactive
 terminal into a worker task was also verified through manager SSH and the Swarm
 relay network. This is a real multi-node DinD test; independent physical-machine
 validation is still a separate deployment concern.
+
+## Environment groups and persisted monitoring
+
+The generated folder includes `60-environments.yaml` and `70-checks.yaml`.
+Environment groups collect the two Swarms, local Docker, and monitoring targets.
+The top-level Targets page remains the complete connection inventory. Checks run
+on the server and keep their state/history in the existing Declarack data volume.
+
+For a check-only target without an environment or interactive features:
+
+```sh
+cp examples/multi-environment/optional/checks.yaml \
+   examples/multi-environment/runtime/config/75-monitoring-checks.yaml
+```
+
+In Settings, reload configuration, then open Checks. The optional check queries
+Grafana's real `/api/health` endpoint and evaluates `database = "ok"` with JSONata.
+See [monitoring documentation](../../docs/ENVIRONMENTS_AND_CHECKS.md) for persistence,
+thresholds, single-replica deployment, and the current local-only alarm scope.
