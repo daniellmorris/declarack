@@ -1035,6 +1035,12 @@ def swarm_feature(target, operation, values):
                                      for task in status_rows],
                     "members": [{"id": item["ID"], "name": item.get("Description", {}).get("Hostname") or item["ID"],
                                  "role": item["Spec"]["Role"], "state": item["Status"]["State"]} for item in nodes[:5]]}
+        if operation in ("services.containers", "stacks.resources"):
+            from backend.adapters.swarm.inventory import service_containers, stack_resources
+            call = demo_docker if DEMO else docker
+            if not DEMO:
+                manager()
+            return service_containers(call, values["id"]) if operation == "services.containers" else stack_resources(call, valid_name(values["name"]))
         if operation == "networks.inspect":
             return network_detail(values["id"], call=demo_docker if DEMO else docker)
         if operation in ("stacks.list", "stacks.inspect"):

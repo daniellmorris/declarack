@@ -160,3 +160,12 @@ operations:
         inputs:
           id:
             type: docker_id
+  stacks.resources:
+    on_demand: true
+    bindings:
+      docker_swarm:
+        executor: swarm.workflow
+        handler: stacks.resources
+        inputs:
+          name:
+            type: string

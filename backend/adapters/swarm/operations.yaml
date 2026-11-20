@@ -174,3 +174,12 @@ operations:
         inputs:
           id:
             type: docker_id
+  swarm.services.containers:
+    on_demand: true
+    bindings:
+      docker_swarm:
+        executor: swarm.workflow
+        handler: services.containers
+        inputs:
+          id:
+            type: docker_id

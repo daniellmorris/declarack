@@ -28,7 +28,8 @@ SERVICES = [
     ], 1)
 ]
 TASKS = [{"ID": identifier(30 + index), "ServiceID": service["ID"], "NodeID": NODES[index % 4]["ID"],
-          "Status": {"State": "preparing" if index == 4 else "running"}, "DesiredState": "running"}
+          "Status": {"State": "preparing" if index == 4 else "running",
+                     "ContainerStatus": {} if index == 4 else {"ContainerID": identifier(59 + index)}}, "DesiredState": "running"}
          for index, service in enumerate(SERVICES, 1)]
 NETWORKS = [
     {"Id": identifier(40 + index), "Name": name, "Scope": scope, "Driver": driver, "Ingress": name == "ingress",
@@ -38,6 +39,12 @@ NETWORKS = [
         ("docker_gwbridge", "local", "bridge", "172.18.0.0/16")
     ], 1)
 ]
+for network in NETWORKS:
+    if network['Name'].endswith('_default'):
+        network['Labels'] = {'com.docker.stack.namespace': network['Name'].removesuffix('_default')}
+SERVICES[1]['Spec']['TaskTemplate']['ContainerSpec']['Mounts'] = [{'Type': 'volume', 'Source': 'frontend_uploads', 'Target': '/uploads'}]
+SERVICES[1]['Spec']['TaskTemplate']['Networks'] = [{'Target': NETWORKS[0]['Id']}]
+
 CONTAINERS = [{"Id": identifier(60), "Names": ["edge_gateway.1"], "Image": "traefik:v3.3",
                "State": "running", "Status": "Up 3 hours"}]
 
@@ -48,7 +55,7 @@ def demo_docker(path, method="GET", body=None, *, binary=False, socket_path=None
         return {"Name": "production-swarm", "Swarm": {"ControlAvailable": True, "LocalNodeState": "active"}}
     if path.endswith("/logs"):
         return b"Demo mode: live logs are available on a connected Docker engine.\n"
-    inventories = {"/nodes": NODES, "/services": SERVICES, "/tasks": TASKS, "/networks": NETWORKS, "/containers/json": CONTAINERS}
+    inventories = {"/configs": [], "/secrets": [], "/nodes": NODES, "/services": SERVICES, "/tasks": TASKS, "/networks": NETWORKS, "/containers/json": CONTAINERS}
     if path in inventories:
         return deepcopy(inventories[path])
     pieces = path.strip("/").split("/")

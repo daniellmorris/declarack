@@ -3,6 +3,7 @@ import jsonata from 'jsonata';
 import { sortRows } from './lib/sort-rows.mjs';
 import Workflow from './workflow';
 import ConfirmationDialog from './components/ui/confirmation-dialog';
+import RelatedResources, { ExpandableResourceRow } from './related-resources';
 import JsonInspector, { StructuredValue } from './components/ui/json-inspector';
 import ActionLabel from './components/ui/action-label';
 const ContainerTerminal = lazy(() => import('./terminal'));
@@ -197,6 +198,7 @@ function Feature({ target, feature, item, api, revision, selectedNode }) {
       {error && <Alert variant="destructive" role="alert">{error}</Alert>}
       {!creating && actions.filter(action => action.detail && action.output === 'json').map(action => <Button key={action.operation} variant="outline" disabled={busy || !result} onClick={() => activate(action, result)}><ActionLabel action={action}/></Button>)}
       {jsonOutput !== null && <JsonInspector value={jsonOutput} onClose={() => setJsonOutput(null)}/>}
+      {!creating && result && feature.related && <RelatedResources definition={feature.related} entry={result} {...{run,evaluate,display,target}}/>}
       {(creating || result !== undefined) && <Workflow definition={feature.workflow} feature={{...feature, targetLabel:target.label, provider:target.provider}}
         entry={result || EMPTY} creating={creating} nodes={nodes} run={run} evaluate={evaluate} display={display} reload={collect}
         back={back} open={id => { location.hash = link(target.id, feature.id, id); }} />}
@@ -278,18 +280,19 @@ function Feature({ target, feature, item, api, revision, selectedNode }) {
         {result.nodes.filter(entry => entry.error).map(entry => <p key={entry.node_id} className="mt-2">{entry.node_name} · {entry.error}</p>)}
       </Alert>}
       {!details && result !== undefined && <p className="text-xs text-muted-foreground">{filteredRows.length} of {rows.length} resources · {visibleColumns.length} columns</p>}
+      {details && result && feature.children && <RelatedResources definition={feature.children} entry={result} {...{run,evaluate,display,target}}/>}
       {details ? <dl className="detail-grid">{rows.map(([label, value], index) => <div key={index}><dt>{label}</dt><dd><StructuredValue value={value}/></dd></div>)}</dl> :
         rows.length ? <div className="configured-table"><Table>
-          <TableHeader><TableRow>{visibleColumns.map(column => <TableHead scope="col" key={column.index} aria-sort={sort.column === column.index ? (sort.direction === 'asc' ? 'ascending' : 'descending') : 'none'}><button type="button" className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-sm text-left hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring" aria-label={'Sort by ' + column.label} title={'Sort ' + (sort.column === column.index && sort.direction === 'asc' ? 'descending' : 'ascending')} onClick={()=>{setSort({column:column.index,direction:sort.column===column.index&&sort.direction==='asc'?'desc':'asc'});setPage(1);}}>{column.label}{sort.column===column.index?(sort.direction==='asc'?<ArrowUp className="size-3" aria-hidden="true"/>:<ArrowDown className="size-3" aria-hidden="true"/>):<ArrowUpDown className="size-3 opacity-40" aria-hidden="true"/>}</button></TableHead>)}
+          <TableHeader><TableRow>{feature.children && <TableHead scope="col">Expand</TableHead>}{visibleColumns.map(column => <TableHead scope="col" key={column.index} aria-sort={sort.column === column.index ? (sort.direction === 'asc' ? 'ascending' : 'descending') : 'none'}><button type="button" className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-sm text-left hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring" aria-label={'Sort by ' + column.label} title={'Sort ' + (sort.column === column.index && sort.direction === 'asc' ? 'descending' : 'ascending')} onClick={()=>{setSort({column:column.index,direction:sort.column===column.index&&sort.direction==='asc'?'desc':'asc'});setPage(1);}}>{column.label}{sort.column===column.index?(sort.direction==='asc'?<ArrowUp className="size-3" aria-hidden="true"/>:<ArrowDown className="size-3" aria-hidden="true"/>):<ArrowUpDown className="size-3 opacity-40" aria-hidden="true"/>}</button></TableHead>)}
             {(actions.some(action => action.row && !action.detail)) && <TableHead scope="col">Actions</TableHead>}</TableRow></TableHeader>
-          <TableBody>{filteredRows.length === 0 && <TableRow><TableCell colSpan={visibleColumns.length + (actions.some(action => action.row && !action.detail) ? 1 : 0)}>No matching resources.</TableCell></TableRow>}{pagedRows.map(({ entry, cells, enabled }, index) => <TableRow key={index}>
+          <TableBody>{filteredRows.length === 0 && <TableRow><TableCell colSpan={visibleColumns.length + (feature.children ? 1 : 0) + (actions.some(action => action.row && !action.detail) ? 1 : 0)}>No matching resources.</TableCell></TableRow>}{pagedRows.map(({ entry, cells, enabled }, index) => <ExpandableResourceRow key={entry[feature.children?.row_id || feature.details?.row_id] || index} definition={feature.children} rowEntry={entry} colSpan={visibleColumns.length + 1 + (actions.some(action=>action.row&&!action.detail)?1:0)} {...{run,evaluate,display,target}}>
             {visibleColumns.map(column => <TableCell key={column.index}>{column.index === visibleColumns[0]?.index && feature.details && entry?.[feature.details.row_id] ? <a className="view-link" href={link(target.id, feature.id, entry[feature.details.row_id])}><DisplayCell value={cells[column.index]} column={column}/></a> : <DisplayCell value={cells[column.index]} column={column}/>}</TableCell>)}
             {(actions.some(action => action.row && !action.detail)) && <TableCell><div className="row-actions">
               {actions.filter(action => action.row && !action.detail).map(action => <span key={action.operation} className="inline-flex" title={action.help || action.confirmation || action.label}><Button variant={action.variant || "outline"} title={action.help || action.confirmation || action.label} aria-label={action.label} className="h-8 w-8 p-0 [&_span]:sr-only"
                 disabled={busy || enabled?.[(feature.actions || []).indexOf(action)] === false || Boolean(action.disabled && (Array.isArray(entry[action.disabled]) ? entry[action.disabled].length : entry[action.disabled]))}
                 onClick={() => activate(action, entry)}><ActionLabel action={action}/></Button></span>)}
             </div></TableCell>}
-          </TableRow>)}</TableBody>
+          </ExpandableResourceRow>)}</TableBody>
         </Table><div className="row-actions mt-3 justify-between" aria-label="Pagination">
           <label className="flex items-center gap-2 text-xs text-muted-foreground">Rows per page<Select aria-label="Rows per page" value={pageSize} onChange={event => {const next=Number(event.target.value);setPageSize(next);localStorage.setItem('swarmdeck-page-size',String(next));}}>{[10,25,50,100,250].map(size=><option key={size} value={size}>{size}</option>)}</Select></label>
           <span className="text-xs text-muted-foreground">{filteredRows.length ? (currentPage-1)*pageSize+1 : 0}–{Math.min(currentPage*pageSize,filteredRows.length)} of {filteredRows.length}</span>

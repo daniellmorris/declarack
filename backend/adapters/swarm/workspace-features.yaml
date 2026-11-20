@@ -341,6 +341,120 @@ features:
       - id: deployment
         title: Deployment
     group: Swarm
+    related:
+      title: Stack resources
+      operation: stacks.resources
+      inputs:
+        name: name
+      description: Volume entries are declarations from deployed service specs, not
+        confirmation that a volume exists on every node. Use Volumes for node inventory.
+      sections:
+      - title: Services
+        rows: services
+        row_id: ID
+        columns:
+        - label: Service
+          value: Spec.Name
+          feature: services
+          row_id: ID
+        - label: Running
+          value: ServiceStatus.RunningTasks
+        - label: Desired
+          value: ServiceStatus.DesiredTasks
+        - label: Image
+          value: Spec.TaskTemplate.ContainerSpec.Image
+          truncate: true
+        children:
+          title: Containers / tasks
+          operation: swarm.services.containers
+          inputs:
+            id: ID
+          row_id: task_id
+          rows: items
+          description: Container identity and placement come from Swarm tasks. Pending
+            tasks may not have a container yet. Historical tasks are included; worker-container
+            inspection is not proxied through the manager.
+          columns:
+          - label: Container
+            value: 'container_id ? $substring(container_id,0,12) : "Not created"'
+            feature: tasks
+            row_id: task_id
+          - label: Node
+            value: node
+          - label: Slot
+            value: slot
+          - label: State
+            value: state
+          - label: Desired
+            value: desired
+          - label: Error
+            value: error
+            truncate: true
+        open: true
+      - title: Tasks / containers
+        rows: tasks
+        row_id: task_id
+        columns:
+        - label: Container
+          value: 'container_id ? $substring(container_id,0,12) : "Not created"'
+          feature: tasks
+          row_id: task_id
+        - label: Node
+          value: node
+        - label: Slot
+          value: slot
+        - label: State
+          value: state
+        - label: Desired
+          value: desired
+        - label: Error
+          value: error
+          truncate: true
+        open: false
+      - title: Networks
+        rows: networks
+        row_id: id
+        columns:
+        - label: Name
+          value: name
+          feature: networks
+          row_id: id
+        - label: Ownership
+          value: ownership
+        open: false
+      - title: Configs
+        rows: configs
+        row_id: id
+        columns:
+        - label: Name
+          value: name
+          feature: configs
+          row_id: id
+        - label: Ownership
+          value: ownership
+        open: false
+      - title: Secrets
+        rows: secrets
+        row_id: id
+        columns:
+        - label: Name
+          value: name
+          feature: secrets
+          row_id: id
+        - label: Ownership
+          value: ownership
+        open: false
+      - title: Volume references
+        rows: volumes
+        row_id: name
+        columns:
+        - label: Volume
+          value: name
+        - label: Services
+          value: $join(services, ", ")
+        - label: Inventory status
+          value: scope
+        open: false
   configs:
     title: Configs
     operation: configs.list

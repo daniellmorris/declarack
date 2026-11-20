@@ -142,3 +142,24 @@ Columns can define a JSONata `sort_value` separately from their displayed `value
 Image/volume size columns sort by raw byte counts rather than their MB/GB labels.
 Run the frontend sorting checks with
 `node --test frontend/src/lib/sort-rows.test.mjs`.
+
+## Stack associations and service child rows
+
+Swarm stack detail pages include collapsible sections for services, tasks/container
+identities, networks, configs, secrets, and declared volume references. Networks,
+configs and secrets include both resources labeled with the stack namespace and
+external resources referenced by its deployed service specs. Failures fetching one
+resource group are shown without hiding successful groups. Volume references do
+not assert that a local volume exists on a particular node; use node inventory.
+
+Services expand into child rows in both the service inventory and stack resource
+sections. Children are loaded only when expanded. They use Swarm task records to
+show container IDs, node placement, slot, current and desired state, and errors,
+including historical and pending tasks. IDs link to task details; the manager API
+does not proxy inspect/exec for worker containers. No worker SSH is used.
+
+Features declare `children` and `related` definitions containing an operation,
+JSONata input mapping, rows and columns. Related sections can declare their own
+children. These operations are included in the feature allowlist and checked for
+provider compatibility. The renderer is generic; stack association logic stays in
+the Swarm backend. Related tables support search, sorting, and paging.

@@ -231,6 +231,21 @@ def define_fields(fields, feature):
         raise ConfigError(f"{feature}: columns and fields require labels and JSONata expressions.")
 
 
+def related_operations(feature):
+    operations = []
+    def visit(definition):
+        if not isinstance(definition, dict):
+            return
+        if definition.get("operation"):
+            operations.append(definition["operation"])
+        visit(definition.get("children"))
+        for section in definition.get("sections", []):
+            visit(section)
+    visit(feature.get("children"))
+    visit(feature.get("related"))
+    return operations
+
+
 class Dashboard:
     def __init__(self, config, registry):
         self.registry = registry
@@ -268,6 +283,7 @@ class Dashboard:
                 references.append(feature["selector"])
             if "details" in feature:
                 references.append(mapping(feature["details"], name).get("operation"))
+            references.extend(related_operations(feature))
             for reference in references:
                 if not isinstance(reference, str) or reference not in self.operations:
                     raise ConfigError(f"{name}: unknown operation {reference!r}.")
@@ -316,6 +332,10 @@ class Dashboard:
                 if any(operation not in available for operation in workflow_operations):
                     raise ConfigError(f"{name}: feature has an incompatible workflow operation.")
                 allowed.update(workflow_operations)
+                related = related_operations(feature)
+                if any(operation not in available for operation in related):
+                    raise ConfigError(f"{name}: feature has an incompatible related operation.")
+                allowed.update(related)
             self.targets[name] = (settings, state, provider, {key: value for key, value in available.items() if key in allowed})
         if not self.targets:
             raise ConfigError("Configure at least one dashboard target.")
@@ -339,7 +359,7 @@ class Dashboard:
             features = []
             for key in settings.get("features", []):
                 info = self.features[key]
-                feature = {field: info[field] for field in ("title", "description", "group", "manual", "rows", "columns", "details", "workflow", "cards", "panels") if field in info}
+                feature = {field: info[field] for field in ("title", "description", "group", "manual", "rows", "columns", "details", "workflow", "cards", "panels", "children", "related") if field in info}
                 if provider in info.get("group_by_provider", {}):
                     feature["group"] = info["group_by_provider"][provider]
                 if info.get("selector") in operations:
