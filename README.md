@@ -10,8 +10,8 @@ bring your own HTTP APIs or SSH hosts into the same workspace.
 Manage a homelab, operate a small Swarm, or assemble an internal administration
 portal without writing a new frontend for every integration.
 
-- **One view across environments.** See configured systems together and open the
-  right workspace, with independent summaries and errors.
+- **One view across environments.** See configured systems together, or define
+  custom pages that query multiple targets and combine their results with JSONata.
 - **Useful Docker management from day one.** Manage Compose projects and Swarm
   stacks; inspect resources, read logs, open container terminals, and clean up storage.
 - **Configuration-driven extensions.** Define API operations, map results with
@@ -25,6 +25,7 @@ portal without writing a new frontend for every integration.
 | --- | --- |
 | Standalone Docker / Compose apps | [Docker management](configurations/docker.yaml) |
 | Swarm services, stacks, and nodes | [Swarm management](configurations/swarm.yaml) |
+| A custom page across Docker, Swarm, and monitoring | [Operations dashboard](configurations/operations-dashboard.yaml) |
 | Local Docker plus a remote Swarm | [Multiple environments](configurations/remote-swarm.yaml) |
 | Linux host metrics | [SSH host](configurations/ssh-host.yaml) |
 | Existing target health and alerts | [Prometheus](configurations/prometheus.yaml) |
@@ -213,6 +214,10 @@ server directly on the same host as the Compose source files, use
 `DECLARACK_COMPOSE_HOST_ROOT=/` without a container bind mount.
 
 ## Multi-environment dashboard
+
+For custom pages with cross-target queries, shared JSONata context, cards, and
+tables, see the [custom pages guide](docs/CUSTOM_PAGES.md). The Environments page
+below remains the navigation view for individual targets.
 
 The home page (`#/environments`) summarizes all configured targets. Each environment
 has its own snapshot, refresh button, feature links, and **Open workspace** action.

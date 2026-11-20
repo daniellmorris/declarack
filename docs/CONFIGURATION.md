@@ -17,6 +17,7 @@ uses “system configuration” to describe their scope; it does not rename thos
 - [Operations, bindings, and inputs](#operations-bindings-and-inputs)
 - [Features and the UI renderer](#features-and-the-ui-renderer)
 - [Environment summaries](#environment-summaries)
+- [Custom cross-target pages](#custom-cross-target-pages)
 - [Actions and workflows](#actions-and-workflows)
 - [Related resources and child rows](#related-resources-and-child-rows)
 - [A complete HTTP integration](#a-complete-http-integration)
@@ -53,6 +54,7 @@ The main file has these recognized top-level sections:
 targets: {}           # Required: at least one environment
 operations: {}        # Optional: additional named operations
 features: {}          # Optional: additional UI features
+pages: {}             # Optional: custom pages querying multiple targets
 # auth: ...          # Optional: installation-wide Basic Auth settings
 # legacy_workspace: production
 ```
@@ -501,6 +503,15 @@ Standalone summaries are supplied by enabled Compose, container, and image featu
 Swarm's `overview` feature supplies service/node/stack/replica summaries. If local `containers` is enabled on a Swarm target, it also contributes engine-local
 container counts; those are not cluster-wide container counts. The same custom
 feature can summarize multiple HTTP or SSH environments without JSX changes.
+
+## Custom cross-target pages
+
+Top-level `pages` definitions combine named operation sources across targets, with
+JSONata cards and tables using their shared results. They reuse existing target
+permissions and keep manual collectors on demand. Unlike per-target features, they
+can calculate totals or join rows from multiple environments. Read the
+[custom pages guide](CUSTOM_PAGES.md) and the
+[complete operations dashboard preset](../configurations/operations-dashboard.yaml).
 
 ## Actions and workflows
 

@@ -4,6 +4,7 @@ import { readPreference } from './lib/preferences.mjs';
 import { sortRows } from './lib/sort-rows.mjs';
 import Workflow from './workflow';
 import Environments from './environments';
+import CustomPage from './custom-page';
 import ConfirmationDialog from './components/ui/confirmation-dialog';
 import RelatedResources, { ExpandableResourceRow } from './related-resources';
 import JsonInspector, { StructuredValue } from './components/ui/json-inspector';
@@ -359,7 +360,7 @@ function Settings({ api, saved }) {
   </>;
 }
 
-export default function ConfiguredDashboard({ targets, api, settings, reload, legacyWorkspace }) {
+export default function ConfiguredDashboard({ targets, pages = [], api, settings, reload, legacyWorkspace }) {
   const [[targetId, featureId, item, selectedNode], setRoute] = useState(route);
   const [revision, setRevision] = useState(0);
   useEffect(() => {
@@ -369,38 +370,41 @@ export default function ConfiguredDashboard({ targets, api, settings, reload, le
   }, []);
   const selected = targets.find(target => target.id === (targetId || legacyWorkspace)) || targets[0];
   const environmentsPage = (targetId === 'environments' && !featureId) || (!targetId && !featureId);
+  const customPageRoute = targetId === '~pages';
+  const customPage = customPageRoute ? pages.find(page => page.id === featureId) : null;
   const settingsPage = targetId === 'settings' && !featureId && settings;
+  const globalPage = environmentsPage || customPageRoute || settingsPage;
   const feature = selected.features.find(feature => feature.id === featureId) || selected.features[0];
   const navigation = new Map();
-  for (const entry of environmentsPage ? [] : selected.features) {
+  for (const entry of globalPage ? [] : selected.features) {
     const group = entry.group || 'Workspace';
     if (!navigation.has(group)) navigation.set(group, []);
     navigation.get(group).push(entry);
   }
-  if (settings) {
+  if (settings && globalPage) {
     if (!navigation.has('Workspace')) navigation.set('Workspace', []);
     navigation.get('Workspace').push({ id: 'settings', title: 'Settings', settings: true });
   }
   return <>
     <aside className="sidebar">
       <a className="brand" href="#/environments"><span className="brand-mark"><Box className="size-4" aria-hidden="true" /></span><span>Decla<span className="text-primary">rack</span></span></a>
-      <div className="context"><Server className="size-4 shrink-0 text-primary" aria-hidden="true"/><div className="min-w-0"><strong>{environmentsPage ? 'All environments' : selected.label}</strong><small>{environmentsPage ? targets.length + ' configured workspaces' : selected.provider.replaceAll('_', ' ')}</small></div></div>
-      {targets.length > 1 && <label className="target-select">Environment <Select aria-label="Select environment" value={environmentsPage ? '' : selected.id} onChange={event => {
+      <div className="context"><Server className="size-4 shrink-0 text-primary" aria-hidden="true"/><div className="min-w-0"><strong>{globalPage ? 'All environments' : selected.label}</strong><small>{globalPage ? targets.length + ' configured workspaces' : selected.provider.replaceAll('_', ' ')}</small></div></div>
+      {targets.length > 1 && <label className="target-select">Environment <Select aria-label="Select environment" value={globalPage ? '' : selected.id} onChange={event => {
         const next = targets.find(target => target.id === event.target.value);
         location.hash = link(next.id, next.features[0]?.id);
       }}><option value="" disabled>Select environment…</option>{targets.map(target => <option key={target.id} value={target.id}>{target.label}</option>)}</Select></label>}
-      <nav aria-label="Workspace"><a href="#/environments" aria-current={environmentsPage ? 'page' : undefined}><LayoutDashboard className="size-4" aria-hidden="true"/>Environments</a>{[...navigation].map(([group, entries]) => <div className="nav-group" key={group}>
+      <nav aria-label="Workspace"><a href="#/environments" aria-current={environmentsPage ? 'page' : undefined}><LayoutDashboard className="size-4" aria-hidden="true"/>Environments</a>{pages.length > 0 && <div className="nav-group"><div className="nav-label">Custom pages</div>{pages.map(page => <a key={page.id} href={'#/~pages/' + encodeURIComponent(page.id)} aria-current={customPage?.id === page.id ? 'page' : undefined}><LayoutDashboard className="size-4" aria-hidden="true"/>{page.title}</a>)}</div>}{[...navigation].map(([group, entries]) => <div className="nav-group" key={group}>
         <div className="nav-label">{group}</div>
         {entries.map(entry => <a key={entry.id} href={entry.settings ? '#/settings' : link(selected.id, entry.id)}
-          aria-current={(entry.settings ? settingsPage : !settingsPage && !environmentsPage && entry.id === feature?.id) ? 'page' : undefined}>
+          aria-current={(entry.settings ? settingsPage : !settingsPage && !globalPage && entry.id === feature?.id) ? 'page' : undefined}>
           <FeatureIcon name={entry.id} />{entry.title}
         </a>)}
       </div>)}</nav>
     </aside>
     <div className="workspace">
-      <header className="topbar"><div id="breadcrumb"><span className="truncate">{environmentsPage ? 'Workspace' : selected.label}</span><ChevronRight className="size-4 shrink-0" aria-hidden="true" />{environmentsPage ? <strong>Environments</strong> : settingsPage ? <strong>Settings</strong> : feature && <strong>{feature.title}</strong>}</div>
-        {!settingsPage && (environmentsPage || (feature && !feature.manual)) && <Button variant="outline" onClick={() => setRevision(previous => previous + 1)}><RefreshCw aria-hidden="true" />Refresh</Button>}</header>
-      <main>{environmentsPage ? <Environments {...{targets, api, evaluate, link, display, revision}}/> : settingsPage ? <Settings api={api} saved={reload} /> : feature ? <Feature key={JSON.stringify([selected.id, feature.id, item, selectedNode])} {...{ target: selected, feature, item, api, revision, selectedNode }} /> :
+      <header className="topbar"><div id="breadcrumb"><span className="truncate">{globalPage ? 'Workspace' : selected.label}</span><ChevronRight className="size-4 shrink-0" aria-hidden="true" />{customPageRoute ? <strong>{customPage?.title || 'Custom page'}</strong> : environmentsPage ? <strong>Environments</strong> : settingsPage ? <strong>Settings</strong> : feature && <strong>{feature.title}</strong>}</div>
+        {!settingsPage && (globalPage || (feature && !feature.manual)) && <Button variant="outline" onClick={() => setRevision(previous => previous + 1)}><RefreshCw aria-hidden="true" />Refresh</Button>}</header>
+      <main>{customPageRoute ? customPage ? <CustomPage key={customPage.id} definition={customPage} {...{targets, api, evaluate, display, link, revision}}/> : <Alert variant="destructive">Custom page not found.</Alert> : environmentsPage ? <Environments {...{targets, api, evaluate, link, display, revision}}/> : settingsPage ? <Settings api={api} saved={reload} /> : feature ? <Feature key={JSON.stringify([selected.id, feature.id, item, selectedNode])} {...{ target: selected, feature, item, api, revision, selectedNode }} /> :
         <Alert>No features are enabled for this target.</Alert>}</main>
     </div>
   </>;

@@ -121,3 +121,10 @@
   .environment-metric strong { @apply mt-1 block text-2xl font-semibold; }
   .environment-feature { @apply rounded-md border border-border px-2 py-1 text-xs text-muted-foreground hover:bg-elevated hover:text-foreground; }
 }
+
+@layer components {
+  .custom-page-panel { @apply min-w-0 p-4; }
+  .custom-page-panel h2 { @apply text-sm font-semibold; }
+  .custom-page-panel td { @apply px-3 py-2 text-xs; }
+  .custom-page-panel th { @apply px-3; }
+}

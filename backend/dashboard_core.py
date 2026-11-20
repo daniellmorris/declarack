@@ -349,6 +349,8 @@ class Dashboard:
             self.targets[name] = (settings, state, provider, {key: value for key, value in available.items() if key in allowed})
         if not self.targets:
             raise ConfigError("Configure at least one dashboard target.")
+        from backend.custom_pages import custom_pages
+        self.pages = custom_pages(config, self.targets, self.operations, self.features)
         self.legacy_workspace = config.get("legacy_workspace")
         if self.legacy_workspace is not None and (
             not isinstance(self.legacy_workspace, str) or self.legacy_workspace not in self.targets
@@ -380,7 +382,7 @@ class Dashboard:
                                       for action in info.get("actions", []) if action["operation"] in operations]
                 features.append(feature)
             targets.append({"id": name, "label": settings.get("label", name), "provider": provider, "features": features})
-        return {"targets": targets, "legacy_workspace": self.legacy_workspace}
+        return {"targets": targets, "legacy_workspace": self.legacy_workspace, "pages": self.pages}
 
     def probe(self, target_id):
         if target_id not in self.targets:

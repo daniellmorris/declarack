@@ -11,6 +11,7 @@ a config mount. Use an edited mounted copy for real remote addresses/credentials
 | --- | --- | --- |
 | [docker.yaml](docker.yaml) | Containers, Compose projects, images, networks, volumes, disk usage | Mounted Docker socket |
 | [swarm.yaml](swarm.yaml) | Services, nodes, tasks, stacks, configs/secrets, node-local volume/metrics jobs | Manager socket; matching published job image |
+| [operations-dashboard.yaml](operations-dashboard.yaml) | Custom cards/tables combining Docker, Swarm, and Prometheus sources | Production socket mount and existing Prometheus API |
 | [remote-swarm.yaml](remote-swarm.yaml) | Local Docker and remote Swarm in one workspace | SSH manager address, identity and known-hosts mounts |
 | [ssh-host.yaml](ssh-host.yaml) | On-demand Linux host metrics | SSH files and remote Python 3 |
 | [prometheus.yaml](prometheus.yaml) | Target health, active alerts, summary counts | Existing Prometheus HTTP API |
