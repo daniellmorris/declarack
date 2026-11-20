@@ -806,8 +806,11 @@ def demo_node_operation(node_id, operation, name):
                 "kernel": "6.8.0-52-generic"}
     with DEMO_VOLUME_LOCK:
         entries = DEMO_VOLUMES[node_id]
-        if operation == "volumes":
-            return {"items": [{"name": key, "driver": "local", "scope": "local", "containers": attached}
+        if operation in ("volumes", "volume-sizes"):
+            return {"items": [{"name": key, "driver": "local", "scope": "local", "containers": attached,
+                               "size_bytes": 125000000 if operation == "volume-sizes" else None,
+                               "size_status": "available" if operation == "volume-sizes" else "not_collected",
+                               "sampled_at": node_agent.now() if operation == "volume-sizes" else None}
                               for key, attached in sorted(entries.items())], "warnings": []}
         if operation == "volume-create":
             entries.setdefault(name, [])

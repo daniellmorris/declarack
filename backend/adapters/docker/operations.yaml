@@ -513,3 +513,23 @@ operations:
         inputs:
           reference:
             type: string
+  volumes.sizes:
+    bindings:
+      docker_swarm:
+        executor: swarm.exec
+        mount_profile: docker_socket
+        output: agent_json
+        all_nodes: true
+        write: false
+        command:
+        - python
+        - -m
+        - backend.node_agent
+        - volume-sizes
+        inputs:
+          node_id:
+            type: string
+      docker_standalone:
+        executor: docker.volumes
+        operation: volume-sizes
+    on_demand: true

@@ -330,15 +330,30 @@ features:
     columns:
     - label: Name
       value: name
+      truncate: true
+    - label: Size
+      value: 'size_status = "available" ? (size_bytes > 0 and size_bytes < 10000 ?
+        "<0.01 MB" : ($string($round(size_bytes / (size_bytes >= 1000000000 ? 1000000000
+        : 1000000), 2)) & (size_bytes >= 1000000000 ? " GB" : " MB"))) : (size_status
+        = "unavailable" ? "Unavailable" : "Not collected")'
     - label: Node
       value: node_name
     - label: Driver
       value: driver
     - label: Attached containers
       value: $join(containers, ", ")
+    - label: Size collected at
+      value: sampled_at
     selector: swarm.nodes.list
     manual: true
     actions:
+    - label: Collect volume sizes
+      operation: volumes.sizes
+      icon: activity
+      help: Measure volume disk usage on the selected node or all nodes. This can
+        take longer than inventory collection.
+      immediate: true
+      result: replace
     - label: Remove volume
       operation: volumes.remove
       row:

@@ -9,7 +9,7 @@ import time
 from urllib.parse import quote
 
 PREFIX = "swarmdeck-result:"
-VOLUME_OPS = {"volumes", "volume-create", "volume-remove"}
+VOLUME_OPS = {"volume-sizes", "volumes", "volume-create", "volume-remove"}
 METRIC_MOUNTS = {
     "/proc/stat": "/host-stat",
     "/proc/meminfo": "/host-meminfo",
@@ -24,16 +24,30 @@ def now():
     return datetime.now(timezone.utc).isoformat()
 
 
-def volumes(docker):
+def volumes(docker, with_sizes=False):
     response = docker("/volumes")
+    sizes = {}
+    sampled = None
+    if with_sizes:
+        usage = docker("/system/df?type=volume")
+        sizes = {item["Name"]: (item.get("UsageData") or {}).get("Size")
+                 for item in usage.get("Volumes") or []}
+        sampled = now()
     attached = {}
     for container in docker("/containers/json?all=true"):
         for mount in container.get("Mounts") or []:
             if mount.get("Type") == "volume":
                 names = container.get("Names") or [container["Id"][:12]]
                 attached.setdefault(mount["Name"], []).append(names[0].lstrip("/"))
+    def size_fields(name):
+        size = sizes.get(name)
+        available = type(size) is int and size >= 0
+        return {"size_bytes": size if available else None,
+                "size_status": "not_collected" if not with_sizes else "available" if available else "unavailable",
+                "sampled_at": sampled}
+
     return {"items": [{"name": item["Name"], "driver": item["Driver"], "scope": item["Scope"],
-                       "containers": sorted(set(attached.get(item["Name"], [])))}
+                       "containers": sorted(set(attached.get(item["Name"], []))), **size_fields(item["Name"])}
                       for item in response.get("Volumes") or []],
             "warnings": response.get("Warnings") or []}
 
@@ -108,8 +122,8 @@ def metrics(local=False):
 def run(operation, name, docker):
     if operation == "metrics":
         return metrics()
-    if operation == "volumes":
-        return volumes(docker)
+    if operation in ("volumes", "volume-sizes"):
+        return volumes(docker, with_sizes=operation == "volume-sizes")
     if operation == "volume-create":
         docker("/volumes/create", "POST", {"Name": name, "Driver": "local"})
         return {"ok": True}

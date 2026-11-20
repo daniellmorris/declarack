@@ -35,7 +35,8 @@ function display(value) {
 }
 function DisplayCell({ column, value, overrideTone }) {
   const tone = overrideTone || (typeof value === 'string' ? column?.badges?.[value] : undefined);
-  return tone ? <Badge variant={tone} className="capitalize">{display(value)}</Badge> : display(value);
+  const content = tone ? <Badge variant={tone} className="capitalize">{display(value)}</Badge> : display(value);
+  return column?.truncate ? <span className="block max-w-64 truncate" title={display(value)}>{content}</span> : content;
 }
 
 const at = (object, path) => path?.split('.').reduce((value, part) => value?.[part], object);
@@ -124,6 +125,10 @@ function Feature({ target, feature, item, api, revision, selectedNode }) {
       else if (schema.type === 'integer') params[name] = Number(form.get(name));
       else params[name] = form.get(name);
     }
+    await executeAction(action, params);
+  }
+
+  async function executeAction(action, params) {
     setError('');
     setBusy(true);
     try {
@@ -131,11 +136,12 @@ function Feature({ target, feature, item, api, revision, selectedNode }) {
       if (action.output) setOutput(action.output === '$' ? JSON.stringify(response, null, 2) : response?.[action.output]);
       setPending(null);
       setNotice(action.label + ' completed.');
-      if (action.back && details) location.hash = link(target.id, feature.id);
+      if (action.result === 'replace') await updateResult(response);
+      else if (action.back && details) location.hash = link(target.id, feature.id);
       else if (!action.output && (details || result !== undefined)) await collect();
     } catch (err) {
       setError(err.message);
-      if (result !== undefined) {
+      if (result !== undefined && action.result !== 'replace') {
         const listInputs = feature.inputs.node_id ? { node_id: node } : {};
         await run(feature.operation, listInputs).then(updateResult).catch(() => {});
       }
@@ -146,7 +152,8 @@ function Feature({ target, feature, item, api, revision, selectedNode }) {
   const actions = (feature.actions || []).filter(action => !action.hidden);
   const activate = (action, entry) => {
     setError('');
-    if (action.terminal) location.hash = link(target.id, feature.id, '~terminal:' + entry[action.row.id]);
+    if (action.immediate) executeAction(action, feature.inputs.node_id ? {node_id: node} : {});
+    else if (action.terminal) location.hash = link(target.id, feature.id, '~terminal:' + entry[action.row.id]);
     else setPending({action, entry});
   };
   if (terminalMode) {
@@ -208,7 +215,7 @@ function Feature({ target, feature, item, api, revision, selectedNode }) {
           {busy ? 'Working…' : feature.manual && result === undefined ? 'Collect' : 'Refresh'}
         </Button>
         {actions.filter(action => details ? action.detail && (!action.requires || at(result, action.requires)) : !action.row && !action.detail).map(action =>
-          <Button key={action.operation} disabled={busy || (details && !result)} title={action.help || action.confirmation || action.label} variant={action.variant} onClick={() => activate(action, details ? result : undefined)}><ActionLabel action={action}/></Button>)}
+          <Button key={action.operation} disabled={busy || (details && !result) || (action.immediate && feature.inputs.node_id && !node)} title={action.help || action.confirmation || action.label} variant={action.variant} onClick={() => activate(action, details ? result : undefined)}><ActionLabel action={action}/></Button>)}
       </div>
       {pending && <ConfirmationDialog modal={Boolean(pending.action.confirmation)} title={pending.action.label} busy={busy} onCancel={() => setPending(null)}>
       <form className="editor-form confirmation rounded-lg border border-border bg-elevated/45 p-4" onSubmit={saveAction}>

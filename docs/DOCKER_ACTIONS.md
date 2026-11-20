@@ -82,3 +82,23 @@ Unit tests exercise non-force requests, terminal command arguments, limits,
 socket isolation, binary output, input size bounds, and versioned service restart.
 Live smoke tests use disposable Alpine containers to verify interactive exec,
 resize, and disconnect. Existing workloads are not used for mutation tests.
+
+## On-demand volume sizes
+
+In **Volumes**, choose **Collect volume sizes** to fetch inventory plus disk usage.
+The ordinary Collect/Refresh action remains an inventory-only request. Sizes use
+Docker's `/system/df?type=volume` response and display decimal MB/GB with the
+collection timestamp. A measured empty volume shows `0 MB`; missing/unsupported
+usage shows `Unavailable`, while inventory-only results show `Not collected`.
+No size is inferred from a mount path, and unavailable values are never treated
+as zero. Refreshing inventory clears the previous size snapshot.
+
+On Swarm, collection runs as a read operation through the existing short-lived
+node jobs, for one node or all selected nodes. Each result retains node identity;
+node errors remain visible alongside successful results. Publish and configure
+the updated image for both the dashboard and `SWARMDECK_AGENT_IMAGE` before using
+this new node-agent operation. No worker SSH is used.
+
+The generic action renderer supports `immediate: true` for input-free read actions
+and `result: replace` to render their response using the feature's existing YAML
+mapping. Failed size collection preserves the previous snapshot.
