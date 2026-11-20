@@ -58,6 +58,9 @@ operations:
         - Image
         - State
         - Status
+        - Created
+        - Ports
+        - Mounts
         query:
           all: 'true'
       docker_standalone:
@@ -69,6 +72,9 @@ operations:
         - Image
         - State
         - Status
+        - Created
+        - Ports
+        - Mounts
         query:
           all: 'true'
   images.list:
@@ -171,6 +177,14 @@ operations:
         - Name
         - State
         - Image
+        - Created
+        - Path
+        - Args
+        - Platform
+        - RestartCount
+        - Mounts
+        - NetworkSettings
+        - HostConfig
       docker_standalone:
         executor: docker.request
         path: /containers/{id}/json
@@ -182,6 +196,14 @@ operations:
         - Name
         - State
         - Image
+        - Created
+        - Path
+        - Args
+        - Platform
+        - RestartCount
+        - Mounts
+        - NetworkSettings
+        - HostConfig
   containers.logs:
     bindings:
       docker_swarm:
@@ -533,3 +555,68 @@ operations:
         executor: docker.volumes
         operation: volume-sizes
     on_demand: true
+  containers.raw:
+    on_demand: true
+    bindings:
+      docker_swarm:
+        executor: docker.request
+        path: /containers/{id}/json
+        inputs:
+          id:
+            type: docker_id
+      docker_standalone:
+        executor: docker.request
+        path: /containers/{id}/json
+        inputs:
+          id:
+            type: docker_id
+  images.raw:
+    on_demand: true
+    bindings:
+      docker_standalone:
+        executor: docker.request
+        path: /images/{id}/json
+        inputs:
+          id:
+            type: string
+  networks.raw:
+    on_demand: true
+    bindings:
+      docker_swarm:
+        executor: docker.request
+        path: /networks/{id}
+        inputs:
+          id:
+            type: docker_id
+      docker_standalone:
+        executor: docker.request
+        path: /networks/{id}
+        inputs:
+          id:
+            type: docker_id
+  volumes.raw:
+    on_demand: true
+    bindings:
+      docker_standalone:
+        executor: docker.volumes
+        operation: volume-inspect
+        inputs:
+          name:
+            type: volume_name
+      docker_swarm:
+        executor: swarm.exec
+        mount_profile: docker_socket
+        output: agent_json
+        all_nodes: false
+        write: false
+        command:
+        - python
+        - -m
+        - backend.node_agent
+        - volume-inspect
+        - '{name}'
+        inputs:
+          node_id:
+            type: docker_id
+          name:
+            type: volume_name

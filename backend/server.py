@@ -339,7 +339,7 @@ def state():
 
 def network_fields(network):
     return {
-        "id": network["Id"], "name": network["Name"], "driver": network["Driver"],
+        "id": network["Id"], "Id": network["Id"], "name": network["Name"], "driver": network["Driver"],
         "scope": network["Scope"], "stack": (network.get("Labels") or {}).get("com.docker.stack.namespace"),
         "ingress": network.get("Ingress", False), "internal": network.get("Internal", False),
         "attachable": network.get("Attachable", False), "ipv6": network.get("EnableIPv6", False),
@@ -804,6 +804,10 @@ def demo_node_operation(node_id, operation, name):
                 "disk": {"path": "/etc", "total": 120*gib, "available": (98-sample*8)*gib},
                 "network": [{"name": "eth0", "rx": 81240*sample, "tx": 45360*sample}], "uptime": 862540,
                 "kernel": "6.8.0-52-generic"}
+    if operation == "volume-inspect":
+        if name not in DEMO_VOLUMES[node_id]:
+            raise ApiError("Volume not found.", 404)
+        return {"Name": name, "Driver": "local", "Scope": "local", "Labels": {}, "Options": {}}
     with DEMO_VOLUME_LOCK:
         entries = DEMO_VOLUMES[node_id]
         if operation in ("volumes", "volume-sizes"):

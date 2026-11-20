@@ -102,3 +102,30 @@ this new node-agent operation. No worker SSH is used.
 The generic action renderer supports `immediate: true` for input-free read actions
 and `result: replace` to render their response using the feature's existing YAML
 mapping. Failed size collection preserves the previous snapshot.
+
+## Compact inventories, paging, and full inspection
+
+Inventory tables default to compact spacing. Use **Compact / Comfortable** to
+change density and **Columns** to reveal optional columns; preferences persist
+in this browser. Resource names link to dedicated detail pages. Detail summaries
+use a compact grid, and nested objects/arrays expand without crowding basic fields.
+
+Tables page on the frontend with 10, 25, 50, 100, or 250 rows per page (default 25).
+Search filters the complete fetched inventory before paging. Changing search or
+page size returns to page one; pages clamp when results shrink. First/previous/
+next/last controls and a visible row range show which results are displayed.
+The full inventory is still fetched from Docker; pagination reduces rendering,
+not backend payload size.
+
+**Inspect JSON** explicitly fetches the complete, unprojected Docker inspect
+response for containers, images, networks, volumes, services, nodes, tasks, configs,
+and secrets. JSON is unmasked, including environment variables, labels, and driver
+options. Docker itself does not return secret payloads. The summary APIs retain
+their projections. JSON inspection is a configured, on-demand action, subject to
+the enabled feature allowlist. Volume inspect in Swarm uses a single-node job.
+
+The explorer supports expandable nested trees, key/value search, expand/collapse,
+plain JSON text, clipboard copy, and local JSON download. Copy/download always
+include the entire response, even when the tree is filtered. No external JSON
+viewer or new backend dependency is required. Swarm volume inspection requires
+publishing the same updated image for the dashboard and its node jobs.

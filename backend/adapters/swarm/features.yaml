@@ -6,8 +6,10 @@ features:
     columns:
     - label: Service
       value: Spec.Name
+      truncate: true
     - label: Image
       value: Spec.TaskTemplate.ContainerSpec.Image
+      truncate: true
     - label: Running
       value: ServiceStatus.RunningTasks
     - label: Desired
@@ -65,6 +67,24 @@ features:
         services, update the stack source too.
       confirmation: Remove this service and stop all its tasks?
       back: true
+    - label: Inspect JSON
+      operation: swarm.services.raw
+      icon: json
+      help: Show the complete, unmasked Docker inspect response.
+      row:
+        id: ID
+      detail: false
+      immediate: true
+      output: json
+    - label: Inspect JSON
+      operation: swarm.services.raw
+      icon: json
+      help: Show the complete, unmasked Docker inspect response.
+      row:
+        id: ID
+      detail: true
+      immediate: true
+      output: json
     group: Swarm
   nodes:
     title: Nodes
@@ -114,6 +134,24 @@ features:
       detail: true
       help: Changing availability may reschedule running tasks.
       icon: settings
+    - label: Inspect JSON
+      operation: swarm.nodes.raw
+      icon: json
+      help: Show the complete, unmasked Docker inspect response.
+      row:
+        id: ID
+      detail: false
+      immediate: true
+      output: json
+    - label: Inspect JSON
+      operation: swarm.nodes.raw
+      icon: json
+      help: Show the complete, unmasked Docker inspect response.
+      row:
+        id: ID
+      detail: true
+      immediate: true
+      output: json
     details:
       operation: swarm.nodes.inspect
       row_id: ID
@@ -135,12 +173,15 @@ features:
     - &id005
       label: Task
       value: ID
+      truncate: true
     - &id006
       label: Service
       value: ServiceID
+      truncate: true
     - &id007
       label: Node
       value: NodeID
+      truncate: true
     - &id008
       label: State
       value: Status.State
@@ -183,6 +224,25 @@ features:
       - label: Details
         value: Status.Err
     group: Swarm
+    actions:
+    - label: Inspect JSON
+      operation: swarm.tasks.raw
+      icon: json
+      help: Show the complete, unmasked Docker inspect response.
+      row:
+        id: ID
+      detail: false
+      immediate: true
+      output: json
+    - label: Inspect JSON
+      operation: swarm.tasks.raw
+      icon: json
+      help: Show the complete, unmasked Docker inspect response.
+      row:
+        id: ID
+      detail: true
+      immediate: true
+      output: json
   host_metrics:
     title: Host metrics
     operation: host.metrics

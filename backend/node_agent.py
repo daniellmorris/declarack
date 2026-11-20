@@ -9,7 +9,7 @@ import time
 from urllib.parse import quote
 
 PREFIX = "swarmdeck-result:"
-VOLUME_OPS = {"volume-sizes", "volumes", "volume-create", "volume-remove"}
+VOLUME_OPS = {"volume-inspect", "volume-sizes", "volumes", "volume-create", "volume-remove"}
 METRIC_MOUNTS = {
     "/proc/stat": "/host-stat",
     "/proc/meminfo": "/host-meminfo",
@@ -124,6 +124,8 @@ def run(operation, name, docker):
         return metrics()
     if operation in ("volumes", "volume-sizes"):
         return volumes(docker, with_sizes=operation == "volume-sizes")
+    if operation == "volume-inspect":
+        return docker("/volumes/" + quote(name, safe=""))
     if operation == "volume-create":
         docker("/volumes/create", "POST", {"Name": name, "Driver": "local"})
         return {"ok": True}
@@ -141,8 +143,8 @@ def main():
         if operation in ("stack-volumes", "stack-volumes-remove") and len(args) == 1:
             result = stack_volumes(docker, json.loads(args[0]), remove=operation.endswith("-remove"))
         else:
-            name = valid_name(args[0]) if operation in ("volume-create", "volume-remove") and args else None
-            if len(args) != (1 if operation in ("volume-create", "volume-remove") else 0):
+            name = valid_name(args[0]) if operation in ("volume-create", "volume-remove", "volume-inspect") and args else None
+            if len(args) != (1 if operation in ("volume-create", "volume-remove", "volume-inspect") else 0):
                 raise ValueError("Invalid agent arguments.")
             result = run(operation, name, docker)
         payload = json.dumps({"result": result}, separators=(",", ":"))

@@ -2,6 +2,7 @@ import React, { lazy, Suspense, useEffect, useState } from 'react';
 import jsonata from 'jsonata';
 import Workflow from './workflow';
 import ConfirmationDialog from './components/ui/confirmation-dialog';
+import JsonInspector, { StructuredValue } from './components/ui/json-inspector';
 import ActionLabel from './components/ui/action-label';
 const ContainerTerminal = lazy(() => import('./terminal'));
 import { Activity, ArrowLeft, ArrowUpRight, Box, ChevronRight, CircleGauge, Cpu, HardDrive, Layers3, LayoutDashboard, ListChecks, Network, RefreshCw, Search, Server, Settings2, Shield, KeyRound, FileText } from 'lucide-react';
@@ -53,6 +54,19 @@ function Feature({ target, feature, item, api, revision, selectedNode }) {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [output, setOutput] = useState(null);
+  const [jsonOutput, setJsonOutput] = useState(null);
+  const [density, setDensity] = useState(() => localStorage.getItem('swarmdeck-density') || 'compact');
+  const [hiddenColumns, setHiddenColumns] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('swarmdeck-columns-' + feature.id)) || (feature.columns || []).filter(column => column.optional_by_provider?.[target.provider] ?? column.optional).map(column => column.label); }
+    catch { return []; }
+  });
+  const visibleColumns = (feature.columns || []).map((column, index) => ({...column, index})).filter(column => !hiddenColumns.includes(column.label));
+  function toggleColumn(label) {
+    const next=hiddenColumns.includes(label)?hiddenColumns.filter(value=>value!==label):[...hiddenColumns,label];
+    if (next.length >= (feature.columns || []).length) return;
+    setHiddenColumns(next); localStorage.setItem('swarmdeck-columns-' + feature.id,JSON.stringify(next));
+  }
+
   const terminalMode = item?.startsWith('~terminal:');
   const creating = item === '~new' && Boolean(feature.workflow?.create_label);
   const details = item !== undefined && !creating && !terminalMode ? feature.details : undefined;
@@ -60,6 +74,9 @@ function Feature({ target, feature, item, api, revision, selectedNode }) {
   const [cards, setCards] = useState([]);
   const [panels, setPanels] = useState([]);
   const [search, setSearch] = useState('');
+  const [pageSize, setPageSize] = useState(() => {const saved=Number(localStorage.getItem('swarmdeck-page-size'));return [10,25,50,100,250].includes(saved)?saved:25;});
+  const [page, setPage] = useState(1);
+  useEffect(() => {setPage(1);}, [search, pageSize]);
   const run = (name, inputs) => api('v1/targets/' + encodeURIComponent(target.id) + '/operations/' + encodeURIComponent(name) + '/run',
     'POST', inputs).then(response => response.result);
 
@@ -133,7 +150,8 @@ function Feature({ target, feature, item, api, revision, selectedNode }) {
     setBusy(true);
     try {
       const response = await run(action.operation, params);
-      if (action.output) setOutput(action.output === '$' ? JSON.stringify(response, null, 2) : response?.[action.output]);
+      if (action.output === 'json') setJsonOutput(response);
+      else if (action.output) setOutput(action.output === '$' ? JSON.stringify(response, null, 2) : response?.[action.output]);
       setPending(null);
       setNotice(action.label + ' completed.');
       if (action.result === 'replace') await updateResult(response);
@@ -152,7 +170,7 @@ function Feature({ target, feature, item, api, revision, selectedNode }) {
   const actions = (feature.actions || []).filter(action => !action.hidden);
   const activate = (action, entry) => {
     setError('');
-    if (action.immediate) executeAction(action, feature.inputs.node_id ? {node_id: node} : {});
+    if (action.immediate) executeAction(action, {...(feature.inputs.node_id ? {node_id: node} : {}), ...Object.fromEntries(Object.entries(action.row || {}).map(([name, field]) => [name, entry?.[field]]))});
     else if (action.terminal) location.hash = link(target.id, feature.id, '~terminal:' + entry[action.row.id]);
     else setPending({action, entry});
   };
@@ -163,11 +181,17 @@ function Feature({ target, feature, item, api, revision, selectedNode }) {
   const title = creating ? feature.workflow.create_label : details ? display(at(result, details.title) || result?.name || result?.Name || result?.Spec?.Name || item) : feature.title;
   const back = () => { location.hash = link(target.id, feature.id); };
   const matchesSearch = ({cells}) => !search || cells.some(cell => display(cell).toLowerCase().includes(search.toLowerCase()));
+  const filteredRows = rows.filter(matchesSearch);
+  const pageCount = Math.max(1, Math.ceil(filteredRows.length / pageSize));
+  const currentPage = Math.min(page, pageCount);
+  const pagedRows = filteredRows.slice((currentPage - 1) * pageSize, currentPage * pageSize);
   if (workflow) return <>
     <a className="view-link back-link" href={link(target.id, feature.id)}><ArrowLeft className="size-4" aria-hidden="true" /> Back to {feature.title.toLowerCase()}</a>
     <div className="page-head"><h1>{title}</h1></div>
     <Card className="detail-body">
       {error && <Alert variant="destructive" role="alert">{error}</Alert>}
+      {!creating && actions.filter(action => action.detail && action.output === 'json').map(action => <Button key={action.operation} variant="outline" disabled={busy || !result} onClick={() => activate(action, result)}><ActionLabel action={action}/></Button>)}
+      {jsonOutput !== null && <JsonInspector value={jsonOutput} onClose={() => setJsonOutput(null)}/>}
       {(creating || result !== undefined) && <Workflow definition={feature.workflow} feature={{...feature, targetLabel:target.label, provider:target.provider}}
         entry={result || EMPTY} creating={creating} nodes={nodes} run={run} evaluate={evaluate} display={display} reload={collect}
         back={back} open={id => { location.hash = link(target.id, feature.id, id); }} />}
@@ -201,13 +225,15 @@ function Feature({ target, feature, item, api, revision, selectedNode }) {
   return <>
     {details && <a className="view-link back-link" href={link(target.id, feature.id)}><ArrowLeft className="size-4" aria-hidden="true" /> Back to {feature.title.toLowerCase()}</a>}
     <div className="page-head"><div><h1>{title}</h1>{feature.description && <p>{feature.description}</p>}</div></div>
-    <Card className="detail-body">
+    <Card className={"detail-body density-" + density}>
       <div className="row-actions">
+        <Button variant="outline" title="Toggle compact or comfortable spacing" onClick={() => {const next=density==='compact'?'comfortable':'compact';setDensity(next);localStorage.setItem('swarmdeck-density',next);}}>{density === 'compact' ? 'Compact' : 'Comfortable'}</Button>
         {feature.selector && !details && <label className="flex items-center gap-2 text-sm text-muted-foreground">Node <Select value={node} disabled={busy} onChange={event => { setNode(event.target.value); setResult(undefined); setRows([]); setPending(null); setError(''); }}>
           {feature.inputs.node_id?.type === 'string' && <option value="all">All nodes</option>}
           {!node && <option value="">Choose a node</option>}
           {nodes.map(item => <option key={item.ID} value={item.ID}>{item.Description?.Hostname || item.ID}</option>)}
         </Select></label>}
+        {!details && (feature.columns || []).length > 0 && <details className="column-picker"><summary className="cursor-pointer rounded-md border border-border px-3 py-2 text-xs">Columns</summary><div className="column-options">{feature.columns.map(column=><label key={column.label} className="flex items-center gap-2 text-sm"><input type="checkbox" aria-label={column.label} checked={!hiddenColumns.includes(column.label)} onChange={()=>toggleColumn(column.label)}/>{column.label}</label>)}</div></details>}
         {!details && feature.workflow?.create_label && <Button asChild><a href={link(target.id, feature.id, '~new')}><ActionLabel action={{label:feature.workflow.create_label, icon:'plus'}}/></a></Button>}
         {!details && (feature.columns || []).length > 0 && <label className="relative min-w-[12rem] flex-1 sm:max-w-64"><Search aria-hidden="true" className="pointer-events-none absolute top-3 left-3 size-4 text-muted-foreground" /><Input className="pl-9" type="search" placeholder="Search" aria-label="Search"
           value={search} onChange={event => setSearch(event.target.value)} /></label>}
@@ -215,7 +241,7 @@ function Feature({ target, feature, item, api, revision, selectedNode }) {
           {busy ? 'Working…' : feature.manual && result === undefined ? 'Collect' : 'Refresh'}
         </Button>
         {actions.filter(action => details ? action.detail && (!action.requires || at(result, action.requires)) : !action.row && !action.detail).map(action =>
-          <Button key={action.operation} disabled={busy || (details && !result) || (action.immediate && feature.inputs.node_id && !node)} title={action.help || action.confirmation || action.label} variant={action.variant} onClick={() => activate(action, details ? result : undefined)}><ActionLabel action={action}/></Button>)}
+          <Button key={action.operation} disabled={busy || (details && !result) || (action.immediate && !details && feature.inputs.node_id && !node)} title={action.help || action.confirmation || action.label} variant={action.variant} onClick={() => activate(action, details ? result : undefined)}><ActionLabel action={action}/></Button>)}
       </div>
       {pending && <ConfirmationDialog modal={Boolean(pending.action.confirmation)} title={pending.action.label} busy={busy} onCancel={() => setPending(null)}>
       <form className="editor-form confirmation rounded-lg border border-border bg-elevated/45 p-4" onSubmit={saveAction}>
@@ -237,6 +263,8 @@ function Feature({ target, feature, item, api, revision, selectedNode }) {
       </form></ConfirmationDialog>}
       {notice && <Alert>{notice}</Alert>}
       {output !== null && <pre>{output || 'No output returned.'}</pre>}
+      {jsonOutput !== null && <JsonInspector value={jsonOutput} onClose={() => setJsonOutput(null)}/>}
+
       {error && <Alert variant="destructive" role="alert">{error}</Alert>}
       {result?.nodes && <Alert>
         <Badge variant={result.nodes.every(entry => !entry.error) ? 'active' : 'muted'}>
@@ -244,21 +272,24 @@ function Feature({ target, feature, item, api, revision, selectedNode }) {
         </Badge>
         {result.nodes.filter(entry => entry.error).map(entry => <p key={entry.node_id} className="mt-2">{entry.node_name} · {entry.error}</p>)}
       </Alert>}
-      {details ? <dl>{rows.map(([label, value], index) => <div key={index}><dt>{label}</dt><dd>{display(value)}</dd></div>)}</dl> :
+      {!details && result !== undefined && <p className="text-xs text-muted-foreground">{filteredRows.length} of {rows.length} resources · {visibleColumns.length} columns</p>}
+      {details ? <dl className="detail-grid">{rows.map(([label, value], index) => <div key={index}><dt>{label}</dt><dd><StructuredValue value={value}/></dd></div>)}</dl> :
         rows.length ? <div className="configured-table"><Table>
-          <TableHeader><TableRow>{(feature.columns || []).map((column, index) => <TableHead scope="col" key={index}>{column.label}</TableHead>)}
-            {(feature.details || actions.some(action => action.row && !action.detail)) && <TableHead scope="col">Actions</TableHead>}</TableRow></TableHeader>
-          <TableBody>{rows.filter(matchesSearch).map(({ entry, cells, enabled }, index) => <TableRow key={index}>
-            {cells.map((value, column) => <TableCell key={column}><DisplayCell value={value} column={feature.columns[column]} /></TableCell>)}
-            {(feature.details || actions.some(action => action.row && !action.detail)) && <TableCell><div className="row-actions">
-              {feature.details && entry?.[feature.details.row_id] && <Button asChild variant="outline"><a
-                href={link(target.id, feature.id, entry[feature.details.row_id])}>View details</a></Button>}
+          <TableHeader><TableRow>{visibleColumns.map(column => <TableHead scope="col" key={column.index}>{column.label}</TableHead>)}
+            {(actions.some(action => action.row && !action.detail)) && <TableHead scope="col">Actions</TableHead>}</TableRow></TableHeader>
+          <TableBody>{filteredRows.length === 0 && <TableRow><TableCell colSpan={visibleColumns.length + (actions.some(action => action.row && !action.detail) ? 1 : 0)}>No matching resources.</TableCell></TableRow>}{pagedRows.map(({ entry, cells, enabled }, index) => <TableRow key={index}>
+            {visibleColumns.map(column => <TableCell key={column.index}>{column.index === visibleColumns[0]?.index && feature.details && entry?.[feature.details.row_id] ? <a className="view-link" href={link(target.id, feature.id, entry[feature.details.row_id])}><DisplayCell value={cells[column.index]} column={column}/></a> : <DisplayCell value={cells[column.index]} column={column}/>}</TableCell>)}
+            {(actions.some(action => action.row && !action.detail)) && <TableCell><div className="row-actions">
               {actions.filter(action => action.row && !action.detail).map(action => <span key={action.operation} className="inline-flex" title={action.help || action.confirmation || action.label}><Button variant={action.variant || "outline"} title={action.help || action.confirmation || action.label} aria-label={action.label} className="h-8 w-8 p-0 [&_span]:sr-only"
                 disabled={busy || enabled?.[(feature.actions || []).indexOf(action)] === false || Boolean(action.disabled && (Array.isArray(entry[action.disabled]) ? entry[action.disabled].length : entry[action.disabled]))}
                 onClick={() => activate(action, entry)}><ActionLabel action={action}/></Button></span>)}
             </div></TableCell>}
           </TableRow>)}</TableBody>
-        </Table></div> :
+        </Table><div className="row-actions mt-3 justify-between" aria-label="Pagination">
+          <label className="flex items-center gap-2 text-xs text-muted-foreground">Rows per page<Select aria-label="Rows per page" value={pageSize} onChange={event => {const next=Number(event.target.value);setPageSize(next);localStorage.setItem('swarmdeck-page-size',String(next));}}>{[10,25,50,100,250].map(size=><option key={size} value={size}>{size}</option>)}</Select></label>
+          <span className="text-xs text-muted-foreground">{filteredRows.length ? (currentPage-1)*pageSize+1 : 0}–{Math.min(currentPage*pageSize,filteredRows.length)} of {filteredRows.length}</span>
+          <div className="row-actions"><Button variant="outline" disabled={currentPage===1} onClick={()=>setPage(1)}>First</Button><Button variant="outline" disabled={currentPage===1} onClick={()=>setPage(currentPage-1)}>Previous</Button><span className="text-xs">Page {currentPage} of {pageCount}</span><Button variant="outline" disabled={currentPage===pageCount} onClick={()=>setPage(currentPage+1)}>Next</Button><Button variant="outline" disabled={currentPage===pageCount} onClick={()=>setPage(pageCount)}>Last</Button></div>
+        </div></div> :
           <p className="empty">{result !== undefined ? 'No matching resources.' : feature.manual ? 'Collect data when you need it.' : busy ? 'Loading…' : ''}</p>}
     </Card>
   </>;

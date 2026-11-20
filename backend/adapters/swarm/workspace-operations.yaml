@@ -142,3 +142,21 @@ operations:
         handler: secrets.remove
         inputs:
           id: *id001
+  configs.raw:
+    on_demand: true
+    bindings:
+      docker_swarm:
+        executor: docker.request
+        path: /configs/{id}
+        inputs:
+          id:
+            type: docker_id
+  secrets.raw:
+    on_demand: true
+    bindings:
+      docker_swarm:
+        executor: docker.request
+        path: /secrets/{id}
+        inputs:
+          id:
+            type: docker_id

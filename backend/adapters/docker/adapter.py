@@ -62,7 +62,7 @@ def register(registry, services):
         return services["agent_run"](binding["operation"], inputs.get("name"), call)
 
     def validate_volume(binding, schema):
-        if binding.get("operation") not in ("volumes", "volume-sizes", "volume-create", "volume-remove"):
+        if binding.get("operation") not in ("volumes", "volume-sizes", "volume-create", "volume-remove", "volume-inspect"):
             raise ConfigError("Unknown Docker volume operation.")
 
     registry.executor("docker.request", "docker_socket", validate_request, execute)

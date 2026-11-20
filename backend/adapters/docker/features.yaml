@@ -6,6 +6,7 @@ features:
     columns:
     - label: Name
       value: Name
+      truncate: true
     - label: Driver
       value: Driver
     - label: Scope
@@ -52,6 +53,23 @@ features:
       row:
         id: Id
       confirmation: Change this container network attachment?
+    - label: Inspect JSON
+      operation: networks.raw
+      icon: json
+      help: Show the complete, unmasked Docker inspect response.
+      immediate: true
+      output: json
+      row:
+        id: Id
+    - label: Inspect JSON
+      operation: networks.raw
+      icon: json
+      help: Show the complete, unmasked Docker inspect response.
+      immediate: true
+      output: json
+      row:
+        id: Id
+      detail: true
     workflow:
       create_only: true
       create_label: Create network
@@ -85,8 +103,10 @@ features:
     columns:
     - label: Name
       value: $join(Names, ", ")
+      truncate: true
     - label: Image
       value: Image
+      truncate: true
     - label: State
       value: State
       badges:
@@ -102,6 +122,20 @@ features:
         preparing: muted
     - label: Status
       value: Status
+    - label: Ports
+      value: '$join(Ports[PrivatePort].($string(PublicPort ? PublicPort : PrivatePort)
+        & "/" & Type), ", ")'
+      truncate: true
+    - label: Created
+      value: $fromMillis(Created * 1000)
+      optional: true
+    - label: Mounts
+      value: $count(Mounts)
+      optional: true
+    - label: ID
+      value: Id
+      truncate: true
+      optional: true
     details:
       operation: containers.inspect
       row_id: Id
@@ -111,6 +145,23 @@ features:
         value: State.Status
       - label: Image ID
         value: Image
+      - label: Created
+        value: Created
+      - label: Command
+        value: $join($append([Path], Args), " ")
+      - label: Restarts
+        value: RestartCount
+      - label: Health
+        value: State.Health.Status
+      - label: Exit code
+        value: State.ExitCode
+      - label: Networks
+        value: NetworkSettings.Networks
+      - label: Mounts
+        value: Mounts
+      - label: Resource limits
+        value: '{"Memory": HostConfig.Memory, "NanoCpus": HostConfig.NanoCpus, "CpuShares":
+          HostConfig.CpuShares, "RestartPolicy": HostConfig.RestartPolicy}'
     actions:
     - label: Load logs
       operation: containers.logs
@@ -218,6 +269,23 @@ features:
       icon: terminal
       help: Terminal session transport.
       hidden: true
+    - label: Inspect JSON
+      operation: containers.raw
+      icon: json
+      help: Show the complete, unmasked Docker inspect response.
+      immediate: true
+      output: json
+      row:
+        id: Id
+    - label: Inspect JSON
+      operation: containers.raw
+      icon: json
+      help: Show the complete, unmasked Docker inspect response.
+      immediate: true
+      output: json
+      row:
+        id: Id
+      detail: true
     group: Engine
     workflow:
       create_only: true
@@ -249,11 +317,16 @@ features:
     columns:
     - label: Tags
       value: $join(RepoTags, ", ")
+      truncate: true
     - label: ID
       value: Id
+      truncate: true
     - label: Local size
       value: '($exists(Size) ? ($string($round(Size / (Size >= 1000000000 ? 1000000000
         : 1000000), 2)) & (Size >= 1000000000 ? " GB" : " MB")) : "—")'
+    - label: Created
+      value: $fromMillis(Created * 1000)
+      optional: true
     group: Engine
     actions:
     - label: Remove image
@@ -272,6 +345,23 @@ features:
       help: Add a local repository and tag alias. This does not push the image.
       row:
         id: Id
+    - label: Inspect JSON
+      operation: images.raw
+      icon: json
+      help: Show the complete, unmasked Docker inspect response.
+      immediate: true
+      output: json
+      row:
+        id: Id
+    - label: Inspect JSON
+      operation: images.raw
+      icon: json
+      help: Show the complete, unmasked Docker inspect response.
+      immediate: true
+      output: json
+      row:
+        id: Id
+      detail: true
     details:
       operation: images.inspect
       row_id: Id
@@ -287,6 +377,8 @@ features:
         value: Os
       - label: Created
         value: Created
+      - label: Local size
+        value: $string($round(Size / 1000000, 2)) & " MB"
     workflow:
       create_only: true
       create_label: Pull image
@@ -338,12 +430,16 @@ features:
         = "unavailable" ? "Unavailable" : "Not collected")'
     - label: Node
       value: node_name
+      optional_by_provider:
+        docker_standalone: true
+        docker_swarm: false
     - label: Driver
       value: driver
     - label: Attached containers
       value: $join(containers, ", ")
     - label: Size collected at
       value: sampled_at
+      optional: true
     selector: swarm.nodes.list
     manual: true
     actions:
@@ -364,6 +460,15 @@ features:
       icon: trash
       help: Remove this volume and its data?
       variant: destructive
+    - label: Inspect JSON
+      operation: volumes.raw
+      icon: json
+      help: Inspect this volume on its node, including driver options and labels.
+      row:
+        name: name
+        node_id: node_id
+      immediate: true
+      output: json
     workflow:
       create_label: Create volume
       fields:

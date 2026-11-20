@@ -89,3 +89,23 @@
   .nav-label { @apply hidden; }
   .nav-group { @apply contents; }
 }
+
+@layer components {
+  .density-compact { @apply space-y-3 p-3; }
+  .density-compact [data-slot="table"] { @apply text-xs; }
+  .density-compact [data-slot="table"] td { @apply px-2.5 py-1.5; }
+  .density-compact [data-slot="table"] th { @apply h-8 px-2.5; }
+  .density-compact [data-slot="table"] .view-link { @apply text-xs; }
+  .density-compact [data-slot="table"] .row-actions { @apply gap-1; }
+  .density-compact [data-slot="table"] button { @apply size-7; }
+  .density-compact [data-slot="table"] button svg { @apply size-3.5; }
+  .detail-body .detail-grid { @apply grid gap-px border-0 bg-border sm:grid-cols-2; }
+  .detail-body .detail-grid > div { @apply min-w-0 grid-cols-1 gap-1 bg-surface px-3 py-2; }
+  .column-picker { @apply relative; }
+  .column-options { @apply absolute top-full left-0 z-20 mt-1 grid min-w-52 gap-2 rounded-lg border border-border bg-surface p-3 shadow-xl; }
+  .json-tree { @apply max-h-[34rem] overflow-auto font-mono text-xs leading-6; }
+  .json-branch summary { @apply cursor-pointer rounded px-1 hover:bg-elevated; }
+  .json-leaf { @apply break-words px-1 text-muted-foreground; overflow-wrap: anywhere; }
+  .json-leaf strong { @apply font-normal text-foreground; }
+  .json-text { @apply max-h-[34rem] whitespace-pre; overflow-wrap: normal; }
+}

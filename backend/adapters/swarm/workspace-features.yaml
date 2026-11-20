@@ -405,6 +405,27 @@ features:
         confirmation: Remove this config?
         back: true
     group: Swarm
+    actions:
+    - label: Inspect JSON
+      operation: configs.raw
+      icon: json
+      help: Show the complete Docker metadata response. Docker does not return secret
+        values.
+      row:
+        id: id
+      detail: false
+      immediate: true
+      output: json
+    - label: Inspect JSON
+      operation: configs.raw
+      icon: json
+      help: Show the complete Docker metadata response. Docker does not return secret
+        values.
+      row:
+        id: id
+      detail: true
+      immediate: true
+      output: json
   secrets:
     title: Secrets
     operation: secrets.list
@@ -465,3 +486,24 @@ features:
         confirmation: Remove this secret?
         back: true
     group: Swarm
+    actions:
+    - label: Inspect JSON
+      operation: secrets.raw
+      icon: json
+      help: Show the complete Docker metadata response. Docker does not return secret
+        values.
+      row:
+        id: id
+      detail: false
+      immediate: true
+      output: json
+    - label: Inspect JSON
+      operation: secrets.raw
+      icon: json
+      help: Show the complete Docker metadata response. Docker does not return secret
+        values.
+      row:
+        id: id
+      detail: true
+      immediate: true
+      output: json

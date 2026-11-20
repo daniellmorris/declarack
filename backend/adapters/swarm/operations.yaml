@@ -147,3 +147,30 @@ operations:
         inputs:
           id:
             type: docker_id
+  swarm.services.raw:
+    on_demand: true
+    bindings:
+      docker_swarm:
+        executor: docker.request
+        path: /services/{id}
+        inputs:
+          id:
+            type: docker_id
+  swarm.nodes.raw:
+    on_demand: true
+    bindings:
+      docker_swarm:
+        executor: docker.request
+        path: /nodes/{id}
+        inputs:
+          id:
+            type: docker_id
+  swarm.tasks.raw:
+    on_demand: true
+    bindings:
+      docker_swarm:
+        executor: docker.request
+        path: /tasks/{id}
+        inputs:
+          id:
+            type: docker_id
