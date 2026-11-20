@@ -390,6 +390,13 @@ features:
           - label: Error
             value: error
             truncate: true
+          - label: Terminal
+            value: 'state = "running" and $exists(container_id) ? "Open terminal"
+              : "Unavailable"'
+            feature: tasks
+            row_id: task_id
+            route_prefix: '~terminal:'
+            link_when: state = "running" and $exists(container_id)
         open: true
       - title: Tasks / containers
         rows: tasks
@@ -410,6 +417,13 @@ features:
         - label: Error
           value: error
           truncate: true
+        - label: Terminal
+          value: 'state = "running" and $exists(container_id) ? "Open terminal" :
+            "Unavailable"'
+          feature: tasks
+          row_id: task_id
+          route_prefix: '~terminal:'
+          link_when: state = "running" and $exists(container_id)
         open: false
       - title: Networks
         rows: networks

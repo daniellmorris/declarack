@@ -1,5 +1,5 @@
 id: docker
 api_version: 1
 entrypoint: adapter.py:register
-operations: [operations.yaml]
-features: [features.yaml]
+operations: [operations.yaml, compose-operations.yaml]
+features: [features.yaml, compose-features.yaml]

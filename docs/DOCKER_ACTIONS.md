@@ -65,9 +65,10 @@ started inside the container may continue. There is no session reconnection or
 cross-instance session sharing. Multi-replica deployments require sticky routing.
 Demo mode refuses terminal and image-pull execution.
 
-On a Swarm target, terminals access only containers visible to the connected
-manager engine. Docker's manager API does not proxy worker-container exec. Worker
-terminal transport is not implemented; it must not be replaced with worker SSH.
+On a Swarm target, Local containers terminals access containers visible to the
+connected engine. For worker tasks, use Open node terminal from Tasks or the
+service child rows. The Swarm adapter uses the relay described below; it never
+SSHs into workers.
 
 ## Scope and verification
 
@@ -163,3 +164,63 @@ JSONata input mapping, rows and columns. Related sections can declare their own
 children. These operations are included in the feature allowlist and checked for
 provider compatibility. The renderer is generic; stack association logic stays in
 the Swarm backend. Related tables support search, sorting, and paging.
+
+
+## Standalone Compose projects
+
+Standalone targets can enable `features: [compose, containers, images, networks,
+volumes, disk_usage]`. The default target and example config include Compose.
+Discovery uses `docker compose ls --all --format json`, with a Docker project-label
+fallback if the CLI is unavailable. Stopped projects are included. Project detail
+pages show related containers, networks and volumes, followed by source settings
+and lifecycle controls, using the same YAML-driven renderer as stacks.
+
+Save an inline Compose file or choose an explicitly mounted folder beneath
+`stack_root` (or `SWARMDECK_STACK_ROOT`). Preview resolves Compose configuration and
+supplies a digest; up/update, start, stop, restart and down refuse a stale digest.
+Up and down optionally remove orphaned project containers. Down retains volumes
+and saved sources. Source files are private files under the target's data directory.
+GitHub-backed Compose sources and a destructive clear-volumes workflow are not
+implemented in this version.
+
+Docker's ConfigFiles label reports paths on the original Docker host. These are
+metadata, not proof the dashboard can read those files. Existing projects can be
+viewed without importing their sources, but lifecycle actions require an explicitly
+saved accessible source. Relative bind mounts resolve from the dashboard's source
+path; use matching absolute paths on the Docker host (or absolute bind paths in the
+Compose file). External resources without project labels are not enumerated by the
+project resource view. The runtime image includes the Compose CLI plugin.
+BuildKit-only Compose build features require a separately mounted Buildx CLI
+plugin; it is not bundled in the small default runtime. Standard deployments
+using published images do not need that plugin.
+
+## Swarm worker terminal adapter
+
+Configure a Swarm target's `agent_image` to the same published image/digest as the
+dashboard. Nodes must be able to pull it, including registry authentication where
+needed. Open a running task's terminal through Tasks or a service/stack child row.
+
+The `swarm.terminal` executor verifies the task is running, resolves its actual
+container and node on the manager, and creates two per-session replicated jobs:
+a socket-mounted relay pinned to the target node, and a socket-free bridge pinned
+to the connected manager. They use an encrypted, internal, non-attachable overlay
+with no published ports. A random session token authenticates the bridge to the
+relay. The dashboard execs into the manager-local bridge; the bridge streams input,
+output and resize events to the worker relay. No worker SSH, worker Docker TCP
+listener, permanent agent, public callback, or WebSocket dependency is required.
+
+The selected node and connected manager must both be ready, active Linux nodes;
+a drained manager cannot schedule the temporary bridge. There are at most four
+Swarm terminal sessions per dashboard process (within the generic eight-terminal
+limit), five-minute input/resize idle cleanup, and a fifteen-minute relay lifetime.
+Disconnect/error removes both jobs and retries overlay removal after endpoints
+are released. Expiry labels allow the manager job cleanup loop to remove expired
+services/networks after a dashboard restart. Shell processes/background commands
+inside the target container can outlive a dropped exec connection. Multi-replica
+GUI deployments require sticky sessions because sessions are in memory.
+
+Live tests validated Compose lifecycle on disposable projects and the two-job
+terminal transport, authentication path, input/output, resize and cleanup on the
+local single-node Swarm. Separate physical worker hosts were not available for a
+multi-host integration test; unit tests verify distinct worker/manager placement
+and scope validation. Normal Swarm encrypted-overlay connectivity is required.

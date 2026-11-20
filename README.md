@@ -120,3 +120,5 @@ Stack operations and the bundled Docker CLI use the selected manager connection 
 ## Docker actions and interactive terminals
 
 See [Docker GUI action coverage](docs/DOCKER_ACTIONS.md) for the implemented action matrix, configuration examples, terminal behavior, and remaining CLI coverage.
+
+Standalone Docker targets also expose **Compose projects** for discovery, saved inline/mounted sources, and reviewed lifecycle actions. Swarm task terminals use temporary node relay jobs when `agent_image` is configured. See the action coverage document for setup and constraints.

@@ -941,6 +941,13 @@ def cleanup_workers(target, stop):
                 expiry = service["Spec"].get("Labels", {}).get(AGENT_TTL, "")
                 if expiry.isdecimal() and int(expiry) < time.time():
                     docker("/services/" + service["ID"], "DELETE", socket_path=socket_path)
+            for network in docker("/networks?filters=" + query, socket_path=socket_path):
+                expiry = network.get("Labels", {}).get(AGENT_TTL, "")
+                if expiry.isdecimal() and int(expiry) < time.time():
+                    try:
+                        docker("/networks/" + network["Id"], "DELETE", socket_path=socket_path)
+                    except ApiError:
+                        pass
         except (ApiError, OperationError):
             pass
         stop.wait(60)
@@ -1092,7 +1099,7 @@ def load_dashboard(path=None, adapter_directory=None):
         except ApiError:
             swarm = True
         features = ["overview", "services", "nodes", "stacks", "tasks", "configs", "secrets", "volumes", "host_metrics",
-                    "networks", "containers"] if swarm else ["containers", "networks", "volumes", "images", "disk_usage"]
+                    "networks", "containers"] if swarm else ["compose", "containers", "networks", "volumes", "images", "disk_usage"]
         config = {"targets": {"local": {"connection": "docker_socket", "socket": SOCKET, "swarm": swarm,
                   "features": features, "label": "Production Swarm" if DEMO else "Local Docker",
                   "agent_image": AGENT_IMAGE, "host_metrics": HOST_METRICS}}}

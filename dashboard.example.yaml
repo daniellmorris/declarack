@@ -3,7 +3,7 @@ targets:
     label: Local Docker
     connection: docker_socket
     socket: /var/run/docker.sock
-    features: [containers, images, networks, volumes, disk_usage]
+    features: [compose, containers, images, networks, volumes, disk_usage]
 
   # production:
   #   connection: docker_socket

@@ -1,0 +1,93 @@
+operations:
+  compose.list:
+    bindings:
+      docker_standalone:
+        executor: docker.compose
+        action: list
+  compose.inspect:
+    bindings:
+      docker_standalone:
+        executor: docker.compose
+        action: inspect
+        inputs: &name
+          name:
+            type: string
+  compose.resources:
+    bindings:
+      docker_standalone:
+        executor: docker.compose
+        action: resources
+        inputs: *name
+  compose.save:
+    bindings:
+      docker_standalone:
+        executor: docker.compose
+        action: save
+        inputs:
+          name:
+            type: string
+          type:
+            type: choice
+            choices: [inline, mountedfolder]
+          yaml:
+            type: text
+            required: false
+          folder:
+            type: string
+            required: false
+          path:
+            type: string
+            required: false
+  compose.preview:
+    bindings:
+      docker_standalone:
+        executor: docker.compose
+        action: preview
+        inputs: *name
+  compose.validate:
+    bindings:
+      docker_standalone:
+        executor: docker.compose
+        action: validate
+        inputs: *name
+  compose.up:
+    bindings:
+      docker_standalone:
+        executor: docker.compose
+        action: up
+        inputs: &lifecycle
+          name:
+            type: string
+          digest:
+            type: string
+          remove_orphans:
+            type: boolean
+            required: false
+  compose.stop:
+    bindings:
+      docker_standalone:
+        executor: docker.compose
+        action: stop
+        inputs: &reviewed
+          name:
+            type: string
+          digest:
+            type: string
+  compose.start:
+    bindings:
+      docker_standalone:
+        executor: docker.compose
+        action: start
+        inputs: *reviewed
+  compose.restart:
+    bindings:
+      docker_standalone:
+        executor: docker.compose
+        action: restart
+        inputs: *reviewed
+  compose.down:
+    bindings:
+      docker_standalone:
+        executor: docker.compose
+        action: down
+        inputs: *lifecycle

@@ -112,6 +112,12 @@ features:
       - label: Error
         value: error
         truncate: true
+      - label: Terminal
+        value: 'state = "running" and $exists(container_id) ? "Open terminal" : "Unavailable"'
+        feature: tasks
+        row_id: task_id
+        route_prefix: '~terminal:'
+        link_when: state = "running" and $exists(container_id)
   nodes:
     title: Nodes
     operation: swarm.nodes.list
@@ -269,6 +275,50 @@ features:
       detail: true
       immediate: true
       output: json
+    - label: Open node terminal
+      operation: swarm.tasks.terminal.open
+      icon: terminal
+      help: Open a shell in this task container using a temporary node relay.
+      row:
+        task_id: ID
+      terminal:
+        identity: task_id
+        title: Node container terminal
+        read: swarm.tasks.terminal.read
+        write: swarm.tasks.terminal.write
+        resize: swarm.tasks.terminal.resize
+        close: swarm.tasks.terminal.close
+        limits: five-minute idle timeout; fifteen-minute maximum session.
+      enabled_when: Status.State = "running" and $exists(Status.ContainerStatus.ContainerID)
+    - label: Terminal read
+      operation: swarm.tasks.terminal.read
+      hidden: true
+    - label: Terminal write
+      operation: swarm.tasks.terminal.write
+      hidden: true
+    - label: Terminal resize
+      operation: swarm.tasks.terminal.resize
+      hidden: true
+    - label: Terminal close
+      operation: swarm.tasks.terminal.close
+      hidden: true
+    - label: Open node terminal
+      operation: swarm.tasks.terminal.open
+      icon: terminal
+      help: Open a shell in this task container using a temporary node relay.
+      row:
+        task_id: ID
+      terminal:
+        identity: task_id
+        title: Node container terminal
+        read: swarm.tasks.terminal.read
+        write: swarm.tasks.terminal.write
+        resize: swarm.tasks.terminal.resize
+        close: swarm.tasks.terminal.close
+        limits: five-minute idle timeout; fifteen-minute maximum session.
+      enabled_when: Status.State = "running" and $exists(Status.ContainerStatus.ContainerID)
+      detail: true
+      requires: Status.ContainerStatus.ContainerID
   host_metrics:
     title: Host metrics
     operation: host.metrics

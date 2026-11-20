@@ -83,3 +83,18 @@ def register(registry, services):
 
     registry.executor("swarm.workflow", "docker_socket", validate_workflow,
                       lambda target, binding, inputs: services["swarm_feature"](target, binding["handler"], inputs))
+
+    from backend.adapters.swarm.terminal import sessions
+
+    def validate_terminal(binding, schema):
+        if binding.get("operation") not in ("open", "read", "write", "resize", "close"):
+            raise ConfigError("Unknown Swarm terminal operation.")
+
+    def terminal(target, binding, inputs):
+        if services.get("demo_mode"):
+            raise OperationError("Worker terminals are unavailable in demo mode.", 409)
+        socket_path = docker_socket(target)
+        call = lambda path, method="GET", body=None: services["docker_request"](path, method, body, socket_path=socket_path)
+        return sessions.run(call, target, socket_path, binding["operation"], inputs)
+
+    registry.executor("swarm.terminal", "docker_socket", validate_terminal, terminal)

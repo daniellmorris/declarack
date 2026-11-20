@@ -1,0 +1,239 @@
+"""Standalone Compose workflows. Register alongside the Docker adapter.
+
+Reported Docker host paths are metadata only. Only explicitly saved sources are
+read or executed. The Docker CLI with its Compose v2 plugin is a runtime dependency.
+"""
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import tempfile
+import threading
+from urllib.parse import urlencode
+
+from backend.adapters_support import MAX_OUTPUT
+from backend.dashboard_core import ConfigError, OperationError
+from backend.ssh_transport import docker_socket
+
+PROJECT = "com.docker.compose.project"
+ACTIONS = {"list", "inspect", "resources", "save", "preview", "validate", "up", "stop", "start", "restart", "down"}
+WRITES = {"up", "stop", "start", "restart", "down"}
+_LOCKS = {}
+_LOCK_GUARD = threading.Lock()
+
+
+def run(command, *, cwd=None, script=b"", timeout=120):
+    """Bound output on disk, preserve CLI diagnostics, never invoke a shell."""
+    with tempfile.TemporaryFile() as output, tempfile.TemporaryFile() as errors:
+        try:
+            result = subprocess.run(command, cwd=cwd, input=script, stdout=output,
+                                    stderr=errors, timeout=timeout, check=False)
+        except subprocess.TimeoutExpired as exc:
+            raise OperationError("Compose command timed out; check project state before retrying.", 504) from exc
+        except OSError as exc:
+            raise OperationError("Docker CLI with Compose v2 is required.", 502) from exc
+        output.seek(0)
+        raw = output.read(MAX_OUTPUT + 1)
+        errors.seek(0)
+        diagnostics = errors.read(MAX_OUTPUT + 1)
+    if len(raw) > MAX_OUTPUT:
+        raise OperationError("Compose result exceeds 2 MiB.", 502)
+    if result.returncode:
+        raise OperationError((diagnostics + raw)[:MAX_OUTPUT].decode(errors="replace") or f"Compose exited with status {result.returncode}.", 502)
+    return raw.decode(errors="replace")
+
+
+def name_checked(name):
+    if not isinstance(name, str) or not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,62}", name):
+        raise OperationError("Use a lowercase Compose project name (letters, numbers, hyphens, underscores; max 63).")
+    return name
+
+
+def within(root, relative):
+    part = Path(relative)
+    if part.is_absolute() or ".." in part.parts or not relative or "\0" in relative:
+        raise OperationError("Use a relative path inside the configured stack_root.")
+    path = (root / part).resolve()
+    if not path.is_relative_to(root.resolve()):
+        raise OperationError("Source paths must stay inside the configured stack_root.")
+    return path
+
+
+def atomic_write(path, text):
+    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    descriptor, temporary = tempfile.mkstemp(dir=path.parent)
+    try:
+        with os.fdopen(descriptor, "w", encoding="utf-8") as output:
+            output.write(text)
+        os.replace(temporary, path)
+    finally:
+        if os.path.exists(temporary):
+            os.unlink(temporary)
+
+
+class Compose:
+    def __init__(self, services):
+        self.services = services
+
+    def storage(self, target):
+        root = Path(os.environ.get("SWARMDECK_DATA", "/data")).resolve()
+        key = target.get("_storage")
+        if key:
+            # Match Dashboard's target namespace, but do not allow path traversal.
+            if not isinstance(key, str) or key in (".", "..") or "/" in key or "\\" in key:
+                raise OperationError("Invalid target storage namespace.")
+            root = root / "targets" / key
+        return root / "compose"
+
+    def command(self, target):
+        return ["docker", "--host", "unix://" + docker_socket(target), "compose"]
+
+    def sources(self, target):
+        root = self.storage(target)
+        if not root.exists():
+            return {}
+        return {path.parent.name: json.loads(path.read_text()) for path in root.glob("*/source.json")}
+
+    def source(self, target, name):
+        source = self.sources(target).get(name)
+        if source is None:
+            raise OperationError("Source unavailable. Save inline YAML or an explicit mounted folder first; Docker host paths are not imported.", 409)
+        return source
+
+    def location(self, target, name, source):
+        if source["type"] == "inline":
+            return self.storage(target) / name / "compose.yaml"
+        root = Path(target.get("stack_root", os.environ.get("SWARMDECK_STACK_ROOT", "/stacks"))).resolve()
+        folder = within(root, source["folder"])
+        return within(folder, source.get("path") or "compose.yaml")
+
+    def call(self, target, path):
+        return self.services["docker_request"](path, socket_path=docker_socket(target))
+
+    def resources(self, target, name=None):
+        filters = {"label": [PROJECT + "=" + name if name else PROJECT]}
+        query = urlencode({"filters": json.dumps(filters)})
+        return {
+            "containers": self.call(target, "/containers/json?all=true&" + query) or [],
+            "networks": self.call(target, "/networks?" + query) or [],
+            "volumes": (self.call(target, "/volumes?" + query) or {}).get("Volumes") or [],
+        }
+
+    def inventory(self, target):
+        warning = None
+        try:
+            entries = json.loads(run(self.command(target) + ["ls", "--all", "--format", "json"]))
+            if not isinstance(entries, list) or any(not isinstance(row, dict) or not row.get("Name") for row in entries):
+                raise ValueError("Invalid Compose inventory")
+            projects = {row["Name"]: {"name": row["Name"], "status": row.get("Status", "unknown"),
+                                      "configFiles": row.get("ConfigFiles", ""), "discovered": True} for row in entries}
+        except (OperationError, ValueError, TypeError):
+            warning = "Compose CLI inventory unavailable; using project labels (including stopped containers and retained resources)."
+            projects = {}
+            for kind, rows in self.resources(target).items():
+                for row in rows:
+                    labels = row.get("Labels") or {}
+                    name = labels.get(PROJECT)
+                    if not name:
+                        continue
+                    entry = projects.setdefault(name, {"name": name, "status": "label-discovered", "discovered": True, "configFiles": ""})
+                    if labels.get(PROJECT + ".config_files"):
+                        entry["configFiles"] = labels[PROJECT + ".config_files"]
+        for name, source in self.sources(target).items():
+            projects.setdefault(name, {"name": name, "status": "not discovered", "discovered": False, "configFiles": ""})
+            projects[name].update(type=source["type"], saved=True)
+        for entry in projects.values():
+            entry.setdefault("saved", False)
+            entry.setdefault("type", "unavailable")
+            entry["sourceAvailability"] = "Saved source; availability checked on open" if entry["saved"] else "Unavailable: explicitly save a source to manage"
+        return {"items": sorted(projects.values(), key=lambda row: row["name"]), "warning": warning}
+
+    def resolved(self, target, name):
+        source = self.source(target, name)
+        path = self.location(target, name, source)
+        if not path.is_file():
+            raise OperationError("Saved Compose source is inaccessible in the dashboard filesystem.", 409)
+        # Resolve .env, env_file, paths and interpolation in the source directory.
+        content = run(self.command(target) + ["--project-name", name, "--project-directory", str(path.parent),
+                                             "--file", str(path), "config"], cwd=path.parent)
+        digest = hashlib.sha256((str(path) + "\0" + content).encode()).hexdigest()
+        return path, content, digest
+
+    def execute(self, target, action, inputs):
+        if target.get("swarm"):
+            raise OperationError("Compose projects require a standalone Docker target.", 409)
+        if action not in ACTIONS:
+            raise OperationError("Unknown Compose operation.")
+        if self.services.get("demo_mode"):
+            raise OperationError("Compose workflows are unavailable in demo mode.", 409)
+        if action == "list":
+            return self.inventory(target)
+        name = name_checked(inputs.get("name"))
+        # Serialize saved source changes and deployment per engine and storage scope.
+        key = (docker_socket(target), str(self.storage(target)))
+        with _LOCK_GUARD:
+            lock = _LOCKS.setdefault(key, threading.Lock())
+        with lock:
+            if action == "resources":
+                return self.resources(target, name)
+            if action == "save":
+                mode = inputs.get("type")
+                if mode == "inline":
+                    content = inputs.get("yaml", "")
+                    if not isinstance(content, str) or not content.strip() or len(content.encode()) > 512 * 1024 or "\0" in content:
+                        raise OperationError("Enter inline Compose YAML (maximum 512 KiB).")
+                    source = {"type": mode, "yaml": content}
+                    atomic_write(self.storage(target) / name / "compose.yaml", content)
+                elif mode == "mountedfolder":
+                    source = {"type": mode, "folder": inputs.get("folder", ""), "path": inputs.get("path") or "compose.yaml"}
+                    path = self.location(target, name, source)
+                    if not path.is_file():
+                        raise OperationError("Mounted Compose file is inaccessible in the dashboard filesystem.", 409)
+                else:
+                    raise OperationError("Choose inline or mountedfolder source.")
+                atomic_write(self.storage(target) / name / "source.json", json.dumps(source))
+                return {"name": name, "saved": True, **source}
+            if action == "inspect":
+                entry = next((row for row in self.inventory(target)["items"] if row["name"] == name), {"name": name, "saved": False})
+                if entry["saved"]:
+                    source = self.source(target, name)
+                    entry.update(source)
+                    entry["sourceAvailable"] = self.location(target, name, source).is_file()
+                    entry["sourceAvailability"] = "Available" if entry["sourceAvailable"] else "Saved source is inaccessible"
+                else:
+                    entry.update(type="inline", sourceAvailable=False,
+                                 sourceAvailability="Unavailable: Docker ConfigFiles are host metadata, not readable dashboard source. Save a source explicitly.")
+                return entry
+            path, content, digest = self.resolved(target, name)
+            if action == "preview":
+                return {"yaml": content, "digest": digest}
+            if action == "validate":
+                return {"output": "Compose validation passed.", "digest": digest}
+            if digest != inputs.get("digest"):
+                raise OperationError("Source or resolved environment changed. Preview again before continuing.", 409)
+            if type(inputs.get("remove_orphans", False)) is not bool:
+                raise OperationError("remove_orphans must be a boolean.")
+            args = [action]
+            if action == "up":
+                args += ["--detach"]
+            if inputs.get("remove_orphans"):
+                if action not in ("up", "down"):
+                    raise OperationError("Remove orphans is supported only for up and down.")
+                args += ["--remove-orphans"]
+            # Execute exactly the resolved preview, never Docker's discovered hostpaths.
+            output = run(self.command(target) + ["--project-name", name, "--project-directory", str(path.parent), "--file", "-"] + args,
+                         cwd=path.parent, script=content.encode(), timeout=180)
+            return {"output": output or "Compose completed. Volumes retained.", "digest": digest}
+
+
+def register(registry, services):
+    workflow = Compose(services)
+
+    def validate(binding, schema):
+        if binding.get("action") not in ACTIONS:
+            raise ConfigError("Unknown Compose workflow action.")
+
+    registry.executor("docker.compose", "docker_socket", validate,
+                      lambda target, binding, inputs: workflow.execute(target, binding["action"], inputs))

@@ -94,3 +94,6 @@ def register(registry, services):
         return {"output": run_command(["docker", "--host", "unix://" + docker_socket(target), "image", "pull", reference], timeout=120).decode(errors="replace")}
 
     registry.executor("docker.pull", "docker_socket", validate_pull, pull)
+
+    from backend.adapters.docker.compose import register as register_compose
+    register_compose(registry, services)

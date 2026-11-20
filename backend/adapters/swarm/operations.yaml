@@ -183,3 +183,70 @@ operations:
         inputs:
           id:
             type: docker_id
+  swarm.tasks.terminal.open:
+    bindings:
+      docker_swarm:
+        executor: swarm.terminal
+        operation: open
+        inputs:
+          shell:
+            type: choice
+            choices:
+            - /bin/sh
+            - /bin/bash
+            - /bin/ash
+          user:
+            type: string
+            required: false
+          cols:
+            type: integer
+            min: 20
+            max: 300
+          rows:
+            type: integer
+            min: 5
+            max: 100
+          task_id:
+            type: docker_id
+  swarm.tasks.terminal.read:
+    bindings:
+      docker_swarm:
+        executor: swarm.terminal
+        operation: read
+        inputs:
+          session:
+            type: string
+  swarm.tasks.terminal.write:
+    bindings:
+      docker_swarm:
+        executor: swarm.terminal
+        operation: write
+        inputs:
+          data:
+            type: text
+          session:
+            type: string
+  swarm.tasks.terminal.resize:
+    bindings:
+      docker_swarm:
+        executor: swarm.terminal
+        operation: resize
+        inputs:
+          cols:
+            type: integer
+            min: 20
+            max: 300
+          rows:
+            type: integer
+            min: 5
+            max: 100
+          session:
+            type: string
+  swarm.tasks.terminal.close:
+    bindings:
+      docker_swarm:
+        executor: swarm.terminal
+        operation: close
+        inputs:
+          session:
+            type: string

@@ -1,0 +1,251 @@
+features:
+  compose:
+    title: Compose projects
+    group: Workspace
+    operation: compose.list
+    rows: items
+    columns:
+    - label: Project
+      value: name
+      truncate: true
+    - label: Status
+      value: status
+    - label: Source
+      value: type
+    - label: Source availability
+      value: sourceAvailability
+      truncate: true
+    - label: Reported host config paths
+      value: configFiles
+      truncate: true
+      optional: true
+    details:
+      operation: compose.inspect
+      row_id: name
+      input: name
+      fields: []
+    workflow:
+      create_label: New Compose project
+      defaults:
+        type: inline
+        path: compose.yaml
+        remove_orphans: false
+      summary:
+      - label: Source availability
+        value: sourceAvailability
+      - label: Reported host config paths (metadata only)
+        value: configFiles
+      fields:
+      - key: name
+        label: Project name
+        required: true
+        locked:
+          creating: false
+        changes_source: true
+        section: source
+      - key: type
+        label: Compose source
+        type: select
+        choices:
+          inline: Inline YAML
+          mountedfolder: Mounted folder
+        changes_source: true
+        section: source
+      - key: yaml
+        label: Compose YAML
+        type: textarea
+        rows: 14
+        when:
+          form.type: inline
+        changes_source: true
+        section: source
+      - key: folder
+        label: Folder relative to configured stack_root
+        required: true
+        when:
+          form.type: mountedfolder
+        changes_source: true
+        section: source
+        description: This folder must be mounted into the dashboard. Docker-reported
+          host paths are never imported automatically. Use . for the mount root.
+      - key: path
+        label: Compose file relative to folder
+        required: true
+        when:
+          form.type: mountedfolder
+        changes_source: true
+        section: source
+        description: For example compose.yaml or docker-compose.yml. Relative env
+          files and .env resolve from this file's directory.
+      - key: remove_orphans
+        label: Remove orphaned project containers during up or down
+        type: checkbox
+        section: deployment
+      actions:
+      - label: Save source
+        operation: compose.save
+        bind:
+          name: form.name
+          type: form.type
+          yaml: form.yaml
+          folder: form.folder
+          path: form.path
+        validate: true
+        reload: true
+        open: name
+        success: Compose source saved.
+        primary: true
+        section: source
+        icon: edit
+      - label: Preview
+        operation: compose.preview
+        bind:
+          name: form.name
+        when:
+          entry.saved: true
+        clean: true
+        store: preview
+        output: yaml
+        section: source
+        icon: json
+      - label: Validate
+        operation: compose.validate
+        bind:
+          name: form.name
+        when:
+          entry.saved: true
+        clean: true
+        output: output
+        section: source
+        icon: settings
+      - label: Up / update project
+        operation: compose.up
+        bind:
+          name: form.name
+          digest: results.preview.digest
+          remove_orphans: form.remove_orphans
+        when:
+          entry.saved: true
+        needs: results.preview.digest
+        clean: true
+        confirmation_by:
+          field: form.remove_orphans
+          choices:
+            'false': Create or update the reviewed project? Containers may be recreated.
+              Volumes are retained.
+            'true': Create or update the reviewed project and remove orphaned project
+              containers? Volumes are retained.
+        output: output
+        reload: true
+        primary: true
+        section: deployment
+        icon: play
+      - label: Stop project
+        operation: compose.stop
+        bind: &id001
+          name: form.name
+          digest: results.preview.digest
+        when:
+          entry.saved: true
+        needs: results.preview.digest
+        clean: true
+        confirmation: Stop the reviewed project's containers? Applications will become
+          unavailable. Volumes are retained.
+        output: output
+        reload: true
+        section: deployment
+        icon: stop
+      - label: Start project
+        operation: compose.start
+        bind: *id001
+        when:
+          entry.saved: true
+        needs: results.preview.digest
+        clean: true
+        confirmation: Start the reviewed project's existing containers?
+        output: output
+        reload: true
+        section: deployment
+        icon: play
+      - label: Restart project
+        operation: compose.restart
+        bind: *id001
+        when:
+          entry.saved: true
+        needs: results.preview.digest
+        clean: true
+        confirmation: Restart the reviewed project's containers? Expect downtime.
+        output: output
+        reload: true
+        section: deployment
+        icon: restart
+      - label: Down project
+        operation: compose.down
+        bind:
+          name: form.name
+          digest: results.preview.digest
+          remove_orphans: form.remove_orphans
+        when:
+          entry.saved: true
+        needs: results.preview.digest
+        clean: true
+        confirmation_by:
+          field: form.remove_orphans
+          choices:
+            'false': Remove the reviewed project's containers and non-external networks?
+              Volumes and saved source are retained.
+            'true': Remove the reviewed project's containers, orphaned project containers
+              and non-external networks? Volumes and saved source are retained.
+        output: output
+        reload: true
+        section: deployment
+        icon: trash
+        variant: destructive
+      sections:
+      - id: source
+        title: Project source
+      - id: deployment
+        title: Project lifecycle
+    related:
+      title: Project resources
+      operation: compose.resources
+      inputs:
+        name: name
+      description: Resources carrying this Compose project label, including stopped
+        containers. External resources without the project label are not included.
+      sections:
+      - title: Containers
+        rows: containers
+        row_id: Id
+        columns:
+        - label: Name
+          value: $join(Names, ", ")
+          feature: containers
+          row_id: Id
+        - label: Service
+          value: Labels."com.docker.compose.service"
+        - label: State
+          value: State
+        - label: Image
+          value: Image
+        open: true
+      - title: Networks
+        rows: networks
+        row_id: Id
+        columns:
+        - label: Name
+          value: Name
+          feature: networks
+          row_id: Id
+        - label: Driver
+          value: Driver
+        open: false
+      - title: Volumes
+        rows: volumes
+        row_id: Name
+        columns:
+        - label: Name
+          value: Name
+        - label: Driver
+          value: Driver
+        open: false

@@ -42,17 +42,20 @@ class Terminals:
                 except subprocess.TimeoutExpired:
                     process.kill()
                     process.wait()
+            if session.get('on_close'):
+                session['on_close']()
 
-    def run(self, socket_path, operation, values):
+    def run(self, socket_path, operation, values, *, command=None, on_close=None):
         with self.lock:
             if operation == 'open':
                 if len(self.sessions) >= self.limit:
                     raise OperationError('All terminal slots are busy. Close an existing terminal.', 429)
                 master, slave = pty.openpty()
-                command = ['docker', '--host', 'unix://' + socket_path, 'exec', '-it']
-                if values.get('user'):
-                    command += ['--user', values['user']]
-                command += [values['id'], values['shell']]
+                if command is None:
+                    command = ['docker', '--host', 'unix://' + socket_path, 'exec', '-it']
+                    if values.get('user'):
+                        command += ['--user', values['user']]
+                    command += [values['id'], values['shell']]
                 try:
                     fcntl.ioctl(master, termios.TIOCSWINSZ, struct.pack('HHHH', values['rows'], values['cols'], 0, 0))
                     process = subprocess.Popen(command, stdin=slave, stdout=slave, stderr=slave, start_new_session=True)
@@ -63,7 +66,7 @@ class Terminals:
                     os.close(slave)
                 os.set_blocking(master, False)
                 token = uuid4().hex
-                self.sessions[token] = {'fd': master, 'process': process, 'socket': socket_path, 'touched': time.monotonic()}
+                self.sessions[token] = {'fd': master, 'process': process, 'socket': socket_path, 'touched': time.monotonic(), 'on_close': on_close}
                 return {'session': token}
             token = values['session']
             session = self.sessions.get(token)

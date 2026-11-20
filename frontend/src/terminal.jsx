@@ -4,7 +4,7 @@ import { FitAddon } from '@xterm/addon-fit';
 import '@xterm/xterm/css/xterm.css';
 import { Alert, Button, Card, Input, Select } from './components/ui/primitives';
 
-export default function ContainerTerminal({ action, entry, run, back }) {
+export default function ContainerTerminal({ action, entry, run, back, backLabel = 'Back to containers' }) {
   const host = useRef(null);
   const mounted = useRef(true);
   const session = useRef(null);
@@ -75,14 +75,14 @@ export default function ContainerTerminal({ action, entry, run, back }) {
       const inputs=Object.fromEntries(Object.entries(action.row).map(([key,path])=>[key,entry[path]]));
       const result=await run(action.operation,{...inputs,shell,user,cols:Math.min(300,Math.max(20,terminal.cols)),rows:Math.min(100,Math.max(5,terminal.rows))});
       if (!mounted.current) {await run(action.terminal.close,{session:result.session}).catch(()=>{});return;}
-      session.current=result.session; setConnected(true);setStatus('Connected · idle sessions expire after five minutes.');terminal.focus();
+      session.current=result.session; setConnected(true);setStatus((result.context ? 'Connected to ' + result.context + ' · ' : 'Connected · ') + (action.terminal.limits || 'idle sessions expire after five minutes.'));terminal.focus();
     } catch(err) {setError(err.message);} finally {setConnecting(false);}
   }
   return <>
-    <Button variant="outline" onClick={back}>Back to containers</Button>
-    <div className="page-head"><h1>Container terminal</h1></div>
+    <Button variant="outline" onClick={back}>{backLabel}</Button>
+    <div className="page-head"><h1>{action.terminal.title || 'Container terminal'}</h1></div>
     <Card className="space-y-4 p-5">
-      <p className="text-sm text-muted-foreground">{entry.Name || entry.Names?.join(', ') || entry.Id}</p>
+      <p className="text-sm text-muted-foreground">{entry.Name || entry.Names?.join(', ') || entry.Id || entry.ID}</p>
       <form className="row-actions" onSubmit={connect}>
         <label>Shell <Select value={shell} disabled={connected||connecting} onChange={event=>setShell(event.target.value)}>{action.inputs.shell.choices.map(value=><option key={value}>{value}</option>)}</Select></label>
         <label>User <Input value={user} disabled={connected||connecting} placeholder="Container default" onChange={event=>setUser(event.target.value)}/></label>

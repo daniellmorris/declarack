@@ -12,7 +12,7 @@ import { Alert, Badge, Button, Card, Input, Select, Table, TableBody, TableCell,
 
 const icons = { overview: LayoutDashboard, services: Layers3, nodes: Server, tasks: ListChecks, stacks: Box,
   networks: Network, volumes: HardDrive, host_metrics: Activity, configs: FileText, secrets: KeyRound,
-  containers: Box, images: Layers3, disk_usage: CircleGauge, settings: Settings2, cpu: Cpu, shield: Shield };
+  compose: Layers3, containers: Box, images: Layers3, disk_usage: CircleGauge, settings: Settings2, cpu: Cpu, shield: Shield };
 
 function FeatureIcon({ name, className = 'size-4 shrink-0' }) {
   const Icon = icons[name] || Box;
@@ -177,12 +177,12 @@ function Feature({ target, feature, item, api, revision, selectedNode }) {
   const activate = (action, entry) => {
     setError('');
     if (action.immediate) executeAction(action, {...(feature.inputs.node_id ? {node_id: node} : {}), ...Object.fromEntries(Object.entries(action.row || {}).map(([name, field]) => [name, entry?.[field]]))});
-    else if (action.terminal) location.hash = link(target.id, feature.id, '~terminal:' + entry[action.row.id]);
+    else if (action.terminal) location.hash = link(target.id, feature.id, '~terminal:' + entry[action.row[action.terminal.identity || 'id']]);
     else setPending({action, entry});
   };
   if (terminalMode) {
     const action = actions.find(action => action.terminal);
-    return action ? <Suspense fallback={<Alert>Loading terminal…</Alert>}><ContainerTerminal action={action} entry={{[action.row.id]:item.slice(10)}} run={run} back={() => {location.hash=link(target.id,feature.id);}}/></Suspense> : <Alert>Terminal is unavailable for this target.</Alert>;
+    return action ? <Suspense fallback={<Alert>Loading terminal…</Alert>}><ContainerTerminal action={action} entry={{[action.row[action.terminal.identity || 'id']]:item.slice(10)}} run={run} backLabel={'Back to ' + feature.title.toLowerCase()} back={() => {location.hash=link(target.id,feature.id);}}/></Suspense> : <Alert>Terminal is unavailable for this target.</Alert>;
   }
   const title = creating ? feature.workflow.create_label : details ? display(at(result, details.title) || result?.name || result?.Name || result?.Spec?.Name || item) : feature.title;
   const back = () => { location.hash = link(target.id, feature.id); };
@@ -273,6 +273,7 @@ function Feature({ target, feature, item, api, revision, selectedNode }) {
       {jsonOutput !== null && <JsonInspector value={jsonOutput} onClose={() => setJsonOutput(null)}/>}
 
       {error && <Alert variant="destructive" role="alert">{error}</Alert>}
+      {result?.warning && <Alert>{result.warning}</Alert>}
       {result?.nodes && <Alert>
         <Badge variant={result.nodes.every(entry => !entry.error) ? 'active' : 'muted'}>
           {result.nodes.filter(entry => !entry.error).length} of {result.nodes.length} nodes reported
