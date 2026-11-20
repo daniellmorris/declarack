@@ -299,7 +299,7 @@ def validate_new_configuration_file():
     if not isinstance(SETTINGS, FolderSettings):
         raise ApiError("Adding files requires folder-backed configuration.", 409)
     body = json_body()
-    SETTINGS.preview_new(body.get("path"), body.get("yaml"), body.get("revision"), DASHBOARD)
+    SETTINGS.preview_new(body.get("path"), body.get("yaml"), body.get("revision"), DASHBOARD, existing=body.get("existing") is True)
     return {"ok": True}
 
 
@@ -310,6 +310,15 @@ def create_configuration_file():
     body = json_body()
     with CONFIGURATION_RELOAD_LOCK:
         return SETTINGS.create(body.get("path"), body.get("yaml"), body.get("revision"), DASHBOARD)
+
+
+@app.put("/api/v1/settings/files")
+def update_configuration_file():
+    if not isinstance(SETTINGS, FolderSettings):
+        raise ApiError("Editing source files requires folder-backed configuration.", 409)
+    body = json_body()
+    with CONFIGURATION_RELOAD_LOCK:
+        return SETTINGS.update(body.get("path"), body.get("yaml"), body.get("revision"), DASHBOARD)
 
 
 @app.post("/api/v1/settings/validate")

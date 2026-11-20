@@ -225,3 +225,42 @@ class ConfigurationFolders(unittest.TestCase):
             self.assertEqual(response.get_json()['failed'], 0)
             response = client.post('/api/v1/settings/test', json={'yaml': store.read()['yaml'], 'target': 'host'}, headers=headers)
             self.assertEqual(response.get_json(), {'ok': True})
+
+    def test_edit_source_saves_only_selected_file_with_backup_then_reload(self):
+        original = server.load_dashboard(self.root)
+        store = FolderSettings(self.root, writable=True)
+        client = self.request(original, store)
+        before = self.target.read_text()
+        body = {'path': 'targets/host.yaml', 'yaml': before.replace('Original', 'Edited'),
+                'revision': store.read()['revision'], 'existing': True}
+        headers = {'X-Declarack-Action': '1'}
+        response = client.post('/api/v1/settings/files/validate', json=body, headers=headers)
+        self.assertEqual(response.status_code, 200, response.get_json())
+        self.assertEqual(self.target.read_text(), before)
+        response = client.put('/api/v1/settings/files', json=body, headers=headers)
+        self.assertEqual(response.status_code, 200, response.get_json())
+        self.assertEqual(self.target.read_text(), body['yaml'])
+        self.assertEqual(self.target.with_name('host.yaml.previous').read_text(), before)
+        self.assertIs(server.DASHBOARD, original)
+        self.assertEqual(self.reload(client, response.get_json()['revision']).status_code, 200)
+        self.assertEqual(server.DASHBOARD.public()['targets'][0]['label'], 'Edited')
+        self.assertEqual(client.put('/api/v1/settings/files', json=body, headers=headers).status_code, 409)
+
+    def test_source_edit_rejects_invalid_merge_readonly_and_symlinks(self):
+        from backend.dashboard_core import OperationError
+        dashboard = server.load_dashboard(self.root)
+        store = FolderSettings(self.root, writable=True)
+        revision = store.read()['revision']
+        before = self.target.read_text()
+        for content in ('targets: [', 'targets: {host: {features: [missing]}}'):
+            with self.assertRaises(OperationError):
+                store.update('targets/host.yaml', content, revision, dashboard)
+            self.assertEqual(self.target.read_text(), before)
+        with self.assertRaises(OperationError):
+            FolderSettings(self.root).update('targets/host.yaml', before, revision, dashboard)
+        (self.root/'alias.yaml').symlink_to(self.target)
+        with self.assertRaises(OperationError):
+            store.update('alias.yaml', before, store.read()['revision'], dashboard)
+        with self.assertRaises(OperationError):
+            store.update('../outside.yaml', before, revision, dashboard)
+        self.assertFalse(self.target.with_name('host.yaml.previous').exists())

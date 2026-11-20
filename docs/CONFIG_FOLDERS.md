@@ -35,7 +35,7 @@ services:
 This is a deployment override used with the repository's base `compose.yaml`.
 Keep its password, Docker socket, and data configuration. A read-only container
 mount is sufficient for external file edits and **Reload configuration**; GUI
-creation of new files additionally requires a writable mount and
+editing or creating files additionally requires a writable mount and
 `DECLARACK_CONFIG_EDIT=1` (see below).
 
 ## Exact merge rules
@@ -130,8 +130,18 @@ Folder-backed Settings includes source browsing, merged preview, validation,
 connection testing, reload, and optional **New file** creation. **Test all connections**
 checks every target in the displayed configuration and reports each target’s pass
 or failure independently; testing does not save or apply the configuration. It never saves the
-merged document back over the source tree. Existing files are read-only in the GUI;
-edit or delete those on disk.
+merged document back over the source tree. Select an individual file in
+**Configuration source** to edit it when `DECLARACK_CONFIG_EDIT=1` and the folder
+mount is writable. The merged view stays read-only.
+
+For an existing source, use **Validate file**, then **Save file**, then
+**Reload configuration**. Saving validates the complete resulting merge, checks
+that the source revision has not changed, atomically replaces only that file,
+and retains its prior contents as `<filename>.previous`. It preserves file
+permissions and does not apply runtime changes until reload. Unsaved drafts must
+be saved or discarded before selecting another file or reloading. Symlink files
+and paths through symlink directories cannot be edited. File deletion is done
+on disk.
 
 To enable creation, set `DECLARACK_CONFIG_EDIT=1` and mount the configuration
 folder writable. In Settings, select **New file**, enter a relative `.yaml` or
@@ -148,6 +158,9 @@ draft. Creation requires the same authenticated action protection as other write
 The API equivalents are `POST /api/v1/settings/files/validate` and
 `POST /api/v1/settings/files`, both with `{path, yaml, revision}`. Creation returns
 updated source metadata and `created_path`; it does not change the running model.
+Use `PUT /api/v1/settings/files` with `{path, yaml, revision}` to save an existing
+source. For a validation preview of an existing source, include `existing: true`
+when posting to `/api/v1/settings/files/validate`.
 Use `POST /api/v1/settings/reload` with the new revision to apply the merge.
 
 Folders currently use local `file` storage. The GitHub and Swarm Settings stores
