@@ -256,6 +256,16 @@ targets:
 `base_url` may have a path prefix. A binding path `/assets` is appended to it, giving
 `https://inventory.example.com/api/assets`. Userinfo, query strings, fragments, and
 whitespace are not accepted in `base_url`. Bearer credentials require HTTPS.
+An optional `ssh_tunnel` block uses the same SSH host/user/identity/known-hosts
+settings as manager tunnels, with `remote_host` and `remote_port` for the TCP
+upstream. They default to the URL host and HTTP/HTTPS port. The URL remains the
+HTTP Host/TLS identity; SSH forwards through a private local Unix socket. Direct
+HTTP behavior is unchanged when the block is absent. HTTPS certificate checks and
+the HTTPS requirement for bearer credentials remain in effect. Settings connection
+tests isolate temporary forwards; removed target forwards are retired on apply.
+See the [running multi-environment lab](../examples/multi-environment/README.md)
+for direct/tunneled Grafana and Prometheus configurations.
+
 The adapter does not follow redirects. Requests default to JSON responses, have a
 15-second upstream timeout, and a 2 MiB response limit. Arbitrary custom headers,
 OAuth login flows, and configurable TLS client certificates are not implemented.

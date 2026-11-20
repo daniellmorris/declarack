@@ -37,6 +37,20 @@ read-only integrations with existing services. See the [configuration catalog](c
 for connection requirements, API/version notes, and instructions for combining them.
 The Docker image includes these presets at `/app/configurations`.
 
+## Try the complete multi-environment lab
+
+Run [the real Docker-in-Docker lab](examples/multi-environment/README.md): two
+Swarms with one manager and one worker each, running services, Grafana, Prometheus,
+and your host Docker engine, connected through direct access or SSH tunnels.
+
+```sh
+python3 examples/multi-environment/lab.py up --http-mode ssh
+```
+
+The lab GUI uses port 9080 and keeps the normal port-8080 installation separate.
+See the lab guide for generated credentials, host SSH commands, transport choices,
+and the complete five-target Declarack configuration.
+
 ## Run locally
 
 From a checkout with Docker available:

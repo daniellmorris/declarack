@@ -1,10 +1,68 @@
 import json
+import http.client
+import socket
+from dataclasses import dataclass
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
-from urllib.request import HTTPRedirectHandler, Request, build_opener
+from urllib.request import HTTPRedirectHandler, HTTPHandler, HTTPSHandler, ProxyHandler, Request, build_opener
 
 from backend.adapters_support import MAX_OUTPUT, decode_output, request_body, request_path, validate_request
 from backend.dashboard_core import ConfigError, OperationError, read_credential
+from backend.ssh_transport import TCPTunnelSpec, current_pool
+
+
+@dataclass(frozen=True)
+class HTTPTarget:
+    base: str
+    token: str | None
+    ssh_tunnel: TCPTunnelSpec | None = None
+
+
+class UnixHTTPConnection(http.client.HTTPConnection):
+    def __init__(self, host, path, **kwargs):
+        super().__init__(host, **kwargs)
+        self.path = path
+
+    def connect(self):
+        self.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        self.sock.settimeout(self.timeout)
+        try:
+            self.sock.connect(self.path)
+        except BaseException:
+            self.sock.close()
+            raise
+
+
+class UnixHTTPSConnection(http.client.HTTPSConnection):
+    def __init__(self, host, path, **kwargs):
+        super().__init__(host, **kwargs)
+        self.path = path
+
+    def connect(self):
+        raw = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        raw.settimeout(self.timeout)
+        try:
+            raw.connect(self.path)
+            self.sock = self._context.wrap_socket(raw, server_hostname=self.host)
+        except BaseException:
+            raw.close()
+            raise
+
+
+def opener(target):
+    if not target.ssh_tunnel:
+        return build_opener(NoRedirect())
+    path = current_pool.get().socket(target.ssh_tunnel)
+
+    class HTTPOverSSH(HTTPHandler):
+        def http_open(self, request):
+            return self.do_open(lambda host, **kwargs: UnixHTTPConnection(host, path, **kwargs), request)
+
+    class HTTPSOverSSH(HTTPSHandler):
+        def https_open(self, request):
+            return self.do_open(lambda host, **kwargs: UnixHTTPSConnection(host, path, **kwargs), request, context=self._context)
+
+    return build_opener(ProxyHandler({}), HTTPOverSSH(), HTTPSOverSSH(), NoRedirect())
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -19,14 +77,19 @@ def prepare(settings):
     url = urlsplit(origin)
     if url.scheme not in ("http", "https") or not url.hostname or url.username or url.password or url.query or url.fragment:
         raise ConfigError("Invalid HTTP target base_url.")
+    try:
+        destination_port = url.port or (443 if url.scheme == "https" else 80)
+    except ValueError as error:
+        raise ConfigError("Invalid HTTP target port.") from error
     token = read_credential(settings["bearer_token_file"]) if settings.get("bearer_token_file") else None
     if token and url.scheme != "https":
         raise ConfigError("Use HTTPS with an HTTP bearer credential.")
-    return origin.rstrip("/"), token
+    tunnel = TCPTunnelSpec.from_settings(settings["ssh_tunnel"], remote_host=url.hostname, remote_port=destination_port) if "ssh_tunnel" in settings else None
+    return HTTPTarget(origin.rstrip("/"), token, tunnel)
 
 
 def execute(target, binding, inputs):
-    base, token = target
+    base, token = target.base, target.token
     headers = {"Accept": "application/json", "User-Agent": "Declarack"}
     body = request_body(binding, inputs)
     if body is not None:
@@ -36,10 +99,12 @@ def execute(target, binding, inputs):
         headers["Authorization"] = "Bearer " + token
     request = Request(base + request_path(binding, inputs), headers=headers, data=body, method=binding.get("method", "GET"))
     try:
-        with build_opener(NoRedirect()).open(request, timeout=15) as response:
+        with opener(target).open(request, timeout=15) as response:
             raw = response.read(MAX_OUTPUT + 1)
     except HTTPError as exc:
-        raise OperationError(f"Upstream returned HTTP {exc.code}.", 502) from exc
+        code = exc.code
+        exc.close()
+        raise OperationError(f"Upstream returned HTTP {code}.", 502) from exc
     except (URLError, OSError) as exc:
         raise OperationError("Could not reach the configured upstream API.", 502) from exc
     if len(raw) > MAX_OUTPUT:
@@ -48,12 +113,13 @@ def execute(target, binding, inputs):
 
 
 def probe(target):
-    base, token = target
+    base, token = target.base, target.token
     headers = {"Authorization": "Bearer " + token} if token else {}
     try:
-        with build_opener(NoRedirect()).open(Request(base, method="HEAD", headers=headers), timeout=10):
+        with opener(target).open(Request(base, method="HEAD", headers=headers), timeout=10):
             pass
     except HTTPError as exc:
+        exc.close()
         if exc.code in (401, 403) or exc.code >= 500:
             raise OperationError(f"Upstream connection test returned HTTP {exc.code}.", 502) from exc
     except (URLError, OSError) as exc:

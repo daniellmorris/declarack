@@ -52,6 +52,31 @@ class TunnelSpec:
                 "-L", f"{local_socket}:{self.remote_socket}", *self.args[-2:]]
 
 
+@dataclass(frozen=True)
+class TCPTunnelSpec:
+    args: tuple
+    remote_host: str
+    remote_port: int
+
+    @classmethod
+    def from_settings(cls, settings, *, remote_host, remote_port):
+        if not isinstance(settings, dict):
+            raise ConfigError("ssh_tunnel must be a mapping.")
+        host = settings.get("remote_host", remote_host)
+        port = settings.get("remote_port", remote_port)
+        if not isinstance(host, str) or not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9.:-]*", host):
+            raise ConfigError("Invalid tunnel destination host.")
+        if type(port) is not int or not 1 <= port <= 65535:
+            raise ConfigError("Tunnel destination port must be between 1 and 65535.")
+        return cls(tuple(ssh_arguments(settings)), host, port)
+
+    def command(self, local_socket):
+        host = f"[{self.remote_host}]" if ":" in self.remote_host else self.remote_host
+        return [*self.args[:-2], "-N", "-o", "ExitOnForwardFailure=yes", "-o", "ServerAliveInterval=15",
+                "-o", "ServerAliveCountMax=3", "-o", "StreamLocalBindUnlink=yes",
+                "-L", f"{local_socket}:{host}:{self.remote_port}", *self.args[-2:]]
+
+
 class Tunnel:
     def __init__(self, spec):
         self.directory = TemporaryDirectory(prefix="declarack-ssh-", dir="/tmp")
@@ -67,7 +92,7 @@ class Tunnel:
         while not self.stop.is_set() and monotonic() < deadline:
             if self.ready.wait(0.15) and self.process and self.process.poll() is None and self.path.is_socket():
                 return str(self.path)
-        raise OperationError("The manager SSH tunnel is unavailable. Check the SSH connection and host key, then retry.", 502)
+        raise OperationError("The SSH tunnel is unavailable. Check the SSH connection and host key, then retry.", 502)
 
     def supervise(self, spec):
         delay = 1
@@ -116,7 +141,7 @@ class TunnelPool:
     def socket(self, spec):
         with self.lock:
             if self.allowed is not None and spec not in self.allowed:
-                raise OperationError("The manager connection changed. Reload the dashboard and retry.", 409)
+                raise OperationError("The target connection changed. Reload the dashboard and retry.", 409)
             if spec not in self.active:
                 self.active[spec] = Tunnel(spec)
             tunnel = self.active[spec]

@@ -246,3 +246,11 @@ bounds each file to 512 KiB and combined content to 2 MiB (up to 16 reported fil
 Missing files and read errors are returned per file. Remote SSH engine targets
 never inherit the local global filesystem mapping; configure their own matching
 mount explicitly. Host-root mounts are opt-in and may be narrowed to project roots.
+
+## Real two-Swarm lab
+
+The [multi-environment lab](../examples/multi-environment/README.md) runs two
+independent Docker-in-Docker Swarms with one manager and worker each. It exercises
+manager SSH tunnels, actual worker-scheduled services, host standalone inventory,
+Prometheus/Grafana direct and SSH access, node-local volume jobs on all four nodes,
+and an interactive terminal into a worker task through Swarm relays.

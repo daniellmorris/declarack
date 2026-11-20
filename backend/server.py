@@ -976,6 +976,8 @@ def ensure_cleanup(dashboard):
     tunnels = set()
     if dashboard:
         for settings, target, provider, _ in dashboard.targets.values():
+            if settings["connection"] == "http" and getattr(target, "ssh_tunnel", None):
+                tunnels.add(target.ssh_tunnel)
             if settings["connection"] != "docker_socket":
                 continue
             key = target.get("ssh_tunnel") or target["socket"]
