@@ -12,3 +12,5 @@ backend/tests/
 !frontend/vite.config.js
 !frontend/src/
 !frontend/src/**
+!configurations/
+!configurations/*.yaml

@@ -3,6 +3,9 @@
 Each YAML file is a complete **system configuration**. Choose one, edit connection
 settings, mount it in Declarack, and set `DECLARACK_CONFIG` to its container path.
 No adapter installation or frontend rebuild is needed for these definitions.
+The runtime image also includes them at `/app/configurations`. To select an unedited
+built-in preset, set e.g. `DECLARACK_CONFIG=/app/configurations/docker.yaml` without
+a config mount. Use an edited mounted copy for real remote addresses/credentials.
 
 | Configuration | What it provides | Setup |
 | --- | --- | --- |

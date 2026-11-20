@@ -34,6 +34,7 @@ portal without writing a new frontend for every integration.
 Docker/Swarm presets include management actions. Prometheus/Grafana presets are
 read-only integrations with existing services. See the [configuration catalog](configurations/README.md)
 for connection requirements, API/version notes, and instructions for combining them.
+The Docker image includes these presets at `/app/configurations`.
 
 ## Run locally
 
