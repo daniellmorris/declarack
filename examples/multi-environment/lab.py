@@ -156,6 +156,17 @@ def configure(mode):
         write_yaml(RUNTIME/f'declarack.{style}.yaml',config)
     (RUNTIME/'declarack.yaml').write_text((RUNTIME/f'declarack.{mode}.yaml').read_text())
     (RUNTIME/'declarack.yaml').chmod(0o600)
+    # A directory is just ordered YAML fragments of this same merged config.
+    merged = read_template()
+    if mode == 'direct':
+        for name in ('grafana', 'prometheus'):
+            merged['targets'][name].pop('ssh_tunnel', None)
+    config_dir = RUNTIME/'config'
+    config_dir.mkdir(mode=0o700, exist_ok=True)
+    for filename, section in [('00-system.yaml','auth'), ('10-targets.yaml','targets'),
+                              ('20-operations.yaml','operations'), ('30-features.yaml','features'), ('40-pages.yaml','pages')]:
+        write_yaml(config_dir/filename, {section: merged[section]})
+
     # Host-side variant, for running Python directly instead of the lab GUI container.
     config=read_template()
     config['auth']['password_file']=str(RUNTIME/'declarack_password')
@@ -223,7 +234,7 @@ def up(mode):
     for service in ENGINE_SERVICES:load_images(service)
     for suffix in ('a','b'):deploy(suffix)
     configure(mode)
-    compose('up','-d','declarack')
+    compose('up','-d','--force-recreate','declarack')
     wait(lambda:http(f'http://127.0.0.1:{port("declarack")}/api/v1/targets',auth=True),'Declarack')
     wait(lambda:(verify() or True),'the full running lab',180)
     if run(['docker','info','--format','{{json .Swarm}}'],capture=True)!=host_before:
@@ -240,7 +251,7 @@ def main():
     elif args.command=='verify':verify()
     elif args.command=='configure':
         configure(args.http_mode)
-        compose('restart','declarack')
+        compose('up','-d','--force-recreate','declarack')
         wait(lambda:http(f'http://127.0.0.1:{port("declarack")}/api/v1/targets',auth=True),'Declarack after configuration change')
     elif args.command=='down':compose('down')  # Volumes and credentials are preserved.
     else:compose('ps')

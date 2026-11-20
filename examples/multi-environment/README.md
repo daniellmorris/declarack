@@ -150,8 +150,8 @@ python3 examples/multi-environment/lab.py configure --http-mode ssh
 python3 examples/multi-environment/lab.py verify
 ```
 
-`configure` recreates the runtime config from the checked-in template and restarts
-only Declarack. It overwrites local runtime config edits; copy your custom version
+`configure` recreates the runtime base config from the checked-in template and
+updates only Declarack. It overwrites local runtime config edits; copy your custom version
 elsewhere before regeneration. The Swarms, workloads, and monitoring keep running.
 
 An HTTP target's optional tunnel block is:
@@ -200,14 +200,19 @@ managed internal tunnels.
   existing monitoring features, and a cross-target custom page.
 - `runtime/declarack.ssh.yaml`: generated container config with managed HTTP tunnels.
 - `runtime/declarack.direct.yaml`: generated container config with direct HTTP.
-- `runtime/declarack.yaml`: currently selected container config.
+- `runtime/declarack.yaml`: merged single-file copy of the selected transport.
+- `runtime/config/`: five ordered YAML base fragments, loaded by the container.
+  Extra user fragments are retained by regeneration; base fragments are rewritten.
 - `runtime/declarack.host.yaml`: generated variant for running the Python backend
   on your host, with loopback SSH ports and absolute key/password paths.
 
 The host-side variant can be used with `DECLARACK_CONFIG` and a different `PORT`;
 it does not require shutting down the lab's Declarack container. Its data directory
 is selected separately with `DECLARACK_DATA`. Never commit runtime credentials.
-The UI's Settings edits have their usual revision and capability restrictions.
+Settings can browse the individual files and merged config, then explicitly reload
+external edits. Folder GUI writes are not enabled yet. Try the
+[optional Grafana extension](../../docs/CONFIG_FOLDERS.md#try-a-new-grafana-feature-in-the-real-lab)
+by copying one fragment into this folder and reloading.
 
 ## Verify and stop
 

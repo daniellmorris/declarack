@@ -23,9 +23,10 @@ from contextlib import contextmanager
 import yaml
 
 from backend.compatibility import setting, database_path, is_worker, worker_expiry, LEGACY_WORKER_LABEL, LEGACY_ACTION_HEADER
+from backend.configuration_loader import configuration_snapshot
 from backend import node_agent
 from backend.adapters_support import decode_output
-from backend.configuration_store import FileSettings, GitHubSettings, SwarmSettings
+from backend.configuration_store import FolderSettings, FileSettings, GitHubSettings, SwarmSettings
 from backend.dashboard_core import ConfigError, Dashboard, OperationError, discover, load_yaml, read_credential, UniqueKeys
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlsplit
@@ -255,11 +256,60 @@ def dashboard_settings():
     if SETTINGS is None:
         raise ApiError("No configuration file is available.", 404)
     if request.method == "GET":
-        return SETTINGS.read()
+        return {**SETTINGS.read(), "reloadable": type(SETTINGS) in (FileSettings, FolderSettings)}
     body = json_body()
-    DASHBOARD, result = SETTINGS.write(body.get("yaml"), body.get("revision"), DASHBOARD)
-    ensure_cleanup(DASHBOARD)
-    return result
+    with CONFIGURATION_RELOAD_LOCK:
+        DASHBOARD, result = SETTINGS.write(body.get("yaml"), body.get("revision"), DASHBOARD)
+        ensure_cleanup(DASHBOARD)
+    return {**result, "reloadable": type(SETTINGS) in (FileSettings, FolderSettings)}
+
+
+CONFIGURATION_RELOAD_LOCK = threading.Lock()
+
+
+@app.post("/api/v1/settings/reload")
+def reload_settings():
+    global DASHBOARD
+    if type(SETTINGS) not in (FileSettings, FolderSettings):
+        raise ApiError("Reload is available for local file/folder configuration only.", 409)
+    body = json_body()
+    with CONFIGURATION_RELOAD_LOCK:
+        try:
+            snapshot = configuration_snapshot(SETTINGS.path)
+            if body.get("revision") != snapshot["revision"]:
+                raise OperationError("The source configuration changed. Read it again before reloading.", 409)
+            candidate = Dashboard(snapshot["config"], DASHBOARD.registry)
+            if candidate.auth_config != DASHBOARD.auth_config or candidate.username != USERNAME or (candidate.password or setting("DECLARACK_PASSWORD")) != PASSWORD:
+                raise OperationError("Authentication changes require restarting Declarack.", 409)
+            legacy = DASHBOARD.legacy_workspace
+            if candidate.legacy_workspace != legacy or (legacy and candidate.targets[legacy][0] != DASHBOARD.targets[legacy][0]):
+                raise OperationError("Legacy workspace changes require restarting Declarack.", 409)
+            # Detect an external edit during validation before applying the candidate.
+            if configuration_snapshot(SETTINGS.path)["revision"] != snapshot["revision"]:
+                raise OperationError("The source configuration changed during validation. Retry reload.", 409)
+        except ConfigError as error:
+            raise OperationError(str(error)) from error
+        DASHBOARD = candidate
+        ensure_cleanup(DASHBOARD)
+        return {"ok": True, "revision": snapshot["revision"], "message": "Configuration reloaded."}
+
+
+@app.post("/api/v1/settings/files/validate")
+def validate_new_configuration_file():
+    if not isinstance(SETTINGS, FolderSettings):
+        raise ApiError("Adding files requires folder-backed configuration.", 409)
+    body = json_body()
+    SETTINGS.preview_new(body.get("path"), body.get("yaml"), body.get("revision"), DASHBOARD)
+    return {"ok": True}
+
+
+@app.post("/api/v1/settings/files")
+def create_configuration_file():
+    if not isinstance(SETTINGS, FolderSettings):
+        raise ApiError("Adding files requires folder-backed configuration.", 409)
+    body = json_body()
+    with CONFIGURATION_RELOAD_LOCK:
+        return SETTINGS.create(body.get("path"), body.get("yaml"), body.get("revision"), DASHBOARD)
 
 
 @app.post("/api/v1/settings/validate")
@@ -999,6 +1049,10 @@ def ensure_cleanup(dashboard):
 
 def setup_settings(path):
     store = setting("DECLARACK_CONFIG_STORE", "file")
+    if Path(path).is_dir():
+        if store != "file":
+            raise ConfigError("Folder configuration currently uses file storage; GitHub/Swarm settings stores require a single file.")
+        return FolderSettings(path, writable=setting("DECLARACK_CONFIG_EDIT") == "1")
     if store == "file":
         return FileSettings(path, setting("DECLARACK_CONFIG_EDIT") == "1")
     if store == "swarm":
@@ -1096,7 +1150,7 @@ def load_dashboard(path=None, adapter_directory=None):
             return demo_node_operation(f"n{int(node_id)}", operation, args[0] if args else None)
         services.update(docker_request=demo_docker, swarm_exec=demo_worker)
     if path:
-        config = load_yaml(Path(path))
+        config = configuration_snapshot(path)["config"]
     else:
         try:
             swarm = DEMO or bool(docker("/info").get("Swarm", {}).get("ControlAvailable"))

@@ -358,6 +358,7 @@ class Dashboard:
         ):
             raise ConfigError("legacy_workspace must name a configured Swarm target.")
         auth = mapping(config.get("auth", {}), "auth")
+        self.auth_config = dict(auth)
         if auth and auth.get("provider", "basic") != "basic":
             raise ConfigError("Unsupported authentication provider.")
         self.username = auth.get("username", "admin")

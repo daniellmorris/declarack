@@ -149,6 +149,11 @@ Resource details and creation forms have their own URLs. Use the back link or yo
 
 ## Configured targets and adapters
 
+`DECLARACK_CONFIG` can point to one file or a folder. Folder YAML fragments merge
+into one system configuration; Settings can show each file and reload validated
+changes without rebuilding the application. Start with the
+[folder example](configurations/folder-example) and [merge/reload guide](docs/CONFIG_FOLDERS.md).
+
 The main YAML is Declarack's **system configuration**: it controls connections, capabilities, execution definitions, UI presentation, and authentication. Read the [complete configuration guide](docs/CONFIGURATION.md) for schemas, examples, storage modes, edit restrictions, and runtime settings. A [complete custom API example](docs/examples/http-environments.yaml) is included.
 
 The original single-manager setup works without a config file. To use configured targets, start with [dashboard.example.yaml](dashboard.example.yaml), mount it as `/etc/declarack/dashboard.yaml`, and set `DECLARACK_CONFIG=/etc/declarack/dashboard.yaml`. Mount the sockets and credential files referenced by that config. Use `auth.password_file` for a mounted password secret or set `DECLARACK_PASSWORD` for development.

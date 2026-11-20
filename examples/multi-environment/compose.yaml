@@ -77,7 +77,7 @@ services:
     image: declarack-lab:local
     build: {context: ../..}
     environment:
-      DECLARACK_CONFIG: /run/lab/declarack.yaml
+      DECLARACK_CONFIG: /run/lab/config
       DECLARACK_CONFIG_EDIT: '1'
     ports: ['127.0.0.1:${LAB_DECLARACK_PORT:-9080}:8080']
     volumes:

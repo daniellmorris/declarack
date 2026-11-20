@@ -91,9 +91,11 @@ docker compose -f compose.yaml -f compose.config.yaml up -d --build
 ```
 
 The base Compose deployment supplies its existing socket and data mounts. Change
-the example API addresses before using those environments. Settings are loaded at
-startup. Editing a deployment-managed file externally requires restarting or
-redeploying Declarack; there is no automatic file/Git watcher.
+the example API addresses before using those environments. Settings load at startup. Local files and folders can also be explicitly reloaded
+from top-level Settings after external edits. Reload validates before swapping the
+running model; invalid changes retain the previous model. Authentication and
+legacy-workspace changes still need restart. There is no automatic file/Git watcher.
+See the [folder merge/reload guide](CONFIG_FOLDERS.md) for exact rules and limits.
 
 For a local schema check from the repository, with backend dependencies installed:
 
@@ -124,6 +126,13 @@ General rules:
 - The YAML loader does not perform environment substitution, includes, or shell
   expansion. `${TOKEN}` in this YAML is a literal string. Docker Compose's own
   `${...}` substitution applies to deployment Compose files, a separate layer.
+
+## Configuration folders
+
+A folder is one large recursive configuration merge, not a collection of separate
+apps. Files load in relative filename order, mappings merge, and later scalars/lists
+replace earlier values. Use [CONFIG_FOLDERS.md](CONFIG_FOLDERS.md) for source browsing,
+manual reload, a working example, and the current local-storage-only boundary.
 
 ## Targets and connections
 
@@ -731,10 +740,14 @@ Target definitions can change through Settings, subject to storage permissions a
 normal validation. Changes to top-level `operations`, `features`, `auth`, and
 `legacy_workspace` are rejected by `FileSettings.validate`. The target named by
 `legacy_workspace` is also protected from Settings edits. This restriction applies
-to validation, connection testing, and saving in **all three storage modes**.
+to the existing single-document editor, validation, connection testing, and saving
+in **all three storage modes**. Folder-backed **New file** instead validates the
+full merged model and supports new execution/UI definitions; see the
+[folder guide](CONFIG_FOLDERS.md).
 
-These sections can still be changed in the main file through deployment, followed
-by a restart/redeploy. “Configuration alone” means no Python/JS changes; it does
+Execution and UI definitions can still be changed in the source file/folder
+through deployment, then applied using local Reload configuration. Authentication
+and legacy-workspace changes require restart/redeploy. “Configuration alone” means no Python/JS changes; it does
 not currently mean every definition can be changed through the browser editor.
 
 The restriction is an implementation guardrail, not a YAML requirement. Custom
@@ -758,7 +771,7 @@ With it, supported changes replace the validated file atomically, retain the
 previous content as `dashboard.yaml.previous`, and update the running target model.
 Mount the **enclosing directory writable**, not a single bind-mounted file, for
 atomic replacement. This enables supported Settings edits, not unrestricted edits
-to execution definitions or auth. External file changes still need restart.
+to execution definitions or auth. External file changes can use Reload configuration; authentication and legacy changes need restart.
 
 ### GitHub storage
 
@@ -843,7 +856,7 @@ These configure the process/deployment, not arbitrary interpolation in system YA
 
 | Variable | Default / purpose |
 | --- | --- |
-| `DECLARACK_CONFIG` | Unset: generated local target; set: load system YAML from this path |
+| `DECLARACK_CONFIG` | Unset: generated local target; set: load a system YAML file or merged config folder |
 | `DECLARACK_ADAPTER_DIR` | Extra adapter root, default `/etc/declarack/adapters` when loading configured targets |
 | `DECLARACK_PASSWORD` | Required outside demo unless `auth.password_file` supplies it |
 | `DECLARACK_MODE` | `demo` enables demo data; cannot combine demo with an explicit config file |

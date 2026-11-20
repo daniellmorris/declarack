@@ -311,12 +311,45 @@ function Settings({ api, saved }) {
   const [config, setConfig] = useState(null);
   const [content, setContent] = useState('');
   const [testTarget, setTestTarget] = useState('');
+  const [sourceFile, setSourceFile] = useState('');
+  const [newFile, setNewFile] = useState(null);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState(null);
   useEffect(() => {
     api('v1/settings').then(data => { setConfig(data); setContent(data.yaml); })
       .catch(error => setStatus({ error: error.message }));
   }, []);
+  async function readSource() {
+    setBusy(true); setStatus(null);
+    try {
+      const next = await api('v1/settings');
+      setConfig(next); setContent(next.yaml); setSourceFile('');
+      setStatus({message: 'Source configuration read. Use Reload configuration to apply it to the running system.'});
+    } catch (error) { setStatus({error:error.message}); }
+    finally { setBusy(false); }
+  }
+  async function reloadSource() {
+    setBusy(true); setStatus(null);
+    try {
+      const next = await api('v1/settings');
+      const result = await api('v1/settings/reload', 'POST', {revision:next.revision});
+      setConfig(next); setContent(next.yaml); setSourceFile('');
+      await saved();
+      setStatus({message:result.message});
+    } catch (error) { setStatus({error:error.message}); }
+    finally { setBusy(false); }
+  }
+  async function saveNewFile(create) {
+    setBusy(true); setStatus(null);
+    try {
+      const next = await api('v1/settings/files' + (create ? '' : '/validate'), 'POST', {path:newFile.path, yaml:newFile.yaml, revision:config.revision});
+      if (create) {
+        setConfig(next); setContent(next.yaml); setSourceFile(next.created_path); setNewFile(null);
+        setStatus({message:next.message});
+      } else setStatus({message:'The new file is valid as part of the full merged configuration.'});
+    } catch (error) { setStatus({error:error.message}); }
+    finally { setBusy(false); }
+  }
   async function apply(save) {
     setBusy(true);
     setStatus(null);
@@ -346,14 +379,29 @@ function Settings({ api, saved }) {
   return <>
     <div className="page-head"><h1>Settings</h1></div>
     <Card className="detail-body">
-      {config && <div className="editor-form">
-        <label>System configuration YAML<Textarea rows="24" spellCheck="false" value={content} onChange={event => setContent(event.target.value)} /></label>
-        <div className="row-actions"><Button variant="outline" disabled={busy} onClick={() => apply(false)}>Validate</Button>
+      <div className="row-actions"><Button variant="outline" disabled={busy || Boolean(config && content !== config.yaml)} onClick={readSource}>Read source files</Button>
+        {config?.creatable && <Button variant="outline" disabled={busy || Boolean(newFile)} onClick={() => {setNewFile({path:'',yaml:'# New Declarack configuration fragment\n'}); setStatus(null);}}>New file</Button>}
+        {config?.reloadable && <Button disabled={busy || Boolean(newFile) || content !== config.yaml} onClick={reloadSource}><RefreshCw aria-hidden="true"/>Reload configuration</Button>}</div>
+      {config && content !== config.yaml && <Alert>Save or discard your draft before reloading configuration from disk. <Button variant="outline" disabled={busy} onClick={() => {setContent(config.yaml); setStatus(null);}}>Discard draft</Button></Alert>}
+      {config?.directory && <>
+        <Alert>{config.files.length} YAML files merged in filename order. Edit the source files on disk, then reload. Mappings merge recursively; later scalar/list values replace earlier values. Existing source files are read-only here.</Alert>
+        <label className="grid gap-2 text-sm">Configuration source<Select aria-label="Configuration source" disabled={Boolean(newFile)} value={sourceFile} onChange={event => setSourceFile(event.target.value)}><option value="">Merged configuration</option>{config.files.map(file => <option key={file.path} value={file.path}>{file.path}</option>)}</Select></label>
+      </>}
+      {newFile && <form className="editor-form" onSubmit={event => {event.preventDefault();saveNewFile(true);}}>
+        <h2>New configuration file</h2>
+        <label>Relative file path<Input aria-label="Relative file path" placeholder="features/grafana-alerts.yaml" value={newFile.path} required disabled={busy} onChange={event => setNewFile(previous => ({...previous,path:event.target.value}))}/></label>
+        <label>New file YAML<Textarea aria-label="New file YAML" rows={18} spellCheck={false} value={newFile.yaml} disabled={busy} onChange={event => setNewFile(previous => ({...previous,yaml:event.target.value}))}/></label>
+        <p className="text-xs text-muted-foreground">The full merge is validated before creation. Existing files are never overwritten. Creating the file does not apply it until you reload configuration.</p>
+        <div className="row-actions"><Button type="button" variant="outline" disabled={busy || !newFile.path} onClick={() => saveNewFile(false)}>Validate new file</Button><Button type="submit" disabled={busy || !newFile.path}>Create file</Button><Button type="button" variant="outline" disabled={busy} onClick={() => {setNewFile(null);setStatus(null);}}>Cancel</Button></div>
+      </form>}
+      {config && !newFile && <div className="editor-form">
+        <label>{config.directory ? sourceFile || 'Merged system configuration YAML' : 'System configuration YAML'}<Textarea rows="24" spellCheck={false} readOnly={Boolean(config.directory)} value={config.directory && sourceFile ? config.files.find(file => file.path === sourceFile)?.yaml || '' : content} onChange={event => setContent(event.target.value)} /></label>
+        <div className="row-actions"><Button variant="outline" disabled={busy} onClick={() => apply(false)}>{config.directory ? 'Validate merged configuration' : 'Validate'}</Button>
           {config.writable && <Button disabled={busy} onClick={() => apply(true)}>{config.applyLabel || 'Save settings'}</Button>}</div>
       </div>}
       {config && <form className="editor-form" onSubmit={testConnection}>
         <label>Target ID <Input value={testTarget} onChange={event => setTestTarget(event.target.value)} required /></label>
-        <Button variant="outline" disabled={busy}>Test connection</Button>
+        <Button variant="outline" disabled={busy || Boolean(newFile)}>Test connection</Button>
       </form>}
       {status && <Alert variant={status.error ? 'destructive' : 'default'} role={status.error ? 'alert' : 'status'}>{status.error || status.message}{status.url && <a className="view-link" href={status.url}>View pull request</a>}</Alert>}
     </Card>

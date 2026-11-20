@@ -5,11 +5,13 @@ import os
 from pathlib import Path
 import stat
 import tempfile
+import secrets
 from threading import Lock
 
 import yaml
 
 from backend.dashboard_core import ConfigError, Dashboard, OperationError, UniqueKeys, mapping
+from backend.configuration_loader import configuration_snapshot, merge_config, MAX_BYTES, MAX_FILES
 
 
 class FileSettings:
@@ -68,6 +70,119 @@ class FileSettings:
                 os.replace(path, destination)
             finally:
                 path.unlink(missing_ok=True)
+
+
+class FolderSettings(FileSettings):
+    """Source-preserving folder settings with optional atomic new-file creation."""
+    def __init__(self, path, writable=False):
+        super().__init__(path, writable=False)
+        self.creatable = writable
+
+    def read(self):
+        try:
+            snapshot = configuration_snapshot(self.path)
+        except ConfigError as error:
+            raise OperationError(str(error)) from error
+        return {key: snapshot[key] for key in ('yaml', 'revision', 'files')} | {
+            'writable': False, 'directory': True, 'reloadable': True, 'creatable': self.creatable,
+            'message': 'Edit the source files, then reload the complete merged configuration.'}
+
+    def new_path(self, name):
+        if not self.creatable:
+            raise OperationError('Enable DECLARACK_CONFIG_EDIT=1 and mount a writable config directory to add files.', 409)
+        if not isinstance(name, str) or not name or len(name.encode()) > 240 or "\\" in name or "\0" in name:
+            raise OperationError('Provide a relative .yaml or .yml file path.')
+        relative = Path(name)
+        if relative.is_absolute() or any(part.startswith('.') for part in relative.parts) or relative.suffix.lower() not in ('.yaml', '.yml'):
+            raise OperationError('Use a visible relative .yaml/.yml path without parent references.')
+        root = self.path.resolve()
+        destination = root / relative
+        if not destination.resolve().is_relative_to(root):
+            raise OperationError('The new file must stay inside the configured directory.')
+        parent = root
+        for part in relative.parts[:-1]:
+            parent = parent / part
+            if parent.is_symlink():
+                raise OperationError('New files cannot be created through symlink directories.')
+        if destination.exists() or destination.is_symlink():
+            raise OperationError('That file already exists. Choose a new filename.', 409)
+        return relative
+
+    def preview_new(self, name, content, revision, dashboard):
+        relative = self.new_path(name)
+        if not isinstance(content, str) or len(content.encode()) > MAX_BYTES:
+            raise OperationError('Provide YAML text under 1 MiB.')
+        try:
+            snapshot = configuration_snapshot(self.path)
+            if revision != snapshot['revision']:
+                raise OperationError('The config changed. Read source files again before creating the file.', 409)
+            if len(snapshot['files']) >= MAX_FILES or sum(len(file['yaml'].encode()) for file in snapshot['files']) + len(content.encode()) > MAX_BYTES:
+                raise OperationError('The resulting configuration exceeds the file-count or 1 MiB limit.')
+            files = [*snapshot['files'], {'path': relative.as_posix(), 'yaml': content}]
+            merged = {}
+            for file in sorted(files, key=lambda item: item['path']):
+                try:
+                    document = yaml.load(file['yaml'], Loader=UniqueKeys)
+                    fragment = {} if document is None else mapping(document, file['path'])
+                except (ConfigError, yaml.YAMLError) as error:
+                    raise ConfigError(f"{file['path']}: {error}") from error
+                merged = merge_config(merged, fragment)
+            return Dashboard(merged, dashboard.registry)
+        except ConfigError as error:
+            raise OperationError(str(error)) from error
+
+    def create(self, name, content, revision, dashboard):
+        with self.lock:
+            self.preview_new(name, content, revision, dashboard)
+            relative = self.new_path(name)
+            if configuration_snapshot(self.path)['revision'] != revision:
+                raise OperationError('The config changed during validation. Retry after reading source files.', 409)
+            # Walk directories by descriptor without following replaced symlinks.
+            directory = None
+            temporary = '.declarack-' + secrets.token_hex(8) + '.tmp'
+            temporary_created = False
+            try:
+                directory = os.open(self.path.resolve(), os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+                for part in relative.parts[:-1]:
+                    try:
+                        following = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=directory)
+                    except FileNotFoundError:
+                        owner = os.fstat(directory)
+                        os.mkdir(part, mode=0o700, dir_fd=directory)
+                        following = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=directory)
+                        try:
+                            if os.geteuid() == 0:
+                                os.fchown(following, owner.st_uid, owner.st_gid)
+                        except OSError:
+                            os.close(following)
+                            raise
+                    os.close(directory)
+                    directory = following
+                fd = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=directory)
+                temporary_created = True
+                with os.fdopen(fd, 'w', encoding='utf-8') as source:
+                    if os.geteuid() == 0:
+                        owner = os.fstat(directory)
+                        os.fchown(source.fileno(), owner.st_uid, owner.st_gid)
+                    source.write(content)
+                    source.flush()
+                    os.fsync(source.fileno())
+                # Atomic no-overwrite publication; readers never see a partial YAML file.
+                os.link(temporary, relative.name, src_dir_fd=directory, dst_dir_fd=directory, follow_symlinks=False)
+            except FileExistsError as error:
+                raise OperationError('That file already exists. Choose a new filename.', 409) from error
+            except OSError as error:
+                raise OperationError('Could not create the file. Check the writable config directory and permissions.', 409) from error
+            finally:
+                if temporary_created:
+                    try: os.unlink(temporary, dir_fd=directory)
+                    except FileNotFoundError: pass
+                if directory is not None:
+                    os.close(directory)
+            return {**self.read(), 'created_path': relative.as_posix(), 'message': 'File created. Reload configuration to apply it.'}
+
+    def write(self, content, revision, dashboard):
+        raise OperationError('Folder configuration is edited in its source files. Use Reload configuration to apply changes.', 409)
 
 
 class SwarmSettings(FileSettings):

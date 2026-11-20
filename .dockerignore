@@ -14,3 +14,4 @@ backend/tests/
 !frontend/src/**
 !configurations/
 !configurations/*.yaml
+!configurations/**
