@@ -1,4 +1,4 @@
-# SwarmDeck system configuration (connections, capabilities, UI, and auth).
+# Declarack system configuration (connections, capabilities, UI, and auth).
 # Guide: docs/CONFIGURATION.md
 # Complete custom API example: docs/examples/http-environments.yaml
 targets:
@@ -13,7 +13,7 @@ targets:
   #   connection: docker_socket
   #   socket: /var/run/docker.sock
   #   swarm: true
-  #   agent_image: registry.example.com/swarmdeck:0.3
+  #   agent_image: registry.example.com/declarack:0.3
   #   host_metrics: true
   #   features: [overview, services, nodes, tasks, stacks, configs, secrets, networks, volumes, host_metrics]
 
@@ -22,13 +22,13 @@ targets:
   #   host: backup.example.com
   #   user: dashboard
   #   identity_file: /run/secrets/backup_ssh_key
-  #   known_hosts_file: /etc/swarmdeck/known_hosts
+  #   known_hosts_file: /etc/declarack/known_hosts
   #   features: [host_metrics]
 
 # auth:
 #   provider: basic
 #   username: admin
-#   password_file: /run/secrets/swarmdeck_admin_password
+#   password_file: /run/secrets/declarack_admin_password
 
 # Associate existing SQLite stack records and old bookmarks with a configured target:
 # legacy_workspace: production

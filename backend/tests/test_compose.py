@@ -19,7 +19,7 @@ class ComposeTests(unittest.TestCase):
     def setUp(self):
         self.temp = TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
-        self.env = patch.dict(os.environ, {"SWARMDECK_DATA": self.temp.name})
+        self.env = patch.dict(os.environ, {"DECLARACK_DATA": self.temp.name})
         self.env.start()
         self.addCleanup(self.env.stop)
         self.cli = patch.object(compose, "run", return_value=RESOLVED).start()
@@ -128,7 +128,7 @@ class ComposeTests(unittest.TestCase):
         for folder in (fallback, override):
             folder.mkdir()
             (folder / "compose.yaml").write_text(YAML)
-        with patch.dict(os.environ, {"SWARMDECK_STACK_ROOT": str(fallback)}):
+        with patch.dict(os.environ, {"DECLARACK_STACK_ROOT": str(fallback)}):
             self.execute("save", name="web", type="mountedfolder", folder=".")
             self.execute("preview", name="web")
             self.assertEqual(self.cli.call_args.kwargs["cwd"], fallback)
@@ -276,7 +276,7 @@ class HostComposeFiles(unittest.TestCase):
         self.cli = patch.object(compose, 'run', return_value=json.dumps([
             {'Name':'web','Status':'running(1)','ConfigFiles':'/srv/app/compose.yaml,/srv/app/missing.yaml'}])).start()
         self.addCleanup(patch.stopall)
-        patch.dict(os.environ, {'SWARMDECK_DATA': str(Path(self.temp.name)/'data')}).start()
+        patch.dict(os.environ, {'DECLARACK_DATA': str(Path(self.temp.name)/'data')}).start()
 
     def test_discovery_checks_metadata_without_reading_or_saving_sources(self):
         with patch.object(self.workflow, 'read_host_file') as read:
@@ -312,7 +312,7 @@ class HostComposeFiles(unittest.TestCase):
         self.assertFalse(result['files'][0]['available'])
 
     def test_remote_targets_require_an_explicit_target_mount(self):
-        with patch.dict(os.environ, {'SWARMDECK_COMPOSE_HOST_ROOT':str(self.root)}):
+        with patch.dict(os.environ, {'DECLARACK_COMPOSE_HOST_ROOT':str(self.root)}):
             self.assertIsNone(self.workflow.host_root({'ssh_tunnel':object()}))
             self.assertEqual(self.workflow.host_root({'ssh_tunnel':object(),'host_root':str(self.root)}),self.root.resolve())
 

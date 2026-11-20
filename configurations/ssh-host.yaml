@@ -1,0 +1,11 @@
+# Full system configuration: on-demand Linux host metrics over SSH.
+# Remote python3 and mounted identity/known-hosts files are required.
+targets:
+  host:
+    label: Linux host
+    connection: ssh
+    host: host.example.com
+    user: declarack
+    identity_file: /run/secrets/host_ssh_key
+    known_hosts_file: /etc/declarack/known_hosts
+    features: [host_metrics]

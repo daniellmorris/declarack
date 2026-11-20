@@ -105,7 +105,7 @@ class SwarmSettings(FileSettings):
             if revision != f"{version}:{config['ID']}":
                 raise OperationError("The service config changed. Reload before applying.", 409)
             self.validate(content, dashboard, previous)
-            name = config["Spec"]["Name"].split("-swarmdeck-rev-")[0][:40] + "-swarmdeck-rev-" + uuid4().hex[:8]
+            name = config["Spec"]["Name"].split("-declarack-rev-")[0][:40] + "-declarack-rev-" + uuid4().hex[:8]
             new = self.call("/configs/create", "POST", {"Name": name, "Data": b64encode(content.encode()).decode(),
                             "Labels": config["Spec"].get("Labels") or {}})
             attachment.update(ConfigID=new["ID"], ConfigName=name)
@@ -134,7 +134,7 @@ class GitHubSettings(FileSettings):
             def redirect_request(self, *args):
                 return None
 
-        headers = {"Accept": "application/vnd.github+json", "User-Agent": "SwarmDeck"}
+        headers = {"Accept": "application/vnd.github+json", "User-Agent": "Declarack"}
         if self.token:
             headers["Authorization"] = "Bearer " + self.token
         if data is not None:
@@ -178,7 +178,7 @@ class GitHubSettings(FileSettings):
             self.validate(content, dashboard, previous)
             if content == previous:
                 raise OperationError("There are no config changes to submit.")
-            branch = "swarmdeck/config-" + uuid4().hex[:12]
+            branch = "declarack/config-" + uuid4().hex[:12]
             self.github("/git/refs", "POST", {"ref": "refs/heads/" + branch, "sha": ref})
             self.github("/contents/" + quote(self.config_path, safe="/"), "PUT", {
                 "message": "Update dashboard configuration", "content": b64encode(content.encode()).decode(),

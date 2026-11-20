@@ -1,5 +1,6 @@
 import React, { lazy, Suspense, useEffect, useState } from 'react';
 import jsonata from 'jsonata';
+import { readPreference } from './lib/preferences.mjs';
 import { sortRows } from './lib/sort-rows.mjs';
 import Workflow from './workflow';
 import Environments from './environments';
@@ -58,16 +59,16 @@ function Feature({ target, feature, item, api, revision, selectedNode }) {
   const [notice, setNotice] = useState('');
   const [output, setOutput] = useState(null);
   const [jsonOutput, setJsonOutput] = useState(null);
-  const [density, setDensity] = useState(() => localStorage.getItem('swarmdeck-density') || 'compact');
+  const [density, setDensity] = useState(() => readPreference('declarack-density') || 'compact');
   const [hiddenColumns, setHiddenColumns] = useState(() => {
-    try { return JSON.parse(localStorage.getItem('swarmdeck-columns-' + feature.id)) || (feature.columns || []).filter(column => column.optional_by_provider?.[target.provider] ?? column.optional).map(column => column.label); }
+    try { return JSON.parse(readPreference('declarack-columns-' + feature.id)) || (feature.columns || []).filter(column => column.optional_by_provider?.[target.provider] ?? column.optional).map(column => column.label); }
     catch { return []; }
   });
   const visibleColumns = (feature.columns || []).map((column, index) => ({...column, index})).filter(column => !hiddenColumns.includes(column.label));
   function toggleColumn(label) {
     const next=hiddenColumns.includes(label)?hiddenColumns.filter(value=>value!==label):[...hiddenColumns,label];
     if (next.length >= (feature.columns || []).length) return;
-    setHiddenColumns(next); localStorage.setItem('swarmdeck-columns-' + feature.id,JSON.stringify(next));
+    setHiddenColumns(next); localStorage.setItem('declarack-columns-' + feature.id,JSON.stringify(next));
   }
 
   const terminalMode = item?.startsWith('~terminal:');
@@ -77,7 +78,7 @@ function Feature({ target, feature, item, api, revision, selectedNode }) {
   const [cards, setCards] = useState([]);
   const [panels, setPanels] = useState([]);
   const [search, setSearch] = useState('');
-  const [pageSize, setPageSize] = useState(() => {const saved=Number(localStorage.getItem('swarmdeck-page-size'));return [10,25,50,100,250].includes(saved)?saved:25;});
+  const [pageSize, setPageSize] = useState(() => {const saved=Number(readPreference('declarack-page-size'));return [10,25,50,100,250].includes(saved)?saved:25;});
   const [page, setPage] = useState(1);
   const [sort, setSort] = useState({column:null, direction:'asc'});
   useEffect(() => {setPage(1);}, [search, pageSize]);
@@ -235,7 +236,7 @@ function Feature({ target, feature, item, api, revision, selectedNode }) {
     <div className="page-head"><div><h1>{title}</h1>{feature.description && <p>{feature.description}</p>}</div></div>
     <Card className={"detail-body density-" + density}>
       <div className="row-actions">
-        <Button variant="outline" title="Toggle compact or comfortable spacing" onClick={() => {const next=density==='compact'?'comfortable':'compact';setDensity(next);localStorage.setItem('swarmdeck-density',next);}}>{density === 'compact' ? 'Compact' : 'Comfortable'}</Button>
+        <Button variant="outline" title="Toggle compact or comfortable spacing" onClick={() => {const next=density==='compact'?'comfortable':'compact';setDensity(next);localStorage.setItem('declarack-density',next);}}>{density === 'compact' ? 'Compact' : 'Comfortable'}</Button>
         {feature.selector && !details && <label className="flex items-center gap-2 text-sm text-muted-foreground">Node <Select value={node} disabled={busy} onChange={event => { setNode(event.target.value); setResult(undefined); setRows([]); setPending(null); setError(''); }}>
           {feature.inputs.node_id?.type === 'string' && <option value="all">All nodes</option>}
           {!node && <option value="">Choose a node</option>}
@@ -296,7 +297,7 @@ function Feature({ target, feature, item, api, revision, selectedNode }) {
             </div></TableCell>}
           </ExpandableResourceRow>)}</TableBody>
         </Table><div className="row-actions mt-3 justify-between" aria-label="Pagination">
-          <label className="flex items-center gap-2 text-xs text-muted-foreground">Rows per page<Select aria-label="Rows per page" value={pageSize} onChange={event => {const next=Number(event.target.value);setPageSize(next);localStorage.setItem('swarmdeck-page-size',String(next));}}>{[10,25,50,100,250].map(size=><option key={size} value={size}>{size}</option>)}</Select></label>
+          <label className="flex items-center gap-2 text-xs text-muted-foreground">Rows per page<Select aria-label="Rows per page" value={pageSize} onChange={event => {const next=Number(event.target.value);setPageSize(next);localStorage.setItem('declarack-page-size',String(next));}}>{[10,25,50,100,250].map(size=><option key={size} value={size}>{size}</option>)}</Select></label>
           <span className="text-xs text-muted-foreground">{filteredRows.length ? (currentPage-1)*pageSize+1 : 0}–{Math.min(currentPage*pageSize,filteredRows.length)} of {filteredRows.length}</span>
           <div className="row-actions"><Button variant="outline" disabled={currentPage===1} onClick={()=>setPage(1)}>First</Button><Button variant="outline" disabled={currentPage===1} onClick={()=>setPage(currentPage-1)}>Previous</Button><span className="text-xs">Page {currentPage} of {pageCount}</span><Button variant="outline" disabled={currentPage===pageCount} onClick={()=>setPage(currentPage+1)}>Next</Button><Button variant="outline" disabled={currentPage===pageCount} onClick={()=>setPage(pageCount)}>Last</Button></div>
         </div></div> :
@@ -345,7 +346,7 @@ function Settings({ api, saved }) {
     <div className="page-head"><h1>Settings</h1></div>
     <Card className="detail-body">
       {config && <div className="editor-form">
-        <label>Dashboard YAML<Textarea rows="24" spellCheck="false" value={content} onChange={event => setContent(event.target.value)} /></label>
+        <label>System configuration YAML<Textarea rows="24" spellCheck="false" value={content} onChange={event => setContent(event.target.value)} /></label>
         <div className="row-actions"><Button variant="outline" disabled={busy} onClick={() => apply(false)}>Validate</Button>
           {config.writable && <Button disabled={busy} onClick={() => apply(true)}>{config.applyLabel || 'Save settings'}</Button>}</div>
       </div>}
@@ -382,7 +383,7 @@ export default function ConfiguredDashboard({ targets, api, settings, reload, le
   }
   return <>
     <aside className="sidebar">
-      <a className="brand" href="#/environments"><span className="brand-mark"><Box className="size-4" aria-hidden="true" /></span><span>Swarm<span className="text-primary">Deck</span></span></a>
+      <a className="brand" href="#/environments"><span className="brand-mark"><Box className="size-4" aria-hidden="true" /></span><span>Decla<span className="text-primary">rack</span></span></a>
       <div className="context"><Server className="size-4 shrink-0 text-primary" aria-hidden="true"/><div className="min-w-0"><strong>{environmentsPage ? 'All environments' : selected.label}</strong><small>{environmentsPage ? targets.length + ' configured workspaces' : selected.provider.replaceAll('_', ' ')}</small></div></div>
       {targets.length > 1 && <label className="target-select">Environment <Select aria-label="Select environment" value={environmentsPage ? '' : selected.id} onChange={event => {
         const next = targets.find(target => target.id === event.target.value);

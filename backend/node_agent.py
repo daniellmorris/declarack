@@ -8,7 +8,7 @@ import sys
 import time
 from urllib.parse import quote
 
-PREFIX = "swarmdeck-result:"
+PREFIX = "declarack-result:"
 VOLUME_OPS = {"volume-inspect", "volume-sizes", "volumes", "volume-create", "volume-remove"}
 METRIC_MOUNTS = {
     "/proc/stat": "/host-stat",
@@ -97,7 +97,7 @@ def network(path):
 
 def metrics(local=False):
     paths = {target: source if local else target for source, target in METRIC_MOUNTS.items()}
-    disk_path = "/" if local else os.environ["SWARMDECK_HOST_DISK_PATH"]
+    disk_path = "/" if local else os.environ["DECLARACK_HOST_DISK_PATH"]
     before, interfaces_before, started = cpu(paths["/host-stat"]), network(paths["/host-net"]), time.monotonic()
     time.sleep(1)
     after, interfaces_after = cpu(paths["/host-stat"]), network(paths["/host-net"])

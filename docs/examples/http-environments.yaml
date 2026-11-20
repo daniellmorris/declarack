@@ -1,4 +1,4 @@
-# Complete SwarmDeck SYSTEM configuration, not an application Compose file.
+# Complete Declarack SYSTEM configuration, not an application Compose file.
 # Replace the two API origins with your own. See ../CONFIGURATION.md.
 targets:
   local:

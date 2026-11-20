@@ -1,11 +1,11 @@
-# SwarmDeck configuration guide
+# Declarack configuration guide
 
-SwarmDeck's main YAML is the **system configuration**. It describes the environments
-SwarmDeck connects to, the capabilities it exposes, the operations it can execute,
+Declarack's main YAML is the **system configuration**. It describes the environments
+Declarack connects to, the capabilities it exposes, the operations it can execute,
 how their results appear, and the installation's authentication. A dashboard layout
 is one part of that configuration.
 
-The existing filename `dashboard.yaml`, environment variable `SWARMDECK_CONFIG`,
+The existing filename `dashboard.yaml`, environment variable `DECLARACK_CONFIG`,
 Python class `Dashboard`, and Settings terminology remain supported. This guide
 uses “system configuration” to describe their scope; it does not rename those interfaces.
 
@@ -32,7 +32,7 @@ uses “system configuration” to describe their scope; it does not rename thos
 | Layer | Examples | Where it lives |
 | --- | --- | --- |
 | Deployment/bootstrap | Port mapping, socket/host mounts, config source, process environment, Docker secrets | Docker Compose, Swarm service spec, environment variables |
-| System configuration | Targets, enabled features, custom operations/features, Basic Auth references | YAML selected by `SWARMDECK_CONFIG` |
+| System configuration | Targets, enabled features, custom operations/features, Basic Auth references | YAML selected by `DECLARACK_CONFIG` |
 | Adapter definitions | Connection/executor code, built-in operations and UI definitions | `backend/adapters/*`, optional mounted adapter packages |
 | Application source | An application's Compose YAML, GitHub repository/ref, stack deployment inputs | Saved source records, mounted folders, GitHub |
 | Runtime state | Saved stack metadata/PATs, Compose sources, browser table preferences, terminal sessions | Data directory, browser storage, process memory |
@@ -41,6 +41,11 @@ The system config does **not** replace an application's Compose file or the Dock
 daemon's `daemon.json`. It does not continuously reconcile container state. Its
 operations run when requested; enabling a feature is not a command to deploy an
 application. An HTTP environment is just as valid as a Docker environment.
+
+Start with the [included configuration catalog](../configurations/README.md) for
+Docker, Swarm, SSH, Prometheus, or Grafana. See [health checks](HEALTH_CHECKS.md)
+for current health integrations and the proposed scheduler/history direction.
+Upgraders should read the [Declarack rename guide](RENAMING.md).
 
 The main file has these recognized top-level sections:
 
@@ -58,12 +63,12 @@ built-in definition with the same ID. Enable only the desired features per targe
 
 ## Loading and validating configuration
 
-Without `SWARMDECK_CONFIG`, SwarmDeck generates a single local Docker target. It
+Without `DECLARACK_CONFIG`, Declarack generates a single local Docker target. It
 checks the Docker socket to choose Swarm or standalone features. If that check
 fails, the current fallback assumes Swarm; use an explicit file to remove ambiguity.
 The Settings editor is available only when an explicit config file was loaded.
 
-With a file, SwarmDeck loads exactly the targets in that file; it does not add the
+With a file, Declarack loads exactly the targets in that file; it does not add the
 automatic local target. Mount the configuration and all referenced paths into the
 container, then set the environment variable. For the repository's `compose.yaml`,
 a small override can be:
@@ -71,22 +76,22 @@ a small override can be:
 ```yaml
 # compose.config.yaml; paths assume this file is in the repository root.
 services:
-  swarmdeck:
+  declarack:
     environment:
-      SWARMDECK_CONFIG: /etc/swarmdeck/dashboard.yaml
+      DECLARACK_CONFIG: /etc/declarack/dashboard.yaml
     volumes:
-      - ./docs/examples/http-environments.yaml:/etc/swarmdeck/dashboard.yaml:ro
+      - ./docs/examples/http-environments.yaml:/etc/declarack/dashboard.yaml:ro
 ```
 
 ```sh
-# Set SWARMDECK_PASSWORD in your shell or deployment environment first.
+# Set DECLARACK_PASSWORD in your shell or deployment environment first.
 docker compose -f compose.yaml -f compose.config.yaml up -d --build
 ```
 
 The base Compose deployment supplies its existing socket and data mounts. Change
 the example API addresses before using those environments. Settings are loaded at
 startup. Editing a deployment-managed file externally requires restarting or
-redeploying SwarmDeck; there is no automatic file/Git watcher.
+redeploying Declarack; there is no automatic file/Git watcher.
 
 For a local schema check from the repository, with backend dependencies installed:
 
@@ -112,7 +117,7 @@ General rules:
 - IDs for targets, features, operations, and adapters start with a lowercase letter,
   followed by lowercase letters, digits, `_`, `.`, or `-`; maximum length is 80.
 - Labels and titles are human-readable and may contain spaces/capitalization.
-- Paths refer to the filesystem **inside SwarmDeck**, unless a particular setting
+- Paths refer to the filesystem **inside Declarack**, unless a particular setting
   explicitly identifies a remote or worker-host path.
 - The YAML loader does not perform environment substitution, includes, or shell
   expansion. `${TOKEN}` in this YAML is a literal string. Docker Compose's own
@@ -164,7 +169,7 @@ targets:
     connection: docker_socket
     socket: /run/production-docker.sock
     swarm: true
-    agent_image: registry.example.com/swarmdeck@sha256:REPLACE_WITH_IMAGE_DIGEST
+    agent_image: registry.example.com/declarack@sha256:REPLACE_WITH_IMAGE_DIGEST
     host_metrics: true
     worker_socket: /var/run/docker.sock
     metrics_disk_path: /var/lib/docker
@@ -176,13 +181,13 @@ targets pointing at one socket does not create two independent environments.
 
 | Docker target key | Meaning |
 | --- | --- |
-| `socket` | Absolute Unix socket path inside SwarmDeck; mutually exclusive with `ssh_tunnel` |
+| `socket` | Absolute Unix socket path inside Declarack; mutually exclusive with `ssh_tunnel` |
 | `swarm` | Boolean, default false; Swarm operations require an active manager |
-| `agent_image` | Same SwarmDeck image available to worker nodes, preferably pinned by digest |
+| `agent_image` | Same Declarack image available to worker nodes, preferably pinned by digest |
 | `host_metrics` | Enable Swarm host-metric jobs; enabling the feature alone is insufficient |
 | `worker_socket` | Docker socket **on each worker host**, default from runtime settings |
 | `metrics_disk_path` | Absolute **worker-host** path whose filesystem capacity is measured |
-| `stack_root` | Mounted source-folder root; falls back to `SWARMDECK_STACK_ROOT`, then `/stacks` |
+| `stack_root` | Mounted source-folder root; falls back to `DECLARACK_STACK_ROOT`, then `/stacks` |
 | `host_root` | Optional host filesystem mapping for viewing reported Compose source files |
 
 Swarm node-local work uses short-lived jobs pinned to nodes. The manager reads the
@@ -199,18 +204,18 @@ targets:
     swarm: true
     ssh_tunnel:
       host: manager.example.com
-      user: swarmdeck
+      user: declarack
       port: 22
       identity_file: /run/secrets/manager_ssh_key
-      known_hosts_file: /etc/swarmdeck/known_hosts
+      known_hosts_file: /etc/declarack/known_hosts
       remote_socket: /var/run/docker.sock
-    agent_image: registry.example.com/swarmdeck:YOUR_VERSION
+    agent_image: registry.example.com/declarack:YOUR_VERSION
     features: [overview, services, nodes, tasks, stacks, configs, secrets, networks, volumes]
 ```
 
 The tunnel forwards the manager's Unix socket to a temporary local socket.
-SwarmDeck supervises/reconnects the SSH process. The SSH user needs access to the
-remote Docker socket. Identity and known-hosts files must exist in SwarmDeck;
+Declarack supervises/reconnects the SSH process. The SSH user needs access to the
+remote Docker socket. Identity and known-hosts files must exist in Declarack;
 host-key verification is enabled. `port` defaults to 22 and `remote_socket` to
 `/var/run/docker.sock`. Use `swarm: false` and standalone features for a remote
 standalone engine. This is distinct from `connection: ssh` below.
@@ -223,10 +228,10 @@ targets:
     label: Backup host
     connection: ssh
     host: backup.example.com
-    user: swarmdeck
+    user: declarack
     port: 22
     identity_file: /run/secrets/backup_ssh_key
-    known_hosts_file: /etc/swarmdeck/known_hosts
+    known_hosts_file: /etc/declarack/known_hosts
     features: [host_metrics]
 ```
 
@@ -282,7 +287,7 @@ installation capability boundary, not per-user role-based authorization.
 The UI calls `POST /api/v1/targets/TARGET/operations/OPERATION/run` with the input
 mapping as its JSON body. The response wraps executor output as `{"result": ...}`;
 JSONata feature expressions receive the inner result. State-changing HTTP requests
-to SwarmDeck require `X-SwarmDeck-Action: 1` as well as authentication, even when
+to Declarack require `X-Declarack-Action: 1` as well as authentication, even when
 the configured upstream operation is a read. Cross-site action requests are rejected.
 `GET /api/v1/targets` exposes public feature metadata, not connection credentials.
 These endpoints dispatch registered capabilities; they do not accept ad-hoc URLs,
@@ -688,7 +693,7 @@ An application record looks like:
 }
 ```
 
-This contract is illustrative; SwarmDeck does not supply the example upstream APIs.
+This contract is illustrative; Declarack does not supply the example upstream APIs.
 Adapt paths and JSONata to your real API. No new adapter is needed for these HTTP
 calls. The restart button sends the configured request; the upstream implements
 what “restart” actually does.
@@ -722,12 +727,12 @@ permission system. The current code does not offer a toggle to lift this restric
 ### File storage
 
 ```text
-SWARMDECK_CONFIG=/etc/swarmdeck/dashboard.yaml
-SWARMDECK_CONFIG_STORE=file
-SWARMDECK_CONFIG_EDIT=1
+DECLARACK_CONFIG=/etc/declarack/dashboard.yaml
+DECLARACK_CONFIG_STORE=file
+DECLARACK_CONFIG_EDIT=1
 ```
 
-`file` is the default store. Without `SWARMDECK_CONFIG_EDIT=1`, Settings is read-only.
+`file` is the default store. Without `DECLARACK_CONFIG_EDIT=1`, Settings is read-only.
 With it, supported changes replace the validated file atomically, retain the
 previous content as `dashboard.yaml.previous`, and update the running target model.
 Mount the **enclosing directory writable**, not a single bind-mounted file, for
@@ -737,12 +742,12 @@ to execution definitions or auth. External file changes still need restart.
 ### GitHub storage
 
 ```text
-SWARMDECK_CONFIG=/etc/swarmdeck/dashboard.yaml
-SWARMDECK_CONFIG_STORE=git
-SWARMDECK_CONFIG_GIT_REPO=your-org/your-config-repo
-SWARMDECK_CONFIG_GIT_BRANCH=main
-SWARMDECK_CONFIG_GIT_PATH=swarmdeck/dashboard.yaml
-SWARMDECK_CONFIG_GIT_TOKEN_FILE=/run/secrets/config_git_token
+DECLARACK_CONFIG=/etc/declarack/dashboard.yaml
+DECLARACK_CONFIG_STORE=git
+DECLARACK_CONFIG_GIT_REPO=your-org/your-config-repo
+DECLARACK_CONFIG_GIT_BRANCH=main
+DECLARACK_CONFIG_GIT_PATH=declarack/dashboard.yaml
+DECLARACK_CONFIG_GIT_TOKEN_FILE=/run/secrets/config_git_token
 ```
 
 Runtime startup still reads the **local mounted file**. Settings reads the configured
@@ -756,17 +761,17 @@ GitHub-specific, not a generic Git remote or repository watcher.
 ### Swarm config storage
 
 ```text
-SWARMDECK_CONFIG=/etc/swarmdeck/dashboard.yaml
-SWARMDECK_CONFIG_STORE=swarm
-SWARMDECK_CONFIG_SERVICE=your-stack_swarmdeck
-SWARMDECK_CONFIG_SOCKET=/var/run/docker.sock
-SWARMDECK_CONFIG_MOUNT=/etc/swarmdeck/dashboard.yaml
+DECLARACK_CONFIG=/etc/declarack/dashboard.yaml
+DECLARACK_CONFIG_STORE=swarm
+DECLARACK_CONFIG_SERVICE=your-stack_declarack
+DECLARACK_CONFIG_SOCKET=/var/run/docker.sock
+DECLARACK_CONFIG_MOUNT=/etc/declarack/dashboard.yaml
 ```
 
-The named service must mount a Swarm config at `SWARMDECK_CONFIG_MOUNT`. Settings
+The named service must mount a Swarm config at `DECLARACK_CONFIG_MOUNT`. Settings
 reads that attachment through the selected manager socket. Saving validates the
 revision, creates a versioned Swarm config, and updates the service's config
-attachment. Swarm then redeploys SwarmDeck. The old config remains available for
+attachment. Swarm then redeploys Declarack. The old config remains available for
 Docker rollback; there is no automatic config-pruning policy. Keep your external
 deployment specification aligned so a later stack deploy does not restore an old
 attachment. The settings socket is separate from targets' connection definitions.
@@ -777,12 +782,12 @@ attachment. The settings socket is separate from targets' connection definitions
 auth:
   provider: basic
   username: admin
-  password_file: /run/secrets/swarmdeck_admin_password
+  password_file: /run/secrets/declarack_admin_password
 ```
 
 Only installation-wide Basic Auth is implemented. `provider` defaults to `basic`,
 `username` to `admin`. A configured `password_file` takes precedence over
-`SWARMDECK_PASSWORD`. Without one, set `SWARMDECK_PASSWORD` for a non-demo server.
+`DECLARACK_PASSWORD`. Without one, set `DECLARACK_PASSWORD` for a non-demo server.
 There is no inline `auth.password`, user database, role mapping, or per-target login.
 Settings and operation APIs use the installation's authentication.
 
@@ -793,10 +798,10 @@ secret names or automatic Docker API lookups. Mount the secret first:
 ```yaml
 # Deployment Compose/Swarm fragment, not system YAML.
 services:
-  swarmdeck:
-    secrets: [swarmdeck_admin_password]
+  declarack:
+    secrets: [declarack_admin_password]
 secrets:
-  swarmdeck_admin_password:
+  declarack_admin_password:
     external: true
 ```
 
@@ -817,29 +822,29 @@ These configure the process/deployment, not arbitrary interpolation in system YA
 
 | Variable | Default / purpose |
 | --- | --- |
-| `SWARMDECK_CONFIG` | Unset: generated local target; set: load system YAML from this path |
-| `SWARMDECK_ADAPTER_DIR` | Extra adapter root, default `/etc/swarmdeck/adapters` when loading configured targets |
-| `SWARMDECK_PASSWORD` | Required outside demo unless `auth.password_file` supplies it |
-| `SWARMDECK_MODE` | `demo` enables demo data; cannot combine demo with an explicit config file |
+| `DECLARACK_CONFIG` | Unset: generated local target; set: load system YAML from this path |
+| `DECLARACK_ADAPTER_DIR` | Extra adapter root, default `/etc/declarack/adapters` when loading configured targets |
+| `DECLARACK_PASSWORD` | Required outside demo unless `auth.password_file` supplies it |
+| `DECLARACK_MODE` | `demo` enables demo data; cannot combine demo with an explicit config file |
 | `HOST` | Python default `127.0.0.1`; runtime image sets `0.0.0.0` |
 | `PORT` | `8080` |
 | `DOCKER_SOCKET` | `/var/run/docker.sock`; generated target and settings-socket fallback |
-| `SWARMDECK_DATA` | `/data`; persistent application source/credential state |
-| `SWARMDECK_STACK_ROOT` | `/stacks`; mounted application source-folder root |
-| `SWARMDECK_COMPOSE_HOST_ROOT` | Unset; opt-in mapping for viewing reported host Compose files |
-| `SWARMDECK_AGENT_IMAGE` | Empty; fallback image for Swarm jobs |
-| `SWARMDECK_HOST_METRICS` | Enabled only by `1`; fallback flag for Swarm metric jobs |
-| `SWARMDECK_HOST_DISK_PATH` | `/etc`; fallback worker-host path for disk measurement |
-| `SWARMDECK_WORKER_SOCKET` | `/var/run/docker.sock`; fallback worker-host Docker socket |
-| `SWARMDECK_CONFIG_STORE` | `file`; alternatives `git`, `swarm` |
-| `SWARMDECK_CONFIG_EDIT` | File-store writes enabled only by `1` |
-| `SWARMDECK_CONFIG_SOCKET` | Defaults to `DOCKER_SOCKET`; manager connection for Swarm Settings storage |
-| `SWARMDECK_CONFIG_SERVICE` | Required Swarm service ID/name for Swarm Settings storage |
-| `SWARMDECK_CONFIG_MOUNT` | Defaults to `SWARMDECK_CONFIG`; service config attachment path |
-| `SWARMDECK_CONFIG_GIT_REPO` | Required `owner/repository` for GitHub storage |
-| `SWARMDECK_CONFIG_GIT_BRANCH` | `main` |
-| `SWARMDECK_CONFIG_GIT_PATH` | `dashboard.yaml`, relative to the GitHub repository |
-| `SWARMDECK_CONFIG_GIT_TOKEN_FILE` | Optional mounted GitHub Settings credential |
+| `DECLARACK_DATA` | `/data`; persistent application source/credential state |
+| `DECLARACK_STACK_ROOT` | `/stacks`; mounted application source-folder root |
+| `DECLARACK_COMPOSE_HOST_ROOT` | Unset; opt-in mapping for viewing reported host Compose files |
+| `DECLARACK_AGENT_IMAGE` | Empty; fallback image for Swarm jobs |
+| `DECLARACK_HOST_METRICS` | Enabled only by `1`; fallback flag for Swarm metric jobs |
+| `DECLARACK_HOST_DISK_PATH` | `/etc`; fallback worker-host path for disk measurement |
+| `DECLARACK_WORKER_SOCKET` | `/var/run/docker.sock`; fallback worker-host Docker socket |
+| `DECLARACK_CONFIG_STORE` | `file`; alternatives `git`, `swarm` |
+| `DECLARACK_CONFIG_EDIT` | File-store writes enabled only by `1` |
+| `DECLARACK_CONFIG_SOCKET` | Defaults to `DOCKER_SOCKET`; manager connection for Swarm Settings storage |
+| `DECLARACK_CONFIG_SERVICE` | Required Swarm service ID/name for Swarm Settings storage |
+| `DECLARACK_CONFIG_MOUNT` | Defaults to `DECLARACK_CONFIG`; service config attachment path |
+| `DECLARACK_CONFIG_GIT_REPO` | Required `owner/repository` for GitHub storage |
+| `DECLARACK_CONFIG_GIT_BRANCH` | `main` |
+| `DECLARACK_CONFIG_GIT_PATH` | `dashboard.yaml`, relative to the GitHub repository |
+| `DECLARACK_CONFIG_GIT_TOKEN_FILE` | Optional mounted GitHub Settings credential |
 
 Explicit Docker targets require a `socket` or `ssh_tunnel`; they do not inherit a
 missing socket from `DOCKER_SOCKET`. Per-target `agent_image`, `host_metrics`,
@@ -848,7 +853,7 @@ With `legacy_workspace`, several worker fallbacks are reassigned from that targe
 during startup, so explicitly setting worker options on each Swarm target is the
 clearest multi-environment setup.
 
-`SWARMDECK_COMPOSE_HOST_ROOT` applies to local Docker targets; tunneled targets
+`DECLARACK_COMPOSE_HOST_ROOT` applies to local Docker targets; tunneled targets
 require an explicit `host_root`. A local mount cannot read another server's
 filesystem. On native Linux, the optional deployment override maps `/` read-only
 to `/mnt/host`. Docker Desktop/macOS uses `/Users` to `/mnt/host/Users` instead.
@@ -856,7 +861,7 @@ See [host source viewing](../README.md#view-existing-compose-files-from-the-host
 and the two `compose.host-files*.yaml` overrides. Viewing a file neither imports it
 as deployment source nor changes the Compose project.
 
-Deployment-only names in `compose.yaml`, such as `SWARMDECK_STACKS_DIR`, are Docker
+Deployment-only names in `compose.yaml`, such as `DECLARACK_STACKS_DIR`, are Docker
 Compose substitution variables, not separately read backend environment variables.
 Registry/build secrets belong to the image build workflow, not the system YAML.
 
@@ -867,7 +872,7 @@ are separate. Keep the data volume when you rely on GUI-managed sources.
 
 | State | Current storage |
 | --- | --- |
-| Swarm stack source metadata, last deployment/commit | `swarmdeck.sqlite` under the target's data directory |
+| Swarm stack source metadata, last deployment/commit | `declarack.sqlite` under the target's data directory |
 | GitHub stack PAT | Encrypted token column in that SQLite database |
 | PAT encryption key | `credential.key` alongside the database |
 | Standalone Compose source definition | `compose/<project>/source.json` under target data directory |
@@ -876,7 +881,7 @@ are separate. Keep the data volume when you rely on GUI-managed sources.
 | Table density, columns, main page size | Browser local storage |
 | Terminal sessions and inventory snapshots | In-memory/session state, not durable history |
 
-Configured Docker targets normally use `SWARMDECK_DATA/targets/<target-id>`.
+Configured Docker targets normally use `DECLARACK_DATA/targets/<target-id>`.
 `legacy_workspace` keeps that target's existing state at the data root and bridges
 old bookmarks; it must name a configured Swarm target. Startup also enables
 `overview`, `stacks`, `configs`, and `secrets` on that legacy target. Renaming a target
@@ -895,7 +900,7 @@ it does not have the GitHub-backed stack source workflow. Reported Docker Compos
 file paths are discovery metadata until explicitly viewed through `host_root` or
 saved as a source. Lifecycle actions require saved sources and fresh preview digests.
 
-Swarm config-backed **system settings** do not make all SwarmDeck application state
+Swarm config-backed **system settings** do not make all Declarack application state
 stateless. GUI-managed stack sources/PATs and saved Compose sources still need their
 data directory. External source management can reduce that state, but the current
 implementation does not reconstruct all saved source metadata from Swarm configs.

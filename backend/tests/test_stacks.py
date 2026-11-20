@@ -13,7 +13,7 @@ class StackRemoval(unittest.TestCase):
              patch.object(server, "run_cli", return_value="Removing service web") as cli, \
              patch.object(server, "records") as records:
             response = server.app.test_client().post(
-                "/api/stacks/frontend/remove", headers={"Authorization": auth, "X-SwarmDeck-Action": "1"}
+                "/api/stacks/frontend/remove", headers={"Authorization": auth, "X-Declarack-Action": "1"}
             )
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json["output"], "Removing service web")
@@ -24,7 +24,7 @@ class StackRemoval(unittest.TestCase):
     def test_demo_never_runs_removal(self):
         with patch.multiple(server, DEMO=True, DASHBOARD=None), patch.object(server, "run_cli") as cli:
             response = server.app.test_client().post(
-                "/api/stacks/frontend/remove", headers={"X-SwarmDeck-Action": "1"}
+                "/api/stacks/frontend/remove", headers={"X-Declarack-Action": "1"}
             )
         self.assertEqual(response.status_code, 200)
         self.assertIn("Demo mode", response.json["output"])
@@ -137,5 +137,5 @@ targets:
                 self.assertEqual(source["tag"], target)
                 self.assertTrue(source["hasToken"])
                 self.assertNotIn("token", source)
-            self.assertTrue((Path(directory) / "swarmdeck.sqlite").is_file())
-            self.assertTrue((Path(directory) / "targets" / "staging" / "swarmdeck.sqlite").is_file())
+            self.assertTrue((Path(directory) / "declarack.sqlite").is_file())
+            self.assertTrue((Path(directory) / "targets" / "staging" / "declarack.sqlite").is_file())

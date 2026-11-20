@@ -148,7 +148,7 @@ def discover(roots, services):
             raise ConfigError(f"{adapter_id}: expected file:function entrypoint.")
         file, function = entrypoint.rsplit(":", 1)
         path = package_path(root, file)
-        module_name = "_swarmdeck_adapter_" + adapter_id.encode().hex()
+        module_name = "_declarack_adapter_" + adapter_id.encode().hex()
         spec = spec_from_file_location(module_name, path, submodule_search_locations=[str(root)])
         if not spec or not spec.loader:
             raise ConfigError(f"{adapter_id}: cannot import {file}.")

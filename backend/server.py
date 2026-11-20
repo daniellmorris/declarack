@@ -22,6 +22,7 @@ from contextlib import contextmanager
 
 import yaml
 
+from backend.compatibility import setting, database_path, is_worker, worker_expiry, LEGACY_WORKER_LABEL, LEGACY_ACTION_HEADER
 from backend import node_agent
 from backend.adapters_support import decode_output
 from backend.configuration_store import FileSettings, GitHubSettings, SwarmSettings
@@ -36,17 +37,17 @@ from waitress import serve
 from backend.demo_data import demo_docker
 from backend.ssh_transport import TunnelSpec, docker_socket, isolated_tunnels, pool
 
-DEMO = os.environ.get("SWARMDECK_MODE") == "demo"
-PASSWORD = os.environ.get("SWARMDECK_PASSWORD")
+DEMO = setting("DECLARACK_MODE") == "demo"
+PASSWORD = setting("DECLARACK_PASSWORD")
 USERNAME = "admin"
 DASHBOARD = None
 LEGACY_TARGET = None
 SETTINGS = None
 SOCKET = os.environ.get("DOCKER_SOCKET", "/var/run/docker.sock")
 WEB = Path(__file__).resolve().parents[1] / "frontend" / "dist"
-STACK_ROOT = Path(os.environ.get("SWARMDECK_STACK_ROOT", "/stacks")).resolve()
+STACK_ROOT = Path(setting("DECLARACK_STACK_ROOT", "/stacks")).resolve()
 demo_dir = tempfile.TemporaryDirectory() if DEMO else None
-DATA = Path(demo_dir.name if DEMO else os.environ.get("SWARMDECK_DATA", "/data"))
+DATA = Path(demo_dir.name if DEMO else setting("DECLARACK_DATA", "/data"))
 COMPOSE_MAX = 512 * 1024
 ARCHIVE_MAX = 16 * 1024 * 1024
 NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,63}")
@@ -85,12 +86,12 @@ def stack_lock():
         return DEPLOY_LOCKS.setdefault(key, threading.Lock())
 
 AGENT_SLOTS = threading.BoundedSemaphore(3)
-AGENT_IMAGE = os.environ.get("SWARMDECK_AGENT_IMAGE", "")
-HOST_METRICS = os.environ.get("SWARMDECK_HOST_METRICS") == "1"
-METRICS_DISK_PATH = os.environ.get("SWARMDECK_HOST_DISK_PATH", "/etc")
-WORKER_SOCKET = os.environ.get("SWARMDECK_WORKER_SOCKET", "/var/run/docker.sock")
-AGENT_LABEL = "io.swarmdeck.worker-job"
-AGENT_TTL = "io.swarmdeck.worker-job.expires"
+AGENT_IMAGE = setting("DECLARACK_AGENT_IMAGE", "")
+HOST_METRICS = setting("DECLARACK_HOST_METRICS") == "1"
+METRICS_DISK_PATH = setting("DECLARACK_HOST_DISK_PATH", "/etc")
+WORKER_SOCKET = setting("DECLARACK_WORKER_SOCKET", "/var/run/docker.sock")
+AGENT_LABEL = "io.declarack.worker-job"
+AGENT_TTL = "io.declarack.worker-job.expires"
 DEMO_VOLUMES = {
     "n1": {"gateway-cache": ["gateway.1"]},
     "n2": {"postgres-data": ["postgres.1"], "app-cache": []},
@@ -149,13 +150,13 @@ def docker(path, method="GET", body=None, *, binary=False, socket_path=None):
 
 def manager():
     if not DEMO and not docker("/info").get("Swarm", {}).get("ControlAvailable"):
-        raise ApiError("Connect SwarmDeck to an active Swarm manager.", 409)
+        raise ApiError("Connect Declarack to an active Swarm manager.", 409)
 
 
 def init(directory=None):
     directory = directory or DATA
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)
-    with sqlite3.connect(directory / "swarmdeck.sqlite") as db:
+    with sqlite3.connect(database_path(directory)) as db:
         db.execute("""CREATE TABLE IF NOT EXISTS stacks (
             name TEXT PRIMARY KEY, source TEXT NOT NULL, token BLOB,
             deployed TEXT, commit_sha TEXT
@@ -170,9 +171,9 @@ def init(directory=None):
 
 
 def records(name=None):
-    if FEATURE_TARGET.get() and not (storage_path() / "swarmdeck.sqlite").exists():
+    if FEATURE_TARGET.get() and not database_path(storage_path()).exists():
         return [] if name is None else None
-    with sqlite3.connect(storage_path() / "swarmdeck.sqlite") as db:
+    with sqlite3.connect(database_path(storage_path())) as db:
         if name is None:
             return db.execute("SELECT name,source,deployed,commit_sha,token IS NOT NULL FROM stacks ORDER BY name").fetchall()
         return db.execute("SELECT source,token FROM stacks WHERE name=?", (name,)).fetchone()
@@ -217,12 +218,12 @@ def authorize():
     if not DEMO:
         expected = "Basic " + base64.b64encode(f"{USERNAME}:{PASSWORD}".encode()).decode()
         if not hmac.compare_digest(request.headers.get("Authorization", "").encode(), expected.encode()):
-            return "SwarmDeck login required.", 401, {"WWW-Authenticate": 'Basic realm="SwarmDeck", charset="UTF-8"'}
+            return "Declarack login required.", 401, {"WWW-Authenticate": 'Basic realm="Declarack", charset="UTF-8"'}
     if DASHBOARD is not None and not (DASHBOARD.legacy_workspace or LEGACY_TARGET is not None) and request.path.startswith("/api/") and not request.path.startswith("/api/v1/"):
         raise ApiError("Use operations configured for this dashboard.", 404)
     if request.method in ("POST", "PUT", "DELETE", "PATCH"):
-        if request.headers.get("X-SwarmDeck-Action") != "1" or request.headers.get("Sec-Fetch-Site") == "cross-site":
-            raise ApiError("Action requires a request from SwarmDeck.", 403)
+        if request.headers.get("X-Declarack-Action", request.headers.get(LEGACY_ACTION_HEADER)) != "1" or request.headers.get("Sec-Fetch-Site") == "cross-site":
+            raise ApiError("Action requires a request from Declarack.", 403)
 
 
 @app.after_request
@@ -319,7 +320,7 @@ def state():
     clean_services = []
     for service in services:
         spec = service["Spec"]
-        if spec.get("Labels", {}).get(AGENT_LABEL) == "1":
+        if is_worker(spec.get("Labels", {})):
             continue
         template = spec["TaskTemplate"].get("ContainerSpec", {})
         clean_services.append({"ID": service["ID"], "ServiceStatus": service.get("ServiceStatus"),
@@ -369,7 +370,7 @@ def network_detail(network_id, call=None):
     if detail["scope"] == "swarm" and call("/info").get("Swarm", {}).get("ControlAvailable"):
         for service in call("/services"):
             spec = service["Spec"]
-            if (spec.get("Labels") or {}).get(AGENT_LABEL) == "1":
+            if is_worker(spec.get("Labels")):
                 continue
             targets = {item.get("Target") for item in (spec.get("TaskTemplate", {}).get("Networks") or []) + (spec.get("Networks") or [])}
             targets.update(item.get("NetworkID") for item in (service.get("Endpoint") or {}).get("VirtualIPs") or [])
@@ -532,7 +533,7 @@ def save_stack(name, body=None):
                 saved_token = current[1]
     else:
         raise ApiError("Choose a stack source.")
-    with sqlite3.connect(storage_path() / "swarmdeck.sqlite") as db:
+    with sqlite3.connect(database_path(storage_path())) as db:
         db.execute("""INSERT INTO stacks (name,source,token) VALUES (?,?,?)
                       ON CONFLICT(name) DO UPDATE SET source=excluded.source, token=excluded.token""",
                    (name, json.dumps(source), saved_token))
@@ -543,11 +544,11 @@ class GitHubRedirect(HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, message, headers, url):
         if urlsplit(url).scheme != "https" or urlsplit(url).netloc != "codeload.github.com":
             raise ApiError("Unexpected GitHub redirect.", 502)
-        return Request(url, headers={"User-Agent": "SwarmDeck"})
+        return Request(url, headers={"User-Agent": "Declarack"})
 
 
 def github_get(url, token, limit):
-    headers = {"User-Agent": "SwarmDeck", "Accept": "application/vnd.github+json"}
+    headers = {"User-Agent": "Declarack", "Accept": "application/vnd.github+json"}
     if token:
         headers["Authorization"] = f"Bearer {token}"
     try:
@@ -610,7 +611,7 @@ def read_compose(path):
 
 def run_cli(args, directory=None, content=None):
     # Pass only the runtime variables Docker needs. Keep dashboard credentials out of interpolation.
-    env = {"PATH": os.environ["PATH"], "DOCKER_HOST": f"unix://{manager_socket()}", "DOCKER_CONFIG": "/etc/swarmdeck/docker"}
+    env = {"PATH": os.environ["PATH"], "DOCKER_HOST": f"unix://{manager_socket()}", "DOCKER_CONFIG": "/etc/declarack/docker"}
     with tempfile.TemporaryFile() as output:
         try:
             result = subprocess.run(["docker", "stack", *args], cwd=directory, env=env, input=content.encode() if content is not None else b"",
@@ -785,7 +786,7 @@ def stack_operation(name, operation, body=None):
             if DEMO:
                 return {"output": "Demo mode: no changes were sent to Docker.", "commit": sha}
             output = deploy_stack(name, mode, compose.parent, content, clear)
-            with sqlite3.connect(storage_path() / "swarmdeck.sqlite") as db:
+            with sqlite3.connect(database_path(storage_path())) as db:
                 db.execute("UPDATE stacks SET deployed=strftime('%Y-%m-%dT%H:%M:%SZ','now'), commit_sha=? WHERE name=?", (sha, name))
             return {"output": output or "Docker accepted the deployment.", "commit": sha}
     finally:
@@ -836,12 +837,12 @@ def worker_spec(node_id, job_name, operation, volume_name, *, target=None, bindi
     if profile == "docker_socket":
         sources[target.get("worker_socket", WORKER_SOCKET)] = "/var/run/docker.sock"
     if host_metrics and not Path(disk_path).is_absolute():
-        raise ApiError("Set SWARMDECK_HOST_DISK_PATH to an absolute node path.", 409)
+        raise ApiError("Set DECLARACK_HOST_DISK_PATH to an absolute node path.", 409)
     if host_metrics:
         sources[disk_path] = "/host-disk"
     env = ["PYTHONDONTWRITEBYTECODE=1"]
     if host_metrics:
-        env.append("SWARMDECK_HOST_DISK_PATH=" + disk_path)
+        env.append("DECLARACK_HOST_DISK_PATH=" + disk_path)
     mounts = [{"Type": "bind", "Source": source, "Target": target, "ReadOnly": host_metrics,
                **({"BindOptions": {"NonRecursive": True}} if target == "/host-disk" else {})}
               for source, target in sources.items()]
@@ -894,7 +895,7 @@ def worker_operation(node_id, operation, name, *, call=None, target=None, bindin
     call = call or docker
     target = target or {}
     if not target.get("agent_image", AGENT_IMAGE):
-        raise ApiError("Set the published SwarmDeck image to enable node jobs.", 409)
+        raise ApiError("Set the published Declarack image to enable node jobs.", 409)
     metrics_job = binding["mount_profile"] == "host_metrics" if binding else operation == "metrics"
     if metrics_job and not target.get("host_metrics", HOST_METRICS):
         raise ApiError("Enable host metrics on this target to collect snapshots.", 409)
@@ -903,7 +904,7 @@ def worker_operation(node_id, operation, name, *, call=None, target=None, bindin
         raise ApiError("This node must be ready and active to run a worker job.", 409)
     if not AGENT_SLOTS.acquire(blocking=False):
         raise ApiError("All node job slots are busy. Try again shortly.", 429)
-    job_name = "swarmdeck-node-" + uuid4().hex
+    job_name = "declarack-node-" + uuid4().hex
     try:
         spec = worker_spec(node_id, job_name, operation, name, target=target, binding=binding, command=command)
         job_id = call("/services/create", "POST", spec)["ID"]
@@ -931,23 +932,24 @@ def configured_worker(call, target, node_id, binding, command):
 
 
 def cleanup_workers(target, stop):
-    query = quote(json.dumps({"label": [AGENT_LABEL + "=1"]}), safe="")
+    queries = [quote(json.dumps({"label": [label + "=1"]}), safe="") for label in (AGENT_LABEL, LEGACY_WORKER_LABEL)]
     while not stop.is_set():
         try:
             socket_path = docker_socket(target)
             if stop.is_set():
                 return
-            for service in docker("/services?filters=" + query, socket_path=socket_path):
-                expiry = service["Spec"].get("Labels", {}).get(AGENT_TTL, "")
-                if expiry.isdecimal() and int(expiry) < time.time():
-                    docker("/services/" + service["ID"], "DELETE", socket_path=socket_path)
-            for network in docker("/networks?filters=" + query, socket_path=socket_path):
-                expiry = network.get("Labels", {}).get(AGENT_TTL, "")
-                if expiry.isdecimal() and int(expiry) < time.time():
-                    try:
-                        docker("/networks/" + network["Id"], "DELETE", socket_path=socket_path)
-                    except ApiError:
-                        pass
+            for query in queries:
+                for service in docker("/services?filters=" + query, socket_path=socket_path):
+                    expiry = worker_expiry(service["Spec"].get("Labels", {}))
+                    if expiry.isdecimal() and int(expiry) < time.time():
+                        docker("/services/" + service["ID"], "DELETE", socket_path=socket_path)
+                for network in docker("/networks?filters=" + query, socket_path=socket_path):
+                    expiry = worker_expiry(network.get("Labels", {}))
+                    if expiry.isdecimal() and int(expiry) < time.time():
+                        try:
+                            docker("/networks/" + network["Id"], "DELETE", socket_path=socket_path)
+                        except ApiError:
+                            pass
         except (ApiError, OperationError):
             pass
         stop.wait(60)
@@ -994,21 +996,21 @@ def ensure_cleanup(dashboard):
 
 
 def setup_settings(path):
-    store = os.environ.get("SWARMDECK_CONFIG_STORE", "file")
+    store = setting("DECLARACK_CONFIG_STORE", "file")
     if store == "file":
-        return FileSettings(path, os.environ.get("SWARMDECK_CONFIG_EDIT") == "1")
+        return FileSettings(path, setting("DECLARACK_CONFIG_EDIT") == "1")
     if store == "swarm":
-        socket_path = os.environ.get("SWARMDECK_CONFIG_SOCKET", SOCKET)
-        service = os.environ.get("SWARMDECK_CONFIG_SERVICE")
+        socket_path = setting("DECLARACK_CONFIG_SOCKET", SOCKET)
+        service = setting("DECLARACK_CONFIG_SERVICE")
         if not service:
-            raise ConfigError("Set SWARMDECK_CONFIG_SERVICE to the dashboard's Swarm service.")
+            raise ConfigError("Set DECLARACK_CONFIG_SERVICE to the dashboard's Swarm service.")
         call = lambda route, method="GET", body=None: docker(route, method, body, socket_path=socket_path)
-        return SwarmSettings(path, call, service, os.environ.get("SWARMDECK_CONFIG_MOUNT", path))
+        return SwarmSettings(path, call, service, setting("DECLARACK_CONFIG_MOUNT", path))
     if store == "git":
-        secret = os.environ.get("SWARMDECK_CONFIG_GIT_TOKEN_FILE")
-        return GitHubSettings(path, os.environ.get("SWARMDECK_CONFIG_GIT_REPO", ""),
-                              os.environ.get("SWARMDECK_CONFIG_GIT_BRANCH", "main"),
-                              os.environ.get("SWARMDECK_CONFIG_GIT_PATH", "dashboard.yaml"),
+        secret = setting("DECLARACK_CONFIG_GIT_TOKEN_FILE")
+        return GitHubSettings(path, setting("DECLARACK_CONFIG_GIT_REPO", ""),
+                              setting("DECLARACK_CONFIG_GIT_BRANCH", "main"),
+                              setting("DECLARACK_CONFIG_GIT_PATH", "dashboard.yaml"),
                               read_credential(secret) if secret else None)
     raise ConfigError("Choose file, swarm, or git config storage.")
 
@@ -1021,7 +1023,7 @@ def swarm_feature(target, operation, values):
             else:
                 manager()
                 services, nodes, tasks = docker("/services?status=true"), docker("/nodes"), docker("/tasks")
-            services = [item for item in services if (item["Spec"].get("Labels") or {}).get(AGENT_LABEL) != "1"]
+            services = [item for item in services if not is_worker(item["Spec"].get("Labels"))]
             service_names = {item["ID"]: item["Spec"]["Name"] for item in services}
             node_names = {item["ID"]: item.get("Description", {}).get("Hostname") or item["ID"] for item in nodes}
             status_rows = sorted((task for task in tasks if task["ServiceID"] in service_names),
@@ -1083,7 +1085,7 @@ def swarm_feature(target, operation, values):
 
 
 def load_dashboard(path=None, adapter_directory=None):
-    roots = [Path(__file__).resolve().parent / "adapters", Path(adapter_directory or "/etc/swarmdeck/adapters")]
+    roots = [Path(__file__).resolve().parent / "adapters", Path(adapter_directory or "/etc/declarack/adapters")]
     services = {"demo_mode": DEMO, "docker_request": docker, "agent_run": node_agent.run, "swarm_exec": configured_worker,
                 "docker_update": apply_docker_update, "docker_log_text": log_text, "swarm_feature": swarm_feature}
     if DEMO:
@@ -1109,12 +1111,12 @@ def load_dashboard(path=None, adapter_directory=None):
 
 
 if __name__ == "__main__":
-    config_path = os.environ.get("SWARMDECK_CONFIG")
+    config_path = setting("DECLARACK_CONFIG")
     if config_path:
         if DEMO:
             raise SystemExit("Use demo mode or configured targets in separate processes.")
         try:
-            DASHBOARD = load_dashboard(config_path, os.environ.get("SWARMDECK_ADAPTER_DIR"))
+            DASHBOARD = load_dashboard(config_path, setting("DECLARACK_ADAPTER_DIR"))
             SETTINGS = setup_settings(config_path)
         except ConfigError as error:
             raise SystemExit(str(error)) from error
@@ -1128,7 +1130,7 @@ if __name__ == "__main__":
             WORKER_SOCKET = target.get("worker_socket", WORKER_SOCKET)
             METRICS_DISK_PATH = target.get("metrics_disk_path", METRICS_DISK_PATH)
     if not DEMO and not PASSWORD:
-        raise SystemExit("Set SWARMDECK_PASSWORD or run with SWARMDECK_MODE=demo.")
+        raise SystemExit("Set DECLARACK_PASSWORD or run with DECLARACK_MODE=demo.")
     if DASHBOARD is None:
         CIPHER = init()
         DASHBOARD = load_dashboard()

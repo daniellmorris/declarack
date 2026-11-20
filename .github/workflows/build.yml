@@ -13,7 +13,7 @@ permissions:
 
 env:
   REGISTRY: ghcr.io
-  IMAGE_NAME: ${{ github.repository }}   # daniellmorris/swarmdeck
+  IMAGE_NAME: ${{ github.repository }}   # daniellmorris/declarack
 
 jobs:
   test:
@@ -90,4 +90,4 @@ jobs:
         if: ${{ github.event_name != 'pull_request' }}
         run: |
           echo "Published ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}@${{ steps.build.outputs.digest }}"
-          echo "Set SWARMDECK_AGENT_IMAGE to the digest above so nodes pin the exact build."
+          echo "Set DECLARACK_AGENT_IMAGE to the digest above so nodes pin the exact build."

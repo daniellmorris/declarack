@@ -8,7 +8,7 @@ import json
 from backend.container_terminal import terminals
 from backend.dashboard_core import OperationError
 
-JOB_LABEL = 'io.swarmdeck.worker-job'
+JOB_LABEL = 'io.declarack.worker-job'
 TTL_LABEL = JOB_LABEL + '.expires'
 
 
@@ -66,7 +66,7 @@ class SwarmTerminals:
             raise OperationError('Choose a running task with a container assigned to a node.', 409)
         image = target.get('agent_image')
         if not image:
-            raise OperationError('Set agent_image to the published SwarmDeck image to enable worker terminals.', 409)
+            raise OperationError('Set agent_image to the published Declarack image to enable worker terminals.', 409)
         node_names = {}
         for node_id in {task['NodeID'], swarm['NodeID']}:
             node = call('/nodes/' + node_id)
@@ -79,7 +79,7 @@ class SwarmTerminals:
         if not self.slots.acquire(blocking=False):
             raise OperationError('All Swarm terminal slots are busy.', 429)
         token = secrets.token_hex(24)
-        prefix = 'swarmdeck-terminal-' + secrets.token_hex(6)
+        prefix = 'declarack-terminal-' + secrets.token_hex(6)
         network = None
         jobs = []
         session_token = None

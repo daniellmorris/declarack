@@ -1,0 +1,21 @@
+# Full system configuration: local Docker plus a remote Swarm manager.
+# Mount existing SSH identity/known-hosts files and replace the manager address.
+targets:
+  local:
+    label: Local Docker
+    connection: docker_socket
+    socket: /var/run/docker.sock
+    features: [compose, containers, images, networks, volumes, disk_usage]
+  production:
+    label: Remote production Swarm
+    connection: docker_socket
+    swarm: true
+    ssh_tunnel:
+      host: manager.example.com
+      user: declarack
+      identity_file: /run/secrets/manager_ssh_key
+      known_hosts_file: /etc/declarack/known_hosts
+      remote_socket: /var/run/docker.sock
+    agent_image: ghcr.io/daniellmorris/declarack:latest
+    host_metrics: true
+    features: [overview, services, nodes, tasks, stacks, configs, secrets, networks, volumes, host_metrics]

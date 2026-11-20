@@ -34,7 +34,7 @@ export default function JsonInspector({ value, title = 'Full Docker JSON', onClo
   }
   function download() {
     const url=URL.createObjectURL(new Blob([text], {type:'application/json'}));
-    const anchor=document.createElement('a'); anchor.href=url;anchor.download='swarmdeck-inspect.json';anchor.click();
+    const anchor=document.createElement('a'); anchor.href=url;anchor.download='declarack-inspect.json';anchor.click();
     setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
   return <section className="json-inspector space-y-3 rounded-lg border border-border bg-canvas p-3" aria-label={title}>

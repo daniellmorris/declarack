@@ -1,6 +1,6 @@
 # Docker GUI action coverage
 
-SwarmDeck exposes operations through adapter YAML, not resource-specific JSX.
+Declarack exposes operations through adapter YAML, not resource-specific JSX.
 The table distinguishes implemented actions from candidates for broader Docker CLI coverage.
 
 | Resource | Implemented | Next useful actions |
@@ -97,7 +97,7 @@ as zero. Refreshing inventory clears the previous size snapshot.
 On Swarm, collection runs as a read operation through the existing short-lived
 node jobs, for one node or all selected nodes. Each result retains node identity;
 node errors remain visible alongside successful results. Publish and configure
-the updated image for both the dashboard and `SWARMDECK_AGENT_IMAGE` before using
+the updated image for both the dashboard and `DECLARACK_AGENT_IMAGE` before using
 this new node-agent operation. No worker SSH is used.
 
 The generic action renderer supports `immediate: true` for input-free read actions
@@ -176,7 +176,7 @@ pages show related containers, networks and volumes, followed by source settings
 and lifecycle controls, using the same YAML-driven renderer as stacks.
 
 Save an inline Compose file or choose an explicitly mounted folder beneath
-`stack_root` (or `SWARMDECK_STACK_ROOT`). Preview resolves Compose configuration and
+`stack_root` (or `DECLARACK_STACK_ROOT`). Preview resolves Compose configuration and
 supplies a digest; up/update, start, stop, restart and down refuse a stale digest.
 Up and down optionally remove orphaned project containers. Down retains volumes
 and saved sources. Source files are private files under the target's data directory.
@@ -229,7 +229,7 @@ and scope validation. Normal Swarm encrypted-overlay connectivity is required.
 ## Viewing discovered host Compose files
 
 An optional read-only host mount enables **View host Compose files** on discovered
-project pages. Set `SWARMDECK_COMPOSE_HOST_ROOT=/mnt/host`, or `host_root` per target.
+project pages. Set `DECLARACK_COMPOSE_HOST_ROOT=/mnt/host`, or `host_root` per target.
 A reported `/srv/app/compose.yaml` maps to `/mnt/host/srv/app/compose.yaml`. Discovery
 checks file metadata; file contents are read only by the explicit viewer action.
 The viewer handles multiple reported config files without importing or deploying

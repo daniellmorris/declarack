@@ -1,18 +1,18 @@
 services:
-  swarmdeck:
+  declarack:
     build: .
     ports:
       - "127.0.0.1:8080:8080"
     environment:
-      SWARMDECK_PASSWORD: ${SWARMDECK_PASSWORD:?Set SWARMDECK_PASSWORD}
-      SWARMDECK_AGENT_IMAGE: ${SWARMDECK_AGENT_IMAGE:-}
-      SWARMDECK_HOST_DISK_PATH: ${SWARMDECK_HOST_DISK_PATH:-/etc}
-      SWARMDECK_HOST_METRICS: ${SWARMDECK_HOST_METRICS:-0}
-      SWARMDECK_WORKER_SOCKET: ${SWARMDECK_WORKER_SOCKET:-/var/run/docker.sock}
+      DECLARACK_PASSWORD: ${DECLARACK_PASSWORD:?Set DECLARACK_PASSWORD}
+      DECLARACK_AGENT_IMAGE: ${DECLARACK_AGENT_IMAGE:-}
+      DECLARACK_HOST_DISK_PATH: ${DECLARACK_HOST_DISK_PATH:-/etc}
+      DECLARACK_HOST_METRICS: ${DECLARACK_HOST_METRICS:-0}
+      DECLARACK_WORKER_SOCKET: ${DECLARACK_WORKER_SOCKET:-/var/run/docker.sock}
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
-      - swarmdeck-data:/data
-      - ${SWARMDECK_STACKS_DIR:-./stacks}:/stacks:ro
+      - declarack-data:/data
+      - ${DECLARACK_STACKS_DIR:-./stacks}:/stacks:ro
     restart: unless-stopped
 volumes:
-  swarmdeck-data:
+  declarack-data:

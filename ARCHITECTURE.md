@@ -1,11 +1,11 @@
-# SwarmDeck adapter architecture
+# Declarack adapter architecture
 
 For the implemented configuration schema and operational behavior, see the
 [system configuration guide](docs/CONFIGURATION.md). The main YAML configures the
 system, including its dashboard presentation. This architecture document also
 contains adoption goals; the guide distinguishes those from current behavior.
 
-SwarmDeck becomes a small dashboard framework with Docker Swarm as its first full application. The same Python backend and React frontend can connect to a standalone Docker engine, an SSH host, or a generic upstream HTTP API. Adapters ship in the same production image. The dashboard can discover additional adapter packages from an operator-mounted directory when it starts.
+Declarack becomes a small dashboard framework with Docker Swarm as its first full application. The same Python backend and React frontend can connect to a standalone Docker engine, an SSH host, or a generic upstream HTTP API. Adapters ship in the same production image. The dashboard can discover additional adapter packages from an operator-mounted directory when it starts.
 
 ## Repository layout
 
@@ -27,7 +27,7 @@ An adapter implements a reusable mechanism. Adding a new list or inspect operati
 
 ## Adapter discovery
 
-Each adapter occupies one directory with a manifest and a Python entry point. The image includes the built-in packages under `/app/backend/adapters`. Operators can mount an optional read-only directory at `/etc/swarmdeck/adapters` for additional packages.
+Each adapter occupies one directory with a manifest and a Python entry point. The image includes the built-in packages under `/app/backend/adapters`. Operators can mount an optional read-only directory at `/etc/declarack/adapters` for additional packages.
 
 ```text
 adapters/
@@ -75,7 +75,7 @@ targets:
     connection: docker_socket
     socket: /var/run/docker.sock
     swarm: true
-    agent_image: registry.example.com/swarmdeck:0.3
+    agent_image: registry.example.com/declarack:0.3
     features: [services, volumes, host_metrics]
   lab:
     connection: docker_socket
@@ -86,7 +86,7 @@ targets:
     host: backup.example.com
     user: dashboard
     identity_file: /run/secrets/backup_ssh_key
-    known_hosts_file: /etc/swarmdeck/known_hosts
+    known_hosts_file: /etc/declarack/known_hosts
     features: [host_metrics]
   inventory:
     connection: http
@@ -97,7 +97,7 @@ targets:
 auth:
   provider: basic
   username: admin
-  password_file: /run/secrets/swarmdeck_admin_password
+  password_file: /run/secrets/declarack_admin_password
 ```
 
 An operation can have more than one binding. Here, `volumes.list` uses a node-local collector on Swarm and an engine request on standalone Docker.

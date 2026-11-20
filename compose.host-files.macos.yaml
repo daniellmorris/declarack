@@ -1,9 +1,9 @@
 # Docker Desktop: Compose labels commonly refer to macOS /Users paths, not VM paths.
 # docker compose -f compose.yaml -f compose.host-files.macos.yaml up -d --build
 services:
-  swarmdeck:
+  declarack:
     environment:
-      SWARMDECK_COMPOSE_HOST_ROOT: /mnt/host
+      DECLARACK_COMPOSE_HOST_ROOT: /mnt/host
     volumes:
       - type: bind
         source: /Users

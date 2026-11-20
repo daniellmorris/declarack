@@ -14,6 +14,7 @@ import tempfile
 import threading
 from urllib.parse import urlencode
 
+from backend.compatibility import setting
 from backend.adapters_support import MAX_OUTPUT
 from backend.dashboard_core import ConfigError, OperationError
 from backend.ssh_transport import docker_socket
@@ -79,7 +80,7 @@ class Compose:
         self.services = services
 
     def storage(self, target):
-        root = Path(os.environ.get("SWARMDECK_DATA", "/data")).resolve()
+        root = Path(setting("DECLARACK_DATA", "/data")).resolve()
         key = target.get("_storage")
         if key:
             # Match Dashboard's target namespace, but do not allow path traversal.
@@ -106,7 +107,7 @@ class Compose:
     def location(self, target, name, source):
         if source["type"] == "inline":
             return self.storage(target) / name / "compose.yaml"
-        root = Path(target.get("stack_root", os.environ.get("SWARMDECK_STACK_ROOT", "/stacks"))).resolve()
+        root = Path(target.get("stack_root", setting("DECLARACK_STACK_ROOT", "/stacks"))).resolve()
         folder = within(root, source["folder"])
         return within(folder, source.get("path") or "compose.yaml")
 
@@ -117,7 +118,7 @@ class Compose:
         # A local filesystem mount does not describe a remote SSH engine's host.
         root = target.get("host_root")
         if root is None and not target.get("ssh_tunnel"):
-            root = os.environ.get("SWARMDECK_COMPOSE_HOST_ROOT")
+            root = setting("DECLARACK_COMPOSE_HOST_ROOT")
         if not root:
             return None
         path = Path(root)
@@ -185,7 +186,7 @@ class Compose:
 
     def host_source(self, target, name):
         if not self.host_root(target):
-            raise OperationError("Configure host_root or SWARMDECK_COMPOSE_HOST_ROOT to view host files.", 409)
+            raise OperationError("Configure host_root or DECLARACK_COMPOSE_HOST_ROOT to view host files.", 409)
         entry = next((row for row in self.inventory(target)["items"] if row["name"] == name), None)
         if entry is None:
             raise OperationError("Compose project not found.", 404)

@@ -1,31 +1,89 @@
-# SwarmDeck
+# Declarack
 
-SwarmDeck runs on one Docker Swarm manager and talks to its Unix socket. The production image serves a Vite-built React frontend, runs a Python API, and bundles the Docker CLI for short-lived stack commands.
+**Administration interfaces, defined in configuration.**
 
-## Run on a Swarm manager
+Declarack turns connections, operations, and YAML definitions into a working admin
+interface: searchable tables, dedicated detail pages, forms, confirmed actions,
+terminals, and environment summaries. Start with Docker and Swarm management, then
+bring your own HTTP APIs or SSH hosts into the same workspace.
 
-Use a manager where `docker info` reports that Swarm is active and the engine is a manager:
+Manage a homelab, operate a small Swarm, or assemble an internal administration
+portal without writing a new frontend for every integration.
+
+- **One view across environments.** See configured systems together and open the
+  right workspace, with independent summaries and errors.
+- **Useful Docker management from day one.** Manage Compose projects and Swarm
+  stacks; inspect resources, read logs, open container terminals, and clean up storage.
+- **Configuration-driven extensions.** Define API operations, map results with
+  JSONata, and reuse views and workflows across environments.
+- **A small, modular core.** Python backend, React UI, folder-discovered adapters,
+  and on-demand node work. Swarm workers are reached through jobs, not SSH.
+
+## Start with a configuration
+
+| Your use case | Included starting point |
+| --- | --- |
+| Standalone Docker / Compose apps | [Docker management](configurations/docker.yaml) |
+| Swarm services, stacks, and nodes | [Swarm management](configurations/swarm.yaml) |
+| Local Docker plus a remote Swarm | [Multiple environments](configurations/remote-swarm.yaml) |
+| Linux host metrics | [SSH host](configurations/ssh-host.yaml) |
+| Existing target health and alerts | [Prometheus](configurations/prometheus.yaml) |
+| Existing dashboard inventory | [Grafana](configurations/grafana.yaml) |
+| Your own application API | [Complete custom application example](docs/examples/http-environments.yaml) |
+
+Docker/Swarm presets include management actions. Prometheus/Grafana presets are
+read-only integrations with existing services. See the [configuration catalog](configurations/README.md)
+for connection requirements, API/version notes, and instructions for combining them.
+
+## Run locally
+
+From a checkout with Docker available:
 
 ```sh
-export SWARMDECK_PASSWORD
-read -rsp 'SwarmDeck password: ' SWARMDECK_PASSWORD
+export DECLARACK_PASSWORD='replace-with-a-strong-password'
 docker compose up -d --build
 ```
 
-Open http://127.0.0.1:8080 and sign in as `admin`. For remote access, use an SSH tunnel or a trusted HTTPS reverse proxy. The Compose service publishes to loopback and has a persistent `swarmdeck-data` volume. Keep that volume private and back it up to preserve saved sources, deployment metadata, and the GitHub credential encryption key. Socket access gives this dashboard administrative control of the manager.
+Open [Declarack](http://127.0.0.1:8080) and sign in as `admin`. The default setup
+detects a local Swarm manager or standalone Docker engine. To choose an explicit
+configuration, follow the [catalog setup](configurations/README.md#run-a-selected-configuration).
+No Docker/Swarm experience is required to configure an HTTP API integration, but
+you do need a reachable API and knowledge of its response shape.
 
-Set `SWARMDECK_STACKS_DIR` to a host directory for local stack sources. Compose mounts it read-only at `/stacks`. Set `DOCKER_SOCKET` for direct execution with an alternate socket and mount that socket into the container if running through Compose.
+The Compose service publishes to loopback and persists saved sources/credentials
+in its `declarack-data` volume. For remote access, use an SSH tunnel or a trusted
+HTTPS reverse proxy. Docker socket access gives Declarack administrative control
+of the connected engine. Keep its data volume private and back it up.
+
+Set `DECLARACK_STACKS_DIR` to a host directory for local stack sources; Compose
+mounts it read-only at `/stacks`. Use `DOCKER_SOCKET` for an alternate socket when
+running Python directly, and mount/select that socket explicitly in container deployments.
+
+## Make it your administration interface
+
+The [system configuration](docs/CONFIGURATION.md) controls environments, enabled
+capabilities, operation definitions, views, workflows, and authentication. It is
+broader than a dashboard layout. Existing adapters cover Docker, Swarm jobs, SSH,
+and HTTP; new execution mechanisms can be added as trusted adapter packages.
+
+This is a configurable administration framework with Docker/Swarm as its most
+complete application. Arbitrary chart builders, SSO/RBAC, and persistent scheduled
+health checks are not implemented. Existing health data can already feed the UI;
+see [health checks today and the proposed direction](docs/HEALTH_CHECKS.md).
+
+Upgrading from the previous product name? Read the [rename guide](docs/RENAMING.md)
+before changing your Compose service or data-volume mapping.
 
 ## Deploy stacks
 
 1. Open **Stacks**, create a stack or edit the source of an existing stack, and choose one source.
-   - **Compose editor** stores the YAML in SwarmDeck.
+   - **Compose editor** stores the YAML in Declarack.
    - **Mounted folder** loads `docker-compose.yml` or `docker-compose.yaml` from a directory relative to the mounted source root. Enter `.` to use the root.
-   - **GitHub tag** loads the Compose path from an `owner/repository` and tag. For private repositories, enter a username and a PAT with read access to repository contents. SwarmDeck stores the source metadata and encrypted PAT in its SQLite volume. The Source page shows the saved repository, tag, Compose path, token status, and last deployed commit. A blank PAT retains the saved credential for the same repository and username. Clear the username to remove the saved credential.
+   - **GitHub tag** loads the Compose path from an `owner/repository` and tag. For private repositories, enter a username and a PAT with read access to repository contents. Declarack stores the source metadata and encrypted PAT in its SQLite volume. The Source page shows the saved repository, tag, Compose path, token status, and last deployed commit. A blank PAT retains the saved credential for the same repository and username. Clear the username to remove the saved credential.
 2. Save the source and preview it. For GitHub, the preview displays the exact commit. Use **Validate** to run `docker stack config`.
-3. Choose **Deploy** and confirm. SwarmDeck checks the preview against the current Compose file and Git commit, then runs `docker stack deploy`. Check the stack’s service and task views while Swarm converges.
+3. Choose **Deploy** and confirm. Declarack checks the preview against the current Compose file and Git commit, then runs `docker stack deploy`. Check the stack’s service and task views while Swarm converges.
 
-For an existing stack, choose **Update in place** to keep services absent from the reviewed file, **Update and remove orphaned services** to prune those services, or **Replace stack** to validate the Compose file, remove the deployed resources, and redeploy. Replace causes downtime and keeps volumes by default. Turn on **Clear selected volumes during replacement** to scan nodes and explicitly select volumes to delete. Only existing, stack-labeled local volumes referenced by the deployed services and declared under their default stack-scoped name in the reviewed source are eligible. External, shared-driver, and volumes attached to unrelated containers are excluded. Use the same updated image for SwarmDeck and its node jobs. If the new deployment fails after removal, inspect the cluster and redeploy when the cause is resolved.
+For an existing stack, choose **Update in place** to keep services absent from the reviewed file, **Update and remove orphaned services** to prune those services, or **Replace stack** to validate the Compose file, remove the deployed resources, and redeploy. Replace causes downtime and keeps volumes by default. Turn on **Clear selected volumes during replacement** to scan nodes and explicitly select volumes to delete. Only existing, stack-labeled local volumes referenced by the deployed services and declared under their default stack-scoped name in the reviewed source are eligible. External, shared-driver, and volumes attached to unrelated containers are excluded. Use the same updated image for Declarack and its node jobs. If the new deployment fails after removal, inspect the cluster and redeploy when the cause is resolved.
 
 To tear down a deployed stack, open its **Source** page, choose **Remove deployed stack**, and confirm. Docker removes services and stack-owned networks, configs, and secrets. The saved source and volumes are retained. Preview and deploy the source to recreate the stack.
 
@@ -42,8 +100,8 @@ The dashboard also supports scaling services, node scheduling changes, and recen
 Run the demo directly from the production image:
 
 ```sh
-docker build -t swarmdeck .
-docker run --rm -e SWARMDECK_MODE=demo -p 127.0.0.1:8080:8080 swarmdeck
+docker build -t declarack .
+docker run --rm -e DECLARACK_MODE=demo -p 127.0.0.1:8080:8080 declarack
 ```
 
 The demo uses sample inventory and temporary data. For local development with Node 22.12+ and Python 3.12+, run:
@@ -53,18 +111,18 @@ npm --prefix frontend ci
 npm --prefix frontend run build
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
-SWARMDECK_MODE=demo .venv/bin/python -m backend.server
+DECLARACK_MODE=demo .venv/bin/python -m backend.server
 ```
 
 A local Docker CLI enables Compose validation in the demo. Networks with a private CA can pass a host CA bundle to Docker BuildKit with `--secret id=build_ca,src=/path/to/ca-bundle.crt`. This only affects dependency installation during the build.
 
 ## Node jobs, volumes, and host metrics
 
-Build and publish this same image to a registry that the Swarm nodes can pull from. Set `SWARMDECK_AGENT_IMAGE` to that image reference on the manager, preferably by digest. Use the same version for the dashboard and node jobs.
+Build and publish this same image to a registry that the Swarm nodes can pull from. Set `DECLARACK_AGENT_IMAGE` to that image reference on the manager, preferably by digest. Use the same version for the dashboard and node jobs.
 
 - In **Volumes**, choose a node or all nodes and select **Refresh volumes**. Each result shows the node, volume driver, and local container attachments. Create a named local volume on a selected node or remove an unused volume. Docker enforces its own in-use checks. Removing a volume deletes its data.
-- To enable host metrics, set `SWARMDECK_HOST_METRICS=1` on the dashboard. Open **Host metrics**, select a node, and choose **Collect** to see CPU, memory, host disk, swap, network throughput, kernel, and uptime. Each snapshot shows its collection time. Disk capacity is measured on the filesystem containing `/etc` by default. Set `SWARMDECK_HOST_DISK_PATH` to an absolute directory on a different node filesystem, such as the Docker data directory, to measure it instead.
-- Volume jobs mount the selected node’s Docker socket. If all worker sockets use an alternate path, set `SWARMDECK_WORKER_SOCKET` to that host path. Metrics jobs use read-only Linux host mounts.
+- To enable host metrics, set `DECLARACK_HOST_METRICS=1` on the dashboard. Open **Host metrics**, select a node, and choose **Collect** to see CPU, memory, host disk, swap, network throughput, kernel, and uptime. Each snapshot shows its collection time. Disk capacity is measured on the filesystem containing `/etc` by default. Set `DECLARACK_HOST_DISK_PATH` to an absolute directory on a different node filesystem, such as the Docker data directory, to measure it instead.
+- Volume jobs mount the selected node’s Docker socket. If all worker sockets use an alternate path, set `DECLARACK_WORKER_SOCKET` to that host path. Metrics jobs use read-only Linux host mounts.
 - Jobs require a ready, active Linux node and a Docker Engine with support for replicated jobs. The manager pins each job by node ID, reads its JSON result via Docker task logs, and removes the job. A timed-out write can have an unknown outcome, so refresh the volume list before retrying. No inbound callback or persistent worker process is required.
 
 ## Networks and detail pages
@@ -75,21 +133,21 @@ Resource details and creation forms have their own URLs. Use the back link or yo
 
 ## Configured targets and adapters
 
-The main YAML is SwarmDeck's **system configuration**: it controls connections, capabilities, execution definitions, UI presentation, and authentication. Read the [complete configuration guide](docs/CONFIGURATION.md) for schemas, examples, storage modes, edit restrictions, and runtime settings. A [complete custom API example](docs/examples/http-environments.yaml) is included.
+The main YAML is Declarack's **system configuration**: it controls connections, capabilities, execution definitions, UI presentation, and authentication. Read the [complete configuration guide](docs/CONFIGURATION.md) for schemas, examples, storage modes, edit restrictions, and runtime settings. A [complete custom API example](docs/examples/http-environments.yaml) is included.
 
-The original single-manager setup works without a config file. To use configured targets, start with [dashboard.example.yaml](dashboard.example.yaml), mount it as `/etc/swarmdeck/dashboard.yaml`, and set `SWARMDECK_CONFIG=/etc/swarmdeck/dashboard.yaml`. Mount the sockets and credential files referenced by that config. Use `auth.password_file` for a mounted password secret or set `SWARMDECK_PASSWORD` for development.
+The original single-manager setup works without a config file. To use configured targets, start with [dashboard.example.yaml](dashboard.example.yaml), mount it as `/etc/declarack/dashboard.yaml`, and set `DECLARACK_CONFIG=/etc/declarack/dashboard.yaml`. Mount the sockets and credential files referenced by that config. Use `auth.password_file` for a mounted password secret or set `DECLARACK_PASSWORD` for development.
 
-The example enables standalone Docker. Add a Swarm manager, an SSH host, or an upstream HTTP API as another target. Swarm never uses SSH to reach workers. SSH host metrics require `python3` on the remote Linux host and an OpenSSH-format identity readable by the dashboard. Enable `stacks`, `configs`, and `secrets` in each applicable Swarm target. The same YAML renderer serves configured targets and single-manager installs. Use `legacy_workspace: <swarm-target-id>` to associate pre-existing saved stacks and bookmark routes with that target. Other targets keep stack sources in separate subdirectories of the data volume. SwarmDeck creates a target’s SQLite store when a source is first saved.
+The example enables standalone Docker. Add a Swarm manager, an SSH host, or an upstream HTTP API as another target. Swarm never uses SSH to reach workers. SSH host metrics require `python3` on the remote Linux host and an OpenSSH-format identity readable by the dashboard. Enable `stacks`, `configs`, and `secrets` in each applicable Swarm target. The same YAML renderer serves configured targets and single-manager installs. Use `legacy_workspace: <swarm-target-id>` to associate pre-existing saved stacks and bookmark routes with that target. Other targets keep stack sources in separate subdirectories of the data volume. Declarack creates a target’s SQLite store when a source is first saved.
 
-The app discovers built-in adapters in `/app/backend/adapters` and additional packages in `/etc/swarmdeck/adapters` or `SWARMDECK_ADAPTER_DIR`. Mount additional adapters read-only and restart to load them. An adapter can register a connection, operation executor, and optional YAML files with operations and features. See the [architecture writeup](ARCHITECTURE.md) for the boundaries and the existing `backend/adapters/` packages for the actual config schema.
+The app discovers built-in adapters in `/app/backend/adapters` and additional packages in `/etc/declarack/adapters` or `DECLARACK_ADAPTER_DIR`. Mount additional adapters read-only and restart to load them. An adapter can register a connection, operation executor, and optional YAML files with operations and features. See the [architecture writeup](ARCHITECTURE.md) for the boundaries and the existing `backend/adapters/` packages for the actual config schema.
 
 ### Settings storage
 
 Settings can validate supported target changes and test a target connection. Changes to top-level operations, features, authentication, or legacy-workspace settings currently require deployment and restart; see the configuration guide. Choose how supported edits apply:
 
-- **File** is the default. Set `SWARMDECK_CONFIG_EDIT=1` and mount the enclosing directory writable for atomic saves. The preceding revision is retained next to it with a `.previous` suffix.
-- **Swarm** uses `SWARMDECK_CONFIG_STORE=swarm` and `SWARMDECK_CONFIG_SERVICE` to select the dashboard service. The mount target defaults to `SWARMDECK_CONFIG` and can be overridden with `SWARMDECK_CONFIG_MOUNT`. The service update uses the manager socket, optionally overridden by `SWARMDECK_CONFIG_SOCKET`. Docker service rollback can restore the prior config attachment while its config still exists.
-- **GitHub** uses `SWARMDECK_CONFIG_STORE=git` with `SWARMDECK_CONFIG_GIT_REPO` in `owner/repo` format. Set `SWARMDECK_CONFIG_GIT_BRANCH` and `SWARMDECK_CONFIG_GIT_PATH` as needed. `SWARMDECK_CONFIG_GIT_TOKEN_FILE` is a mounted credential. Creating pull requests requires repository Contents and Pull Requests write access. The running dashboard still boots from the mounted file, so arrange for merged revisions to update that mount and restart or redeploy it.
+- **File** is the default. Set `DECLARACK_CONFIG_EDIT=1` and mount the enclosing directory writable for atomic saves. The preceding revision is retained next to it with a `.previous` suffix.
+- **Swarm** uses `DECLARACK_CONFIG_STORE=swarm` and `DECLARACK_CONFIG_SERVICE` to select the dashboard service. The mount target defaults to `DECLARACK_CONFIG` and can be overridden with `DECLARACK_CONFIG_MOUNT`. The service update uses the manager socket, optionally overridden by `DECLARACK_CONFIG_SOCKET`. Docker service rollback can restore the prior config attachment while its config still exists.
+- **GitHub** uses `DECLARACK_CONFIG_STORE=git` with `DECLARACK_CONFIG_GIT_REPO` in `owner/repo` format. Set `DECLARACK_CONFIG_GIT_BRANCH` and `DECLARACK_CONFIG_GIT_PATH` as needed. `DECLARACK_CONFIG_GIT_TOKEN_FILE` is a mounted credential. Creating pull requests requires repository Contents and Pull Requests write access. The running dashboard still boots from the mounted file, so arrange for merged revisions to update that mount and restart or redeploy it.
 
 Authentication, adapter packages, and operation and feature definitions are deployment settings. They cannot be changed from the dashboard's Settings editor.
 
@@ -108,16 +166,16 @@ targets:
       host: swarm-manager.example.com
       user: dashboard
       identity_file: /run/secrets/production_ssh_key
-      known_hosts_file: /etc/swarmdeck/known_hosts
+      known_hosts_file: /etc/declarack/known_hosts
       remote_socket: /var/run/docker.sock
     features: [overview, services, nodes, tasks, stacks, configs, secrets, networks, volumes, host_metrics]
-    agent_image: registry.example.com/swarmdeck:0.3
+    agent_image: registry.example.com/declarack:0.3
     host_metrics: true
 ```
 
 Mount the OpenSSH-format private key and a verified `known_hosts` file in the container. Set the private key mount to mode `0400` and make it readable by the dashboard process. The manager's SSH server must allow stream-local forwarding and the SSH account must be able to access the manager's Docker socket. A nonstandard SSH port can be set with `port`. The socket is private to the dashboard container. Use a separate target for each manager. Swarm reaches workers via the manager's Docker API.
 
-Stack operations and the bundled Docker CLI use the selected manager connection too. The Swarm-backed Settings store still uses its deployment-side manager socket, configured separately with `SWARMDECK_CONFIG_SOCKET`.
+Stack operations and the bundled Docker CLI use the selected manager connection too. The Swarm-backed Settings store still uses its deployment-side manager socket, configured separately with `DECLARACK_CONFIG_SOCKET`.
 
 ## Docker actions and interactive terminals
 
@@ -137,7 +195,7 @@ docker compose -f compose.yaml -f compose.host-files.yaml up -d --build
 docker compose -f compose.yaml -f compose.host-files.macos.yaml up -d --build
 ```
 
-These optional overrides set `SWARMDECK_COMPOSE_HOST_ROOT=/mnt/host`. Native Linux
+These optional overrides set `DECLARACK_COMPOSE_HOST_ROOT=/mnt/host`. Native Linux
 mounts `/` there; the macOS override mounts `/Users` at `/mnt/host/Users` because
 Docker Desktop's `/` is the Linux VM filesystem. Narrower read-only binds work too
 when they preserve the reported absolute path beneath `/mnt/host`.
@@ -151,7 +209,7 @@ For multiple targets, set each target's `host_root` to the matching mounted host
 filesystem. A local mount cannot expose a remote Docker host's files; SSH-tunnel
 targets require an explicit per-target mapping. When running the Python development
 server directly on the same host as the Compose source files, use
-`SWARMDECK_COMPOSE_HOST_ROOT=/` without a container bind mount.
+`DECLARACK_COMPOSE_HOST_ROOT=/` without a container bind mount.
 
 ## Multi-environment dashboard
 

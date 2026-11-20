@@ -54,7 +54,7 @@ class TunnelSpec:
 
 class Tunnel:
     def __init__(self, spec):
-        self.directory = TemporaryDirectory(prefix="swarmdeck-ssh-", dir="/tmp")
+        self.directory = TemporaryDirectory(prefix="declarack-ssh-", dir="/tmp")
         self.path = Path(self.directory.name) / "docker.sock"
         self.stop = Event()
         self.ready = Event()

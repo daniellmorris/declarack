@@ -1,0 +1,45 @@
+import os
+from pathlib import Path
+import sqlite3
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+
+from backend.compatibility import database_path, setting, is_worker, worker_expiry
+from backend import server
+
+class RenameCompatibility(unittest.TestCase):
+    def test_new_settings_win_and_legacy_settings_remain_readable(self):
+        with patch.dict(os.environ, {'SWARMDECK_PASSWORD':'old'}, clear=True):
+            self.assertEqual(setting('DECLARACK_PASSWORD'),'old')
+            os.environ['DECLARACK_PASSWORD']='new'
+            self.assertEqual(setting('DECLARACK_PASSWORD'),'new')
+            os.environ['DECLARACK_PASSWORD']=''
+            self.assertEqual(setting('DECLARACK_PASSWORD'),'')
+            self.assertEqual(setting('DECLARACK_MISSING','fallback'),'fallback')
+
+    def test_existing_stack_database_and_encryption_key_are_reused(self):
+        with TemporaryDirectory() as directory:
+            root=Path(directory); previous=root/'swarmdeck.sqlite'
+            with sqlite3.connect(previous) as db:
+                db.execute('CREATE TABLE stacks (name TEXT PRIMARY KEY, source TEXT NOT NULL, token BLOB, deployed TEXT, commit_sha TEXT)')
+                db.execute('INSERT INTO stacks(name,source) VALUES (?,?)',('web','{"type":"editor","yaml":"services: {}"}'))
+            cipher=server.init(root)
+            key=(root/'credential.key').read_bytes()
+            encrypted=cipher.encrypt(b'test-credential')
+            with sqlite3.connect(previous) as db: db.execute('UPDATE stacks SET token=? WHERE name=?',(encrypted,'web'))
+            with patch.object(server,'DATA',root):
+                self.assertEqual(server.records()[0][0],'web')
+                self.assertEqual(server.init(root).decrypt(server.records('web')[1]),b'test-credential')
+            self.assertEqual((root/'credential.key').read_bytes(),key)
+            self.assertFalse((root/'declarack.sqlite').exists())
+            self.assertEqual(database_path(root),previous)
+            (root/'declarack.sqlite').touch()
+            self.assertEqual(database_path(root),root/'declarack.sqlite')
+
+    def test_both_worker_label_generations_remain_visible_to_cleanup(self):
+        for label in ('io.declarack.worker-job','io.swarmdeck.worker-job'):
+            labels={label:'1',label+'.expires':'123'}
+            self.assertTrue(is_worker(labels))
+            self.assertEqual(worker_expiry(labels),'123')
+        self.assertFalse(is_worker(None))

@@ -27,7 +27,7 @@ def prepare(settings):
 
 def execute(target, binding, inputs):
     base, token = target
-    headers = {"Accept": "application/json", "User-Agent": "SwarmDeck"}
+    headers = {"Accept": "application/json", "User-Agent": "Declarack"}
     body = request_body(binding, inputs)
     if body is not None:
         body = json.dumps(body).encode()
