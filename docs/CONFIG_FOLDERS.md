@@ -127,7 +127,9 @@ to a local single file can also be applied with **Reload configuration**; unsave
 browser drafts must first be saved or discarded.
 
 Folder-backed Settings includes source browsing, merged preview, validation,
-connection testing, reload, and optional **New file** creation. It never saves the
+connection testing, reload, and optional **New file** creation. **Test all connections**
+checks every target in the displayed configuration and reports each target’s pass
+or failure independently; testing does not save or apply the configuration. It never saves the
 merged document back over the source tree. Existing files are read-only in the GUI;
 edit or delete those on disk.
 

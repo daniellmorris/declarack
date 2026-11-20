@@ -310,7 +310,7 @@ function Feature({ target, feature, item, api, revision, selectedNode }) {
 function Settings({ api, saved }) {
   const [config, setConfig] = useState(null);
   const [content, setContent] = useState('');
-  const [testTarget, setTestTarget] = useState('');
+  const [testResults, setTestResults] = useState(null);
   const [sourceFile, setSourceFile] = useState('');
   const [newFile, setNewFile] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -320,7 +320,7 @@ function Settings({ api, saved }) {
       .catch(error => setStatus({ error: error.message }));
   }, []);
   async function readSource() {
-    setBusy(true); setStatus(null);
+    setBusy(true); setStatus(null); setTestResults(null);
     try {
       const next = await api('v1/settings');
       setConfig(next); setContent(next.yaml); setSourceFile('');
@@ -329,7 +329,7 @@ function Settings({ api, saved }) {
     finally { setBusy(false); }
   }
   async function reloadSource() {
-    setBusy(true); setStatus(null);
+    setBusy(true); setStatus(null); setTestResults(null);
     try {
       const next = await api('v1/settings');
       const result = await api('v1/settings/reload', 'POST', {revision:next.revision});
@@ -340,7 +340,7 @@ function Settings({ api, saved }) {
     finally { setBusy(false); }
   }
   async function saveNewFile(create) {
-    setBusy(true); setStatus(null);
+    setBusy(true); setStatus(null); setTestResults(null);
     try {
       const next = await api('v1/settings/files' + (create ? '' : '/validate'), 'POST', {path:newFile.path, yaml:newFile.yaml, revision:config.revision});
       if (create) {
@@ -370,9 +370,11 @@ function Settings({ api, saved }) {
     event.preventDefault();
     setBusy(true);
     setStatus(null);
+    setTestResults(null);
     try {
-      await api('v1/settings/test', 'POST', { yaml: content, target: testTarget.trim() });
-      setStatus({ message: 'Connection test passed.' });
+      const result = await api('v1/settings/test', 'POST', { yaml: content });
+      setTestResults(result.results);
+      setStatus({ message: `${result.passed} passed, ${result.failed} failed. Configuration was not saved or applied.` });
     } catch (error) { setStatus({ error: error.message }); }
     finally { setBusy(false); }
   }
@@ -384,7 +386,7 @@ function Settings({ api, saved }) {
         {config?.reloadable && <Button disabled={busy || Boolean(newFile) || content !== config.yaml} onClick={reloadSource}><RefreshCw aria-hidden="true"/>Reload configuration</Button>}</div>
       {config && content !== config.yaml && <Alert>Save or discard your draft before reloading configuration from disk. <Button variant="outline" disabled={busy} onClick={() => {setContent(config.yaml); setStatus(null);}}>Discard draft</Button></Alert>}
       {config?.directory && <>
-        <Alert>{config.files.length} YAML files merged in filename order. Edit the source files on disk, then reload. Mappings merge recursively; later scalar/list values replace earlier values. Existing source files are read-only here.</Alert>
+        <Alert>{config.files.length} YAML files merged in filename order. Edit the source files on disk, then reload. Mappings merge recursively; later scalar/list values replace earlier values. Existing source files are read-only here: save changes in the mounted config folder on disk, then click Reload configuration. For new files, use Create file, then Reload configuration.</Alert>
         <label className="grid gap-2 text-sm">Configuration source<Select aria-label="Configuration source" disabled={Boolean(newFile)} value={sourceFile} onChange={event => setSourceFile(event.target.value)}><option value="">Merged configuration</option>{config.files.map(file => <option key={file.path} value={file.path}>{file.path}</option>)}</Select></label>
       </>}
       {newFile && <form className="editor-form" onSubmit={event => {event.preventDefault();saveNewFile(true);}}>
@@ -400,9 +402,10 @@ function Settings({ api, saved }) {
           {config.writable && <Button disabled={busy} onClick={() => apply(true)}>{config.applyLabel || 'Save settings'}</Button>}</div>
       </div>}
       {config && <form className="editor-form" onSubmit={testConnection}>
-        <label>Target ID <Input value={testTarget} onChange={event => setTestTarget(event.target.value)} required /></label>
-        <Button variant="outline" disabled={busy || Boolean(newFile)}>Test connection</Button>
+        <p className="text-sm text-muted-foreground">Test every target in the configuration shown here. This does not save or apply changes.</p>
+        <Button variant="outline" disabled={busy || Boolean(newFile)}>Test all connections</Button>
       </form>}
+      {testResults && <div aria-live="polite"><Table aria-label="Connection test results"><TableHeader><TableRow><TableHead>Target</TableHead><TableHead>Result</TableHead><TableHead>Details</TableHead></TableRow></TableHeader><TableBody>{testResults.map(result => <TableRow key={result.id}><TableCell>{result.label}<div className="text-xs text-muted-foreground">{result.id}</div></TableCell><TableCell><Badge variant={result.ok ? 'secondary' : 'destructive'}>{result.ok ? 'Passed' : 'Failed'}</Badge></TableCell><TableCell>{result.message}</TableCell></TableRow>)}</TableBody></Table></div>}
       {status && <Alert variant={status.error ? 'destructive' : 'default'} role={status.error ? 'alert' : 'status'}>{status.error || status.message}{status.url && <a className="view-link" href={status.url}>View pull request</a>}</Alert>}
     </Card>
   </>;

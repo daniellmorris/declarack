@@ -325,12 +325,31 @@ def test_settings():
     if SETTINGS is None:
         raise ApiError("No configuration file is available.", 404)
     body = json_body()
-    target_id = body.get("target")
-    if not isinstance(target_id, str):
-        raise ApiError("Enter the target ID.")
     preview = SETTINGS.validate(body.get("yaml"), DASHBOARD, SETTINGS.read()["yaml"])
-    with isolated_tunnels():
-        return preview.probe(target_id)
+    # Keep the single-target API available for existing callers.
+    if "target" in body:
+        if not isinstance(body["target"], str):
+            raise ApiError("Enter the target ID.")
+        with isolated_tunnels():
+            return preview.probe(body["target"])
+
+    def test_target(item):
+        target_id, (settings, _, _, _) = item
+        result = {"id": target_id, "label": settings.get("label", target_id)}
+        try:
+            with isolated_tunnels():
+                preview.probe(target_id)
+            return {**result, "ok": True, "message": "Connection passed."}
+        except Exception as error:
+            return {**result, "ok": False, "message": str(error) or "Connection failed."}
+
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=4) as executor:
+        results = list(executor.map(test_target, preview.targets.items()))
+    passed = sum(result["ok"] for result in results)
+    return {"ok": passed == len(results), "results": results,
+            "passed": passed, "failed": len(results) - passed}
+
 
 
 @app.post("/api/v1/targets/<target_id>/operations/<operation>/run")

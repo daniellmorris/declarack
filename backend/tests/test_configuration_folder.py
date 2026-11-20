@@ -190,3 +190,38 @@ class ConfigurationFolders(unittest.TestCase):
         with self.assertRaises(OperationError):
             FolderSettings(self.root).new_path('new.yaml')
         self.assertFalse(FolderSettings(self.root).read()['creatable'])
+
+    def test_all_connections_reports_individual_failures_and_does_not_apply(self):
+        from backend.dashboard_core import Dashboard, OperationError
+        (self.root/'zz.yaml').write_text('targets: {other: {connection: docker_socket, socket: /tmp/other.sock, features: [containers]}}')
+        original = server.load_dashboard(self.root)
+        store = FolderSettings(self.root)
+        client = self.request(original, store)
+        def probe(_dashboard, target_id):
+            if target_id == 'other':
+                raise OperationError('Engine unreachable.', 502)
+            return {'ok': True}
+        with patch.object(Dashboard, 'probe', probe):
+            response = client.post('/api/v1/settings/test', json={'yaml': store.read()['yaml']}, headers={'X-Declarack-Action': '1'})
+        self.assertEqual(response.status_code, 200, response.get_json())
+        result = response.get_json()
+        self.assertEqual((result['passed'], result['failed'], result['ok']), (1, 1, False))
+        self.assertEqual([item['id'] for item in result['results']], ['host', 'other'])
+        self.assertEqual(result['results'][1]['message'], 'Engine unreachable.')
+        self.assertIs(server.DASHBOARD, original)
+
+    def test_all_connections_validates_before_probing_and_keeps_single_target_api(self):
+        from backend.dashboard_core import Dashboard
+        original = server.load_dashboard(self.root)
+        store = FolderSettings(self.root)
+        client = self.request(original, store)
+        headers = {'X-Declarack-Action': '1'}
+        with patch.object(Dashboard, 'probe', return_value={'ok': True}) as probe:
+            response = client.post('/api/v1/settings/test', json={'yaml': 'targets: ['}, headers=headers)
+            self.assertEqual(response.status_code, 400)
+            probe.assert_not_called()
+            response = client.post('/api/v1/settings/test', json={'yaml': store.read()['yaml']}, headers=headers)
+            self.assertEqual(response.get_json()['passed'], 1)
+            self.assertEqual(response.get_json()['failed'], 0)
+            response = client.post('/api/v1/settings/test', json={'yaml': store.read()['yaml'], 'target': 'host'}, headers=headers)
+            self.assertEqual(response.get_json(), {'ok': True})
