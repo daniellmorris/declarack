@@ -38,7 +38,7 @@ def custom_pages(config, targets, operations, features):
                 feature = features[feature_id]
                 if feature.get('manual'):
                     manual_reads.add(feature['operation'])
-                reads.update([feature['operation'], feature.get('selector'), feature.get('details', {}).get('operation'), *related_operations(feature)])
+                reads.update([feature['operation'], feature.get('selector', {}).get('operation'), feature.get('details', {}).get('operation'), *related_operations(feature)])
             if operation not in reads:
                 raise ConfigError(f'{identifier}: page sources must use enabled inventory/detail/related reads, not actions.')
             if type(source.get('manual', False)) is not bool or not isinstance(source.get('label', key), str):

@@ -2,13 +2,13 @@
 from backend.dashboard_core import ConfigError, related_operations
 
 
-def operations(workflow):
-    return [field['options_from']['operation'] for field in workflow.get('fields',[]) if field.get('options_from')]
+def operations(workflow, provider=None):
+    return [field['options_from']['operation'] for field in workflow.get('fields',[]) if field.get('options_from') and (provider is None or not field.get('when',{}).get('provider') or field['when']['provider']==provider)]
 
 
 def reads(features):
     result=set()
-    for feature in features.values():result.update([feature.get('operation'),feature.get('selector'),feature.get('details',{}).get('operation'),*related_operations(feature)])
+    for feature in features.values():result.update([feature.get('operation'),feature.get('selector', {}).get('operation'),feature.get('details',{}).get('operation'),*related_operations(feature)])
     return result
 
 

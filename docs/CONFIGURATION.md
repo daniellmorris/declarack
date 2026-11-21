@@ -350,8 +350,6 @@ All fields are required unless `required: false`. Unknown supplied fields fail.
 | `integer` | Actual integer; `min`/`max` default to 0/1000 |
 | `boolean` | Actual boolean, not the strings `"true"`/`"false"` |
 | `choice` | String in the declared nonempty `choices` list |
-| `docker_id` | 12–64 lowercase hexadecimal characters |
-| `volume_name` | 2–128 characters, starting alphanumeric, then alphanumeric/`_`/`.`/`-` |
 | `list` | Array with at most 20 items; executor supplies any item-level checks |
 
 `label` supplies a human-readable action-form label. Backend schemas and executor
@@ -380,7 +378,7 @@ arbitrary new workflow names. Consult their bundled YAML for exact input schemas
 
 Swarm job mount profiles are `docker_socket`, `host_metrics`, or `none`. All-node
 jobs use `all_nodes: true` with string `node_id` (including `all`); single-node jobs
-use `docker_id`. `all_nodes` with `write` is rejected. All-node reads have bounded
+use `type: string` with `pattern: '[a-z0-9]{12,64}'`. `all_nodes` with `write` is rejected. All-node reads have bounded
 fan-out and return per-node results/errors. Setting operation-level
 `on_demand: true` makes the normal feature manual; detail operations and environment
 summaries cannot use on-demand operations.
@@ -430,7 +428,7 @@ includes every required section.
 | `rows` | JSONata selecting table records, default `$` |
 | `columns` | Ordered table columns |
 | `manual` | Do not automatically collect ordinary inventory on entry |
-| `selector` | Operation returning nodes for the built-in node picker |
+| `selector` | Resource selector mapping: lookup operation, input binding, labels and JSONata row/value/text expressions |
 | `details` | Dedicated detail route, operation, identity mapping, fields |
 | `cards`, `panels` | Dedicated overview-page presentation |
 | `environment` | Cards contributed to the combined Environments page |
@@ -621,7 +619,7 @@ Workflow field options:
 | Field | Meaning |
 | --- | --- |
 | `key`, `label`, `section` | Form key, visible name, section ID |
-| `type` | Native input type or `textarea`, `select`, `checkbox`, `node-picker`, `file`, `selection` |
+| `type` | Native input type or `textarea`, `select`, `checkbox`, `file`, `selection` |
 | `required`, `description`, `rows` | Validation hint, explanatory text, textarea height |
 | `choices` | For select: mapping of stored values to labels |
 | `when` | Equality rules against context paths; visibility |
@@ -1022,3 +1020,7 @@ line/bar charts and browser-driven refresh intervals. See the complete
 examples, execution guarantees, and limits.
 
 See [integration templates and dynamic form options](TEMPLATES_AND_DYNAMIC_FORMS.md) for the Add integration workflow, adapter-owned presets, dependent dropdowns and validation.
+
+## Generic resource capabilities
+
+See [resource selectors, terminal sessions, file trees and input constraints](GENERIC_CAPABILITIES.md) for their schemas, adapter responsibilities and pre-release migration notes.

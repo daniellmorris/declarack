@@ -36,3 +36,5 @@ examples/tutorial-api/checks.yaml
 examples/tutorial-api/dashboard.yaml
 examples/tutorial-api/declarack.yaml
 examples/tutorial-api/server.py
+
+examples/tutorial-api/selectors.yaml

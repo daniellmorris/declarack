@@ -27,9 +27,9 @@ export function RelatedTable({ definition, data, run, evaluate, display, target 
     <Table><TableHeader><TableRow>{definition.children&&<TableHead>Expand</TableHead>}{definition.columns.map((column,index)=><TableHead key={index} aria-sort={sort.column===index?(sort.direction==='asc'?'ascending':'descending'):'none'}><button type="button" className="inline-flex items-center gap-1" aria-label={'Sort by '+column.label} onClick={()=>{setSort({column:index,direction:sort.column===index&&sort.direction==='asc'?'desc':'asc'});setPage(1);}}>{column.label}<ArrowUpDown className="size-3"/></button></TableHead>)}</TableRow></TableHeader>
     <TableBody>{!filtered.length&&<TableRow><TableCell colSpan={definition.columns.length+(definition.children?1:0)}>No matching resources.</TableCell></TableRow>}
       {filtered.slice((current-1)*size,current*size).map(({entry,cells,linkEnabled},index)=>{
-        const key=entry[definition.row_id || 'ID'] || (current-1)*size+index;
+        const key=entry[definition.row_id] || (current-1)*size+index;
         return <React.Fragment key={key}><TableRow>
-          {definition.children&&<TableCell><Button variant="ghost" aria-label={'Show containers for '+display(cells[0])} aria-expanded={Boolean(expanded[key])} onClick={()=>setExpanded(value=>({...value,[key]:!value[key]}))}>{expanded[key]?<ChevronDown/>:<ChevronRight/>}</Button></TableCell>}
+          {definition.children&&<TableCell><Button variant="ghost" aria-label={(definition.children.expand_label || 'Show related resources')+' for '+display(cells[0])} aria-expanded={Boolean(expanded[key])} onClick={()=>setExpanded(value=>({...value,[key]:!value[key]}))}>{expanded[key]?<ChevronDown/>:<ChevronRight/>}</Button></TableCell>}
           {cells.map((value,i)=><TableCell key={i}>{linkEnabled[i]&&definition.columns[i].feature&&entry[definition.columns[i].row_id]&&target.features.some(feature=>feature.id===definition.columns[i].feature)?<a className="view-link" href={href(target,definition.columns[i].feature,(definition.columns[i].route_prefix || '') + entry[definition.columns[i].row_id])}>{display(value)}</a>:<span className={definition.columns[i].truncate?'block max-w-52 truncate':''} title={display(value)}>{display(value)}</span>}</TableCell>)}
         </TableRow>{definition.children&&expanded[key]&&<TableRow><TableCell colSpan={definition.columns.length+1}><RelatedResources definition={definition.children} entry={entry} {...{run,evaluate,display,target}}/></TableCell></TableRow>}</React.Fragment>;
       })}
@@ -63,6 +63,8 @@ export default function RelatedResources({ definition, entry, run, evaluate, dis
 
 export function ExpandableResourceRow({ definition, rowEntry, colSpan, children, ...context }) {
   const [open,setOpen]=useState(false);
-  return <><TableRow>{definition&&<TableCell><Button variant="ghost" aria-label={'Show containers for '+(rowEntry.Spec?.Name||rowEntry.ID||'resource')} aria-expanded={open} onClick={()=>setOpen(!open)}>{open?<ChevronDown/>:<ChevronRight/>}</Button></TableCell>}{children}</TableRow>
+  const [identity,setIdentity]=useState('resource');
+  useEffect(()=>{let active=true;if(definition?.identity)context.evaluate(definition.identity,rowEntry).then(value=>{if(active)setIdentity(context.display(value));}).catch(()=>{});return()=>{active=false;};},[definition,rowEntry]);
+  return <><TableRow>{definition&&<TableCell><Button variant="ghost" aria-label={(definition.expand_label || 'Show related resources')+' for '+identity} aria-expanded={open} onClick={()=>setOpen(!open)}>{open?<ChevronDown/>:<ChevronRight/>}</Button></TableCell>}{children}</TableRow>
     {definition&&open&&<TableRow><TableCell colSpan={colSpan}><RelatedResources definition={definition} entry={rowEntry} {...context}/></TableCell></TableRow>}</>;
 }

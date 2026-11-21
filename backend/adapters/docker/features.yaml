@@ -1,5 +1,6 @@
 features:
   networks:
+    icon: network
     title: Networks
     operation: networks.list
     rows: $
@@ -127,6 +128,7 @@ features:
         host: Host
         'null': None
   containers:
+    icon: box
     title: Local containers
     operation: containers.list
     environment:
@@ -288,6 +290,7 @@ features:
       row:
         id: Id
       terminal:
+        description: Choose a shell installed in the container. Leave user blank to use its configured user.
         read: containers.terminal.read
         write: containers.terminal.write
         resize: containers.terminal.resize
@@ -665,6 +668,7 @@ features:
         paused: Paused
         restarting: Restarting
   images:
+    icon: layers
     title: Images
     operation: images.list
     environment:
@@ -758,6 +762,7 @@ features:
         icon: plus
         help: Pull image
   disk_usage:
+    icon: gauge
     title: Docker disk usage
     operation: docker.disk_usage
     rows: '[$]'
@@ -775,6 +780,7 @@ features:
     manual: true
     group: Engine
   volumes:
+    icon: drive
     title: Volumes
     operation: volumes.list
     rows: '($items := nodes ? [nodes.result.items] : items; $items.($merge([$,{"_selection_key":node_id
@@ -802,7 +808,15 @@ features:
     - label: Size collected at
       value: sampled_at
       optional: true
-    selector: swarm.nodes.list
+    collection_status: {rows: nodes, label: node_name, error: error, title: nodes}
+    selector:
+      operation: swarm.nodes.list
+      input: node_id
+      label: Node
+      rows: '$'
+      value: ID
+      text: 'Description.Hostname ? Description.Hostname : ID'
+      all: {value: all, label: All nodes}
     manual: true
     actions:
     - label: Browse files
@@ -852,7 +866,12 @@ features:
         required: true
       - key: node_id
         label: Node
-        type: node-picker
+        type: select
+        options_from:
+          operation: swarm.nodes.list
+          rows: '$'
+          value: ID
+          label: 'Description.Hostname ? Description.Hostname : ID'
         required: true
         when:
           provider: docker_swarm

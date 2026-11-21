@@ -1,5 +1,6 @@
 features:
   services:
+    icon: layers
     title: Services
     operation: swarm.services.list
     rows: $
@@ -99,6 +100,8 @@ features:
       help: Restore the previous Docker service specification using its current version.
     group: Swarm
     children:
+      expand_label: Show containers
+      identity: Spec.Name
       title: Containers / tasks
       operation: swarm.services.containers
       inputs:
@@ -366,6 +369,7 @@ features:
       - id: apply
         title: Review and apply
   nodes:
+    icon: server
     title: Nodes
     operation: swarm.nodes.list
     rows: $
@@ -524,6 +528,7 @@ features:
         pause: Pause
         drain: Drain
   tasks:
+    icon: checklist
     title: Tasks
     operation: swarm.tasks.list
     rows: $
@@ -608,6 +613,7 @@ features:
       row:
         task_id: ID
       terminal:
+        description: Choose a shell installed in the container. Leave user blank to use its configured user.
         identity: task_id
         title: Node container terminal
         read: swarm.tasks.terminal.read
@@ -635,6 +641,7 @@ features:
       row:
         task_id: ID
       terminal:
+        description: Choose a shell installed in the container. Leave user blank to use its configured user.
         identity: task_id
         title: Node container terminal
         read: swarm.tasks.terminal.read
@@ -656,6 +663,7 @@ features:
         shutdown: Shutdown
         complete: Complete
   host_metrics:
+    icon: activity
     title: Host metrics
     operation: host.metrics
     rows: 'nodes ? [nodes.result] : [$]'
@@ -672,6 +680,14 @@ features:
       value: disk.available
     - label: Uptime (seconds)
       value: uptime
-    selector: swarm.nodes.list
+    collection_status: {rows: nodes, label: node_name, error: error, title: nodes}
+    selector:
+      operation: swarm.nodes.list
+      input: node_id
+      label: Node
+      rows: '$'
+      value: ID
+      text: 'Description.Hostname ? Description.Hostname : ID'
+      all: {value: all, label: All nodes}
     manual: true
     group: Swarm

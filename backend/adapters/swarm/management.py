@@ -1,3 +1,4 @@
+from backend.adapters.docker.identifiers import DOCKER_ID, constrained
 """Version-checked specification editing described by adapter binding paths."""
 from copy import deepcopy
 import hashlib
@@ -55,7 +56,7 @@ def register(registry, services):
     def validate(binding,schema):
         if binding.get('resource') not in ('services','nodes') or binding.get('action') not in ('preview','apply','rollback'):
             raise ConfigError('Invalid Swarm management operation.')
-        if schema.get('id',{}).get('type')!='docker_id' or schema.get('version',{}).get('type')!='integer':
+        if not constrained(schema.get('id',{}), DOCKER_ID) or schema.get('version',{}).get('type')!='integer':
             raise ConfigError('Swarm management requires an ID and explicit version.')
         paths=binding.get('paths',{})
         if not isinstance(paths,dict):raise ConfigError('Editable paths must be a mapping.')

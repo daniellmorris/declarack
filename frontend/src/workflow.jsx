@@ -14,7 +14,7 @@ const read = (data, key) => key?.split('.').reduce((value, part) => value?.[part
 const matches = (data, rule) => Object.entries(rule || {}).every(([key, expected]) => read(data, key) === expected);
 const present = value => Array.isArray(value) ? value.length > 0 : value !== undefined && value !== null && value !== '' && value !== false;
 
-export default function Workflow({ definition, feature, creating, entry, nodes, run, evaluate, display, reload, back, open, api }) {
+export default function Workflow({ definition, feature, creating, entry, run, evaluate, display, reload, back, open, api }) {
   const [form, setForm] = useState(() => ({ ...workflowDefaults(definition,feature.provider), ...entry }));
   const [initializing,setInitializing]=useState(Boolean(definition.initial || definition.seed));
   const normalized=normalizeForm(definition.fields,form);
@@ -157,10 +157,6 @@ export default function Workflow({ definition, feature, creating, entry, nodes, 
             field.type === 'select' ? <Select value={value || ''} disabled={disabled}
               onChange={event => change(field, event.target.value)}>{Object.entries(field.choices||{}).map(([option, label]) =>
                 <option key={option} value={option}>{label}</option>)}</Select> :
-              field.type === 'node-picker' ? <Select value={value || ''} disabled={disabled}
-              onChange={event => change(field, event.target.value)}><option value="">Choose a node</option>
-              {nodes.map(node => <option key={node.ID} value={node.ID}>{node.Description?.Hostname || node.ID}</option>)}
-            </Select> :
             field.type === 'file' ? <Input type="file" disabled={disabled} onChange={event => fileValue(field, event.target.files[0])} /> :
                 <Input type={field.type || 'text'} min={field.min} max={field.max} step={field.integer?1:undefined} maxLength={field.max_length} value={value ?? ''} disabled={disabled} autoComplete={field.type === 'password' ? 'new-password' : 'off'}
                   onChange={event => change(field, field.type==='number'&&event.target.value!==''?Number(event.target.value):event.target.value)} />}

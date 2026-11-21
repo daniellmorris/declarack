@@ -59,7 +59,8 @@ operations:
             type: object
         inputs:
           id:
-            type: docker_id
+            type: string
+            pattern: '[a-z0-9]{12,64}'
           version:
             type: integer
             min: 0
@@ -75,7 +76,8 @@ operations:
         paths: *id001
         inputs:
           id:
-            type: docker_id
+            type: string
+            pattern: '[a-z0-9]{12,64}'
           version:
             type: integer
             min: 0
@@ -102,7 +104,8 @@ operations:
             type: string_map
         inputs:
           id:
-            type: docker_id
+            type: string
+            pattern: '[a-z0-9]{12,64}'
           version:
             type: integer
             min: 0
@@ -118,7 +121,8 @@ operations:
         paths: *id002
         inputs:
           id:
-            type: docker_id
+            type: string
+            pattern: '[a-z0-9]{12,64}'
           version:
             type: integer
             min: 0
@@ -135,7 +139,8 @@ operations:
         action: rollback
         inputs:
           id:
-            type: docker_id
+            type: string
+            pattern: '[a-z0-9]{12,64}'
           version:
             type: integer
             min: 0
@@ -147,7 +152,8 @@ operations:
         path: /services/{id}
         inputs:
           id:
-            type: docker_id
+            type: string
+            pattern: '[a-z0-9]{12,64}'
         fields:
         - ID
         - Version
@@ -160,7 +166,8 @@ operations:
         path: /nodes/{id}
         inputs:
           id:
-            type: docker_id
+            type: string
+            pattern: '[a-z0-9]{12,64}'
         fields:
         - ID
         - Version

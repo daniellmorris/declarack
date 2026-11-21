@@ -1,7 +1,9 @@
+from backend.adapters.docker.identifiers import DOCKER_ID, constrained
 from concurrent.futures import ThreadPoolExecutor
 
+from backend.adapters.docker import runtime
 from backend.adapters_support import command_arguments, validate_command
-from backend.dashboard_core import ConfigError, DOCKER_ID, OperationError
+from backend.dashboard_core import ConfigError, OperationError
 from backend.ssh_transport import docker_socket
 
 
@@ -11,8 +13,7 @@ def validate(binding, schema):
         raise ConfigError("Unknown Swarm job mount profile.")
     if binding.get("all_nodes") and binding.get("write"):
         raise ConfigError("All-node jobs are available for reads only.")
-    expected = "docker_id" if not binding.get("all_nodes") else "string"
-    if schema.get("node_id", {}).get("type") != expected:
+    if (not binding.get("all_nodes") and not constrained(schema.get("node_id", {}), DOCKER_ID)) or (binding.get("all_nodes") and schema.get("node_id", {}).get("type") != "string"):
         raise ConfigError("Swarm jobs require a node_id input.")
 
 
@@ -57,7 +58,7 @@ def register(registry, services):
     mutations = {"scale": "services", "restart": "services", "availability": "nodes"}
 
     def validate_update(binding, schema):
-        if binding.get("action") not in mutations or schema.get("id", {}).get("type") != "docker_id":
+        if binding.get("action") not in mutations or not constrained(schema.get("id", {}), DOCKER_ID):
             raise ConfigError("Invalid versioned Swarm update definition.")
 
     def update(target, binding, inputs):
@@ -68,7 +69,7 @@ def register(registry, services):
         if not call("/info").get("Swarm", {}).get("ControlAvailable"):
             raise OperationError("This target must be an active Swarm manager.", 409)
         action = binding["action"]
-        return services["docker_update"](call, mutations[action], inputs["id"], action, inputs)
+        return runtime.apply_docker_update(call, mutations[action], inputs["id"], action, inputs)
 
     registry.executor("swarm.exec", "docker_socket", validate, execute)
     registry.executor("swarm.update", "docker_socket", validate_update, update)
@@ -82,7 +83,7 @@ def register(registry, services):
             raise ConfigError("Unknown Swarm workflow handler.")
 
     registry.executor("swarm.workflow", "docker_socket", validate_workflow,
-                      lambda target, binding, inputs: services["swarm_feature"](target, binding["handler"], inputs))
+                      lambda target, binding, inputs: runtime.swarm_feature(target, binding["handler"], inputs))
 
     from backend.adapters.swarm.management import register as register_management
     register_management(registry, services)

@@ -39,3 +39,42 @@ def feature_settings(definition,context):
             if not isinstance(key,str) or not key or not action.get('row') or not action.get('confirmation') or any(action.get(flag) for flag in ('terminal','file_browser','hidden')):raise ConfigError(f'{context}: bulk actions require row inputs, stable selection key and confirmation.')
             if not isinstance(action['row'],dict) or any(not isinstance(path,str) or not path for path in action['row'].values()):raise ConfigError(f'{context}: bulk row inputs must be field paths.')
             if 'enabled_when' in action:expression(action['enabled_when'],context)
+
+
+def capabilities(feature, operations, context):
+    selector=feature.get('selector')
+    if selector is not None:
+        selector=mapping(selector, context)
+        if set(selector)-{'operation','input','label','rows','value','text','inputs','all'}:
+            raise ConfigError(f'{context}: unsupported selector setting.')
+        for key in ('operation','input','label','value','text'):
+            if not isinstance(selector.get(key),str) or not selector[key]:raise ConfigError(f'{context}: selector requires {key}.')
+        for key in ('rows','value','text'):expression(selector.get(key,'$'),context)
+        supplied=mapping(selector.get('inputs',{}),context)
+        if 'all' in selector:
+            choice=mapping(selector['all'],context)
+            if set(choice)!={'value','label'} or any(not isinstance(value,str) or not value for value in choice.values()):raise ConfigError(f'{context}: selector all needs value and label.')
+        if selector['operation'] not in operations:raise ConfigError(f'{context}: unknown selector operation.')
+        from backend.dashboard_core import arguments, OperationError
+        for binding in operations[selector['operation']]['bindings'].values():
+            try:arguments(binding.get('inputs',{}),supplied)
+            except OperationError as error:raise ConfigError(f'{context}: invalid selector lookup inputs: {error}') from error
+            if operations[selector['operation']].get('on_demand') or binding.get('method','GET') not in ('GET','HEAD'):raise ConfigError(f'{context}: selector requires an automatic read operation.')
+        for provider,binding in operations[feature['operation']]['bindings'].items():
+            if provider not in operations[selector['operation']]['bindings']:continue
+            field=binding.get('inputs',{}).get(selector['input'])
+            if not field or field.get('type') not in ('string','choice'):raise ConfigError(f'{context}: selector input must be a declared string or choice.')
+    status=feature.get('collection_status')
+    if status is not None:
+        status=mapping(status,context)
+        for key in ('rows','label','error'):expression(status.get(key),context)
+    for action in feature.get('actions',[]):
+        for capability,roles in [('terminal',('read','write','resize','close')),('file_browser',('read',))]:
+            if capability not in action:continue
+            definition=mapping(action[capability],context)
+            if capability=='terminal' and not action.get('terminal'):raise ConfigError(f'{context}: terminal requires transport operations.')
+            for role in roles:
+                if definition.get(role) not in operations:raise ConfigError(f'{context}: {capability} needs a declared {role} operation.')
+            # Every transport operation must be an explicitly available action on this feature.
+            declared={item.get('operation') for item in feature.get('actions',[])}
+            if any(definition[role] not in declared for role in roles):raise ConfigError(f'{context}: capability transport operations must be declared as feature actions.')

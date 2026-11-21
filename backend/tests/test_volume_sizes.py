@@ -2,7 +2,7 @@ from pathlib import Path
 import unittest
 from unittest.mock import Mock
 
-from backend import node_agent
+from backend.adapters.docker import node_agent
 from backend.dashboard_core import Dashboard, OperationError, discover
 
 
@@ -44,7 +44,7 @@ class VolumeSizes(unittest.TestCase):
         responses = {'/info': {'Swarm': {'ControlAvailable': True}}, '/nodes': [
             {'ID': node, 'Description': {'Hostname': str(index)}} for index, node in enumerate(nodes)]}
         def worker(call, target, node, binding, command):
-            self.assertEqual(command, ['python', '-m', 'backend.node_agent', 'volume-sizes'])
+            self.assertEqual(command, ['python', '-m', 'backend.adapters.docker.node_agent', 'volume-sizes'])
             self.assertFalse(binding['write'])
             self.assertEqual(binding['mount_profile'], 'docker_socket')
             if node == nodes[1]:

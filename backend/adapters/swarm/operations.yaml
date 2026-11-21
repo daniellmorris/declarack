@@ -22,7 +22,8 @@ operations:
         - ServiceStatus
         inputs:
           id:
-            type: docker_id
+            type: string
+            pattern: '[a-z0-9]{12,64}'
         projection: services
   swarm.nodes.list:
     bindings:
@@ -59,7 +60,7 @@ operations:
         command:
         - python
         - -m
-        - backend.node_agent
+        - backend.adapters.docker.node_agent
         - metrics
         inputs:
           node_id:
@@ -78,7 +79,8 @@ operations:
         action: scale
         inputs:
           id:
-            type: docker_id
+            type: string
+            pattern: '[a-z0-9]{12,64}'
           replicas:
             type: integer
             min: 0
@@ -96,7 +98,8 @@ operations:
         output: docker_logs
         inputs:
           id:
-            type: docker_id
+            type: string
+            pattern: '[a-z0-9]{12,64}'
   swarm.nodes.availability:
     bindings:
       docker_swarm:
@@ -104,7 +107,8 @@ operations:
         action: availability
         inputs:
           id:
-            type: docker_id
+            type: string
+            pattern: '[a-z0-9]{12,64}'
           availability:
             type: choice
             choices:
@@ -120,7 +124,8 @@ operations:
         projection: nodes
         inputs:
           id:
-            type: docker_id
+            type: string
+            pattern: '[a-z0-9]{12,64}'
   swarm.tasks.inspect:
     bindings:
       docker_swarm:
@@ -129,7 +134,8 @@ operations:
         fields: *id002
         inputs:
           id:
-            type: docker_id
+            type: string
+            pattern: '[a-z0-9]{12,64}'
   swarm.services.restart:
     bindings:
       docker_swarm:
@@ -137,7 +143,8 @@ operations:
         action: restart
         inputs:
           id:
-            type: docker_id
+            type: string
+            pattern: '[a-z0-9]{12,64}'
   swarm.services.remove:
     bindings:
       docker_swarm:
@@ -146,7 +153,8 @@ operations:
         path: /services/{id}
         inputs:
           id:
-            type: docker_id
+            type: string
+            pattern: '[a-z0-9]{12,64}'
   swarm.services.raw:
     on_demand: true
     bindings:
@@ -155,7 +163,8 @@ operations:
         path: /services/{id}
         inputs:
           id:
-            type: docker_id
+            type: string
+            pattern: '[a-z0-9]{12,64}'
   swarm.nodes.raw:
     on_demand: true
     bindings:
@@ -164,7 +173,8 @@ operations:
         path: /nodes/{id}
         inputs:
           id:
-            type: docker_id
+            type: string
+            pattern: '[a-z0-9]{12,64}'
   swarm.tasks.raw:
     on_demand: true
     bindings:
@@ -173,7 +183,8 @@ operations:
         path: /tasks/{id}
         inputs:
           id:
-            type: docker_id
+            type: string
+            pattern: '[a-z0-9]{12,64}'
   swarm.services.containers:
     on_demand: true
     bindings:
@@ -182,7 +193,8 @@ operations:
         handler: services.containers
         inputs:
           id:
-            type: docker_id
+            type: string
+            pattern: '[a-z0-9]{12,64}'
   swarm.tasks.terminal.open:
     bindings:
       docker_swarm:
@@ -190,12 +202,16 @@ operations:
         operation: open
         inputs:
           shell:
+            label: Shell
+            default: /bin/sh
             type: choice
             choices:
             - /bin/sh
             - /bin/bash
             - /bin/ash
           user:
+            label: User
+            placeholder: Container default
             type: string
             required: false
           cols:
@@ -207,7 +223,8 @@ operations:
             min: 5
             max: 100
           task_id:
-            type: docker_id
+            type: string
+            pattern: '[a-z0-9]{12,64}'
   swarm.tasks.terminal.read:
     bindings:
       docker_swarm:

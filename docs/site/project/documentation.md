@@ -90,7 +90,7 @@ for repository availability, setup and environment requirements.
 
 ## Maintaining the walkthrough screenshots
 
-The three tutorials and configuration-folder guide include 24 screenshots captured
+The tutorials and guides include 25 screenshots captured
 from the actual application with synthetic training data. Each has descriptive alt
 text and a caption explaining the next action or expected result. Images load
 lazily; select any image to open the original PNG at full size. They are static
@@ -119,7 +119,9 @@ To refresh them after UI changes:
    `tutorial` and the host-reachable API origin. Capture the catalog, fields,
    reviewed YAML/test result and saved fragment before reloading. Test all
    connections in Settings afterward.
-9. Replace the matching PNGs in `docs/site/assets/screenshots/`, preserve readable
+9. For the generic selector guide, add `selectors.yaml`, open Applications by team,
+   select Product and capture the resulting Customer portal row.
+10. Replace the matching PNGs in `docs/site/assets/screenshots/`, preserve readable
    text and surrounding navigation, then run `python tools/docs.py build`. Inspect
    the rendered guides and open a full-size image to verify its link.
 

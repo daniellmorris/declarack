@@ -89,6 +89,6 @@ class HTTPTunnels(unittest.TestCase):
     def test_http_tunnels_are_retained_with_manager_tunnels(self):
         target=prepare({'base_url':'http://grafana:3000','ssh_tunnel':self.settings})
         dashboard=Mock();dashboard.targets={'grafana':({'connection':'http'},target,'http',{})}
-        with patch.object(server,'CLEANUP_SOCKETS',{}),patch.object(server.pool,'retain') as retain:
-            server.ensure_cleanup(dashboard)
+        with patch.object(server.runtime,'CLEANUP_SOCKETS',{}),patch.object(server.runtime.pool,'retain') as retain:
+            server.runtime.ensure_cleanup(dashboard)
             retain.assert_called_once_with({target.ssh_tunnel})

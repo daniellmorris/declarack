@@ -4,7 +4,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import Mock
 
-from backend.volume_files import browse
+from backend.file_tree import browse
 from backend import server
 from backend.adapters.docker.volume_files import register
 from backend.dashboard_core import Registry
@@ -40,7 +40,7 @@ class VolumeFiles(unittest.TestCase):
         self.assertEqual(result,{'items':[]});docker.assert_not_called()
         self.assertEqual(worker.call_args_list[0].args[3]['mount_profile'],'docker_socket')
         self.assertEqual(worker.call_args_list[1].args[3]['mount_profile'],'volume_readonly')
-        spec=server.worker_spec('n'*25,'test',None,None,target={'agent_image':'test'},binding=worker.call_args_list[1].args[3],command=['python'])
+        spec=server.runtime.worker_spec('n'*25,'test',None,None,target={'agent_image':'test'},binding=worker.call_args_list[1].args[3],command=['python'])
         mount=spec['TaskTemplate']['ContainerSpec']['Mounts'][0]
         self.assertTrue(mount['ReadOnly']);self.assertEqual(mount['Source'],'only-on-worker')
         self.assertEqual(mount['Target'],'/volume')

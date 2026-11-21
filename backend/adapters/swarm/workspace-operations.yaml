@@ -150,7 +150,8 @@ operations:
         path: /configs/{id}
         inputs:
           id:
-            type: docker_id
+            type: string
+            pattern: '[a-z0-9]{12,64}'
   secrets.raw:
     on_demand: true
     bindings:
@@ -159,7 +160,8 @@ operations:
         path: /secrets/{id}
         inputs:
           id:
-            type: docker_id
+            type: string
+            pattern: '[a-z0-9]{12,64}'
   stacks.resources:
     on_demand: true
     bindings:

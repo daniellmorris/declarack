@@ -187,7 +187,7 @@ node scope, source modes, and governance separately.
 - `backend/adapters/swarm/{adapter,inventory,terminal,terminal_relay}.py`
 - `backend/adapters/ssh/{adapter.py,features.yaml,operations.yaml}`
 - `backend/server.py` (source persistence, Docker requests, job lifecycle)
-- `backend/{container_terminal,node_agent,volume_files,batches,checks}.py`
+- `backend/{terminal_sessions,file_tree,batches,checks}.py and backend/adapters/docker/node_agent.py`
 - `frontend/src/{configured,workflow,terminal,related-resources,file-browser,batch-page}.jsx`
 
 See [framework workflow extensions](FRAMEWORK_WORKFLOWS.md) for the reusable capabilities behind these additions.

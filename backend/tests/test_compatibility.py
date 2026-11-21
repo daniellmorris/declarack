@@ -24,13 +24,13 @@ class RenameCompatibility(unittest.TestCase):
             with sqlite3.connect(previous) as db:
                 db.execute('CREATE TABLE stacks (name TEXT PRIMARY KEY, source TEXT NOT NULL, token BLOB, deployed TEXT, commit_sha TEXT)')
                 db.execute('INSERT INTO stacks(name,source) VALUES (?,?)',('web','{"type":"editor","yaml":"services: {}"}'))
-            cipher=server.init(root)
+            cipher=server.runtime.init(root)
             key=(root/'credential.key').read_bytes()
             encrypted=cipher.encrypt(b'test-credential')
             with sqlite3.connect(previous) as db: db.execute('UPDATE stacks SET token=? WHERE name=?',(encrypted,'web'))
-            with patch.object(server,'DATA',root):
-                self.assertEqual(server.records()[0][0],'web')
-                self.assertEqual(server.init(root).decrypt(server.records('web')[1]),b'test-credential')
+            with patch.object(server.runtime,'DATA',root):
+                self.assertEqual(server.runtime.records()[0][0],'web')
+                self.assertEqual(server.runtime.init(root).decrypt(server.runtime.records('web')[1]),b'test-credential')
             self.assertEqual((root/'credential.key').read_bytes(),key)
             self.assertFalse((root/'declarack.sqlite').exists())
             self.assertEqual(database_path(root),previous)

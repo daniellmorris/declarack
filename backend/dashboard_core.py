@@ -13,8 +13,6 @@ from types import MappingProxyType
 import yaml
 
 ID = re.compile(r"[a-z][a-z0-9_.-]{0,79}")
-DOCKER_ID = re.compile(r"[a-z0-9]{12,64}")
-VOLUME_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{1,127}")
 
 
 CURRENT_TARGET = ContextVar("declarack_current_target", default=None)
@@ -92,6 +90,7 @@ class Connector:
     prepare: object
     describe: object
     probe: object = None
+    bind: object = None
 
 
 @dataclass(frozen=True)
@@ -116,8 +115,8 @@ class Registry:
             raise ConfigError(f"Duplicate registry identifier {name}.")
         store[name] = value
 
-    def connection(self, name, prepare, describe, probe=None):
-        self.add(self.connectors, name, Connector(prepare, describe, probe))
+    def connection(self, name, prepare, describe, probe=None, bind=None):
+        self.add(self.connectors, name, Connector(prepare, describe, probe, bind))
 
     def executor(self, name, connection, validate, execute):
         self.add(self.executors, name, Executor(connection, validate, execute))
@@ -210,12 +209,12 @@ def arguments(schema, supplied):
                 valid = False
         else:
             valid = isinstance(value, str) and len(value) <= 512 and "\0" not in value
-            if valid and kind == "docker_id":
-                valid = bool(DOCKER_ID.fullmatch(value))
-            elif valid and kind == "volume_name":
-                valid = bool(VOLUME_NAME.fullmatch(value))
-            elif valid and kind == "choice":
+            if valid and kind == "choice":
                 valid = value in field["choices"]
+            if valid and 'pattern' in field:
+                valid = re.fullmatch(field['pattern'], value) is not None
+            if valid:
+                valid = len(value) >= field.get('min_length', 0) and len(value) <= field.get('max_length', 512)
         if not valid:
             raise OperationError(f"Invalid input {name}.")
         result[name] = value
@@ -225,9 +224,19 @@ def arguments(schema, supplied):
 def input_schema(fields, context):
     for name, field in mapping(fields, context).items():
         named(name, context)
-        kind = mapping(field, name).get("type")
-        if kind not in ("string", "integer", "boolean", "docker_id", "volume_name", "choice", "text", "list", "object"):
+        field = mapping(field, name)
+        kind = field.get("type")
+        if kind not in ("string", "integer", "boolean", "choice", "text", "list", "object"):
             raise ConfigError(f"{context}: unsupported input type for {name}.")
+        if 'pattern' in field:
+            if kind != 'string' or not isinstance(field['pattern'], str) or len(field['pattern']) > 256:
+                raise ConfigError(f'{context}: invalid string pattern.')
+            try: re.compile(field['pattern'])
+            except re.error as error: raise ConfigError(f'{context}: invalid string pattern.') from error
+        for key in ('min_length', 'max_length'):
+            if key in field and (kind not in ('string', 'choice') or type(field[key]) is not int or not 0 <= field[key] <= 512):
+                raise ConfigError(f'{context}: invalid string length constraint.')
+        if field.get('min_length', 0) > field.get('max_length', 512): raise ConfigError(f'{context}: reversed string length constraints.')
         if "max_items" in field and (kind != "list" or type(field["max_items"]) is not int or not 1 <= field["max_items"] <= 1000):
             raise ConfigError(f'{context}: invalid list max_items.')
         if "default" in field:
@@ -311,7 +320,7 @@ class Dashboard:
             option_sources=validate_sources(all_workflows,self.features,self.operations,name)
             references = [*option_sources,feature.get("operation"), *(mapping(action, name).get("operation") for action in workflow_actions), *(mapping(action, name).get("operation") for action in actions)]
             if "selector" in feature:
-                references.append(feature["selector"])
+                references.append(mapping(feature["selector"], name).get("operation"))
             if "details" in feature:
                 references.append(mapping(feature["details"], name).get("operation"))
             references.extend(related_operations(feature))
@@ -330,6 +339,8 @@ class Dashboard:
                     raise ConfigError(f"{name}: environment summaries require an operation without inputs.")
             from backend.view_schema import feature_settings
             feature_settings(feature,name)
+            from backend.view_schema import capabilities
+            capabilities(feature,self.operations,name)
             columns = feature.get("columns", [])
             define_fields(columns, name)
             if "details" in feature:
@@ -348,11 +359,8 @@ class Dashboard:
             features = settings.get("features", [])
             if not isinstance(features, list):
                 raise ConfigError(f"{name}: features must be a list.")
-            if name == config.get("legacy_workspace"):
-                features = list(dict.fromkeys([*features, "overview", "stacks", "configs", "secrets"]))
-                settings = {**settings, "features": features}
-            if isinstance(state, dict) and settings["connection"] == "docker_socket":
-                state["_storage"] = None if name == config.get("legacy_workspace") else name
+            if connector.bind is not None:
+                state = connector.bind(state, name, config)
             available = {key: definition["bindings"][provider] for key, definition in self.operations.items()
                          if provider in definition["bindings"]}
             for operation, binding in available.items():
@@ -367,13 +375,19 @@ class Dashboard:
                 detail_operation = definition.get("details", {}).get("operation")
                 if detail_operation and detail_operation not in available:
                     raise ConfigError(f"{name}: feature {feature} has no compatible detail operation.")
+            for feature_id in features:
+                for action in self.features[feature_id].get('actions', []):
+                    if action['operation'] not in available: continue
+                    for capability,roles in [('terminal',('read','write','resize','close')),('file_browser',('read',))]:
+                        if capability in action and any(action[capability][role] not in available for role in roles):
+                            raise ConfigError(f'{name}: incompatible {capability} transport operation.')
             allowed = {operation for feature in features for operation in
                        [self.features[feature]["operation"], *(action["operation"] for action in self.features[feature].get("actions", []))]}
             for feature in (self.features[key] for key in features):
-                allowed.update([feature.get("selector"), feature.get("details", {}).get("operation")])
+                allowed.update([feature.get("selector", {}).get("operation"), feature.get("details", {}).get("operation")])
                 workflow = feature.get("workflow_by_provider", {}).get(provider, feature.get("workflow", {}))
                 from backend.form_options import operations as option_operations
-                workflow_operations = [action["operation"] for action in workflow.get("actions", [])]+option_operations(workflow)
+                workflow_operations = [action["operation"] for action in workflow.get("actions", [])]+option_operations(workflow,provider)
                 if any(operation not in available for operation in workflow_operations):
                     raise ConfigError(f"{name}: feature has an incompatible workflow operation.")
                 allowed.update(workflow_operations)
@@ -396,11 +410,8 @@ class Dashboard:
         from backend.batches import definitions as batch_definitions
         self.batches = batch_definitions(config, self)
         self.legacy_workspace = config.get("legacy_workspace")
-        if self.legacy_workspace is not None and (
-            not isinstance(self.legacy_workspace, str) or self.legacy_workspace not in self.targets
-            or self.targets[self.legacy_workspace][2] != "docker_swarm"
-        ):
-            raise ConfigError("legacy_workspace must name a configured Swarm target.")
+        if self.legacy_workspace is not None and (not isinstance(self.legacy_workspace,str) or self.legacy_workspace not in self.targets):
+            raise ConfigError("legacy_workspace must name a configured target.")
         auth = mapping(config.get("auth", {}), "auth")
         self.auth_config = dict(auth)
         if auth and auth.get("provider", "basic") != "basic":
@@ -416,12 +427,17 @@ class Dashboard:
             features = []
             for key in settings.get("features", []):
                 info = self.features[key]
-                feature = {field: info[field] for field in ("title", "description", "group", "manual", "rows", "columns", "details", "workflow", "cards", "panels", "children", "related", "environment", "filters", "selection_key", "refresh_interval") if field in info}
+                feature = {field: info[field] for field in ("title", "description", "icon", "group", "manual", "rows", "columns", "details", "workflow", "cards", "panels", "children", "related", "environment", "filters", "selection_key", "refresh_interval") if field in info}
                 if provider in info.get('workflow_by_provider',{}):feature['workflow']=info['workflow_by_provider'][provider]
                 if provider in info.get("group_by_provider", {}):
                     feature["group"] = info["group_by_provider"][provider]
-                if info.get("selector") in operations:
-                    feature["selector"] = info["selector"]
+                if info.get("selector", {}).get("operation") in operations:
+                    selector = deepcopy(info["selector"])
+                    schema = operations[info["operation"]].get("inputs", {}).get(selector["input"], {})
+                    if selector.get("all"):
+                        try: arguments({selector['input']:schema},{selector['input']:selector['all']['value']})
+                        except OperationError: selector.pop('all')
+                    feature["selector"] = selector
                 feature.update(id=key, operation=info["operation"], inputs=operations[info["operation"]].get("inputs", {}),
                                manual=bool(info.get("manual") or self.operations[info["operation"]].get("on_demand")))
                 feature["actions"] = [dict(action, inputs=operations[action["operation"]].get("inputs", {}))

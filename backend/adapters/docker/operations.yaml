@@ -30,7 +30,8 @@ operations:
         handler: networks.inspect
         inputs:
           id:
-            type: docker_id
+            type: string
+            pattern: '[a-z0-9]{12,64}'
       docker_standalone:
         executor: docker.request
         path: /networks/{id}
@@ -46,7 +47,8 @@ operations:
         - Containers
         inputs:
           id:
-            type: docker_id
+            type: string
+            pattern: '[a-z0-9]{12,64}'
   containers.list:
     bindings:
       docker_swarm:
@@ -110,7 +112,7 @@ operations:
         command:
         - python
         - -m
-        - backend.node_agent
+        - backend.adapters.docker.node_agent
         - volumes
         inputs:
           node_id:
@@ -129,14 +131,16 @@ operations:
         command:
         - python
         - -m
-        - backend.node_agent
+        - backend.adapters.docker.node_agent
         - volume-create
         - '{name}'
         inputs:
           node_id: &id002
-            type: docker_id
+            type: string
+            pattern: '[a-z0-9]{12,64}'
           name: &id001
-            type: volume_name
+            type: string
+            pattern: '[A-Za-z0-9][A-Za-z0-9_.-]{1,127}'
       docker_standalone:
         executor: docker.volumes
         operation: volume-create
@@ -153,7 +157,7 @@ operations:
         command:
         - python
         - -m
-        - backend.node_agent
+        - backend.adapters.docker.node_agent
         - volume-remove
         - '{name}'
         inputs:
@@ -171,7 +175,8 @@ operations:
         path: /containers/{id}/json
         inputs:
           id:
-            type: docker_id
+            type: string
+            pattern: '[a-z0-9]{12,64}'
         fields:
         - Id
         - Name
@@ -190,7 +195,8 @@ operations:
         action: inspect
         inputs:
           id:
-            type: docker_id
+            type: string
+            pattern: '[a-z0-9]{12,64}'
   containers.logs:
     bindings:
       docker_swarm:
@@ -198,7 +204,8 @@ operations:
         path: /containers/{id}/logs
         inputs:
           id:
-            type: docker_id
+            type: string
+            pattern: '[a-z0-9]{12,64}'
         output: docker_logs
         query:
           stdout: 'true'
@@ -210,7 +217,8 @@ operations:
         path: /containers/{id}/logs
         inputs:
           id:
-            type: docker_id
+            type: string
+            pattern: '[a-z0-9]{12,64}'
         output: docker_logs
         query:
           stdout: 'true'
@@ -226,7 +234,8 @@ operations:
         query: {}
         inputs:
           id:
-            type: docker_id
+            type: string
+            pattern: '[a-z0-9]{12,64}'
   containers.stop:
     bindings:
       docker_standalone:
@@ -237,7 +246,8 @@ operations:
           t: 10
         inputs:
           id:
-            type: docker_id
+            type: string
+            pattern: '[a-z0-9]{12,64}'
   containers.restart:
     bindings:
       docker_standalone:
@@ -248,7 +258,8 @@ operations:
           t: 10
         inputs:
           id:
-            type: docker_id
+            type: string
+            pattern: '[a-z0-9]{12,64}'
   containers.remove:
     bindings:
       docker_standalone:
@@ -260,7 +271,8 @@ operations:
           v: 'false'
         inputs:
           id:
-            type: docker_id
+            type: string
+            pattern: '[a-z0-9]{12,64}'
   images.remove:
     bindings:
       docker_standalone:
@@ -281,7 +293,8 @@ operations:
         query: {}
         inputs:
           id:
-            type: docker_id
+            type: string
+            pattern: '[a-z0-9]{12,64}'
   containers.pause:
     bindings:
       docker_standalone:
@@ -290,7 +303,8 @@ operations:
         method: POST
         inputs: &id003
           id: &id004
-            type: docker_id
+            type: string
+            pattern: '[a-z0-9]{12,64}'
   containers.unpause:
     bindings:
       docker_standalone:
@@ -307,7 +321,8 @@ operations:
         inputs:
           id: *id004
           name:
-            type: volume_name
+            type: string
+            pattern: '[A-Za-z0-9][A-Za-z0-9_.-]{1,127}'
         query:
           name: '{name}'
   containers.stats:
@@ -368,7 +383,8 @@ operations:
         method: POST
         inputs:
           name:
-            type: volume_name
+            type: string
+            pattern: '[A-Za-z0-9][A-Za-z0-9_.-]{1,127}'
           internal:
             type: boolean
           driver:
@@ -387,7 +403,8 @@ operations:
         method: POST
         inputs:
           name:
-            type: volume_name
+            type: string
+            pattern: '[A-Za-z0-9][A-Za-z0-9_.-]{1,127}'
           internal:
             type: boolean
           driver:
@@ -409,7 +426,8 @@ operations:
         inputs:
           id: *id004
           container:
-            type: docker_id
+            type: string
+            pattern: '[a-z0-9]{12,64}'
             label: Container ID
           endpoint_config:
             type: object
@@ -426,7 +444,8 @@ operations:
         inputs:
           id: *id004
           container:
-            type: docker_id
+            type: string
+            pattern: '[a-z0-9]{12,64}'
             label: Container ID
         body:
           Container: '{container}'
@@ -438,12 +457,16 @@ operations:
         inputs: &id005
           id: *id004
           shell:
+            label: Shell
+            default: /bin/sh
             type: choice
             choices:
             - /bin/sh
             - /bin/bash
             - /bin/ash
           user:
+            label: User
+            placeholder: Container default
             type: string
             required: false
           cols:
@@ -526,7 +549,8 @@ operations:
           name: '{name}'
         inputs: &id011
           name:
-            type: volume_name
+            type: string
+            pattern: '[A-Za-z0-9][A-Za-z0-9_.-]{1,127}'
           image:
             type: string
           options:
@@ -558,7 +582,7 @@ operations:
         command:
         - python
         - -m
-        - backend.node_agent
+        - backend.adapters.docker.node_agent
         - volume-sizes
         inputs:
           node_id:
@@ -575,13 +599,15 @@ operations:
         path: /containers/{id}/json
         inputs:
           id:
-            type: docker_id
+            type: string
+            pattern: '[a-z0-9]{12,64}'
       docker_standalone:
         executor: docker.request
         path: /containers/{id}/json
         inputs:
           id:
-            type: docker_id
+            type: string
+            pattern: '[a-z0-9]{12,64}'
   images.raw:
     on_demand: true
     bindings:
@@ -599,13 +625,15 @@ operations:
         path: /networks/{id}
         inputs:
           id:
-            type: docker_id
+            type: string
+            pattern: '[a-z0-9]{12,64}'
       docker_standalone:
         executor: docker.request
         path: /networks/{id}
         inputs:
           id:
-            type: docker_id
+            type: string
+            pattern: '[a-z0-9]{12,64}'
   volumes.raw:
     on_demand: true
     bindings:
@@ -614,7 +642,8 @@ operations:
         operation: volume-inspect
         inputs:
           name:
-            type: volume_name
+            type: string
+            pattern: '[A-Za-z0-9][A-Za-z0-9_.-]{1,127}'
       docker_swarm:
         executor: swarm.exec
         mount_profile: docker_socket
@@ -624,14 +653,16 @@ operations:
         command:
         - python
         - -m
-        - backend.node_agent
+        - backend.adapters.docker.node_agent
         - volume-inspect
         - '{name}'
         inputs:
           node_id:
-            type: docker_id
+            type: string
+            pattern: '[a-z0-9]{12,64}'
           name:
-            type: volume_name
+            type: string
+            pattern: '[A-Za-z0-9][A-Za-z0-9_.-]{1,127}'
   volumes.files.list:
     on_demand: true
     bindings:
@@ -640,7 +671,8 @@ operations:
         operation: list
         inputs:
           name:
-            type: volume_name
+            type: string
+            pattern: '[A-Za-z0-9][A-Za-z0-9_.-]{1,127}'
           path:
             type: text
             required: false
@@ -654,7 +686,8 @@ operations:
         operation: list
         inputs:
           name:
-            type: volume_name
+            type: string
+            pattern: '[A-Za-z0-9][A-Za-z0-9_.-]{1,127}'
           path:
             type: text
             required: false
@@ -664,7 +697,8 @@ operations:
             max: 5000
             required: false
           node_id:
-            type: docker_id
+            type: string
+            pattern: '[a-z0-9]{12,64}'
   volumes.files.read:
     on_demand: true
     bindings:
@@ -673,7 +707,8 @@ operations:
         operation: read
         inputs:
           name:
-            type: volume_name
+            type: string
+            pattern: '[A-Za-z0-9][A-Za-z0-9_.-]{1,127}'
           path:
             type: text
             required: false
@@ -687,7 +722,8 @@ operations:
         operation: read
         inputs:
           name:
-            type: volume_name
+            type: string
+            pattern: '[A-Za-z0-9][A-Za-z0-9_.-]{1,127}'
           path:
             type: text
             required: false
@@ -697,4 +733,5 @@ operations:
             max: 5000
             required: false
           node_id:
-            type: docker_id
+            type: string
+            pattern: '[a-z0-9]{12,64}'

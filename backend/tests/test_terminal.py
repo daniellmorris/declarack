@@ -4,7 +4,7 @@ import pty
 import unittest
 from unittest.mock import patch
 
-from backend.container_terminal import Terminals
+from backend.terminal_sessions import Terminals
 from backend.dashboard_core import OperationError
 from backend import server
 
@@ -12,7 +12,7 @@ from backend import server
 class ContainerTerminals(unittest.TestCase):
     def setUp(self):
         # Avoid starting a cleanup thread in tests.
-        with patch('backend.container_terminal.threading.Thread'):
+        with patch('backend.terminal_sessions.threading.Thread'):
             self.pool = Terminals(limit=1)
 
     def tearDown(self):
@@ -23,9 +23,9 @@ class ContainerTerminals(unittest.TestCase):
         process = unittest.mock.Mock()
         process.poll.return_value = None
         values = {'id': 'a' * 64, 'shell': '/bin/sh', 'user': '1000', 'cols': 80, 'rows': 24}
-        with patch('backend.container_terminal.subprocess.Popen', return_value=process) as launch:
-            token = self.pool.run('/tmp/docker.sock', 'open', values)['session']
-        self.assertEqual(launch.call_args.args[0], ['docker', '--host', 'unix:///tmp/docker.sock', 'exec', '-it', '--user', '1000', 'a' * 64, '/bin/sh'])
+        with patch('backend.terminal_sessions.subprocess.Popen', return_value=process) as launch:
+            token = self.pool.run('/tmp/docker.sock', 'open', values, command=['sh','-i'])['session']
+        self.assertEqual(launch.call_args.args[0], ['sh','-i'])
         with self.assertRaises(OperationError):
             self.pool.run('/different.sock', 'read', {'session': token})
         with self.assertRaises(OperationError):
@@ -41,7 +41,7 @@ class ContainerTerminals(unittest.TestCase):
         os.set_blocking(master, False)
         process = unittest.mock.Mock()
         process.poll.return_value = None
-        self.pool.sessions['test'] = {'fd': master, 'socket': '/tmp/docker.sock', 'process': process, 'touched': 0}
+        self.pool.sessions['test'] = {'fd': master, 'scope': '/tmp/docker.sock', 'process': process, 'touched': 0}
         try:
             os.write(slave, b'hello terminal\n')
             output = self.pool.run('/tmp/docker.sock', 'read', {'session': 'test'})
@@ -54,9 +54,9 @@ class ContainerTerminals(unittest.TestCase):
 
     def test_service_restart_preserves_spec_and_uses_version(self):
         spec = {'Name': 'web', 'TaskTemplate': {'ForceUpdate': 2, 'ContainerSpec': {'Image': 'example'}}}
-        with patch('backend.server.docker') as call:
+        with patch('backend.server.runtime.docker') as call:
             call.return_value = {'Spec': spec, 'Version': {'Index': 7}}
-            server.apply_docker_update(call, 'services', 'a' * 25, 'restart', {})
+            server.runtime.apply_docker_update(call, 'services', 'a' * 25, 'restart', {})
         self.assertEqual(spec['TaskTemplate']['ForceUpdate'], 3)
         self.assertEqual(spec['TaskTemplate']['ContainerSpec']['Image'], 'example')
         self.assertIn('/update?version=7', call.call_args.args[0])

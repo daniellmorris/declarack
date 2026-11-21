@@ -5,7 +5,7 @@ import time
 from urllib.parse import quote
 import json
 
-from backend.container_terminal import terminals
+from backend.terminal_sessions import terminals
 from backend.dashboard_core import OperationError
 
 JOB_LABEL = 'io.declarack.worker-job'

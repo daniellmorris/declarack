@@ -1,7 +1,7 @@
 from pathlib import Path
 import unittest
 
-from backend import node_agent
+from backend.adapters.docker import node_agent
 from backend.dashboard_core import Dashboard, OperationError, discover
 
 

@@ -1,5 +1,6 @@
 features:
   compose:
+    icon: layers
     title: Compose projects
     group: Workspace
     operation: compose.list

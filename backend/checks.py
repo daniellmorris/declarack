@@ -42,7 +42,7 @@ def definitions(config, dashboard):
         raise ConfigError('Configure at most 256 checks.')
     # Inventory/detail operations are reads; custom operations may opt in explicitly.
     reads = {op for feature in dashboard.features.values() for op in
-             (feature['operation'], feature.get('selector'), feature.get('details', {}).get('operation'))}
+             (feature['operation'], feature.get('selector', {}).get('operation'), feature.get('details', {}).get('operation'))}
     for key, value in raw.items():
         named(key, 'checks')
         value = mapping(value, key)

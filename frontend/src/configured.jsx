@@ -1,3 +1,4 @@
+import { selectionOptions, terminalScope } from './lib/resource-capabilities.mjs';
 import React, { lazy, Suspense, useEffect, useState, useRef } from 'react';
 import jsonata from 'jsonata';
 import { pageLink, resolvePage } from './lib/page-placement.mjs';
@@ -23,9 +24,9 @@ const ContainerTerminal = lazy(() => import('./terminal'));
 import { ArrowDown, ArrowUp, ArrowUpDown, Activity, ArrowLeft, ArrowUpRight, Box, ChevronRight, CircleGauge, Cpu, HardDrive, Layers3, LayoutDashboard, ListChecks, Network, RefreshCw, Search, Server, Settings2, Shield, KeyRound, FileText, TerminalSquare } from 'lucide-react';
 import { Alert, Badge, Button, Card, Input, Select, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Textarea } from './components/ui/primitives';
 
-const icons = { overview: LayoutDashboard, services: Layers3, nodes: Server, tasks: ListChecks, stacks: Box,
-  networks: Network, volumes: HardDrive, host_metrics: Activity, configs: FileText, secrets: KeyRound,
-  compose: Layers3, containers: Box, images: Layers3, disk_usage: CircleGauge, settings: Settings2, cpu: Cpu, shield: Shield };
+const icons = {dashboard:LayoutDashboard, layers:Layers3, server:Server, checklist:ListChecks, box:Box,
+  network:Network, drive:HardDrive, activity:Activity, file:FileText, key:KeyRound,
+  gauge:CircleGauge, settings:Settings2, cpu:Cpu, shield:Shield};
 
 function FeatureIcon({ name, className = 'size-4 shrink-0' }) {
   const Icon = icons[name] || Box;
@@ -59,9 +60,22 @@ const at = (object, path) => path?.split('.').reduce((value, part) => value?.[pa
 const EMPTY = Object.freeze({});
 const array = value => value == null ? [] : Array.isArray(value) ? value : [value];
 
-function Feature({ target, feature, item, api, revision, selectedNode }) {
-  const [nodes, setNodes] = useState([]);
-  const [node, setNode] = useState(selectedNode || (feature.inputs.node_id?.type === 'string' ? 'all' : ''));
+function CollectionStatus({definition, data, evaluate}) {
+  const [items,setItems] = useState([]);
+  useEffect(() => {let active=true; Promise.resolve().then(async () => {
+    const rows=array(await evaluate(definition.rows,data));
+    return Promise.all(rows.map(async row=>({label:display(await evaluate(definition.label,row)),error:await evaluate(definition.error,row)})));
+  }).then(value=>{if(active)setItems(value);}).catch(()=>{if(active)setItems([]);});return()=>{active=false;};},[definition,data]);
+  if(!items.length)return null;
+  return <Alert><Badge variant={items.every(item=>!item.error)?'active':'muted'}>{items.filter(item=>!item.error).length} of {items.length} {definition.title || 'resources'} reported</Badge>{items.filter(item=>item.error).map((item,index)=><p key={index}>{item.label} · {String(item.error)}</p>)}</Alert>;
+}
+
+function Feature({ target, feature, item, api, revision, selectedValue }) {
+  const [options, setOptions] = useState([]);
+  const selector = feature.selector;
+  const selectorInput = selector?.input;
+  const [selection, setSelection] = useState(selectedValue || selector?.all?.value || '');
+  const selectionInputs = selectorInput && selection ? {[selectorInput]: selection} : {};
   const [result, setResult] = useState();
   const [rows, setRows] = useState([]);
   const [pending, setPending] = useState(null);
@@ -136,7 +150,7 @@ function Feature({ target, feature, item, api, revision, selectedNode }) {
     setBusy(true);
     setError('');
     try {
-      const inputs = details ? { [details.input]: item } : feature.inputs.node_id ? { node_id: node } : {};
+      const inputs = details ? { [details.input]: item } : selectionInputs;
       await updateResult(await run(details?.operation || feature.operation, inputs));
     } catch (err) { setError(err.message); }
     finally { setBusy(false); }
@@ -145,22 +159,23 @@ function Feature({ target, feature, item, api, revision, selectedNode }) {
   useEffect(() => {
     if (!feature.selector || details) return;
     let active = true;
-    run(feature.selector, {}).then(data => {
+    run(selector.operation, selector.inputs || {}).then(async data => {
+      const values = await selectionOptions(selector, data, evaluate);
       if (!active) return;
-      setNodes(data);
-      if (!node) setNode(data[0]?.ID || '');
+      setOptions(values);
+      setSelection(previous => selector.all?.value === previous || values.some(option => option.value === previous) ? previous : selector.all?.value || values[0]?.value || '');
     }).catch(err => { if (active) setError(err.message); });
     return () => { active = false; };
   }, [feature.selector, revision]);
 
   useEffect(() => {
-    if (!fileMode && !terminalMode && !creating && (details || !feature.manual) && (!feature.inputs.node_id || node)) collect();
-  }, [revision]);
+    if (!fileMode && !terminalMode && !creating && (details || !feature.manual) && (!selector || selection)) collect();
+  }, [revision,selection]);
 
   useEffect(()=>{
     if(details||creating||fileMode||terminalMode||feature.manual||busy||bulkBusy||pending||selected.length||!result)return;
     return startAutoRefresh({seconds:refreshInterval,read:collect});
-  },[refreshInterval,busy,bulkBusy,pending,node,details,creating,fileMode,terminalMode,feature.manual,result,selected.length]);
+  },[refreshInterval,busy,bulkBusy,pending,selection,details,creating,fileMode,terminalMode,feature.manual,result,selected.length]);
 
   async function saveAction(event) {
     event.preventDefault();
@@ -170,7 +185,7 @@ function Feature({ target, feature, item, api, revision, selectedNode }) {
     for (const [name, schema] of Object.entries(action.inputs)) {
       const source = action.row?.[name];
       if (source && entry) params[name] = at(entry,source);
-      else if (name === 'node_id') params[name] = form.get(name) || node;
+      else if (name === selectorInput) params[name] = form.get(name) || selection;
       else if (schema.type === 'boolean') params[name] = form.has(name);
       else if (schema.type === 'integer') params[name] = Number(form.get(name));
       else if (schema.type === 'object' || schema.type === 'list') {
@@ -196,7 +211,7 @@ function Feature({ target, feature, item, api, revision, selectedNode }) {
     } catch (err) {
       setError(err.message);
       if (result !== undefined && action.result !== 'replace') {
-        const reloadInputs = details ? {[details.input]:item} : feature.inputs.node_id ? {node_id:node} : {};
+        const reloadInputs = details ? {[details.input]:item} : selectionInputs;
         await run(details?.operation || feature.operation, reloadInputs).then(updateResult).catch(() => {});
       }
     }
@@ -208,22 +223,25 @@ function Feature({ target, feature, item, api, revision, selectedNode }) {
     if(bulkBusy)return;
     setError('');
     if (action.file_browser) location.hash = link(target.id, feature.id, '~files:' + JSON.stringify(Object.fromEntries(Object.entries(action.row || {}).map(([name, field]) => [name, at(entry,field)]))));
-    else if (action.immediate) executeAction(action, {...(feature.inputs.node_id ? {node_id: node} : {}), ...Object.fromEntries(Object.entries(action.row || {}).map(([name, field]) => [name, at(entry,field)]))});
-    else if (action.terminal) location.hash = link(target.id, feature.id, '~terminal:' + entry[action.row[action.terminal.identity || 'id']]);
+    else if (action.immediate) executeAction(action, {...(selectionInputs), ...Object.fromEntries(Object.entries(action.row || {}).map(([name, field]) => [name, at(entry,field)]))});
+    else if (action.terminal) location.hash = link(target.id, feature.id, '~terminal:' + JSON.stringify(Object.fromEntries(Object.entries(action.row || {}).map(([name, field]) => [name, at(entry,field)]))));
     else setPending({action, entry});
   };
   if (fileMode) {
     const action = actions.find(action => action.file_browser);
     let scope;
     try {scope=JSON.parse(item.slice(7));} catch {return <Alert>Invalid file browser location.</Alert>;}
-    if (!scope || typeof scope !== 'object' || typeof scope.name !== 'string') return <Alert>Invalid file browser location.</Alert>;
+    if (!scope || typeof scope !== 'object' || Object.values(scope).some(value => typeof value !== 'string')) return <Alert>Invalid file browser location.</Alert>;
     return action ? <FileBrowser key={item} {...{action,scope,run}} backLabel={feature.title.toLowerCase()} back={()=>{location.hash=link(target.id,feature.id);}}/> : <Alert>File browser unavailable.</Alert>;
   }
   if (terminalMode) {
     const action = actions.find(action => action.terminal);
-    return action ? <Suspense fallback={<Alert>Loading terminal…</Alert>}><ContainerTerminal action={action} entry={{[action.row[action.terminal.identity || 'id']]:item.slice(10)}} run={run} backLabel={'Back to ' + feature.title.toLowerCase()} back={() => {location.hash=link(target.id,feature.id);}}/></Suspense> : <Alert>Terminal is unavailable for this target.</Alert>;
+    let scope;
+    if (!action) return <Alert>Terminal is unavailable for this target.</Alert>;
+    try {scope = terminalScope(action,item.slice(10));} catch(error) {return <Alert>{error.message}</Alert>;}
+    return action ? <Suspense fallback={<Alert>Loading terminal…</Alert>}><ContainerTerminal action={action} scope={scope} run={run} backLabel={'Back to ' + feature.title.toLowerCase()} back={() => {location.hash=link(target.id,feature.id);}}/></Suspense> : <Alert>Terminal is unavailable for this target.</Alert>;
   }
-  const title = creating ? feature.workflow.create_label : details ? display(at(result, details.title) || result?.name || result?.Name || result?.Spec?.Name || item) : feature.title;
+  const title = creating ? feature.workflow.create_label : details ? display(at(result, details.title) || item) : feature.title;
   const back = () => { location.hash = link(target.id, feature.id); };
   const filteredRows = details?rows:sortRows(filterRows(rows,search,filters),sort.column,sort.direction);
   const pageCount = Math.max(1, Math.ceil(filteredRows.length / pageSize));
@@ -238,7 +256,7 @@ function Feature({ target, feature, item, api, revision, selectedNode }) {
       {jsonOutput !== null && <JsonInspector value={jsonOutput} onClose={() => setJsonOutput(null)}/>}
       {!creating && result && feature.related && <RelatedResources definition={feature.related} entry={result} {...{run,evaluate,display,target}}/>}
       {(creating || result !== undefined) && <Workflow definition={feature.workflow} feature={{...feature, targetLabel:target.label, provider:target.provider}}
-        entry={result || EMPTY} creating={creating} nodes={nodes} run={run} evaluate={evaluate} display={display} api={api} reload={collect}
+        entry={result || EMPTY} creating={creating} run={run} evaluate={evaluate} display={display} api={api} reload={collect}
         back={back} open={id => { location.hash = link(target.id, feature.id, id); }} />}
     </Card>
   </>;
@@ -247,7 +265,7 @@ function Feature({ target, feature, item, api, revision, selectedNode }) {
     {error && <Alert variant="destructive" role="alert">{error}</Alert>}
     <div className="snapshot-grid">{cards.map(card => <Card asChild key={card.label}>
       <a className="group grid gap-4 p-5 transition-colors hover:border-primary/45" href={link(target.id, card.feature)}>
-        <div className="flex items-center justify-between"><span className={'brand-mark ' + ({blue:'text-[#a6bbff] bg-[#1f2c4c] border-[#344c7d]', amber:'text-[#f3c499] bg-[#352920] border-[#5a4431]', purple:'text-[#c5afff] bg-[#2b2445] border-[#4d3c72]'}[card.tone] || '')}><FeatureIcon name={card.feature} /></span>
+        <div className="flex items-center justify-between"><span className={'brand-mark ' + ({blue:'text-[#a6bbff] bg-[#1f2c4c] border-[#344c7d]', amber:'text-[#f3c499] bg-[#352920] border-[#5a4431]', purple:'text-[#c5afff] bg-[#2b2445] border-[#4d3c72]'}[card.tone] || '')}><FeatureIcon name={card.icon || target.features.find(feature=>feature.id===card.feature)?.icon} /></span>
           <ArrowUpRight className="size-4 text-muted-foreground group-hover:text-primary" aria-hidden="true" /></div>
         <div><small>{card.label}</small><strong>{display(card.result)}</strong>{card.detail && <small className="mt-1">{card.detail}</small>}</div>
       </a>
@@ -273,23 +291,23 @@ function Feature({ target, feature, item, api, revision, selectedNode }) {
     <Card className={"detail-body density-" + density}>
       <div className="row-actions">
         <Button variant="outline" title="Toggle compact or comfortable spacing" onClick={() => {const next=density==='compact'?'comfortable':'compact';setDensity(next);localStorage.setItem('declarack-density',next);}}>{density === 'compact' ? 'Compact' : 'Comfortable'}</Button>
-        {feature.selector && !details && <label className="flex items-center gap-2 text-sm text-muted-foreground">Node <Select value={node} disabled={busy} onChange={event => { setNode(event.target.value);setSelected([]); setResult(undefined); setRows([]); setPending(null); setError(''); }}>
-          {feature.inputs.node_id?.type === 'string' && <option value="all">All nodes</option>}
-          {!node && <option value="">Choose a node</option>}
-          {nodes.map(item => <option key={item.ID} value={item.ID}>{item.Description?.Hostname || item.ID}</option>)}
+        {selector && !details && <label className="flex items-center gap-2 text-sm text-muted-foreground">{selector.label} <Select aria-label={selector.label} value={selection} disabled={busy} onChange={event => {setSelection(event.target.value);setSelected([]);setResult(undefined);setRows([]);setPending(null);setError('');}}>
+          {selector.all && <option value={selector.all.value}>{selector.all.label}</option>}
+          {!selection && <option value="">Choose {selector.label.toLowerCase()}</option>}
+          {options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
         </Select></label>}
         {!details && (feature.columns || []).length > 0 && <details className="column-picker"><summary className="cursor-pointer rounded-md border border-border px-3 py-2 text-xs">Columns</summary><div className="column-options">{feature.columns.map(column=><label key={column.label} className="flex items-center gap-2 text-sm"><input type="checkbox" aria-label={column.label} checked={!hiddenColumns.includes(column.label)} onChange={()=>toggleColumn(column.label)}/>{column.label}</label>)}</div></details>}
         {!details && feature.workflow?.create_label && <Button asChild><a href={link(target.id, feature.id, '~new')}><ActionLabel action={{label:feature.workflow.create_label, icon:'plus'}}/></a></Button>}
         {!details && (feature.columns || []).length > 0 && <label className="relative min-w-[12rem] flex-1 sm:max-w-64"><Search aria-hidden="true" className="pointer-events-none absolute top-3 left-3 size-4 text-muted-foreground" /><Input className="pl-9" type="search" placeholder="Search" aria-label="Search"
           value={search} onChange={event => setSearch(event.target.value)} /></label>}
         {!details && (feature.columns||[]).length>0 && <><TableFilters definitions={feature.filters} values={filters} onChange={setFilters}/><ExportButtons columns={visibleColumns} rows={filteredRows} name={feature.id}/><RefreshControl value={refreshInterval} onChange={setRefreshInterval} disabled={feature.manual||bulkBusy}/></>}
-        <Button variant="outline" onClick={collect} disabled={busy || bulkBusy || (feature.inputs.node_id && !node)}>
+        <Button variant="outline" onClick={collect} disabled={busy || bulkBusy || (selector && !selection)}>
           {busy ? 'Working…' : feature.manual && result === undefined ? 'Collect' : 'Refresh'}
         </Button>
         {actions.filter(action => details ? action.detail && (!action.requires || at(result, action.requires)) : !action.row && !action.detail).map(action =>
-          <Button key={action.operation} disabled={busy || (details && !result) || (action.immediate && !details && feature.inputs.node_id && !node)} title={action.help || action.confirmation || action.label} variant={action.variant} onClick={() => activate(action, details ? result : undefined)}><ActionLabel action={action}/></Button>)}
+          <Button key={action.operation} disabled={busy || (details && !result) || (action.immediate && !details && selector && !selection)} title={action.help || action.confirmation || action.label} variant={action.variant} onClick={() => activate(action, details ? result : undefined)}><ActionLabel action={action}/></Button>)}
       </div>
-      {!details&&hasBulk&&<BulkActions {...{target,feature,api}} keys={selected} inputs={feature.inputs.node_id?{node_id:node}:{}} disabled={busy} onBusyChange={setBulkBusy} onClear={()=>setSelected([])} onComplete={collect}/>}
+      {!details&&hasBulk&&<BulkActions {...{target,feature,api}} keys={selected} inputs={selectionInputs} disabled={busy} onBusyChange={setBulkBusy} onClear={()=>setSelected([])} onComplete={collect}/>}
       {pending && <ConfirmationDialog modal={Boolean(pending.action.confirmation)} title={pending.action.label} busy={busy} onCancel={() => setPending(null)}>
       <form className="editor-form confirmation rounded-lg border border-border bg-elevated/45 p-4" onSubmit={saveAction}>
         {!pending.action.confirmation && <h2>{pending.action.label}</h2>}
@@ -299,8 +317,8 @@ function Feature({ target, feature, item, api, revision, selectedNode }) {
         {pending.action.help && pending.action.help !== pending.action.confirmation && <p className="text-sm text-muted-foreground">{pending.action.help}</p>}
         {Object.entries(pending.action.inputs).filter(([name]) => !pending.entry || !pending.action.row?.[name]).map(([name, schema]) =>
           <label key={name}>{schema.label || name.replaceAll('_', ' ')}
-            {name === 'node_id' && feature.selector ? <Select name={name} required defaultValue={node === 'all' ? '' : node}>
-              <option value="">Choose a node</option>{nodes.map(item => <option key={item.ID} value={item.ID}>{item.Description?.Hostname || item.ID}</option>)}
+            {name === selectorInput ? <Select name={name} required defaultValue={selection === selector?.all?.value ? '' : selection}>
+              <option value="">Choose {selector.label.toLowerCase()}</option>{options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
             </Select> : schema.type === 'choice' ? <Select name={name} defaultValue={schema.default}>{schema.choices.map(value => <option key={value}>{value}</option>)}</Select> : (schema.type==='object' || schema.type==='list') ? <Textarea name={name} rows={6} defaultValue={JSON.stringify(schema.default ?? (schema.type==='list'?[]:{}),null,2)} required={schema.required!==false}/> :
               <Input name={name} defaultValue={schema.type==='boolean'?undefined:schema.default} defaultChecked={schema.type==='boolean'?Boolean(schema.default):undefined} required={schema.required !== false && schema.type !== 'boolean'} min={schema.min} max={schema.max}
                 type={schema.type === 'integer' ? 'number' : schema.type === 'boolean' ? 'checkbox' : 'text'} />}
@@ -314,15 +332,10 @@ function Feature({ target, feature, item, api, revision, selectedNode }) {
 
       {error && <Alert variant="destructive" role="alert">{error}</Alert>}
       {result?.warning && <Alert>{result.warning}</Alert>}
-      {result?.nodes && <Alert>
-        <Badge variant={result.nodes.every(entry => !entry.error) ? 'active' : 'muted'}>
-          {result.nodes.filter(entry => !entry.error).length} of {result.nodes.length} nodes reported
-        </Badge>
-        {result.nodes.filter(entry => entry.error).map(entry => <p key={entry.node_id} className="mt-2">{entry.node_name} · {entry.error}</p>)}
-      </Alert>}
-      {!details && result !== undefined && <p className="text-xs text-muted-foreground">{filteredRows.length} of {rows.length} resources · {visibleColumns.length} columns</p>}
+      {feature.collection_status && result && <CollectionStatus definition={feature.collection_status} data={result} evaluate={evaluate}/>}
+
       {details && result && feature.children && <RelatedResources definition={feature.children} entry={result} {...{run,evaluate,display,target}}/>}
-      {details && result && feature.workflow?.embedded && <Workflow definition={feature.workflow} feature={{...feature,targetLabel:target.label,provider:target.provider}} entry={result} creating={false} {...{nodes,run,evaluate,display,api}} reload={collect} back={back} open={id=>{location.hash=link(target.id,feature.id,id);}}/>}
+      {details && result && feature.workflow?.embedded && <Workflow definition={feature.workflow} feature={{...feature,targetLabel:target.label,provider:target.provider}} entry={result} creating={false} {...{run,evaluate,display,api}} reload={collect} back={back} open={id=>{location.hash=link(target.id,feature.id,id);}}/>}
       {details ? <dl className="detail-grid">{rows.map(([label, value], index) => <div key={index}><dt>{label}</dt><dd><StructuredValue value={value}/></dd></div>)}</dl> :
         rows.length ? <div className="configured-table"><Table>
           <TableHeader><TableRow>{feature.children && <TableHead scope="col">Expand</TableHead>}{hasBulk&&<TableHead><input type="checkbox" aria-label="Select current page" disabled={busy||bulkBusy} checked={Boolean(pagedRows.length)&&pagedRows.every(row=>selected.includes(rowKey(row,selectionKey)))} onChange={event=>setSelected(event.target.checked?[...new Set([...selected,...pagedRows.map(row=>rowKey(row,selectionKey)).filter(Boolean)])].slice(0,100):selected.filter(key=>!pagedRows.some(row=>rowKey(row,selectionKey)===key)))}/></TableHead>}{visibleColumns.map(column => <TableHead scope="col" key={column.index} aria-sort={sort.column === column.index ? (sort.direction === 'asc' ? 'ascending' : 'descending') : 'none'}><button type="button" className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-sm text-left hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring" aria-label={'Sort by ' + column.label} title={'Sort ' + (sort.column === column.index && sort.direction === 'asc' ? 'descending' : 'ascending')} onClick={()=>{setSort({column:column.index,direction:sort.column===column.index&&sort.direction==='asc'?'desc':'asc'});setPage(1);}}>{column.label}{sort.column===column.index?(sort.direction==='asc'?<ArrowUp className="size-3" aria-hidden="true"/>:<ArrowDown className="size-3" aria-hidden="true"/>):<ArrowUpDown className="size-3 opacity-40" aria-hidden="true"/>}</button></TableHead>)}
@@ -480,7 +493,7 @@ function EnvironmentGroups({ environments, environment, featureId, targets, page
 }
 
 export default function ConfiguredDashboard({ targets, pages = [], environments = [], batches = [], api, settings, reload, legacyWorkspace }) {
-  const [[targetId, featureId, item, selectedNode], setRoute] = useState(route);
+  const [[targetId, featureId, item, selectedValue], setRoute] = useState(route);
   const [revision, setRevision] = useState(0);
   useEffect(() => {
     const update = () => { setRoute(route()); window.scrollTo(0, 0); };
@@ -500,7 +513,7 @@ export default function ConfiguredDashboard({ targets, pages = [], environments 
   const batchPage = targetId === '~batches';
   const batch = batches.find(entry=>entry.id===featureId);
   const customPageRoute = targetId === '~pages' || environmentPageRoute;
-  const customPage = customPageRoute ? resolvePage(pages,environments,environmentPageRoute ? selectedNode : featureId,environmentPageRoute ? featureId : undefined) : null;
+  const customPage = customPageRoute ? resolvePage(pages,environments,environmentPageRoute ? selectedValue : featureId,environmentPageRoute ? featureId : undefined) : null;
   const settingsPage = targetId === 'settings' && settings;
   const globalPage = environmentsPage || customPageRoute || settingsPage || targetsPage || checksPage || batchPage || runsPage || integrationsPage;
   const feature = selected.features.find(feature => feature.id === featureId) || selected.features[0];
@@ -523,14 +536,14 @@ export default function ConfiguredDashboard({ targets, pages = [], environments 
         <div className="nav-label">{group}</div>
         {entries.map(entry => <a key={entry.id} href={entry.settings ? '#/settings' : link(selected.id, entry.id)}
           aria-current={(entry.settings ? settingsPage : !settingsPage && !globalPage && entry.id === feature?.id) ? 'page' : undefined}>
-          <FeatureIcon name={entry.id} />{entry.title}
+          <FeatureIcon name={entry.icon || (entry.settings ? 'settings' : undefined)} />{entry.title}
         </a>)}
       </div>)}</nav>
     </aside>
     <div className="workspace">
       <header className="topbar"><div id="breadcrumb"><span className="truncate">{environmentPageRoute ? environment?.label || 'Environment' : globalPage ? 'Workspace' : selected.label}</span><ChevronRight className="size-4 shrink-0" aria-hidden="true" />{integrationsPage?<strong>Add integration</strong>:customPageRoute ? <strong>{customPage?.title || 'Custom page'}</strong> : environmentsPage ? <strong>{environment?.label || 'Environments'}</strong> : targetsPage ? <strong>Targets</strong> : batchPage ? <strong>{batch?.title || 'Batch'}</strong> : runsPage ? <strong>Operations</strong> : checksPage ? <strong>Checks</strong> : settingsPage ? <strong>Settings</strong> : feature && <strong>{feature.title}</strong>}</div>
         {!settingsPage && !batchPage && (globalPage || (feature && !feature.manual)) && <Button variant="outline" onClick={() => setRevision(previous => previous + 1)}><RefreshCw aria-hidden="true" />Refresh</Button>}</header>
-      <main>{integrationsPage?<IntegrationSetup {...{api}} reload={reload}/>:customPageRoute ? customPage ? <CustomPage key={JSON.stringify([environment?.id,customPage.id])} definition={customPage} {...{targets, api, evaluate, display, link, revision}}/> : <Alert variant="destructive">Custom page is unavailable in this scope.</Alert> : batchPage ? batch ? <BatchPage key={batch.id} definition={batch} {...{targets,api,evaluate,display}}/> : <Alert>Batch page not found.</Alert> : runsPage ? <OperationRuns key={featureId || 'all'} {...{api,revision}} runId={featureId}/> : checksPage ? <Checks key={featureId || 'all'} {...{api, revision}} checkId={featureId}/> : targetsPage ? <>{settings&&<div className="mb-4"><Button asChild><a href="#/~integrations">Add integration</a></Button></div>}<Environments {...{targets, api, evaluate, link, display, revision}}/></> : environmentsPage ? <EnvironmentGroups {...{environments, environment, featureId, targets, pages, api, evaluate, link, display, revision}}/> : settingsPage ? <Settings key={featureId||"merged"} initialPath={featureId} api={api} saved={reload} /> : feature ? <Feature key={JSON.stringify([selected.id, feature.id, item, selectedNode])} {...{ target: selected, feature, item, api, revision, selectedNode }} /> :
+      <main>{integrationsPage?<IntegrationSetup {...{api}} reload={reload}/>:customPageRoute ? customPage ? <CustomPage key={JSON.stringify([environment?.id,customPage.id])} definition={customPage} {...{targets, api, evaluate, display, link, revision}}/> : <Alert variant="destructive">Custom page is unavailable in this scope.</Alert> : batchPage ? batch ? <BatchPage key={batch.id} definition={batch} {...{targets,api,evaluate,display}}/> : <Alert>Batch page not found.</Alert> : runsPage ? <OperationRuns key={featureId || 'all'} {...{api,revision}} runId={featureId}/> : checksPage ? <Checks key={featureId || 'all'} {...{api, revision}} checkId={featureId}/> : targetsPage ? <>{settings&&<div className="mb-4"><Button asChild><a href="#/~integrations">Add integration</a></Button></div>}<Environments {...{targets, api, evaluate, link, display, revision}}/></> : environmentsPage ? <EnvironmentGroups {...{environments, environment, featureId, targets, pages, api, evaluate, link, display, revision}}/> : settingsPage ? <Settings key={featureId||"merged"} initialPath={featureId} api={api} saved={reload} /> : feature ? <Feature key={JSON.stringify([selected.id, feature.id, item, selectedValue])} {...{ target: selected, feature, item, api, revision, selectedValue }} /> :
         <Alert>No features are enabled for this target.</Alert>}</main>
     </div>
   </>;

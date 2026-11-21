@@ -1,3 +1,4 @@
+from backend.adapters.docker.identifiers import VOLUME_NAME, constrained
 """Short-lived read-only helper containers, or manager-scheduled node jobs."""
 from functools import partial
 import json
@@ -10,7 +11,7 @@ from backend.ssh_transport import docker_socket
 
 def register(registry, services):
     def validate(binding, schema):
-        if binding.get('operation') not in ('list', 'read') or schema.get('name', {}).get('type') != 'volume_name':
+        if binding.get('operation') not in ('list', 'read') or not constrained(schema.get('name', {}), VOLUME_NAME):
             raise ConfigError('Volume browsing requires a list/read operation and volume name.')
 
     def execute(target, binding, inputs):
@@ -19,12 +20,12 @@ def register(registry, services):
         socket = docker_socket(target)
         call = partial(services['docker_request'], socket_path=socket)
         # Inspect first: never let Docker create a volume as a side effect of browsing.
-        command = ['python', '-m', 'backend.volume_files', binding['operation'], inputs.get('path', ''), str(inputs.get('offset', 0))]
+        command = ['python', '-m', 'backend.file_tree', '/volume', binding['operation'], inputs.get('path', ''), str(inputs.get('offset', 0))]
         if target.get('swarm'):
             # Local volumes must be inspected on the worker, not on the manager.
             services['swarm_exec'](call, target, inputs['node_id'],
                 {'mount_profile': 'docker_socket', 'output': 'agent_json', 'write': False},
-                ['python', '-m', 'backend.node_agent', 'volume-inspect', inputs['name']])
+                ['python', '-m', 'backend.adapters.docker.node_agent', 'volume-inspect', inputs['name']])
             job = {'mount_profile': 'volume_readonly', 'volume_name': inputs['name'], 'output': 'agent_json', 'write': False}
             return services['swarm_exec'](call, target, inputs['node_id'], job, command)
         call('/volumes/' + quote(inputs['name'], safe=''))

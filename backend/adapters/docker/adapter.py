@@ -27,7 +27,9 @@ def register(registry, services):
         if target.get("swarm") and not info.get("Swarm", {}).get("ControlAvailable"):
             raise OperationError("This target must be an active Swarm manager.", 409)
 
-    registry.connection("docker_socket", prepare, lambda target: "docker_swarm" if target.get("swarm") else "docker_standalone", probe)
+    def bind_target(target, name, config):
+        return {**target, '_storage': None if name == config.get('legacy_workspace') else name}
+    registry.connection("docker_socket", prepare, lambda target: "docker_swarm" if target.get("swarm") else "docker_standalone", probe, bind=bind_target)
 
     def execute(target, binding, inputs):
         if target.get("swarm"):
@@ -70,7 +72,7 @@ def register(registry, services):
     registry.executor("docker.request", "docker_socket", validate_request, execute)
     registry.executor("docker.volumes", "docker_socket", validate_volume, volume_action)
 
-    from backend.container_terminal import terminals
+    from backend.terminal_sessions import terminals
 
     def validate_terminal(binding, schema):
         if binding.get("operation") not in ("open", "read", "write", "resize", "close"):
@@ -79,7 +81,11 @@ def register(registry, services):
     def terminal(target, binding, inputs):
         if services.get("demo_mode"):
             raise OperationError("Interactive terminals are unavailable in demo mode.", 409)
-        return terminals.run(docker_socket(target), binding["operation"], inputs)
+        from backend.adapters.docker.terminal import exec_command
+        from backend.dashboard_core import CURRENT_TARGET
+        socket = docker_socket(target)
+        command = exec_command(socket, inputs) if binding['operation'] == 'open' else None
+        return terminals.run((CURRENT_TARGET.get(), socket), binding["operation"], inputs, command=command)
 
     registry.executor("docker.terminal", "docker_socket", validate_terminal, terminal)
 

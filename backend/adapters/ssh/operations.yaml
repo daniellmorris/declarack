@@ -14,3 +14,70 @@ operations:
         executor: ssh.exec
         command: [uname, -a]
         output: text
+
+  ssh.terminal.open:
+    on_demand: true
+    bindings:
+      ssh:
+        executor: ssh.terminal
+        operation: open
+        inputs:
+          shell:
+            type: choice
+            label: Shell
+            choices:
+            - /bin/sh
+            - /bin/bash
+            default: /bin/sh
+          cols:
+            type: integer
+            min: 20
+            max: 300
+          rows:
+            type: integer
+            min: 5
+            max: 100
+  ssh.terminal.read:
+    on_demand: true
+    bindings:
+      ssh:
+        executor: ssh.terminal
+        operation: read
+        inputs:
+          session: &id001
+            type: string
+            pattern: '[a-f0-9]{32}'
+  ssh.terminal.write:
+    on_demand: true
+    bindings:
+      ssh:
+        executor: ssh.terminal
+        operation: write
+        inputs:
+          session: *id001
+          data:
+            type: text
+  ssh.terminal.resize:
+    on_demand: true
+    bindings:
+      ssh:
+        executor: ssh.terminal
+        operation: resize
+        inputs:
+          session: *id001
+          cols:
+            type: integer
+            min: 20
+            max: 300
+          rows:
+            type: integer
+            min: 5
+            max: 100
+  ssh.terminal.close:
+    on_demand: true
+    bindings:
+      ssh:
+        executor: ssh.terminal
+        operation: close
+        inputs:
+          session: *id001

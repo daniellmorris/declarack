@@ -5,7 +5,7 @@ For the implemented configuration schema and operational behavior, see the
 system, including its dashboard presentation. This architecture document also
 contains adoption goals; the guide distinguishes those from current behavior.
 
-Declarack becomes a small dashboard framework with Docker Swarm as its first full application. The same Python backend and React frontend can connect to a standalone Docker engine, an SSH host, or a generic upstream HTTP API. Adapters ship in the same production image. The dashboard can discover additional adapter packages from an operator-mounted directory when it starts.
+Declarack is a configurable administration framework with Docker Swarm as its first full application. The same Python backend and React frontend can connect to a standalone Docker engine, an SSH host, or a generic upstream HTTP API. Adapters ship in the same production image. The dashboard can discover additional adapter packages from an operator-mounted directory when it starts.
 
 ## Repository layout
 
@@ -112,7 +112,7 @@ operations:
         inputs:
           node_id: {type: string}
         all_nodes: true
-        command: [python, -m, backend.node_agent, volumes]
+        command: [python, -m, backend.adapters.docker.node_agent, volumes]
         mount_profile: docker_socket
         output: agent_json
       docker_standalone:
@@ -156,3 +156,23 @@ Validate the expected revision before saving. Credentials stay in mounted secret
 2. Extract Volumes and Host Metrics. Verify direct engine calls, node-pinned jobs, explicit fan-out, and SSH collection with a shared metrics response. Confirm that opening a metrics page launches no work.
 3. Migrate the remaining Swarm features and prove a generic upstream HTTP integration by adding its adapter and config without changing core code. Preserve the existing single-manager setup and bookmarks during the migration.
 4. Add the Settings storage adapters and test config conflicts, reload, rollback, and mounted-secret authentication. Run live smoke tests with a Swarm manager and worker, a standalone engine, and a Linux SSH host. Measure the production image against the 50 MB compressed target.
+
+
+## Current implementation boundaries
+
+The HTTP host in `backend/server.py` contains authentication, settings, operation
+and check endpoints, and static assets. Docker/Swarm implementations and the legacy
+route blueprint live in `backend/adapters/docker/runtime.py`; node helper commands
+live in `backend/adapters/docker/node_agent.py`. Adapters do not call back into the
+HTTP server to perform resource operations.
+
+Resource selectors map lookup responses through JSONata. Terminal fields come
+from operation input schemas, while `backend/terminal_sessions.py` manages bounded
+PTY sessions with adapter-supplied commands and ownership scopes. Docker exec,
+Swarm worker relays and SSH host sessions implement that same contract. File views
+consume a file-tree response with provider-advertised limits; adapters choose the
+root and execution location. String identifier constraints and navigation icons
+are explicit configuration rather than resource-name branches in core.
+
+See [generic capabilities](docs/GENERIC_CAPABILITIES.md) for schemas and the
+pre-release configuration changes.

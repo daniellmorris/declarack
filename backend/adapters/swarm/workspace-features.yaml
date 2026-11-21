@@ -1,5 +1,6 @@
 features:
   overview:
+    icon: dashboard
     title: Cluster overview
     operation: overview.read
     environment:
@@ -73,6 +74,7 @@ features:
         value: desired
     group: Workspace
   stacks:
+    icon: box
     title: Stacks
     operation: stacks.list
     rows: items
@@ -476,6 +478,7 @@ features:
           value: scope
         open: false
   configs:
+    icon: file
     title: Configs
     operation: configs.list
     rows: items
@@ -561,6 +564,7 @@ features:
       immediate: true
       output: json
   secrets:
+    icon: key
     title: Secrets
     operation: secrets.list
     rows: items

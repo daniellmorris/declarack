@@ -70,7 +70,7 @@ class ConfigurationFolders(unittest.TestCase):
     def request(self, dashboard, store):
         patches=[patch.object(server,'DASHBOARD',dashboard),patch.object(server,'SETTINGS',store),
                  patch.object(server,'PASSWORD','test-password'),patch.object(server,'USERNAME','admin'),
-                 patch.object(server,'DEMO',True),patch.object(server,'ensure_cleanup'),
+                 patch.object(server,'DEMO',True),patch.object(server.runtime,'ensure_cleanup'),
                  patch.dict(os.environ,{'DECLARACK_PASSWORD':'test-password'})]
         for item in patches:item.start();self.addCleanup(item.stop)
         return server.app.test_client()

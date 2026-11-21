@@ -36,7 +36,8 @@ def messages(buffer, chunk):
 
 
 def server(token, identifier, shell, user, rows, cols):
-    from backend.container_terminal import terminals
+    from backend.terminal_sessions import terminals
+    from backend.adapters.docker.terminal import exec_command
     with socket.socket() as listener:
         listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         listener.bind(('0.0.0.0', PORT)); listener.listen(4); listener.settimeout(1)
@@ -59,7 +60,7 @@ def server(token, identifier, shell, user, rows, cols):
                     if not hmac.compare_digest(bytes(handshake).strip(), token.encode()):
                         continue
                     session = terminals.run('/var/run/docker.sock', 'open', {
-                        'id': identifier, 'shell': shell, 'user': user, 'rows': rows, 'cols': cols})['session']
+                        'id': identifier, 'shell': shell, 'user': user, 'rows': rows, 'cols': cols}, command=exec_command('/var/run/docker.sock', {'id': identifier, 'shell': shell, 'user': user}))['session']
                     send(connection, {'ready': True})
                     buffer = b''
                     while time.monotonic() < deadline:

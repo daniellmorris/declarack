@@ -15,7 +15,7 @@ def validate(binding, schema):
 def execute(target, binding, inputs):
     script = b""
     if binding.get("script") == "host_metrics":
-        source = Path(__file__).resolve().parents[2] / "node_agent.py"
+        source = Path(__file__).resolve().parents[1] / "docker" / "node_agent.py"
         script = source.read_bytes().split(b'if __name__ == "__main__":')[0] + b'\nprint(json.dumps(metrics(local=True)))\n'
     if len(str(inputs.get("command", "")).encode()) > 4096:
         raise OperationError("SSH commands are limited to 4096 bytes.")
@@ -27,3 +27,15 @@ def execute(target, binding, inputs):
 def register(registry, services):
     registry.connection("ssh", ssh_arguments, lambda target: "ssh", lambda target: run_command([*target, "true"]))
     registry.executor("ssh.exec", "ssh", validate, execute)
+    from backend.terminal_sessions import terminals
+    from backend.dashboard_core import CURRENT_TARGET
+    def validate_terminal(binding, schema):
+        if binding.get('operation') not in ('open', 'read', 'write', 'resize', 'close'):
+            raise ConfigError('Unknown terminal operation.')
+    def terminal(target, binding, inputs):
+        command = None
+        if binding['operation'] == 'open':
+            args = ['-tt' if part == '-T' else part for part in target]
+            command = [*args, shlex.join([inputs['shell']])]
+        return terminals.run(('ssh', CURRENT_TARGET.get(), tuple(target)), binding['operation'], inputs, command=command)
+    registry.executor('ssh.terminal', 'ssh', validate_terminal, terminal)
