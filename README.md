@@ -317,3 +317,7 @@ Configuration folders can be edited from Settings with full-merge validation,
 source and effective-config diffs, and local revision history. Save a reviewed
 file, then reload to apply it. Historical content restores into a draft for review.
 See [configuration editing and recovery](docs/CONFIG_FOLDERS.md#reviewed-edits-and-recovery).
+
+For AI-assisted setup, load [CONFIG_SKILL.md](CONFIG_SKILL.md): a portable guide
+for creating, validating and applying Declarack configuration. Contributors and
+coding agents should start with [AGENTS.md](AGENTS.md).

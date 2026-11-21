@@ -11,6 +11,8 @@ on:
       - 'backend/**'
       - 'README.md'
       - 'ARCHITECTURE.md'
+      - 'AGENTS.md'
+      - 'CONFIG_SKILL.md'
       - 'mkdocs.yml'
       - 'requirements.txt'
       - '.github/workflows/docs.yml'

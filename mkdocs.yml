@@ -61,6 +61,7 @@ nav:
   - Guides:
       - Configuration workflow: guides/configuration-workflow.md
       - Configuration snippets: guides/snippets.md
+      - AI configuration skill: CONFIG_SKILL.md
       - Docker and Swarm: guides/docker-swarm.md
       - Deployment and persistence: guides/deployment.md
       - Troubleshooting: guides/troubleshooting.md
