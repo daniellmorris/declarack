@@ -1,4 +1,5 @@
 
+from backend.adapters.docker.credentials import docker_config, prepare_credentials
 from backend.adapters_support import (
     request_body,
     request_path,
@@ -24,7 +25,7 @@ def prepare(settings):
         target["ssh_tunnel"] = TunnelSpec.from_settings(target["ssh_tunnel"])
     else:
         absolute(target.get("socket"), "Docker socket")
-    return target
+    return prepare_credentials(target)
 
 
 def register(registry, services):
@@ -105,7 +106,10 @@ def register(registry, services):
         reference = inputs["reference"]
         if not reference or reference.startswith("-") or any(c.isspace() for c in reference):
             raise OperationError("Enter an image repository with an optional tag or digest.")
-        return {"output": run_command(["docker", "--host", "unix://" + docker_socket(target), "image", "pull", reference], timeout=120).decode(errors="replace")}
+        import os
+        with docker_config(target) as directory:
+            return {"output": run_command(["docker", "--host", "unix://" + docker_socket(target), "image", "pull", reference], timeout=120,
+                                           env={"PATH":os.environ["PATH"],"DOCKER_CONFIG":directory}).decode(errors="replace")}
 
     registry.executor("docker.pull", "docker_socket", validate_pull, pull)
 

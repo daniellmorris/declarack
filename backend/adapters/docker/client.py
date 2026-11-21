@@ -27,7 +27,7 @@ class DockerClient:
         target = self.context.current_target.get() or self.context.legacy_target
         return docker_socket(target) if target is not None else self.context.socket
 
-    def request(self, path, method="GET", body=None, *, binary=False, socket_path=None):
+    def request(self, path, method="GET", body=None, *, binary=False, socket_path=None, headers=None):
         conn = DockerConnection(socket_path or self.manager_socket())
         try:
             payload = json.dumps(body).encode() if body is not None else None
@@ -35,7 +35,7 @@ class DockerClient:
                 method,
                 path,
                 payload,
-                {"Content-Type": "application/json"} if payload else {},
+                {**({"Content-Type": "application/json"} if payload else {}), **(headers or {})},
             )
             response = conn.getresponse()
             raw = response.read(10 * 1024 * 1024 + 1)

@@ -75,7 +75,7 @@ def register(registry, services):
     registry.executor("swarm.update", "docker_socket", validate_update, update)
 
     workflows = {"services.containers", "stacks.resources", "overview", "networks.inspect", "stacks.list", "stacks.inspect", "stacks.save",
-                 "stacks.preview", "stacks.validate", "stacks.deploy", "stacks.remove", "stacks.volumes",
+                 "stacks.credentials", "stacks.preview", "stacks.validate", "stacks.deploy", "stacks.remove", "stacks.volumes",
                  *(f"{kind}.{action}" for kind in ("configs", "secrets") for action in ("list", "inspect", "create", "remove"))}
 
     def validate_workflow(binding, schema):

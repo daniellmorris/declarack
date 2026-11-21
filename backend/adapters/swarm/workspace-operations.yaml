@@ -43,6 +43,18 @@ operations:
           path: *id002
           user: *id002
           token: *id002
+          git_url:
+            type: string
+            required: false
+          ref:
+            type: string
+            required: false
+          git_path:
+            type: string
+            required: false
+          credential:
+            type: string
+            required: false
   stacks.preview:
     bindings:
       docker_swarm:
@@ -171,3 +183,8 @@ operations:
         inputs:
           name:
             type: string
+  stacks.credentials:
+    bindings:
+      docker_swarm:
+        executor: swarm.workflow
+        handler: stacks.credentials

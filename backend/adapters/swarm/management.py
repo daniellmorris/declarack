@@ -4,6 +4,7 @@ import json
 from copy import deepcopy
 from urllib.parse import quote
 
+from backend.adapters.docker.credentials import registry_auth
 from backend.adapters.docker.identifiers import DOCKER_ID, constrained
 from backend.errors import ConfigError, OperationError
 from backend.ssh_transport import docker_socket
@@ -84,7 +85,11 @@ def register(registry, services):
         if binding['resource']=='nodes' and item['Spec'].get('Role')=='manager' and result['after'].get('Role')=='worker':
             if sum(node['Spec'].get('Role')=='manager' for node in call('/nodes'))<=1:
                 raise OperationError('Cannot demote the last manager.',409)
-        call(path+'/update?version='+str(inputs['version']),'POST',result['after'])
+        image=result['after'].get('TaskTemplate',{}).get('ContainerSpec',{}).get('Image','')
+        auth=registry_auth(target,image) if binding['resource']=='services' and image else None
+        endpoint=path+'/update?version='+str(inputs['version'])
+        if auth:services['docker_request'](endpoint,'POST',result['after'],socket_path=socket,headers={'X-Registry-Auth':auth})
+        else:call(endpoint,'POST',result['after'])
         return {'ok':True}
 
     registry.executor('swarm.manage','docker_socket',validate,execute)

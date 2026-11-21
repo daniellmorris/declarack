@@ -193,3 +193,15 @@ node scope, source modes, and governance separately.
 See [framework workflow extensions](FRAMEWORK_WORKFLOWS.md) for the reusable capabilities behind these additions.
 
 Recent framework additions: [reviewed bulk actions, filters, CSV/JSON export, opt-in refresh and multi-source charts](TABLES_BULK_AND_CHARTS.md). These do not add continuous statistics history, bulk rollback or unrestricted node scope.
+
+## Registry/Git follow-up (2026-11-21)
+
+Target-scoped registry credential files now support image pulls, standalone
+Compose CLI operations, Swarm stack deployment with worker auth forwarding, and
+service edits. Swarm stacks gain general HTTPS/SSH Git URLs with branches, tags
+and full commit IDs. General Git uses saved metadata plus reusable mounted
+credential references; legacy GitHub tag/PAT storage remains available. This
+supersedes the missing-registry and tag-only rows above for these scopes.
+Registry browsing/push, standalone Git Compose sources, automatic GitOps,
+webhooks and repository bind-mount provisioning remain gaps. See
+[setup and persistence](REGISTRIES_AND_GIT_SOURCES.md).

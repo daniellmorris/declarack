@@ -122,5 +122,25 @@
       "10-ssh-host"
     ],
     "notes": "Add more SSH target IDs to the targets list. Commands run with the configured SSH user privileges; this is interactive fleet execution, not a scheduled check."
+  },
+  {
+    "id": "20-registry-credentials",
+    "title": "Registry credentials for Docker",
+    "category": "Credentials",
+    "description": "Registry credentials for Docker. File-backed references keep credential values outside the configuration.",
+    "requires": [
+      "10-local-docker"
+    ],
+    "notes": "Mount the registry token file first. Credentials apply to this target\u2019s image pulls and Compose operations by image hostname. Use docker.io for Docker Hub; Git tokens are separate."
+  },
+  {
+    "id": "20-swarm-source-credentials",
+    "title": "Git and registry credentials for Swarm",
+    "category": "Credentials",
+    "description": "Git and registry credentials for Swarm. File-backed references keep credential values outside the configuration.",
+    "requires": [
+      "10-remote-swarm"
+    ],
+    "notes": "Mount referenced files and replace hosts/users. In the stack editor choose Git repository, enter HTTPS or ssh:// URL and a branch/tag/commit, then select the credential. Registry auth is forwarded to workers during deployment."
   }
 ]

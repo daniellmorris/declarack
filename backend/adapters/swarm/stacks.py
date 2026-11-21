@@ -21,6 +21,7 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 import yaml
 from cryptography.fernet import Fernet, InvalidToken
 
+from backend.adapters.docker.credentials import docker_config
 from backend.adapters.docker.validation import (
     ARCHIVE_MAX,
     COMPOSE_MAX,
@@ -33,6 +34,8 @@ from backend.api_support import ApiError
 from backend.compatibility import database_path
 from backend.configuration_types import UniqueKeys
 from backend.errors import ConfigError
+from backend.sources.git import checkout as checkout_git
+from backend.sources.git import definition as git_definition
 
 
 class GitHubRedirect(HTTPRedirectHandler):
@@ -135,6 +138,9 @@ class StackService:
             folder = text_field(body, "folder")
             relative(folder)
             source = {"type": mode, "folder": folder}
+        elif mode == "git":
+            settings=self.context.current_target.get() or self.context.legacy_target or {}
+            source=git_definition(body,settings.get('git_credentials',{}))
         elif mode == "github":
             repo = text_field(body, "repo")
             if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repo) or any(
@@ -274,7 +280,9 @@ class StackService:
             "DOCKER_HOST": f"unix://{self.client.manager_socket()}",
             "DOCKER_CONFIG": "/etc/declarack/docker",
         }
-        with tempfile.TemporaryFile() as output:
+        settings=self.context.current_target.get() or self.context.legacy_target or {}
+        with docker_config(settings if args and args[0]=='deploy' else {}) as registry_directory, tempfile.TemporaryFile() as output:
+            env['DOCKER_CONFIG']=registry_directory
             try:
                 result = subprocess.run(
                     ["docker", "stack", *args],
@@ -450,6 +458,8 @@ class StackService:
 
     def deploy_stack(self, name, mode, directory, content, clear=None):
         args = ["deploy", "--detach=true", "--compose-file", "-"]
+        settings=self.context.current_target.get() or self.context.legacy_target or {}
+        if settings.get('registry_credentials'):args.append('--with-registry-auth')
         if mode == "prune":
             args.append("--prune")
         args.append(name)
@@ -518,6 +528,9 @@ class StackService:
                     compose = within(folder, Path("docker-compose.yml"))
                     if not compose.is_file():
                         compose = within(folder, Path("docker-compose.yaml"))
+                elif source['type']=='git':
+                    settings=self.context.current_target.get() or self.context.legacy_target or {}
+                    compose,sha=checkout_git(source,settings.get('git_credentials',{}),target)
                 else:
                     compose, sha = self.checkout(source, encrypted, target)
                 content = self.read_compose(compose)

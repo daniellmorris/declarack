@@ -74,8 +74,10 @@ SSHs into workers.
 
 Container creation currently uses the image's default command, creates the
 container stopped, and requires an image already present. Pull the image first.
-Image pull uses the dashboard CLI's existing registry credentials and has a
-120-second timeout; registry login/secret management is not implemented here.
+Image pull uses target-scoped registry credential files and has a 120-second
+timeout. Configure registry profiles through Settings; see
+[registry credentials and Git sources](REGISTRIES_AND_GIT_SOURCES.md). Without
+profiles, the CLI uses `/etc/declarack/docker`.
 Network creation currently creates a local bridge; it does not create an overlay.
 Removal never forces deletion and container removal never deletes its volumes.
 

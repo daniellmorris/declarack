@@ -123,6 +123,8 @@ class SwarmWorkflows:
                     values["id"],
                     call=demo_docker if self.context.demo else self.client.request,
                 )
+            if operation == 'stacks.credentials':
+                return {'items':[{'id':name,'label':name+' ('+profile['host']+')'} for name,profile in target.get('git_credentials',{}).items()]}
             if operation in ("stacks.list", "stacks.inspect"):
                 saved = {
                     item["name"]: item for item in self.stacks.stack_sources()["items"]
@@ -146,6 +148,7 @@ class SwarmWorkflows:
                         **saved.get(name, {"name": name}),
                         "running": name in deployed,
                         "saved": name in saved,
+                        "registryCredentials":list(target.get("registry_credentials",{})),
                     }
                 return {
                     "items": [

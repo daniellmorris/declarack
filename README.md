@@ -108,6 +108,7 @@ before changing your Compose service or data-volume mapping.
 1. Open **Stacks**, create a stack or edit the source of an existing stack, and choose one source.
    - **Compose editor** stores the YAML in Declarack.
    - **Mounted folder** loads `docker-compose.yml` or `docker-compose.yaml` from a directory relative to the mounted source root. Enter `.` to use the root.
+   - **Git repository (HTTPS / SSH)** supports branches, tags and commit IDs across Git providers, with target-scoped credential references. See [registry credentials and Git sources](docs/REGISTRIES_AND_GIT_SOURCES.md).
    - **GitHub tag** loads the Compose path from an `owner/repository` and tag. For private repositories, enter a username and a PAT with read access to repository contents. Declarack stores the source metadata and encrypted PAT in its SQLite volume. The Source page shows the saved repository, tag, Compose path, token status, and last deployed commit. A blank PAT retains the saved credential for the same repository and username. Clear the username to remove the saved credential.
 2. Save the source and preview it. For GitHub, the preview displays the exact commit. Use **Validate** to run `docker stack config`.
 3. Choose **Deploy** and confirm. Declarack checks the preview against the current Compose file and Git commit, then runs `docker stack deploy`. Check the stack’s service and task views while Swarm converges.
@@ -116,7 +117,7 @@ For an existing stack, choose **Update in place** to keep services absent from t
 
 To tear down a deployed stack, open its **Source** page, choose **Remove deployed stack**, and confirm. Docker removes services and stack-owned networks, configs, and secrets. The saved source and volumes are retained. Preview and deploy the source to recreate the stack.
 
-Deployments are manual. Updating a tag or a folder does not trigger a deployment. GitHub sources are bounded to 16 MiB compressed and 64 MiB extracted and support regular files and directories. Use stack files from trusted sources. For private container registries, Docker registry authentication is outside this release. Bind mount paths in service definitions must exist on the target Swarm nodes.
+Deployments are manual. Updating a tag or a folder does not trigger a deployment. GitHub sources are bounded to 16 MiB compressed and 64 MiB extracted and support regular files and directories. Use stack files from trusted sources. Target-scoped registry credential files now support private image pulls, Compose up, Swarm stack deployment with worker authentication, and reviewed service edits. Bind mount paths in service definitions must exist on the target Swarm nodes.
 
 ## Manage configs and secrets
 

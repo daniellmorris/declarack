@@ -14,6 +14,7 @@ import threading
 from pathlib import Path
 from urllib.parse import urlencode
 
+from backend.adapters.docker.credentials import docker_config
 from backend.adapters_support import MAX_OUTPUT
 from backend.compatibility import setting
 from backend.errors import ConfigError, OperationError
@@ -26,12 +27,12 @@ _LOCKS = {}
 _LOCK_GUARD = threading.Lock()
 
 
-def run(command, *, cwd=None, script=b"", timeout=120):
+def run(command, *, cwd=None, script=b"", timeout=120, env=None):
     """Bound output on disk, preserve CLI diagnostics, never invoke a shell."""
     with tempfile.TemporaryFile() as output, tempfile.TemporaryFile() as errors:
         try:
             result = subprocess.run(command, cwd=cwd, input=script, stdout=output,
-                                    stderr=errors, timeout=timeout, check=False)
+                                    stderr=errors, timeout=timeout, check=False, **({"env":env} if env is not None else {}))
         except subprocess.TimeoutExpired as exc:
             raise OperationError("Compose command timed out; check project state before retrying.", 504) from exc
         except OSError as exc:
@@ -251,6 +252,11 @@ class Compose:
                     entry["sourceAvailability"] = "Host file available for viewing; no saved deployment source"
         return {"items": sorted(projects.values(), key=lambda row: row["name"]), "warning": warning}
 
+    def authenticated_run(self, target, command, **options):
+        if not target.get('registry_credentials'):return run(command,**options)
+        with docker_config(target) as directory:
+            return run(command,env={**os.environ,'DOCKER_CONFIG':directory},**options)
+
     def resolved(self, target, name):
         source = self.source(target, name)
         path = self.location(target, name, source)
@@ -327,7 +333,8 @@ class Compose:
                     raise OperationError("Remove orphans is supported only for up and down.")
                 args += ["--remove-orphans"]
             # Execute exactly the resolved preview, never Docker's discovered hostpaths.
-            output = run(self.command(target) + ["--project-name", name, "--project-directory", str(path.parent), "--file", "-"] + args,
+            runner=(lambda command,**options:self.authenticated_run(target,command,**options)) if action=='up' else run
+            output = runner(self.command(target) + ["--project-name", name, "--project-directory", str(path.parent), "--file", "-"] + args,
                          cwd=path.parent, script=content.encode(), timeout=180)
             return {"output": output or "Compose completed. Volumes retained.", "digest": digest}
 

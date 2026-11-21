@@ -21,7 +21,7 @@ may connect the controller to the manager without changing this rule.
 
 Service detail pages support reviewed specification edits, version checks and
 rollback where Docker has a previous specification. Stack workflows handle inline,
-folder and supported GitHub sources, plus deploy/update/remove/replace and explicit
+folder, general HTTPS/SSH Git sources and legacy GitHub tags, plus deploy/update/remove/replace and explicit
 cleanup choices. Update the stack source for stack-managed services so a later
 redeploy does not undo direct edits.
 
@@ -60,3 +60,7 @@ helper requirements and limits.
 
 [Full action matrix](../docs/DOCKER_ACTIONS.md) ·
 [Real manager/worker lab](../examples/multi-environment/README.md)
+
+Swarm stack sources now also support general HTTPS/SSH Git URLs with branches,
+tags or commit IDs and target-scoped credential references. Registry credentials
+can be forwarded to workers for private images. See [registry credentials and Git sources](../docs/REGISTRIES_AND_GIT_SOURCES.md) for configuration and limits.

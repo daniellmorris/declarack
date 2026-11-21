@@ -113,3 +113,8 @@ validates reviews and revision-checked saves, `history.py` stores bounded local
 snapshots, and `routes.py` exposes their HTTP boundary without owning active
 configuration state. The frontend settings feature composes separate review
 and revision-history components.
+
+`backend/sources/git.py` isolates Git fetch/ref resolution and bounded source
+extraction from the Swarm adapter. Docker deployment credential profiles live in
+`backend/adapters/docker/credentials.py`, shared by image pulls, Compose CLI
+commands, Swarm deploys and service edits. UI fields remain adapter YAML.

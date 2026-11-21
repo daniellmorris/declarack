@@ -14,7 +14,7 @@ WORKDIR /app
 COPY requirements.txt ./
 RUN --mount=type=secret,id=build_ca \
     if [ -f /run/secrets/build_ca ]; then export PIP_CERT=/run/secrets/build_ca SSL_CERT_FILE=/run/secrets/build_ca; fi; \
-    apk add --no-cache openssh-client-default && pip install --no-cache-dir -r requirements.txt
+    apk add --no-cache openssh-client-default git && pip install --no-cache-dir -r requirements.txt
 COPY --from=docker-cli /usr/local/bin/docker /usr/local/bin/docker
 COPY --from=docker-cli /usr/local/libexec/docker/cli-plugins/docker-compose /usr/local/libexec/docker/cli-plugins/docker-compose
 COPY --from=frontend /build/frontend/dist ./frontend/dist

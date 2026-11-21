@@ -103,10 +103,10 @@ def decode_output(raw, mode):
         raise OperationError("Operation returned invalid structured output.", 502) from exc
 
 
-def run_command(command, *, script=b"", timeout=20):
+def run_command(command, *, script=b"", timeout=20, env=None):
     with tempfile.TemporaryFile() as output:
         try:
-            result = subprocess.run(command, input=script, stdout=output, stderr=subprocess.DEVNULL, timeout=timeout, check=False)
+            result = subprocess.run(command, input=script, stdout=output, stderr=subprocess.DEVNULL, timeout=timeout, check=False, **({"env":env} if env is not None else {}))
         except subprocess.TimeoutExpired as exc:
             raise OperationError("Command timed out.", 504) from exc
         except OSError as exc:
