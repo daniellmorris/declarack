@@ -32,3 +32,10 @@ test('resource table composes sorting, selection, detail links and edge paginati
  const html=renderToString(React.createElement(ResourceTable,{feature,target,visibleColumns:[{...feature.columns[0],index:0}],hasBulk:true,busy:false,bulkBusy:false,pagedRows:[{entry:{id:'first'},cells:['First'],enabled:[]}],selected:[],selectionKey:'id',setSelected:()=>{},sort:{column:null,direction:'asc'},setSort:()=>{},setPage:()=>{},actions:[],filteredRows:[{}],run:async()=>({}),activate:()=>{},pageSize:25,setPageSize:()=>{},currentPage:1}));
  assert.match(html,/Sort by Name/);assert.match(html,/Select first/);assert.match(html,/href="#\/engine\/items\/first"/);assert.match(html,/>First<\/button>/);assert.match(html,/>Last<\/button>/);
 });
+test('snippet library renders shared YAML examples and explicit prerequisites',async()=>{
+ const module=await vite.ssrLoadModule('/src/features/settings/configuration-snippets.jsx');
+ assert.equal(module.snippets.length,13);
+ for(const snippet of module.snippets){assert.ok(snippet.yaml?.trim(),snippet.id);for(const id of snippet.requires)assert.ok(module.snippets.some(entry=>entry.id===id),id);}
+ const html=renderToString(React.createElement(module.default));
+ assert.match(html,/Search configuration snippets/);assert.match(html,/Copy YAML/);assert.match(html,/Standalone Docker/);assert.match(html,/Nothing is saved or applied here/);assert.match(html,/example_docker/);
+});

@@ -70,3 +70,7 @@ page. Declarack's frontend paging does not fetch further upstream pages.
 
 Templates are validated against Declarack's schema and representative API fixtures.
 They are not a claim of live integration certification against every provider version.
+
+For smaller building blocks, use the [snippet catalog](snippets/README.md), also
+available in Declarack under **Settings → Example snippets**. Search examples,
+inspect prerequisites, and copy YAML into the reviewed configuration editor.

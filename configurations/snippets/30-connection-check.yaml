@@ -1,0 +1,7 @@
+checks:
+  example_api_connection:
+    title: Example API connection
+    target: example_api
+    every: 60s
+    failure_threshold: 3
+    recovery_threshold: 2

@@ -1,0 +1,33 @@
+pages:
+  example_operations:
+    title: Example operations dashboard
+    sources:
+      local:
+        target: example_docker
+        operation: containers.list
+      swarm:
+        target: example_swarm
+        operation: swarm.services.list
+    cards:
+      - label: Running local containers
+        value: $count(data.local[State = "running"])
+      - label: Swarm services
+        value: $count(data.swarm)
+    panels:
+      - title: Swarm replicas
+        sources: [swarm]
+        rows: data.swarm
+        target: example_swarm
+        feature: services
+        row_id: ID
+        columns:
+          - {label: Service, value: Spec.Name}
+          - {label: Running, value: ServiceStatus.RunningTasks}
+          - {label: Desired, value: ServiceStatus.DesiredTasks}
+    charts:
+      - title: Workloads by target
+        type: bar
+        rows: '[{"target":"Docker","count":$count(data.local)},{"target":"Swarm","count":$count(data.swarm)}]'
+        x: target
+        series:
+          - {label: Workloads, value: count}

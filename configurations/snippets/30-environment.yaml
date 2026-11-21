@@ -1,0 +1,4 @@
+environments:
+  example_workspace:
+    label: Example workspace
+    targets: [example_docker, example_api]

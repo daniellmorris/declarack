@@ -1,0 +1,8 @@
+pages:
+  example_operations:
+    top_level: false
+environments:
+  example_operations_team:
+    label: Example operations team
+    targets: [example_docker, example_swarm]
+    pages: [example_operations]

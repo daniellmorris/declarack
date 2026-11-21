@@ -60,6 +60,7 @@ nav:
       - Choose a starting configuration: configurations/README.md
   - Guides:
       - Configuration workflow: guides/configuration-workflow.md
+      - Configuration snippets: guides/snippets.md
       - Docker and Swarm: guides/docker-swarm.md
       - Deployment and persistence: guides/deployment.md
       - Troubleshooting: guides/troubleshooting.md

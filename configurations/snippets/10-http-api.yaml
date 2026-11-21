@@ -1,0 +1,6 @@
+targets:
+  example_api:
+    label: Example application API
+    connection: http
+    base_url: https://api.example.com
+    features: []

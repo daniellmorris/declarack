@@ -1,0 +1,7 @@
+targets:
+  example_docker:
+    label: Example local Docker
+    connection: docker_socket
+    socket: /var/run/docker.sock
+    swarm: false
+    features: [compose, containers, images, networks, volumes, disk_usage]

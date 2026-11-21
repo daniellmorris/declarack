@@ -1,0 +1,126 @@
+[
+  {
+    "id": "10-local-docker",
+    "title": "Standalone Docker",
+    "category": "Targets",
+    "description": "Connect to a local Docker socket, including Compose projects.",
+    "requires": [],
+    "notes": "Mount the Docker socket into Declarack. This grants control of the engine. Replace example_docker if you already have a local target."
+  },
+  {
+    "id": "10-remote-swarm",
+    "title": "Swarm manager over SSH",
+    "category": "Targets",
+    "description": "Reach a remote Swarm through an SSH tunnel to its manager.",
+    "requires": [],
+    "notes": "Replace the manager hostname and user; mount existing SSH key and known-hosts files. The SSH user needs Docker access. Swarm node-local work uses jobs, not SSH to workers."
+  },
+  {
+    "id": "10-ssh-host",
+    "title": "Linux host over SSH",
+    "category": "Targets",
+    "description": "Collect on-demand Linux host metrics and expose command execution.",
+    "requires": [],
+    "notes": "Replace the hostname and user; mount existing SSH key and known-hosts files. Metrics require python3 on the remote host; commands run as the configured user."
+  },
+  {
+    "id": "10-http-api",
+    "title": "Custom HTTP API",
+    "category": "Targets",
+    "description": "Define an HTTP target that a custom feature or check can use.",
+    "requires": [],
+    "notes": "Replace base_url with your API. This target intentionally has no navigation features until the table snippet is added. The examples assume JSON responses."
+  },
+  {
+    "id": "20-api-table",
+    "title": "API table with filters and details",
+    "category": "Features",
+    "description": "Map a JSON items array into a searchable resource table with detail pages.",
+    "requires": [
+      "10-http-api"
+    ],
+    "notes": "Assumes GET /items returns {\"items\":[{\"id\":\"1\",\"name\":\"Example\",\"status\":\"running\"}]} and GET /items/1 returns one item. Adapt paths and JSONata mappings. The features list replaces the earlier list."
+  },
+  {
+    "id": "30-api-action",
+    "title": "Confirmed row and bulk action",
+    "category": "Actions",
+    "description": "Add a restart action with an icon and confirmation to the example table.",
+    "requires": [
+      "20-api-table"
+    ],
+    "notes": "Assumes POST /items/{id}/restart. This performs a real mutation when clicked; adapt it to your API. The actions list replaces any earlier actions list."
+  },
+  {
+    "id": "30-environment",
+    "title": "Group targets into an environment",
+    "category": "Environments",
+    "description": "Show Docker and an application API together in one environment.",
+    "requires": [
+      "10-local-docker",
+      "10-http-api"
+    ],
+    "notes": "Targets carry their features. An environment groups targets and can also reference custom pages. Replace IDs to group your existing targets."
+  },
+  {
+    "id": "40-cross-target-dashboard",
+    "title": "Dashboard across Docker and Swarm",
+    "category": "Dashboards",
+    "description": "Combine sources from two engines into cards, tables and a chart.",
+    "requires": [
+      "10-local-docker",
+      "10-remote-swarm"
+    ],
+    "notes": "Sources are queried on page load. JSONata expressions refer to source results by name. Replace target IDs to use existing engines."
+  },
+  {
+    "id": "50-page-scope",
+    "title": "Environment-only custom page",
+    "category": "Dashboards",
+    "description": "Limit the example dashboard to a specific environment.",
+    "requires": [
+      "40-cross-target-dashboard"
+    ],
+    "notes": "top_level: false hides the page from workspace navigation. The environment explicitly includes it. This controls page placement, not user authorization."
+  },
+  {
+    "id": "30-connection-check",
+    "title": "Scheduled connection check",
+    "category": "Checks",
+    "description": "Check a target connection with failure and recovery thresholds.",
+    "requires": [
+      "10-http-api"
+    ],
+    "notes": "No operation means connector-level connection testing. Scheduled checks begin after the configuration is applied. Persist /data for check history."
+  },
+  {
+    "id": "30-http-health-check",
+    "title": "Scheduled JSON health check",
+    "category": "Checks",
+    "description": "Evaluate a JSON readiness response with JSONata.",
+    "requires": [
+      "10-http-api"
+    ],
+    "notes": "Assumes GET /health returns {\"status\":\"ok\"}. Adapt the path and healthy expression. Use eligible reads for scheduled operations; persist /data for history."
+  },
+  {
+    "id": "30-ssh-fleet-metrics",
+    "title": "Metrics across SSH targets",
+    "category": "SSH fleets",
+    "description": "Aggregate Linux host metrics across a selected set of SSH targets.",
+    "requires": [
+      "10-ssh-host"
+    ],
+    "notes": "Add more SSH target IDs to the targets list. Metrics are requested on demand, not continuously collected."
+  },
+  {
+    "id": "30-ssh-fleet-command",
+    "title": "Command across SSH targets",
+    "category": "SSH fleets",
+    "description": "Run an operator-supplied command on selected SSH hosts with confirmation.",
+    "requires": [
+      "10-ssh-host"
+    ],
+    "notes": "Add more SSH target IDs to the targets list. Commands run with the configured SSH user privileges; this is interactive fleet execution, not a scheduled check."
+  }
+]

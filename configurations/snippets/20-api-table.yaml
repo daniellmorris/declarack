@@ -1,0 +1,40 @@
+operations:
+  example.items.list:
+    bindings:
+      http:
+        executor: http.request
+        path: /items
+  example.items.inspect:
+    bindings:
+      http:
+        executor: http.request
+        path: /items/{id}
+        inputs:
+          id: {type: string}
+features:
+  example.items:
+    title: Example items
+    group: Applications
+    operation: example.items.list
+    rows: items
+    columns:
+      - {label: Name, value: name}
+      - label: Status
+        value: status
+        badges: {running: active, stopped: muted}
+    filters:
+      - key: status
+        label: Status
+        value: status
+        choices: {running: Running, stopped: Stopped}
+    details:
+      operation: example.items.inspect
+      row_id: id
+      input: id
+      title: name
+      fields:
+        - {label: Name, value: name}
+        - {label: Status, value: status}
+targets:
+  example_api:
+    features: [example.items]

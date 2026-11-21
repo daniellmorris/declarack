@@ -1,3 +1,4 @@
+import ConfigurationSnippets from "./configuration-snippets";
 import ConfigurationReview from "./configuration-review";
 import ConfigurationHistory from "./configuration-history";
 import React, { useEffect, useState } from "react";
@@ -24,6 +25,7 @@ export default function SettingsPage({ api, saved, initialPath }) {
   const [reviewBody, setReviewBody] = useState(null);
   const [historyVersion, setHistoryVersion] = useState(0);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [snippetsOpen, setSnippetsOpen] = useState(false);
   const [content, setContent] = useState("");
   const [testResults, setTestResults] = useState(null);
   const [sourceFile, setSourceFile] = useState("");
@@ -224,6 +226,13 @@ export default function SettingsPage({ api, saved, initialPath }) {
         <div className="row-actions">
           <Button
             variant="outline"
+            aria-expanded={snippetsOpen}
+            onClick={() => setSnippetsOpen((value) => !value)}
+          >
+            Example snippets
+          </Button>
+          <Button
+            variant="outline"
             disabled={busy}
             onClick={() => setHistoryOpen((value) => !value)}
           >
@@ -264,6 +273,7 @@ export default function SettingsPage({ api, saved, initialPath }) {
             </Button>
           )}
         </div>
+        {snippetsOpen && <ConfigurationSnippets />}
         {dirty && (
           <Alert>
             Save or discard your draft before reloading configuration from disk.{" "}

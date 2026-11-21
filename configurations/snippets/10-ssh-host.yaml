@@ -1,0 +1,9 @@
+targets:
+  example_ssh:
+    label: Example Linux host
+    connection: ssh
+    host: host.example.com
+    user: declarack
+    identity_file: /run/secrets/host_ssh_key
+    known_hosts_file: /etc/declarack/known_hosts
+    features: [host_metrics, ssh_commands]

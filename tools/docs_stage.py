@@ -1,4 +1,5 @@
 """Stage published documentation from maintained sources, never runtime state."""
+import json
 import os
 import re
 from pathlib import Path
@@ -28,6 +29,22 @@ def stage(source_dir=SOURCE):
     for name in ('ARCHITECTURE.md','dashboard.example.yaml','compose.yaml','compose.host-files.yaml','compose.host-files.macos.yaml'):
         add(ROOT/name,Path(name))
     add(ROOT/'README.md',Path('project-readme.md'))
+    # The app and documentation read the same curated snippet catalog.
+    snippets=ROOT/'configurations/snippets'
+    catalog=json.loads((snippets/'catalog.json').read_text())
+    names={entry['id']:entry['title'] for entry in catalog}
+    page=['# Configuration snippet library', '',
+          'In Declarack, open **Settings → Example snippets** to search these examples and copy YAML.',
+          'These are fragments: add prerequisites as separate YAML files first, adapt placeholders and IDs, then review, save and reload.',
+          'Files merge in filename order. Lists replace earlier lists. Copying an example does not save or apply configuration.', '',
+          'SSH examples need mounted identity and known-hosts files. Checks start scheduling after reload; persist the data directory for history.', '']
+    for entry in catalog:
+        identifier=entry['id']
+        page.extend([f"## {entry['title']}", '', f"**{entry['category']}** — {entry['description']}", '', entry['notes'], ''])
+        if entry['requires']:
+            page.extend(['Requires: '+', '.join(names[required] for required in entry['requires'])+' (including their prerequisites), or equivalent existing definitions.', ''])
+        page.extend([f'Suggested filename: `{identifier}.yaml`.', '', '```yaml', (snippets/(identifier+'.yaml')).read_text().rstrip(), '```', ''])
+    files[Path('guides/snippets.md')]='\n'.join(page).encode()
     # Keep repository-relative source links working after the README is renamed
     # to avoid competing with the documentation homepage.
     for destination,raw in list(files.items()):

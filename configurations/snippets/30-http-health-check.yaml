@@ -1,0 +1,16 @@
+operations:
+  example.health:
+    check_safe: true
+    bindings:
+      http:
+        executor: http.request
+        path: /health
+checks:
+  example_api_health:
+    title: Example API readiness
+    target: example_api
+    operation: example.health
+    healthy: status = "ok"
+    every: 30s
+    failure_threshold: 2
+    recovery_threshold: 1

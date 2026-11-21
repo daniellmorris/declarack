@@ -183,3 +183,21 @@ review step between editing and saving.
 
 <figcaption>The current editor shows both the exact file change and its effect after all fragments merge.</figcaption>
 </figure>
+
+## Start from an example
+
+Open **Example snippets** in Settings to search by task or filter by category.
+Examples cover targets, custom API tables, confirmed actions, environment groups,
+multi-target dashboards, checks, and SSH fleet operations. The right pane explains
+what to adapt and links to prerequisite examples. **Copy YAML** copies the selected
+fragment; it does not change the editor or the running configuration. Paste into
+**New file** or merge it into an existing draft, then review, save and reload.
+Prerequisites belong in separate source files unless their mappings are explicitly
+merged. The [snippet library](snippets.md) publishes the same YAML in the docs.
+
+<figure class="docs-screenshot" markdown="1">
+
+[![Configuration snippets filtered to Checks, showing a JSON health check, its prerequisite, and the Copy YAML button.](../assets/screenshots/config-snippets.png){ loading=lazy }](../assets/screenshots/config-snippets.png)
+
+<figcaption>Search examples or filter by category. Each snippet includes prerequisites, adaptation notes and copyable YAML.</figcaption>
+</figure>

@@ -1,0 +1,18 @@
+operations:
+  example.items.restart:
+    bindings:
+      http:
+        executor: http.request
+        method: POST
+        path: /items/{id}/restart
+        inputs:
+          id: {type: string}
+features:
+  example.items:
+    actions:
+      - label: Restart item
+        icon: restart
+        operation: example.items.restart
+        row: {id: id}
+        bulk: true
+        confirmation: Restart the selected items?
