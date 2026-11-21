@@ -1004,3 +1004,5 @@ expression evaluator embedded in system YAML; use the supported JSONata mappings
 input templates, and registered execution mechanisms.
 
 See [Targets, environments, and persisted checks](ENVIRONMENTS_AND_CHECKS.md) for grouping connections and scheduled monitoring.
+
+See [Portainer parity review](PORTAINER_PARITY.md) and [volume browsing / multi-target batches](VOLUME_BROWSER_AND_BATCHES.md).

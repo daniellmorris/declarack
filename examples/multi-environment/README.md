@@ -258,3 +258,11 @@ In Settings, reload configuration, then open Checks. The optional check queries
 Grafana's real `/api/health` endpoint and evaluates `database = "ok"` with JSONata.
 See [monitoring documentation](../../docs/ENVIRONMENTS_AND_CHECKS.md) for persistence,
 thresholds, single-replica deployment, and the current local-only alarm scope.
+
+## Optional volume browsing and SSH fleet pages
+
+`optional/tools.yaml` adds two SSH host targets and batch pages for on-demand
+metrics and reviewed commands. Copy it into `runtime/config/80-tools.yaml` and
+reload. SSH metrics require Python 3 on those hosts; new lab engine builds include
+it. The standalone Docker override points volume helpers to `declarack-lab:local`.
+See [volume/fleet documentation](../../docs/VOLUME_BROWSER_AND_BATCHES.md).

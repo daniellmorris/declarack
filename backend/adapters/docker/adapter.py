@@ -97,5 +97,8 @@ def register(registry, services):
 
     registry.executor("docker.pull", "docker_socket", validate_pull, pull)
 
+    from backend.adapters.docker.volume_files import register as register_files
+    register_files(registry, services)
+
     from backend.adapters.docker.compose import register as register_compose
     register_compose(registry, services)

@@ -1,0 +1,41 @@
+# Optional fleet tooling. These are explicit SSH targets, not Swarm worker access.
+targets:
+  host:
+    agent_image: declarack-lab:local
+  ssh_a:
+    label: SSH manager A host
+    connection: ssh
+    host: swarm-a-manager
+    user: root
+    identity_file: /run/lab/client_key
+    known_hosts_file: /run/lab/known_hosts
+    features: [host_metrics, ssh_commands]
+  ssh_b:
+    label: SSH manager B host
+    connection: ssh
+    host: swarm-b-manager
+    user: root
+    identity_file: /run/lab/client_key
+    known_hosts_file: /run/lab/known_hosts
+    features: [host_metrics, ssh_commands]
+environments:
+  ssh-hosts:
+    label: SSH hosts
+    targets: [ssh_a, ssh_b]
+batches:
+  fleet-metrics:
+    title: SSH fleet metrics
+    targets: [ssh_a, ssh_b]
+    operation: host.metrics
+    columns:
+      - {label: CPU percent, value: result.cpu}
+      - {label: Load, value: '$string(result.load)'}
+      - {label: Memory available MB, value: '$round(result.memory.MemAvailable / 1000000, 1)'}
+      - {label: Disk available GB, value: '$round(result.disk.available / 1000000000, 2)'}
+  fleet-command:
+    title: SSH fleet command
+    targets: [ssh_a, ssh_b]
+    operation: ssh.command
+    confirmation: Run this command on every selected SSH host as its configured user?
+    columns:
+      - {label: Output, value: '$substring(result.text, 0, 500)'}

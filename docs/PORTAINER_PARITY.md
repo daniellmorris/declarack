@@ -1,0 +1,190 @@
+# Portainer parity review: Docker Standalone and Swarm
+
+Reviewed 2026-11-20 against Portainer's current online Docker documentation and
+Declarack's adapter definitions, execution code, and UI. This is a capability
+review, not a claim that every supported operation has a dedicated end-to-end
+integration test. Portainer documentation spans Community and Business features;
+items explicitly documented as Business-only are noted. Kubernetes, Podman, and
+Edge fleet management are outside this Docker/Swarm comparison.
+
+**Conclusion: Declarack does not have full Portainer parity.** It covers common
+inventory, inspection, lifecycle operations, Compose/stack management, and remote
+Swarm terminals. Advanced deployment editors, cluster-wide engine-resource
+management, registry workflows, GitOps automation, and multi-user governance are
+substantial gaps. The two additions in this change are a **read-only volume file
+browser** and **configuration-defined multi-target operation pages**, including SSH
+commands and metrics. Neither makes the overall product equivalent to Portainer.
+
+Legend: **Covered** = a shipped operation/UI handles the stated scope;
+**Partial** = narrower scope or less complete UI; **Missing** = no first-class
+shipped workflow. A Docker API endpoint being technically callable from custom
+YAML does not count as a finished management feature.
+
+## Docker Standalone
+
+Portainer reference: [Docker resource overview](https://docs.portainer.io/user/docker),
+[container details](https://docs.portainer.io/user/docker/containers/view),
+[advanced container settings](https://docs.portainer.io/user/docker/containers/advanced),
+[edit/duplicate](https://docs.portainer.io/user/docker/containers/edit),
+[statistics](https://docs.portainer.io/user/docker/containers/stats).
+
+| Capability | Declarack | Actual scope / remaining gap |
+| --- | --- | --- |
+| Container inventory, details, full inspect JSON | Covered | Config-defined tables, detail fields, JSON inspection, search, sorting, page-size selection. |
+| Start, stop, restart, pause, resume, rename, remove | Covered | Individual container actions with confirmations for destructive actions. |
+| Create a container | Partial | Current form supplies name and image only. It does not expose the full Docker create specification. |
+| Advanced create settings | Missing | No complete editor for command/entrypoint, environment, ports, mounts, restart/logging policies, resource limits, devices, DNS, capabilities, or health-check definitions. Compose can express many of these, but that is a different workflow. |
+| Edit/replace or duplicate an existing container | Missing | No equivalent of Portainer's Duplicate/Edit flow. |
+| Interactive container console | Covered | Shell/user selection, interactive I/O and resize through Docker exec. |
+| Attach to the primary container process | Missing | Exec terminal is not process attachment. |
+| Container logs | Partial | Fetchable output, not a full live-tail/filter/download log viewer. |
+| Container statistics | Partial | Snapshot operation / raw data; not equivalent to live CPU, memory, network, I/O charts and process listings. |
+| Container health | Partial | Inspect state exposes Docker health and health-check output; no full health-check editor or historical charts. |
+| Commit a running container into an image | Missing | No shipped commit workflow. |
+| Container webhooks | Missing | No external lifecycle/redeploy webhook endpoint. |
+
+Portainer reference: [images](https://docs.portainer.io/user/docker/images),
+[image building](https://docs.portainer.io/user/docker/images/build),
+[pruning](https://docs.portainer.io/user/docker/images/prune-dangling-and-unused-images),
+[networks](https://docs.portainer.io/user/docker/networks),
+[volume browsing](https://docs.portainer.io/user/docker/volumes/browse).
+
+| Capability | Declarack | Actual scope / remaining gap |
+| --- | --- | --- |
+| Image list, inspect, size display | Covered | Sizes formatted in MB/GB while sorting uses underlying bytes. |
+| Pull, tag, remove images | Covered | Shipped standalone workflows/actions. |
+| Build images from Dockerfile, upload, or Git | Missing | No image build UI or build-context management. |
+| Import/export images | Missing | No archive workflow. |
+| Push images / authenticated registry selection | Missing | No first-class registry credentials/push management. |
+| Detect newer image versions | Missing | No registry comparison indicator. |
+| Prune dangling/unused images and build cache | Missing | Disk usage is visible; individual removal does not equal reviewed bulk pruning. |
+| Network inventory, inspect, remove | Covered | Engine-scope resources. |
+| Network creation | Partial | Current form creates a bridge network with name/internal flag; no full driver/IPAM/subnet/gateway/options editor. |
+| Connect/disconnect containers to/from networks | Covered | Individual network actions. |
+| Volume inventory, inspect, attachments | Covered | Local volume inventory with references to attached containers. |
+| Volume size measurement | Covered | Explicit collection; unavailable data remains unavailable rather than zero. |
+| Create/remove volumes | Partial | Basic local-driver creation; no general storage-driver/options editor. |
+| Browse volume directories | Partial — added | Read-only directory navigation, file preview, and bounded downloads. No host-root mount is required. |
+| Upload, rename, edit, delete volume files | Missing | Portainer provides upload/download/rename/delete. Declarack intentionally ships read-only browsing first. |
+| Host system/device/filesystem management | Partial | Disk usage and configurable metrics; no general host device browser or root-filesystem management. |
+
+Portainer's volume browser requires Swarm or its Agent according to the linked
+documentation. Declarack uses short-lived helpers on Standalone and node-pinned
+jobs in Swarm. Their deployment requirements and writable capabilities differ.
+
+### Compose projects
+
+Portainer reference: [stack deployment](https://docs.portainer.io/user/docker/stacks/add),
+[stack inspection/editing](https://docs.portainer.io/user/docker/stacks/edit),
+[migration/duplication/rename](https://docs.portainer.io/user/docker/stacks/migrate).
+
+| Capability | Declarack | Actual scope / remaining gap |
+| --- | --- | --- |
+| Discover existing Compose projects | Covered | Docker Compose project discovery, project containers and source metadata. |
+| View Compose YAML from host | Partial | Requires accessible reported host paths through an explicitly configured host mount, or a saved source. Docker labels do not contain the full Compose file. |
+| Inline or mounted-folder Compose sources | Covered | Saved source, preview/validation, reviewed apply. |
+| Start, stop, restart, up, down, remove orphans | Covered | Config-defined project workflow. |
+| Git-backed standalone Compose projects | Missing | Current standalone editor supports inline/folder sources, unlike the Swarm GitHub stack workflow. |
+| Arbitrary Git providers/branches, multiple Compose overlays | Missing | No equivalent of Portainer's broader source/ref/multiple-file deployment UI. |
+| Dedicated .env editing/import and deployment-variable management | Missing | Not a first-class project settings workflow. |
+| Automatic Git polling and redeploy webhooks | Missing | Deployments remain explicit. Scheduled checks do not redeploy applications. |
+| Template catalog, deploy-from-template, save-as-template | Missing | Example system configurations are not an application-template catalog. |
+| Cross-environment migration/duplicate/rename wizard | Missing | No purpose-built transfer workflow or persistent-data migration. |
+
+## Docker Swarm
+
+Portainer reference: [services](https://docs.portainer.io/user/docker/services),
+[service configuration](https://docs.portainer.io/user/docker/services/configure),
+[tasks](https://docs.portainer.io/user/docker/services/tasks),
+[Swarm node details](https://docs.portainer.io/user/docker/swarm/details),
+[cluster visualizer](https://docs.portainer.io/user/docker/swarm/cluster-visualizer),
+[configs](https://docs.portainer.io/user/docker/configs),
+[secrets](https://docs.portainer.io/user/docker/secrets).
+
+| Capability | Declarack | Actual scope / remaining gap |
+| --- | --- | --- |
+| Services, nodes, tasks inventory and inspect | Covered | Tables, details, raw JSON, desired/running replica visibility. |
+| Expand services into task/container rows | Covered | Task-based worker/container associations. |
+| Scale, force restart, remove a service | Covered | Versioned service updates for supported actions. |
+| Service logs | Partial | Fetchable output; not a complete live log/statistics experience. |
+| Create a service with a dedicated form | Missing | Deploy through Compose stacks instead. |
+| Edit service image, env, labels, mounts, ports, networks, secrets/config attachments | Missing | No comprehensive service specification editor. Changing a stack source and redeploying is an alternative, not UI parity. |
+| Service resources, placement, update/restart policies | Partial | Inspectable and expressible in stack YAML; no dedicated live-edit workflow. |
+| Service rollback | Missing | No shipped version-checked rollback action. |
+| Service redeploy webhooks | Missing | No external webhook trigger. |
+| Node availability (active/pause/drain) | Covered | Versioned node availability action. |
+| Node role promotion/demotion and label editing | Missing | Inspection exists, mutation UI does not. |
+| Initialize/join/leave Swarm, token/CA/autolock management | Missing | No complete cluster-administration interface. |
+| Cluster topology/task placement visualizer | Missing | Tables/relations are available; no equivalent visualizer. |
+| Remote worker container terminal | Covered | Task identity resolves node/container; same-image node-local relay jobs. Worker SSH is not used. |
+| Cluster-wide container/image/network lifecycle management | Partial | Generic Docker API operations target the manager engine. Task associations and worker terminals do not make every engine resource/action cluster-wide. |
+| Swarm overlay network creation/settings | Missing | Current generic creation form creates bridge networks; stack YAML can declare overlay networks. |
+| Configs and secrets list/create/remove/inspect | Covered | Swarm only. Docker does not return secret contents. Neither appears as native standalone Docker resources. |
+| Per-node volume inventory/sizes/create/remove | Covered | Node-selected or aggregated reads through jobs. Writes select one node. |
+| Per-node volume file browsing | Partial — added | Explicit single-node read-only job mounts the selected volume. No writable file manager. |
+| On-demand node metrics | Covered | Same-image jobs aggregate node snapshots; no worker SSH or continuous metrics retention by default. |
+| Host disks/PCI devices/root filesystem | Missing | No full host-management interface. |
+
+### Swarm stacks and source persistence
+
+Portainer reference: [stack sources, deployment options and GitOps](https://docs.portainer.io/user/docker/stacks/add).
+
+| Capability | Declarack | Actual scope / remaining gap |
+| --- | --- | --- |
+| Inline YAML, mounted folder, GitHub source | Covered | Stack workflow separates source settings from deployment. |
+| Private GitHub username/PAT | Covered | Source metadata and encrypted token are persisted in the target's SQLite store; redeploy retrieves the saved source and credential. Persistence requires the data directory and encryption key. |
+| Arbitrary Git ref/branch/provider support | Partial | Current checkout resolves tags (`refs/tags/<tag>`); do not advertise general ref support. |
+| Deploy/update/remove/replace, selected volume cleanup, orphan cleanup | Covered | Reviewed source digest, deployment and cleanup workflow. |
+| Stack services/tasks/networks/configs/secrets/volume references | Covered | Related-resource views distinguish ownership/references; declared volume references are not physical node inventory. |
+| Private image registry authentication | Missing | GitHub PAT source access does not authenticate container registries. |
+| Automatic GitOps, webhooks, deployment windows | Missing | Explicit deploy only; checks scheduler is not a GitOps controller. |
+| Relative Git-repository bind mount provisioning | Missing | No equivalent of Portainer's documented Business-only relative-path provisioning. |
+| Application templates and cross-target migrations | Missing | Examples/config merging are different capabilities. |
+
+## Platform and governance gaps
+
+References: [registries](https://docs.portainer.io/admin/registries),
+[Business RBAC](https://docs.portainer.io/admin/user/roles),
+[authentication](https://docs.portainer.io/admin/settings/authentication).
+
+Declarack has Basic authentication, Docker-secret/file credential references,
+configuration editing and reload, target/environment separation, custom multi-target
+pages, persisted checks, and now bounded multi-target operation pages. These do not
+provide Portainer's user/team resource ownership, granular RBAC, LDAP/AD/OAuth,
+registry credential lifecycle, Business registry browsing/management, access-policy
+administration, or audit-log governance. No full Portainer Server backup/restore
+wizard, licensing system, Edge Agent/tunnel fleet provisioning, offline snapshots,
+or remote agent lifecycle management is claimed.
+
+## Recommended next work
+
+1. Add version-checked service rollback and an incremental service editor, starting
+   with image, environment, labels, ports and placement. Preserve fields that are
+   not exposed, detect conflicting versions, and preview changes.
+2. Improve standalone creation/edit/recreate with mounts, ports, env, restart policy,
+   command and resource limits. Start from inspected data, not just name/image.
+3. Introduce registry credential references usable by image and stack deployment;
+   separate registry authentication from Git authentication.
+4. Make container/image/network node scope explicit everywhere; add selected-node
+   operations before claiming cluster-wide engine management.
+5. Add reviewed pruning with resource counts and storage estimates, without
+   automatically deleting attached volumes or active build caches.
+6. Add generic Git refs/providers, standalone Git Compose sources, and deployment
+   webhooks before a full GitOps controller.
+7. Expand the file browser to writable operations only with clear permissions,
+   overwrite checks, confirmations, and backup expectations.
+8. Build team authorization and audit history before marketing multi-tenant access.
+
+A single percentage would hide material differences. Track individual workflows,
+node scope, source modes, and governance separately.
+
+## Repository evidence
+
+- `backend/adapters/docker/{features,operations,compose-features,compose-operations}.yaml`
+- `backend/adapters/docker/{adapter,compose,volume_files}.py`
+- `backend/adapters/swarm/{features,operations,workspace-features,workspace-operations}.yaml`
+- `backend/adapters/swarm/{adapter,inventory,terminal,terminal_relay}.py`
+- `backend/adapters/ssh/{adapter.py,features.yaml,operations.yaml}`
+- `backend/server.py` (source persistence, Docker requests, job lifecycle)
+- `backend/{container_terminal,node_agent,volume_files,batches,checks}.py`
+- `frontend/src/{configured,workflow,terminal,related-resources,file-browser,batch-page}.jsx`

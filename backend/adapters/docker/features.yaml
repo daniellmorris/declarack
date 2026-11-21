@@ -457,6 +457,15 @@ features:
     selector: swarm.nodes.list
     manual: true
     actions:
+    - label: Browse files
+      operation: volumes.files.list
+      icon: folder
+      help: Browse this volume read-only on its node.
+      row:
+        name: name
+        node_id: node_id
+      file_browser:
+        read: volumes.files.read
     - label: Collect volume sizes
       operation: volumes.sizes
       icon: activity
@@ -483,6 +492,9 @@ features:
         node_id: node_id
       immediate: true
       output: json
+    - label: Read volume file
+      operation: volumes.files.read
+      hidden: true
     workflow:
       create_label: Create volume
       fields:

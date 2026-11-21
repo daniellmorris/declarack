@@ -1,0 +1,16 @@
+features:
+  ssh_commands:
+    title: Commands
+    group: Host
+    operation: ssh.info
+    manual: true
+    rows: '[$]'
+    columns:
+      - {label: Output, value: text}
+    actions:
+      - label: Run command
+        operation: ssh.command
+        output: text
+        icon: terminal
+        confirmation: Run this command on the selected SSH host?
+        help: Run a shell command as the configured SSH user.

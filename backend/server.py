@@ -334,6 +334,12 @@ def check_engine():
     return CHECK_ENGINE
 
 
+@app.post("/api/v1/batches/<batch_id>/run")
+def run_batch(batch_id):
+    from backend.batches import run
+    return run(DASHBOARD, batch_id, json_body())
+
+
 @app.get("/api/v1/checks")
 def checks_status():
     return check_engine().status()
@@ -959,6 +965,12 @@ def worker_spec(node_id, job_name, operation, volume_name, *, target=None, bindi
     mounts = [{"Type": "bind", "Source": source, "Target": target, "ReadOnly": host_metrics,
                **({"BindOptions": {"NonRecursive": True}} if target == "/host-disk" else {})}
               for source, target in sources.items()]
+    if profile == 'volume_readonly':
+        name = binding.get('volume_name')
+        if not isinstance(name, str) or not re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9_.-]*', name):
+            raise ApiError('Invalid volume name.')
+        mounts.append({'Type': 'volume', 'Source': name, 'Target': '/volume', 'ReadOnly': True,
+                       'VolumeOptions': {'NoCopy': True}})
     args = command or ["python", "-m", "backend.node_agent", operation]
     if volume_name:
         args.append(volume_name)
@@ -1205,7 +1217,7 @@ def swarm_feature(target, operation, values):
 
 def load_dashboard(path=None, adapter_directory=None):
     roots = [Path(__file__).resolve().parent / "adapters", Path(adapter_directory or "/etc/declarack/adapters")]
-    services = {"demo_mode": DEMO, "docker_request": docker, "agent_run": node_agent.run, "swarm_exec": configured_worker,
+    services = {"demo_mode": DEMO, "agent_image": AGENT_IMAGE, "docker_request": docker, "agent_run": node_agent.run, "swarm_exec": configured_worker,
                 "docker_update": apply_docker_update, "docker_log_text": log_text, "swarm_feature": swarm_feature}
     if DEMO:
         def demo_worker(call, target, node_id, binding, command):

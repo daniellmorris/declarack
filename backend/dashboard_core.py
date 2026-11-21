@@ -354,6 +354,8 @@ class Dashboard:
         from backend.checks import environments, definitions
         self.environments = environments(config, self.targets, self.pages)
         self.checks = definitions(config, self)
+        from backend.batches import definitions as batch_definitions
+        self.batches = batch_definitions(config, self)
         self.legacy_workspace = config.get("legacy_workspace")
         if self.legacy_workspace is not None and (
             not isinstance(self.legacy_workspace, str) or self.legacy_workspace not in self.targets
@@ -386,7 +388,7 @@ class Dashboard:
                                       for action in info.get("actions", []) if action["operation"] in operations]
                 features.append(feature)
             targets.append({"id": name, "label": settings.get("label", name), "provider": provider, "features": features})
-        return {"targets": targets, "legacy_workspace": self.legacy_workspace, "pages": self.pages, "environments": self.environments}
+        return {"targets": targets, "legacy_workspace": self.legacy_workspace, "pages": self.pages, "environments": self.environments, "batches": self.batches}
 
     def probe(self, target_id):
         if target_id not in self.targets:

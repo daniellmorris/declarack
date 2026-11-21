@@ -6,6 +6,7 @@ auth:
 targets:
   host:
     label: Host Docker (standalone view)
+    agent_image: declarack-lab:local
     connection: docker_socket
     socket: /var/run/docker.sock
     swarm: false

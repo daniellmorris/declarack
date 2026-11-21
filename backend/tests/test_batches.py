@@ -1,0 +1,49 @@
+from types import SimpleNamespace
+from tempfile import TemporaryDirectory
+from pathlib import Path
+import threading
+import time
+import unittest
+from unittest.mock import Mock
+
+from backend.batches import run,definitions
+from backend.dashboard_core import ConfigError,OperationError,discover,Dashboard
+
+
+class Batches(unittest.TestCase):
+    def test_fanout_is_bounded_isolates_failures_and_keeps_target_order(self):
+        lock=threading.Lock();current=0;maximum=0
+        def execute(target,operation,params):
+            nonlocal current,maximum
+            with lock:current+=1;maximum=max(maximum,current)
+            time.sleep(.01)
+            with lock:current-=1
+            if target=='t2':raise OperationError('Host unreachable')
+            return {'text':target}
+        targets={f't{i}':({},None,None,{}) for i in range(9)}
+        definition={'id':'test','targets':list(targets),'operation':'test','inputs':{},'confirmation':'Review hosts'}
+        dashboard=SimpleNamespace(targets=targets,batches=[definition],run=execute)
+        with self.assertRaises(OperationError):run(dashboard,'test',{})
+        result=run(dashboard,'test',{'confirmed':True})
+        self.assertEqual((result['passed'],result['failed']),(8,1));self.assertLessEqual(maximum,4)
+        self.assertEqual([row['target'] for row in result['results']],list(targets))
+        with self.assertRaises(OperationError):run(dashboard,'test',{'targets':['other'],'confirmed':True})
+
+    def test_definitions_require_enabled_operations_matching_schemas_and_confirmation(self):
+        feature={'operation':'read'}
+        dashboard=SimpleNamespace(targets={'a':({},None,None,{'command':{'inputs':{'command':{'type':'text'}}}})},features={'read':feature})
+        config={'batches':{'test':{'title':'Fleet','targets':['a'],'operation':'command'}}}
+        with self.assertRaises(ConfigError):definitions(config,dashboard)
+        config['batches']['test']['confirmation']='Run this?'
+        self.assertEqual(definitions(config,dashboard)[0]['inputs'],{'command':{'type':'text'}})
+        config['batches']['test']['targets']=['missing']
+        with self.assertRaises(ConfigError):definitions(config,dashboard)
+
+    def test_ssh_commands_feature_and_batch_discovery(self):
+        with TemporaryDirectory() as directory:
+            identity=Path(directory)/'key';identity.touch()
+            config={'targets':{'ssh':{'connection':'ssh','host':'example.com','user':'test','identity_file':str(identity),'known_hosts_file':str(identity),'features':['ssh_commands','host_metrics']}},
+                    'batches':{'commands':{'title':'Commands','targets':['ssh'],'operation':'ssh.command','confirmation':'Run?'}}}
+            dashboard=Dashboard(config,discover([Path('backend/adapters')],{}))
+            self.assertEqual(dashboard.public()['batches'][0]['operation'],'ssh.command')
+            self.assertIn('ssh.command',dashboard.targets['ssh'][3])

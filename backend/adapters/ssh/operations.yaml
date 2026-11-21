@@ -1,0 +1,16 @@
+operations:
+  ssh.command:
+    on_demand: true
+    bindings:
+      ssh:
+        executor: ssh.exec
+        command: [sh, -lc, '{command}']
+        output: text
+        inputs:
+          command: {type: text}
+  ssh.info:
+    bindings:
+      ssh:
+        executor: ssh.exec
+        command: [uname, -a]
+        output: text

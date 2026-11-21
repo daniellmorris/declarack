@@ -620,3 +620,69 @@ operations:
             type: docker_id
           name:
             type: volume_name
+  volumes.files.list:
+    on_demand: true
+    bindings:
+      docker_standalone:
+        executor: docker.volume_files
+        operation: list
+        inputs:
+          name:
+            type: volume_name
+          path:
+            type: text
+            required: false
+          offset:
+            type: integer
+            min: 0
+            max: 5000
+            required: false
+      docker_swarm:
+        executor: docker.volume_files
+        operation: list
+        inputs:
+          name:
+            type: volume_name
+          path:
+            type: text
+            required: false
+          offset:
+            type: integer
+            min: 0
+            max: 5000
+            required: false
+          node_id:
+            type: docker_id
+  volumes.files.read:
+    on_demand: true
+    bindings:
+      docker_standalone:
+        executor: docker.volume_files
+        operation: read
+        inputs:
+          name:
+            type: volume_name
+          path:
+            type: text
+            required: false
+          offset:
+            type: integer
+            min: 0
+            max: 5000
+            required: false
+      docker_swarm:
+        executor: docker.volume_files
+        operation: read
+        inputs:
+          name:
+            type: volume_name
+          path:
+            type: text
+            required: false
+          offset:
+            type: integer
+            min: 0
+            max: 5000
+            required: false
+          node_id:
+            type: docker_id
