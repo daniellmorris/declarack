@@ -47,6 +47,13 @@ The custom page is available at the workspace level and through the Tutorial
 environment. It should show six applications in total and, for each target, two
 running applications out of three.
 
+<figure class="docs-screenshot" markdown="1">
+
+[![Application overview with both targets loaded, a count of six, grouped running versus total chart and separate application tables.](../assets/screenshots/dashboard-healthy.png){ loading=lazy }](../assets/screenshots/dashboard-healthy.png)
+
+<figcaption>Expected result: both sources Loaded, six applications overall, and Running = 2 / Total = 3 for each target. Restart counters may differ if you ran earlier actions. Select the image to open it at full size.</figcaption>
+</figure>
+
 Its source definitions name the target and read operation explicitly:
 
 ```yaml
@@ -88,6 +95,13 @@ Stop only the Staging API with Ctrl+C, then refresh the custom page. Staging sho
 be unavailable. The combined card/chart cannot claim a complete result; the
 Training panel can still show its own successfully collected source. Missing data
 is not a healthy empty list or a zero count.
+
+<figure class="docs-screenshot" markdown="1">
+
+[![Application overview with Staging unavailable, combined count and chart unavailable, while Training applications remain visible.](../assets/screenshots/dashboard-partial-failure.png){ loading=lazy }](../assets/screenshots/dashboard-partial-failure.png)
+
+<figcaption>The failed source is explicitly Unavailable. The combined card/chart cannot report a total, while the independent Training table still works. Select the image to open it at full size.</figcaption>
+</figure>
 
 Restart Staging with the same command and refresh again. Turn on browser auto-refresh
 if useful, then turn it off when finished. It does not run while the page is closed,

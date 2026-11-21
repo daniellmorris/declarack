@@ -62,6 +62,13 @@ into a container deployment. Use a reachable container-network/host address ther
 
 ## 4. Understand the table
 
+<figure class="docs-screenshot" markdown="1">
+
+[![Applications table showing three training applications, status badges, row actions and pagination.](../assets/screenshots/api-table.png){ loading=lazy }](../assets/screenshots/api-table.png)
+
+<figcaption>Expected result: three applications, two running and one stopped. Search, Status, column sorting, exports and page size are above/below the rows. The screenshots follow the combined tutorial configuration, so later captures may also show Staging API in the workspace. Select the image to open it at full size.</figcaption>
+</figure>
+
 The checked-in file connects the target to an enabled feature:
 
 ```yaml
@@ -104,10 +111,38 @@ Click **Catalog API** to see its dedicated detail page, then return to the list.
 Use its **Restart example app** row action and confirm the message. Refresh if
 needed: its restart counter should increase by one.
 
+<figure class="docs-screenshot" markdown="1">
+
+[![Catalog API dedicated detail page showing name, team, status and restart count.](../assets/screenshots/api-detail.png){ loading=lazy }](../assets/screenshots/api-detail.png)
+
+<figcaption>Open Catalog API from its name in the table; Back to applications returns to the list. Select the image to open it at full size.</figcaption>
+</figure>
+
+<figure class="docs-screenshot" markdown="1">
+
+[![Restart confirmation dialog identifying Training API and Catalog API with Confirm and Cancel buttons.](../assets/screenshots/api-confirm.png){ loading=lazy }](../assets/screenshots/api-confirm.png)
+
+<figcaption>Review the target, resource and effect before choosing Confirm. This example only increments a counter. Select the image to open it at full size.</figcaption>
+</figure>
+
+<figure class="docs-screenshot" markdown="1">
+
+[![Applications table with Restart example app completed and Catalog API restart count increased to one.](../assets/screenshots/api-action-result.png){ loading=lazy }](../assets/screenshots/api-action-result.png)
+
+<figcaption>After confirmation, the completion message appears and Catalog API shows Restarts = 1. Select the image to open it at full size.</figcaption>
+</figure>
+
 The operation maps a validated `id` into an encoded path and sends a POST request.
 The feature's `row: {id: id}` supplies the selected record's identity. The installed
 example also enables `bulk: true`: select two rows and review the eligible resources
 before confirming. Results appear in the global Operations view.
+
+<figure class="docs-screenshot" markdown="1">
+
+[![Bulk action review listing Catalog API and Queue worker as two eligible resources.](../assets/screenshots/api-bulk-review.png){ loading=lazy }](../assets/screenshots/api-bulk-review.png)
+
+<figcaption>Select the two row checkboxes, then Restart example app selected. Review both identities before confirming the two operations; Cancel leaves them unchanged. Select the image to open it at full size.</figcaption>
+</figure>
 
 The API server—not JSX—owns the training state change. In your own integration,
 the operation would call your actual management API with its own authorization and
@@ -121,6 +156,20 @@ Choose **Restart by team** above the table:
 2. Select Catalog API, then switch the team to **Product**.
 3. The application value clears and its choices become Customer portal.
 4. Select Customer portal and confirm the training action.
+
+<figure class="docs-screenshot" markdown="1">
+
+[![Restart by team form with Platform and Catalog API selected and two application options loaded.](../assets/screenshots/api-dependent-platform.png){ loading=lazy }](../assets/screenshots/api-dependent-platform.png)
+
+<figcaption>Platform loads two application choices. Selecting Catalog API enables the action. Select the image to open it at full size.</figcaption>
+</figure>
+
+<figure class="docs-screenshot" markdown="1">
+
+[![Restart by team form after switching to Product, with the application cleared, one option loaded and the action disabled.](../assets/screenshots/api-dependent-reset.png){ loading=lazy }](../assets/screenshots/api-dependent-reset.png)
+
+<figcaption>Changing Team to Product clears the prior application. Choose Customer portal before proceeding; the disabled action prevents submitting the old choice. Select the image to open it at full size.</figcaption>
+</figure>
 
 The field definitions use `options_from`, with the second field depending on
 `team` and mapping `form.team` into a read-operation input. The lookup features
