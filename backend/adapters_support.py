@@ -1,4 +1,5 @@
 import json
+import jsonata
 import re
 from string import Formatter
 import subprocess
@@ -36,6 +37,12 @@ def validate_request(binding, schema):
         raise ConfigError("Request query must be a mapping.")
     for value in query.values():
         validate_template(str(value), schema)
+    if "body_expression" in binding:
+        expression = binding["body_expression"]
+        if "body" in binding or not isinstance(expression, str) or len(expression) > 8192:
+            raise ConfigError('Choose a body template or a JSONata body_expression under 8192 characters.')
+        try: jsonata.Jsonata(expression, timeout=1000, stack=100, sequence=10000)
+        except Exception as error: raise ConfigError(f'Invalid body_expression: {error}') from error
     transform_body(binding.get("body"), lambda value: validate_template(value, schema))
 
 
@@ -48,6 +55,11 @@ def transform_body(value, transform):
 
 
 def request_body(binding, inputs):
+    if "body_expression" in binding:
+        try:
+            return jsonata.Jsonata(binding["body_expression"], timeout=1000, stack=100, sequence=10000).evaluate(inputs)
+        except Exception as error:
+            raise OperationError(f'Could not map the request body: {error}') from error
     def substitute(template):
         name = template[1:-1]
         if template == "{" + name + "}" and name in inputs:

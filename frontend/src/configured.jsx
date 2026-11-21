@@ -150,10 +150,13 @@ function Feature({ target, feature, item, api, revision, selectedNode }) {
     const params = {};
     for (const [name, schema] of Object.entries(action.inputs)) {
       const source = action.row?.[name];
-      if (source && entry) params[name] = entry[source];
+      if (source && entry) params[name] = at(entry,source);
       else if (name === 'node_id') params[name] = form.get(name) || node;
       else if (schema.type === 'boolean') params[name] = form.has(name);
       else if (schema.type === 'integer') params[name] = Number(form.get(name));
+      else if (schema.type === 'object' || schema.type === 'list') {
+        try {params[name]=JSON.parse(form.get(name));} catch {setError('Enter valid JSON for '+name+'.');return;}
+      }
       else params[name] = form.get(name);
     }
     await executeAction(action, params);
@@ -174,8 +177,8 @@ function Feature({ target, feature, item, api, revision, selectedNode }) {
     } catch (err) {
       setError(err.message);
       if (result !== undefined && action.result !== 'replace') {
-        const listInputs = feature.inputs.node_id ? { node_id: node } : {};
-        await run(feature.operation, listInputs).then(updateResult).catch(() => {});
+        const reloadInputs = details ? {[details.input]:item} : feature.inputs.node_id ? {node_id:node} : {};
+        await run(details?.operation || feature.operation, reloadInputs).then(updateResult).catch(() => {});
       }
     }
     finally { setBusy(false); }
@@ -184,8 +187,8 @@ function Feature({ target, feature, item, api, revision, selectedNode }) {
   const actions = (feature.actions || []).filter(action => !action.hidden);
   const activate = (action, entry) => {
     setError('');
-    if (action.file_browser) location.hash = link(target.id, feature.id, '~files:' + JSON.stringify(Object.fromEntries(Object.entries(action.row || {}).map(([name, field]) => [name, entry?.[field]]))));
-    else if (action.immediate) executeAction(action, {...(feature.inputs.node_id ? {node_id: node} : {}), ...Object.fromEntries(Object.entries(action.row || {}).map(([name, field]) => [name, entry?.[field]]))});
+    if (action.file_browser) location.hash = link(target.id, feature.id, '~files:' + JSON.stringify(Object.fromEntries(Object.entries(action.row || {}).map(([name, field]) => [name, at(entry,field)]))));
+    else if (action.immediate) executeAction(action, {...(feature.inputs.node_id ? {node_id: node} : {}), ...Object.fromEntries(Object.entries(action.row || {}).map(([name, field]) => [name, at(entry,field)]))});
     else if (action.terminal) location.hash = link(target.id, feature.id, '~terminal:' + entry[action.row[action.terminal.identity || 'id']]);
     else setPending({action, entry});
   };
@@ -207,7 +210,7 @@ function Feature({ target, feature, item, api, revision, selectedNode }) {
   const pageCount = Math.max(1, Math.ceil(filteredRows.length / pageSize));
   const currentPage = Math.min(page, pageCount);
   const pagedRows = filteredRows.slice((currentPage - 1) * pageSize, currentPage * pageSize);
-  if (workflow) return <>
+  if (workflow && (creating || !feature.workflow.embedded)) return <>
     <a className="view-link back-link" href={link(target.id, feature.id)}><ArrowLeft className="size-4" aria-hidden="true" /> Back to {feature.title.toLowerCase()}</a>
     <div className="page-head"><h1>{title}</h1></div>
     <Card className="detail-body">
@@ -277,8 +280,8 @@ function Feature({ target, feature, item, api, revision, selectedNode }) {
           <label key={name}>{schema.label || name.replaceAll('_', ' ')}
             {name === 'node_id' && feature.selector ? <Select name={name} required defaultValue={node === 'all' ? '' : node}>
               <option value="">Choose a node</option>{nodes.map(item => <option key={item.ID} value={item.ID}>{item.Description?.Hostname || item.ID}</option>)}
-            </Select> : schema.type === 'choice' ? <Select name={name}>{schema.choices.map(value => <option key={value}>{value}</option>)}</Select> :
-              <Input name={name} required={schema.required !== false && schema.type !== 'boolean'} min={schema.min} max={schema.max}
+            </Select> : schema.type === 'choice' ? <Select name={name} defaultValue={schema.default}>{schema.choices.map(value => <option key={value}>{value}</option>)}</Select> : (schema.type==='object' || schema.type==='list') ? <Textarea name={name} rows={6} defaultValue={JSON.stringify(schema.default ?? (schema.type==='list'?[]:{}),null,2)} required={schema.required!==false}/> :
+              <Input name={name} defaultValue={schema.type==='boolean'?undefined:schema.default} defaultChecked={schema.type==='boolean'?Boolean(schema.default):undefined} required={schema.required !== false && schema.type !== 'boolean'} min={schema.min} max={schema.max}
                 type={schema.type === 'integer' ? 'number' : schema.type === 'boolean' ? 'checkbox' : 'text'} />}
           </label>)}
         <div className="row-actions"><Button variant={pending.action.variant} disabled={busy}>{busy ? 'Working…' : pending.action.confirmation ? 'Confirm' : 'Apply'}</Button>
@@ -298,6 +301,7 @@ function Feature({ target, feature, item, api, revision, selectedNode }) {
       </Alert>}
       {!details && result !== undefined && <p className="text-xs text-muted-foreground">{filteredRows.length} of {rows.length} resources · {visibleColumns.length} columns</p>}
       {details && result && feature.children && <RelatedResources definition={feature.children} entry={result} {...{run,evaluate,display,target}}/>}
+      {details && result && feature.workflow?.embedded && <Workflow definition={feature.workflow} feature={{...feature,targetLabel:target.label,provider:target.provider}} entry={result} creating={false} {...{nodes,run,evaluate,display}} reload={collect} back={back} open={id=>{location.hash=link(target.id,feature.id,id);}}/>}
       {details ? <dl className="detail-grid">{rows.map(([label, value], index) => <div key={index}><dt>{label}</dt><dd><StructuredValue value={value}/></dd></div>)}</dl> :
         rows.length ? <div className="configured-table"><Table>
           <TableHeader><TableRow>{feature.children && <TableHead scope="col">Expand</TableHead>}{visibleColumns.map(column => <TableHead scope="col" key={column.index} aria-sort={sort.column === column.index ? (sort.direction === 'asc' ? 'ascending' : 'descending') : 'none'}><button type="button" className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-sm text-left hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring" aria-label={'Sort by ' + column.label} title={'Sort ' + (sort.column === column.index && sort.direction === 'asc' ? 'descending' : 'ascending')} onClick={()=>{setSort({column:column.index,direction:sort.column===column.index&&sort.direction==='asc'?'desc':'asc'});setPage(1);}}>{column.label}{sort.column===column.index?(sort.direction==='asc'?<ArrowUp className="size-3" aria-hidden="true"/>:<ArrowDown className="size-3" aria-hidden="true"/>):<ArrowUpDown className="size-3 opacity-40" aria-hidden="true"/>}</button></TableHead>)}

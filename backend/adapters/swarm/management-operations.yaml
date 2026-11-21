@@ -1,0 +1,171 @@
+operations:
+  swarm.services.preview:
+    bindings:
+      docker_swarm:
+        executor: swarm.manage
+        resource: services
+        action: preview
+        paths: &id001
+          image:
+            path: TaskTemplate.ContainerSpec.Image
+            type: string
+          env:
+            path: TaskTemplate.ContainerSpec.Env
+            type: string_list
+          labels:
+            path: Labels
+            type: string_map
+          container_labels:
+            path: TaskTemplate.ContainerSpec.Labels
+            type: string_map
+          mounts:
+            path: TaskTemplate.ContainerSpec.Mounts
+            type: object_list
+          ports:
+            path: EndpointSpec.Ports
+            type: object_list
+          networks:
+            path: TaskTemplate.Networks
+            type: object_list
+          placement:
+            path: TaskTemplate.Placement
+            type: object
+          resources:
+            path: TaskTemplate.Resources
+            type: object
+          restart_policy:
+            path: TaskTemplate.RestartPolicy
+            type: object
+          update_config:
+            path: UpdateConfig
+            type: object
+          configs:
+            path: TaskTemplate.ContainerSpec.Configs
+            type: object_list
+          secrets:
+            path: TaskTemplate.ContainerSpec.Secrets
+            type: object_list
+          command:
+            path: TaskTemplate.ContainerSpec.Command
+            type: string_list
+          args:
+            path: TaskTemplate.ContainerSpec.Args
+            type: string_list
+          healthcheck:
+            path: TaskTemplate.ContainerSpec.Healthcheck
+            type: object
+          log_driver:
+            path: TaskTemplate.LogDriver
+            type: object
+        inputs:
+          id:
+            type: docker_id
+          version:
+            type: integer
+            min: 0
+            max: 9223372036854775807
+          changes:
+            type: object
+  swarm.services.apply:
+    bindings:
+      docker_swarm:
+        executor: swarm.manage
+        resource: services
+        action: apply
+        paths: *id001
+        inputs:
+          id:
+            type: docker_id
+          version:
+            type: integer
+            min: 0
+            max: 9223372036854775807
+          changes:
+            type: object
+          digest:
+            type: string
+  swarm.nodes.preview:
+    bindings:
+      docker_swarm:
+        executor: swarm.manage
+        resource: nodes
+        action: preview
+        paths: &id002
+          role:
+            path: Role
+            type: string
+          availability:
+            path: Availability
+            type: string
+          labels:
+            path: Labels
+            type: string_map
+        inputs:
+          id:
+            type: docker_id
+          version:
+            type: integer
+            min: 0
+            max: 9223372036854775807
+          changes:
+            type: object
+  swarm.nodes.apply:
+    bindings:
+      docker_swarm:
+        executor: swarm.manage
+        resource: nodes
+        action: apply
+        paths: *id002
+        inputs:
+          id:
+            type: docker_id
+          version:
+            type: integer
+            min: 0
+            max: 9223372036854775807
+          changes:
+            type: object
+          digest:
+            type: string
+  swarm.services.rollback:
+    bindings:
+      docker_swarm:
+        executor: swarm.manage
+        resource: services
+        action: rollback
+        inputs:
+          id:
+            type: docker_id
+          version:
+            type: integer
+            min: 0
+            max: 9223372036854775807
+  swarm.services.edit_info:
+    bindings:
+      docker_swarm:
+        executor: docker.request
+        path: /services/{id}
+        inputs:
+          id:
+            type: docker_id
+        fields:
+        - ID
+        - Version
+        - Spec
+        - PreviousSpec
+  swarm.nodes.edit_info:
+    bindings:
+      docker_swarm:
+        executor: docker.request
+        path: /nodes/{id}
+        inputs:
+          id:
+            type: docker_id
+        fields:
+        - ID
+        - Version
+        - Spec
+        - PreviousSpec
+        - Description
+        - Status
+        - ManagerStatus

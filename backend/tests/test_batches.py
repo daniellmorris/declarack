@@ -47,3 +47,8 @@ class Batches(unittest.TestCase):
             dashboard=Dashboard(config,discover([Path('backend/adapters')],{}))
             self.assertEqual(dashboard.public()['batches'][0]['operation'],'ssh.command')
             self.assertIn('ssh.command',dashboard.targets['ssh'][3])
+
+    def test_adding_an_editor_does_not_turn_inventory_batches_into_actions(self):
+        dashboard=SimpleNamespace(targets={'a':({},None,None,{'read':{'inputs':{}}})},features={'inventory':{'operation':'read','workflow':{'embedded':True,'actions':[]}}})
+        config={'batches':{'inventory':{'title':'Inventory','targets':['a'],'operation':'read'}}}
+        self.assertIsNone(definitions(config,dashboard)[0]['confirmation'])

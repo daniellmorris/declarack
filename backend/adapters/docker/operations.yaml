@@ -379,21 +379,40 @@ operations:
         executor: docker.request
         path: /networks/create
         method: POST
-        inputs: &id005
+        inputs:
           name:
             type: volume_name
           internal:
             type: boolean
-        body: &id006
-          Name: '{name}'
-          Driver: bridge
-          Internal: '{internal}'
+          driver:
+            type: string
+            default: bridge
+          attachable:
+            type: boolean
+            default: false
+          options:
+            type: object
+            default: {}
+        body_expression: $merge([options,{"Name":name,"Driver":driver,"Internal":internal,"Attachable":attachable}])
       docker_swarm:
         executor: docker.request
         path: /networks/create
         method: POST
-        inputs: *id005
-        body: *id006
+        inputs:
+          name:
+            type: volume_name
+          internal:
+            type: boolean
+          driver:
+            type: string
+            default: overlay
+          attachable:
+            type: boolean
+            default: false
+          options:
+            type: object
+            default: {}
+        body_expression: $merge([options,{"Name":name,"Driver":driver,"Internal":internal,"Attachable":attachable}])
   networks.connect:
     bindings:
       docker_standalone:
@@ -512,22 +531,24 @@ operations:
         executor: docker.request
         method: POST
         path: /containers/create
-        query: &id012
+        query: &management_containers_create_id010
           name: '{name}'
-        body: &id013
-          Image: '{image}'
-        inputs: &id014
+        inputs: &management_containers_create_id011
           name:
             type: volume_name
           image:
             type: string
+          options:
+            type: object
+            default: {}
+        body_expression: $merge([options,{"Image":image}])
       docker_swarm:
         executor: docker.request
         method: POST
         path: /containers/create
-        query: *id012
-        body: *id013
-        inputs: *id014
+        query: *management_containers_create_id010
+        inputs: *management_containers_create_id011
+        body_expression: $merge([options,{"Image":image}])
   images.pull:
     bindings:
       docker_standalone:

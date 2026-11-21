@@ -15,7 +15,7 @@ features:
     - label: Desired
       value: ServiceStatus.DesiredTasks
     details:
-      operation: swarm.services.inspect
+      operation: swarm.services.edit_info
       row_id: ID
       input: id
       fields:
@@ -85,6 +85,17 @@ features:
       detail: true
       immediate: true
       output: json
+    - label: Roll back service
+      operation: swarm.services.rollback
+      detail: true
+      requires: PreviousSpec
+      row:
+        id: ID
+        version: Version.Index
+      confirmation: Roll back this service to its previous specification? This may
+        replace running tasks.
+      icon: restart
+      help: Restore the previous Docker service specification using its current version.
     group: Swarm
     children:
       title: Containers / tasks
@@ -118,6 +129,217 @@ features:
         row_id: task_id
         route_prefix: '~terminal:'
         link_when: state = "running" and $exists(container_id)
+    workflow:
+      embedded: true
+      defaults:
+        env: []
+        labels: {}
+        container_labels: {}
+        mounts: []
+        ports: []
+        networks: []
+        placement: {}
+        resources: {}
+        restart_policy: {}
+        update_config: {}
+        configs: []
+        secrets: []
+        command: []
+        args: []
+        healthcheck: {}
+        log_driver: {}
+      initial:
+        image: Spec.TaskTemplate.ContainerSpec.Image
+        env: Spec.TaskTemplate.ContainerSpec.Env
+        labels: Spec.Labels
+        container_labels: Spec.TaskTemplate.ContainerSpec.Labels
+        mounts: Spec.TaskTemplate.ContainerSpec.Mounts
+        ports: Spec.EndpointSpec.Ports
+        networks: Spec.TaskTemplate.Networks
+        placement: Spec.TaskTemplate.Placement
+        resources: Spec.TaskTemplate.Resources
+        restart_policy: Spec.TaskTemplate.RestartPolicy
+        update_config: Spec.UpdateConfig
+        configs: Spec.TaskTemplate.ContainerSpec.Configs
+        secrets: Spec.TaskTemplate.ContainerSpec.Secrets
+        command: Spec.TaskTemplate.ContainerSpec.Command
+        args: Spec.TaskTemplate.ContainerSpec.Args
+        healthcheck: Spec.TaskTemplate.ContainerSpec.Healthcheck
+        log_driver: Spec.TaskTemplate.LogDriver
+      fields:
+      - key: image
+        label: Image
+        changes_source: true
+        required: true
+        section: general
+      - key: env
+        label: Environment variables (JSON array)
+        changes_source: true
+        type: json
+        json_type: array
+        rows: 4
+        section: general
+      - key: labels
+        label: Service labels
+        changes_source: true
+        type: json
+        json_type: object
+        rows: 4
+        section: general
+      - key: container_labels
+        label: Container labels
+        changes_source: true
+        type: json
+        json_type: object
+        rows: 4
+        section: general
+      - key: mounts
+        label: Mounts
+        changes_source: true
+        type: json
+        json_type: array
+        rows: 4
+        section: storage
+      - key: ports
+        label: Ports
+        changes_source: true
+        type: json
+        json_type: array
+        rows: 4
+        section: network
+      - key: networks
+        label: Networks
+        changes_source: true
+        type: json
+        json_type: array
+        rows: 4
+        section: network
+      - key: placement
+        label: Placement
+        changes_source: true
+        type: json
+        json_type: object
+        rows: 4
+        section: policies
+      - key: resources
+        label: Resources
+        changes_source: true
+        type: json
+        json_type: object
+        rows: 4
+        section: policies
+      - key: restart_policy
+        label: Restart policy
+        changes_source: true
+        type: json
+        json_type: object
+        rows: 4
+        section: policies
+      - key: update_config
+        label: Update config
+        changes_source: true
+        type: json
+        json_type: object
+        rows: 4
+        section: policies
+      - key: configs
+        label: Configs
+        changes_source: true
+        type: json
+        json_type: array
+        rows: 4
+        section: storage
+        description: Docker reference objects using existing resource IDs; this does
+          not create new resources.
+      - key: secrets
+        label: Secrets
+        changes_source: true
+        type: json
+        json_type: array
+        rows: 4
+        section: storage
+        description: Docker reference objects using existing resource IDs; this does
+          not create new resources.
+      - key: command
+        label: Entrypoint / command (JSON array)
+        type: json
+        json_type: array
+        rows: 4
+        section: runtime
+        changes_source: true
+      - key: args
+        label: Command arguments (JSON array)
+        type: json
+        json_type: array
+        rows: 4
+        section: runtime
+        changes_source: true
+      - key: healthcheck
+        label: Health-check configuration
+        type: json
+        json_type: object
+        rows: 4
+        section: runtime
+        changes_source: true
+      - key: log_driver
+        label: Logging driver and options
+        type: json
+        json_type: object
+        rows: 4
+        section: policies
+        changes_source: true
+      review: results.preview
+      actions:
+      - label: Preview changes
+        icon: json
+        operation: swarm.services.preview
+        bind:
+          id: entry.ID
+          version: entry.Version.Index
+        map:
+          changes: '{"image":form.image,"env":form.env,"labels":form.labels,"container_labels":form.container_labels,"mounts":form.mounts,"ports":form.ports,"networks":form.networks,"placement":form.placement,"resources":form.resources,"restart_policy":form.restart_policy,"update_config":form.update_config,"configs":form.configs,"secrets":form.secrets,"command":form.command,"args":form.args,"healthcheck":form.healthcheck,"log_driver":form.log_driver}'
+        store: preview
+        validate: true
+        section: apply
+      - label: Apply changes
+        icon: edit
+        operation: swarm.services.apply
+        bind:
+          id: entry.ID
+          version: results.preview.version
+          changes: results.preview.changes
+          digest: results.preview.digest
+        needs: results.preview
+        clean: true
+        primary: true
+        confirmation: Apply these reviewed changes? This may reschedule workloads
+          or affect the cluster.
+        reload: true
+        disabled: results.preview.unchanged
+        section: apply
+        reload_on_error: false
+      sections:
+      - id: general
+        title: Image and metadata
+        collapsible: true
+      - id: runtime
+        title: Command and health
+        collapsible: true
+        collapsed: true
+      - id: storage
+        title: Storage, configs and secrets
+        collapsible: true
+        collapsed: true
+      - id: network
+        title: Ports and networks
+        collapsible: true
+        collapsed: true
+      - id: policies
+        title: Placement, resources and update policies
+        collapsible: true
+        collapsed: true
+      - id: apply
+        title: Review and apply
   nodes:
     title: Nodes
     operation: swarm.nodes.list
@@ -185,7 +407,7 @@ features:
       immediate: true
       output: json
     details:
-      operation: swarm.nodes.inspect
+      operation: swarm.nodes.edit_info
       row_id: ID
       input: id
       title: Description.Hostname
@@ -197,6 +419,72 @@ features:
       - label: Address
         value: Status.Addr
     group: Swarm
+    workflow:
+      embedded: true
+      defaults:
+        labels: {}
+      initial:
+        role: Spec.Role
+        availability: Spec.Availability
+        labels: Spec.Labels
+      fields:
+      - key: role
+        label: Role
+        changes_source: true
+        type: select
+        choices:
+          manager: Manager
+          worker: Worker
+        section: edit
+      - key: availability
+        label: Availability
+        changes_source: true
+        type: select
+        choices:
+          active: Active
+          pause: Pause
+          drain: Drain
+        section: edit
+      - key: labels
+        label: Labels
+        changes_source: true
+        type: json
+        json_type: object
+        rows: 4
+        section: edit
+      review: results.preview
+      actions:
+      - label: Preview changes
+        icon: json
+        operation: swarm.nodes.preview
+        bind:
+          id: entry.ID
+          version: entry.Version.Index
+        map:
+          changes: '{"role":form.role,"availability":form.availability,"labels":form.labels}'
+        store: preview
+        validate: true
+        section: edit
+      - label: Apply changes
+        icon: edit
+        operation: swarm.nodes.apply
+        bind:
+          id: entry.ID
+          version: results.preview.version
+          changes: results.preview.changes
+          digest: results.preview.digest
+        needs: results.preview
+        clean: true
+        primary: true
+        confirmation: Apply these reviewed changes? This may reschedule workloads
+          or affect the cluster.
+        reload: true
+        disabled: results.preview.unchanged
+        section: edit
+        reload_on_error: false
+      sections:
+      - id: edit
+        title: Edit node
   tasks:
     title: Tasks
     operation: swarm.tasks.list

@@ -84,6 +84,9 @@ def register(registry, services):
     registry.executor("swarm.workflow", "docker_socket", validate_workflow,
                       lambda target, binding, inputs: services["swarm_feature"](target, binding["handler"], inputs))
 
+    from backend.adapters.swarm.management import register as register_management
+    register_management(registry, services)
+
     from backend.adapters.swarm.terminal import sessions
 
     def validate_terminal(binding, schema):

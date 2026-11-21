@@ -75,6 +75,9 @@ features:
       create_label: Create network
       defaults:
         internal: false
+        driver: bridge
+        attachable: false
+        options: {}
       fields:
       - key: name
         label: Network name
@@ -82,17 +85,35 @@ features:
       - key: internal
         label: Internal network (no external connectivity)
         type: checkbox
+      - key: driver
+        label: Network driver
+        required: true
+      - key: attachable
+        label: Allow standalone container attachments
+        type: checkbox
+      - key: options
+        label: Advanced network options (Docker create JSON)
+        type: json
+        rows: 10
+        description: Set IPAM (subnets/gateways), Labels, Options, or EnableIPv6.
+          Name, Driver, Internal and Attachable are supplied by the fields above.
       actions:
       - label: Create network
         operation: networks.create
         bind:
           name: form.name
           internal: form.internal
+          driver: form.driver
+          attachable: form.attachable
+          options: form.options
         validate: true
         primary: true
         back: true
         icon: plus
         help: Create network
+      defaults_by_provider:
+        docker_swarm:
+          driver: overlay
     group_by_provider:
       docker_standalone: Engine
       docker_swarm: Swarm
@@ -303,8 +324,15 @@ features:
       - key: image
         label: Local image reference
         required: true
-        description: Pull the image first. The container uses the image default command
-          and is created stopped.
+        description: Pull the image first. The container is created stopped; advanced
+          options can override image defaults.
+      - key: options
+        label: Advanced container options (Docker create JSON)
+        type: json
+        rows: 14
+        description: Set Env, Cmd, Entrypoint, Labels, ExposedPorts, Healthcheck,
+          HostConfig (binds, ports, restart policy and limits), or NetworkingConfig.
+          Image is supplied above.
       actions:
       - label: Create container
         operation: containers.create
@@ -313,9 +341,12 @@ features:
         bind:
           name: form.name
           image: form.image
+          options: form.options
         validate: true
         primary: true
         back: true
+      defaults:
+        options: {}
   images:
     title: Images
     operation: images.list

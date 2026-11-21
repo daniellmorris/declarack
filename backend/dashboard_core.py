@@ -1,6 +1,8 @@
 """Discovery and dispatch for deployment-managed dashboard definitions."""
 
 from dataclasses import dataclass
+from copy import deepcopy
+import json
 from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
 import re
@@ -180,6 +182,7 @@ def arguments(schema, supplied):
     if not isinstance(supplied, dict) or set(supplied) - schema.keys():
         raise OperationError("Provide only the declared input fields.")
     result = {}
+    supplied = {**{name: deepcopy(field["default"]) for name, field in schema.items() if "default" in field}, **supplied}
     for name, field in schema.items():
         if name not in supplied:
             if field.get("required", True):
@@ -194,7 +197,12 @@ def arguments(schema, supplied):
         elif kind == "text":
             valid = isinstance(value, str) and len(value.encode()) <= 700 * 1024 and "\0" not in value
         elif kind == "list":
-            valid = isinstance(value, list) and len(value) <= 20
+            valid = isinstance(value, list) and len(value) <= field.get("max_items", 20)
+        elif kind == "object":
+            try:
+                valid = isinstance(value, dict) and len(json.dumps(value, allow_nan=False).encode()) <= 700 * 1024
+            except (ValueError, TypeError):
+                valid = False
         else:
             valid = isinstance(value, str) and len(value) <= 512 and "\0" not in value
             if valid and kind == "docker_id":
@@ -213,8 +221,13 @@ def input_schema(fields, context):
     for name, field in mapping(fields, context).items():
         named(name, context)
         kind = mapping(field, name).get("type")
-        if kind not in ("string", "integer", "boolean", "docker_id", "volume_name", "choice", "text", "list"):
+        if kind not in ("string", "integer", "boolean", "docker_id", "volume_name", "choice", "text", "list", "object"):
             raise ConfigError(f"{context}: unsupported input type for {name}.")
+        if "max_items" in field and (kind != "list" or type(field["max_items"]) is not int or not 1 <= field["max_items"] <= 1000):
+            raise ConfigError(f'{context}: invalid list max_items.')
+        if "default" in field:
+            try: arguments({name: {key:value for key,value in field.items() if key != "default"}}, {name:field["default"]})
+            except (OperationError, TypeError, ValueError) as error: raise ConfigError(f'{context}: invalid input default: {error}') from error
         if kind == "choice":
             choices = field.get("choices")
             if not isinstance(choices, list) or not choices or not all(isinstance(value, str) for value in choices):
@@ -278,6 +291,8 @@ class Dashboard:
             workflow_actions = workflow.get("actions", [])
             if not isinstance(workflow_actions, list):
                 raise ConfigError(f"{name}: workflow actions must be a list.")
+            from backend.workflow_schema import validate_workflow
+            validate_workflow(workflow, name)
             references = [feature.get("operation"), *(mapping(action, name).get("operation") for action in workflow_actions), *(mapping(action, name).get("operation") for action in actions)]
             if "selector" in feature:
                 references.append(feature["selector"])

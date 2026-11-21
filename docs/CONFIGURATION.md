@@ -1006,3 +1006,5 @@ input templates, and registered execution mechanisms.
 See [Targets, environments, and persisted checks](ENVIRONMENTS_AND_CHECKS.md) for grouping connections and scheduled monitoring.
 
 See [Portainer parity review](PORTAINER_PARITY.md) and [volume browsing / multi-target batches](VOLUME_BROWSER_AND_BATCHES.md).
+
+See [framework workflow extensions](FRAMEWORK_WORKFLOWS.md) for typed JSON, JSONata initialization/payloads, previews and embedded resource editing.

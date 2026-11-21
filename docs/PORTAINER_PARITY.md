@@ -11,9 +11,10 @@ Edge fleet management are outside this Docker/Swarm comparison.
 inventory, inspection, lifecycle operations, Compose/stack management, and remote
 Swarm terminals. Advanced deployment editors, cluster-wide engine-resource
 management, registry workflows, GitOps automation, and multi-user governance are
-substantial gaps. The two additions in this change are a **read-only volume file
-browser** and **configuration-defined multi-target operation pages**, including SSH
-commands and metrics. Neither makes the overall product equivalent to Portainer.
+substantial gaps. Recent additions include a **read-only volume file browser**, configurable
+**multi-target operation pages**, and **reviewed service/node editing** built on
+reusable workflow extensions. Network and container creation now accept structured
+options. These improvements do not make the overall product equivalent to Portainer.
 
 Legend: **Covered** = a shipped operation/UI handles the stated scope;
 **Partial** = narrower scope or less complete UI; **Missing** = no first-class
@@ -32,8 +33,8 @@ Portainer reference: [Docker resource overview](https://docs.portainer.io/user/d
 | --- | --- | --- |
 | Container inventory, details, full inspect JSON | Covered | Config-defined tables, detail fields, JSON inspection, search, sorting, page-size selection. |
 | Start, stop, restart, pause, resume, rename, remove | Covered | Individual container actions with confirmations for destructive actions. |
-| Create a container | Partial | Current form supplies name and image only. It does not expose the full Docker create specification. |
-| Advanced create settings | Missing | No complete editor for command/entrypoint, environment, ports, mounts, restart/logging policies, resource limits, devices, DNS, capabilities, or health-check definitions. Compose can express many of these, but that is a different workflow. |
+| Create a container | Partial | Name/image fields now combine with typed expert Docker create JSON. Creation stays stopped and does not pull missing images. |
+| Advanced create settings | Partial — expanded | Typed create-options JSON now supports command, env, ports, mounts, restart/logging policies, limits, devices, DNS, capabilities and health checks. Dedicated guided controls for all options are still missing. |
 | Edit/replace or duplicate an existing container | Missing | No equivalent of Portainer's Duplicate/Edit flow. |
 | Interactive container console | Covered | Shell/user selection, interactive I/O and resize through Docker exec. |
 | Attach to the primary container process | Missing | Exec terminal is not process attachment. |
@@ -59,7 +60,7 @@ Portainer reference: [images](https://docs.portainer.io/user/docker/images),
 | Detect newer image versions | Missing | No registry comparison indicator. |
 | Prune dangling/unused images and build cache | Missing | Disk usage is visible; individual removal does not equal reviewed bulk pruning. |
 | Network inventory, inspect, remove | Covered | Engine-scope resources. |
-| Network creation | Partial | Current form creates a bridge network with name/internal flag; no full driver/IPAM/subnet/gateway/options editor. |
+| Network creation | Partial | Driver/internal/attachable fields, bridge default on Standalone, overlay default in Swarm; expert JSON supports IPAM, labels, options and IPv6. No fully guided editor for every property. |
 | Connect/disconnect containers to/from networks | Covered | Individual network actions. |
 | Volume inventory, inspect, attachments | Covered | Local volume inventory with references to attached containers. |
 | Volume size measurement | Covered | Explicit collection; unavailable data remains unavailable rather than zero. |
@@ -108,17 +109,17 @@ Portainer reference: [services](https://docs.portainer.io/user/docker/services),
 | Scale, force restart, remove a service | Covered | Versioned service updates for supported actions. |
 | Service logs | Partial | Fetchable output; not a complete live log/statistics experience. |
 | Create a service with a dedicated form | Missing | Deploy through Compose stacks instead. |
-| Edit service image, env, labels, mounts, ports, networks, secrets/config attachments | Missing | No comprehensive service specification editor. Changing a stack source and redeploying is an alternative, not UI parity. |
-| Service resources, placement, update/restart policies | Partial | Inspectable and expressible in stack YAML; no dedicated live-edit workflow. |
-| Service rollback | Missing | No shipped version-checked rollback action. |
+| Edit service image, env, labels, mounts, ports, networks, secrets/config attachments | Partial — added | Version-checked YAML-defined editor with typed structured fields, preview and apply. Includes command/args, logging and health settings. More guided fields and remaining container-spec settings are still gaps. |
+| Service resources, placement, update/restart policies | Partial | Live editor now supports placement, resource, restart/update-policy JSON with preview; not a guided control for every subfield. |
+| Service rollback | Covered — added | Explicit-version rollback, previous-spec check, confirmation, Docker server-side rollback. |
 | Service redeploy webhooks | Missing | No external webhook trigger. |
 | Node availability (active/pause/drain) | Covered | Versioned node availability action. |
-| Node role promotion/demotion and label editing | Missing | Inspection exists, mutation UI does not. |
+| Node role promotion/demotion and label editing | Covered — added | Version-checked role/labels/availability editor with preview; last-manager demotion is refused. |
 | Initialize/join/leave Swarm, token/CA/autolock management | Missing | No complete cluster-administration interface. |
 | Cluster topology/task placement visualizer | Missing | Tables/relations are available; no equivalent visualizer. |
 | Remote worker container terminal | Covered | Task identity resolves node/container; same-image node-local relay jobs. Worker SSH is not used. |
 | Cluster-wide container/image/network lifecycle management | Partial | Generic Docker API operations target the manager engine. Task associations and worker terminals do not make every engine resource/action cluster-wide. |
-| Swarm overlay network creation/settings | Missing | Current generic creation form creates bridge networks; stack YAML can declare overlay networks. |
+| Swarm overlay network creation/settings | Partial — added | Correct overlay default, driver and attachable controls, and expert create JSON. Existing networks still follow Docker’s immutability limits. |
 | Configs and secrets list/create/remove/inspect | Covered | Swarm only. Docker does not return secret contents. Neither appears as native standalone Docker resources. |
 | Per-node volume inventory/sizes/create/remove | Covered | Node-selected or aggregated reads through jobs. Writes select one node. |
 | Per-node volume file browsing | Partial — added | Explicit single-node read-only job mounts the selected volume. No writable file manager. |
@@ -158,11 +159,12 @@ or remote agent lifecycle management is claimed.
 
 ## Recommended next work
 
-1. Add version-checked service rollback and an incremental service editor, starting
-   with image, environment, labels, ports and placement. Preserve fields that are
-   not exposed, detect conflicting versions, and preview changes.
-2. Improve standalone creation/edit/recreate with mounts, ports, env, restart policy,
-   command and resource limits. Start from inspected data, not just name/image.
+1. Extend the new reviewed service editor with more guided field types and remaining
+   service settings (for example user, working directory, hostname/DNS), then add a
+   dedicated service creation flow. Rollback and basic editing are now shipped.
+2. Add standalone edit/recreate/duplicate with reviewed options and explicit data/
+   network handling. Advanced create JSON is now shipped; existing-container
+   replacement is still a separate missing workflow.
 3. Introduce registry credential references usable by image and stack deployment;
    separate registry authentication from Git authentication.
 4. Make container/image/network node scope explicit everywhere; add selected-node
@@ -188,3 +190,5 @@ node scope, source modes, and governance separately.
 - `backend/server.py` (source persistence, Docker requests, job lifecycle)
 - `backend/{container_terminal,node_agent,volume_files,batches,checks}.py`
 - `frontend/src/{configured,workflow,terminal,related-resources,file-browser,batch-page}.jsx`
+
+See [framework workflow extensions](FRAMEWORK_WORKFLOWS.md) for the reusable capabilities behind these additions.

@@ -2,5 +2,5 @@ id: swarm
 api_version: 1
 entrypoint: adapter.py:register
 depends_on: [docker]
-operations: [operations.yaml, workspace-operations.yaml]
+operations: [operations.yaml, workspace-operations.yaml, management-operations.yaml]
 features: [features.yaml, workspace-features.yaml]

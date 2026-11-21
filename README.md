@@ -285,3 +285,5 @@ operation permissions; connection settings and credentials are not sent to the U
 See [Targets, environments, and persisted checks](docs/ENVIRONMENTS_AND_CHECKS.md) for grouping connections and scheduled monitoring.
 
 See [Portainer parity review](docs/PORTAINER_PARITY.md) and [volume browsing / multi-target batches](docs/VOLUME_BROWSER_AND_BATCHES.md).
+
+Resource editing is driven by adapter YAML and [reusable workflow capabilities](docs/FRAMEWORK_WORKFLOWS.md), including typed JSON forms, change previews and version-checked Swarm updates.
