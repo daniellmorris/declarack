@@ -1,0 +1,14 @@
+# Copy into runtime/config/85-page-placement.yaml, then reload.
+# Only Local Docker exposes this page; the lab overview remains global/shared.
+pages:
+  local-engine:
+    title: Local engine overview
+    top_level: false
+    sources:
+      containers: {target: host, operation: containers.list}
+    cards:
+      - {label: Containers, value: '$count(data.containers)'}
+      - {label: Running, value: '$count(data.containers[State = "running"])'}
+environments:
+  local:
+    pages: [local-engine]

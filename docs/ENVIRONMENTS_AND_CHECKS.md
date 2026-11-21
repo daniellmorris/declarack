@@ -140,3 +140,5 @@ Writes require the usual authentication and `X-Declarack-Action: 1` header.
 The real lab includes grouped environments and manager/Grafana connection checks.
 Copy `examples/multi-environment/optional/checks.yaml` into its runtime config folder
 for a JSONata Grafana database check using an additional ungrouped target.
+
+Custom pages can be global, environment-only, or both: see [page placement](CUSTOM_PAGES.md#global-and-environment-placement). `top_level: false` hides a page globally; environment `pages` lists place it in selected groups.

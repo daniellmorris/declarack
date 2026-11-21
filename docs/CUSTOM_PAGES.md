@@ -200,3 +200,55 @@ a target requires updating any pages referencing it in the same config change.
 Definitions live in system YAML; response snapshots live in browser memory. No
 new database is needed for this feature. Persistent health history or a scheduler
 is a separate capability described in [HEALTH_CHECKS.md](HEALTH_CHECKS.md).
+
+## Global and environment placement
+
+Custom pages can be top-level only, limited to selected environments, or both.
+Page placement uses the page's `top_level` flag and each environment's existing
+`pages` list. There is one page definition, even when several environments link it.
+
+```yaml
+pages:
+  production-summary:
+    title: Production summary
+    top_level: false
+    sources:
+      containers: {target: production_docker, operation: containers.list}
+    cards:
+      - {label: Containers, value: '$count(data.containers)'}
+
+environments:
+  production:
+    label: Production
+    targets: [production_docker]
+    pages: [production-summary]
+```
+
+This fragment assumes `production_docker` is already configured with its container
+feature. As with other system fragments, mapping keys merge and lists replace.
+
+| Placement | Configuration |
+| --- | --- |
+| Top-level only | `top_level: true` (the default), with no environment references |
+| Specific environments only | `top_level: false`, plus their `environments.<id>.pages` lists |
+| Both | `top_level: true`, plus environment page references |
+
+An environment-only page must be assigned to at least one environment. Unknown
+page references and non-boolean `top_level` values fail validation. Existing pages
+stay top-level by default, including pages previously linked by environments.
+
+Environment links use `#/environments/<environment-id>/pages/<page-id>`. The
+selected environment, breadcrumb and environment-page navigation stay visible.
+Global links use the existing `#/~pages/<page-id>` route. A page does not render
+from an unassigned environment or from the global route when `top_level: false`.
+Changing placement can therefore make an old global bookmark unavailable.
+
+Placement controls navigation and page rendering; it is not user authorization or
+a data-access boundary. Source target IDs remain explicit, and a scoped page can
+intentionally query a shared or cross-environment target. No automatic environment
+filtering or target substitution is applied to its queries. Existing operation
+permissions still apply. Environment grouping does not create per-user RBAC.
+
+The real lab's `optional/environment-pages.yaml` adds a page visible only in the
+Local Docker environment. Copy it into `runtime/config/85-page-placement.yaml`,
+save, then Reload configuration.

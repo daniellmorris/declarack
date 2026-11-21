@@ -1,5 +1,6 @@
 import React, { lazy, Suspense, useEffect, useState } from 'react';
 import jsonata from 'jsonata';
+import { pageLink, resolvePage } from './lib/page-placement.mjs';
 import { readPreference } from './lib/preferences.mjs';
 import { sortRows } from './lib/sort-rows.mjs';
 import Workflow from './workflow';
@@ -443,13 +444,13 @@ function Settings({ api, saved }) {
 function EnvironmentGroups({ environments, environment, featureId, targets, pages, ...props }) {
   if (featureId && !environment) return <Alert variant="destructive">Environment not found.</Alert>;
   if (environment) return <>
-    <div className="mb-4 flex flex-wrap gap-2">{environment.pages.map(id => <Button asChild variant="outline" key={id}><a href={'#/~pages/' + encodeURIComponent(id)}>{pages.find(page => page.id === id)?.title || id}</a></Button>)}</div>
+    <div className="mb-4 flex flex-wrap gap-2">{environment.pages.map(id => <Button asChild variant="outline" key={id}><a href={pageLink(id,environment.id)}>{pages.find(page => page.id === id)?.title || id}</a></Button>)}</div>
     <Environments {...props} targets={targets.filter(target => environment.targets.includes(target.id))} title={environment.label}/>
   </>;
   return <><div className="page-head"><h1>Environments</h1></div><div className="environments-grid">{environments.map(entry => <Card className="detail-body" key={entry.id}>
     <h2><a className="view-link" href={'#/environments/' + encodeURIComponent(entry.id)}>{entry.label}</a></h2>
     <p>{entry.targets.length} targets</p><div className="flex flex-wrap gap-2">{entry.targets.map(id => {const target = targets.find(item => item.id === id);return <Button variant="outline" asChild key={id}><a href={props.link(id,target?.features[0]?.id)}>{target?.label || id}</a></Button>;})}</div>
-    {entry.pages.map(id => <a className="view-link" key={id} href={'#/~pages/' + encodeURIComponent(id)}>{pages.find(page => page.id === id)?.title || id}</a>)}
+    {entry.pages.map(id => <a className="view-link" key={id} href={pageLink(id,entry.id)}>{pages.find(page => page.id === id)?.title || id}</a>)}
   </Card>)}</div>{!environments.length && <Alert>No environments defined. Connections are available under Targets, and checks can use any target.</Alert>}</>;
 }
 
@@ -463,13 +464,16 @@ export default function ConfiguredDashboard({ targets, pages = [], environments 
   }, []);
   const selected = targets.find(target => target.id === (targetId || legacyWorkspace)) || targets[0];
   const environmentsPage = targetId === 'environments' || (!targetId && !featureId);
-  const environment = environments.find(entry => entry.id === featureId);
+  const environment = targetId === 'environments' ? environments.find(entry => entry.id === featureId) : undefined;
+  const environmentPageRoute = targetId === 'environments' && item === 'pages';
+  const globalPages = pages.filter(page => page.top_level !== false);
+  const environmentPages = environment ? pages.filter(page => environment.pages.includes(page.id)) : [];
   const targetsPage = targetId === '~targets';
   const checksPage = targetId === '~checks';
   const batchPage = targetId === '~batches';
   const batch = batches.find(entry=>entry.id===featureId);
-  const customPageRoute = targetId === '~pages';
-  const customPage = customPageRoute ? pages.find(page => page.id === featureId) : null;
+  const customPageRoute = targetId === '~pages' || environmentPageRoute;
+  const customPage = customPageRoute ? resolvePage(pages,environments,environmentPageRoute ? selectedNode : featureId,environmentPageRoute ? featureId : undefined) : null;
   const settingsPage = targetId === 'settings' && !featureId && settings;
   const globalPage = environmentsPage || customPageRoute || settingsPage || targetsPage || checksPage || batchPage;
   const feature = selected.features.find(feature => feature.id === featureId) || selected.features[0];
@@ -486,9 +490,9 @@ export default function ConfiguredDashboard({ targets, pages = [], environments 
   return <>
     <aside className="sidebar">
       <a className="brand" href="#/environments"><span className="brand-mark"><Box className="size-4" aria-hidden="true" /></span><span>Decla<span className="text-primary">rack</span></span></a>
-      <div className="context"><Server className="size-4 shrink-0 text-primary" aria-hidden="true"/><div className="min-w-0"><strong>{globalPage ? 'Workspace' : selected.label}</strong><small>{globalPage ? environments.length + ' environments · ' + targets.length + ' targets' : selected.provider.replaceAll('_', ' ')}</small></div></div>
+      <div className="context"><Server className="size-4 shrink-0 text-primary" aria-hidden="true"/><div className="min-w-0"><strong>{environmentPageRoute ? environment?.label || 'Environment' : globalPage ? 'Workspace' : selected.label}</strong><small>{globalPage ? environments.length + ' environments · ' + targets.length + ' targets' : selected.provider.replaceAll('_', ' ')}</small></div></div>
       {environments.length > 0 && <label className="target-select">Environment <Select aria-label="Select environment" value={environmentsPage && environment ? environment.id : ''} onChange={event => {location.hash = '#/environments/' + encodeURIComponent(event.target.value);}}><option value="" disabled>Select environment…</option>{environments.map(entry => <option key={entry.id} value={entry.id}>{entry.label}</option>)}</Select></label>}
-      <nav aria-label="Workspace"><a href="#/environments" aria-current={environmentsPage ? 'page' : undefined}><LayoutDashboard className="size-4" aria-hidden="true"/>Environments</a><a href="#/~targets" aria-current={targetsPage ? 'page' : undefined}><Server className="size-4" aria-hidden="true"/>Targets</a><a href="#/~checks" aria-current={checksPage ? 'page' : undefined}><Activity className="size-4" aria-hidden="true"/>Checks</a>{batches.map(entry=><a key={entry.id} href={'#/~batches/'+encodeURIComponent(entry.id)} aria-current={batch?.id===entry.id?'page':undefined}><TerminalSquare className="size-4" aria-hidden="true"/>{entry.title}</a>)}{pages.length > 0 && <div className="nav-group"><div className="nav-label">Custom pages</div>{pages.map(page => <a key={page.id} href={'#/~pages/' + encodeURIComponent(page.id)} aria-current={customPage?.id === page.id ? 'page' : undefined}><LayoutDashboard className="size-4" aria-hidden="true"/>{page.title}</a>)}</div>}{[...navigation].map(([group, entries]) => <div className="nav-group" key={group}>
+      <nav aria-label="Workspace"><a href="#/environments" aria-current={environmentsPage ? 'page' : undefined}><LayoutDashboard className="size-4" aria-hidden="true"/>Environments</a><a href="#/~targets" aria-current={targetsPage ? 'page' : undefined}><Server className="size-4" aria-hidden="true"/>Targets</a><a href="#/~checks" aria-current={checksPage ? 'page' : undefined}><Activity className="size-4" aria-hidden="true"/>Checks</a>{batches.map(entry=><a key={entry.id} href={'#/~batches/'+encodeURIComponent(entry.id)} aria-current={batch?.id===entry.id?'page':undefined}><TerminalSquare className="size-4" aria-hidden="true"/>{entry.title}</a>)}{globalPages.length > 0 && <div className="nav-group"><div className="nav-label">Custom pages</div>{globalPages.map(page => <a key={page.id} href={pageLink(page.id)} aria-current={!environmentPageRoute && customPage?.id === page.id ? 'page' : undefined}><LayoutDashboard className="size-4" aria-hidden="true"/>{page.title}</a>)}</div>}{environmentPages.length > 0 && <div className="nav-group"><div className="nav-label">{environment.label} pages</div>{environmentPages.map(page=><a key={page.id} href={pageLink(page.id,environment.id)} aria-current={environmentPageRoute && customPage?.id===page.id?'page':undefined}><LayoutDashboard className="size-4" aria-hidden="true"/>{page.title}</a>)}</div>}{[...navigation].map(([group, entries]) => <div className="nav-group" key={group}>
         <div className="nav-label">{group}</div>
         {entries.map(entry => <a key={entry.id} href={entry.settings ? '#/settings' : link(selected.id, entry.id)}
           aria-current={(entry.settings ? settingsPage : !settingsPage && !globalPage && entry.id === feature?.id) ? 'page' : undefined}>
@@ -497,9 +501,9 @@ export default function ConfiguredDashboard({ targets, pages = [], environments 
       </div>)}</nav>
     </aside>
     <div className="workspace">
-      <header className="topbar"><div id="breadcrumb"><span className="truncate">{globalPage ? 'Workspace' : selected.label}</span><ChevronRight className="size-4 shrink-0" aria-hidden="true" />{customPageRoute ? <strong>{customPage?.title || 'Custom page'}</strong> : environmentsPage ? <strong>{environment?.label || 'Environments'}</strong> : targetsPage ? <strong>Targets</strong> : batchPage ? <strong>{batch?.title || 'Batch'}</strong> : checksPage ? <strong>Checks</strong> : settingsPage ? <strong>Settings</strong> : feature && <strong>{feature.title}</strong>}</div>
+      <header className="topbar"><div id="breadcrumb"><span className="truncate">{environmentPageRoute ? environment?.label || 'Environment' : globalPage ? 'Workspace' : selected.label}</span><ChevronRight className="size-4 shrink-0" aria-hidden="true" />{customPageRoute ? <strong>{customPage?.title || 'Custom page'}</strong> : environmentsPage ? <strong>{environment?.label || 'Environments'}</strong> : targetsPage ? <strong>Targets</strong> : batchPage ? <strong>{batch?.title || 'Batch'}</strong> : checksPage ? <strong>Checks</strong> : settingsPage ? <strong>Settings</strong> : feature && <strong>{feature.title}</strong>}</div>
         {!settingsPage && !batchPage && (globalPage || (feature && !feature.manual)) && <Button variant="outline" onClick={() => setRevision(previous => previous + 1)}><RefreshCw aria-hidden="true" />Refresh</Button>}</header>
-      <main>{customPageRoute ? customPage ? <CustomPage key={customPage.id} definition={customPage} {...{targets, api, evaluate, display, link, revision}}/> : <Alert variant="destructive">Custom page not found.</Alert> : batchPage ? batch ? <BatchPage key={batch.id} definition={batch} {...{targets,api,evaluate,display}}/> : <Alert>Batch page not found.</Alert> : checksPage ? <Checks key={featureId || 'all'} {...{api, revision}} checkId={featureId}/> : targetsPage ? <Environments {...{targets, api, evaluate, link, display, revision}}/> : environmentsPage ? <EnvironmentGroups {...{environments, environment, featureId, targets, pages, api, evaluate, link, display, revision}}/> : settingsPage ? <Settings api={api} saved={reload} /> : feature ? <Feature key={JSON.stringify([selected.id, feature.id, item, selectedNode])} {...{ target: selected, feature, item, api, revision, selectedNode }} /> :
+      <main>{customPageRoute ? customPage ? <CustomPage key={JSON.stringify([environment?.id,customPage.id])} definition={customPage} {...{targets, api, evaluate, display, link, revision}}/> : <Alert variant="destructive">Custom page is unavailable in this scope.</Alert> : batchPage ? batch ? <BatchPage key={batch.id} definition={batch} {...{targets,api,evaluate,display}}/> : <Alert>Batch page not found.</Alert> : checksPage ? <Checks key={featureId || 'all'} {...{api, revision}} checkId={featureId}/> : targetsPage ? <Environments {...{targets, api, evaluate, link, display, revision}}/> : environmentsPage ? <EnvironmentGroups {...{environments, environment, featureId, targets, pages, api, evaluate, link, display, revision}}/> : settingsPage ? <Settings api={api} saved={reload} /> : feature ? <Feature key={JSON.stringify([selected.id, feature.id, item, selectedNode])} {...{ target: selected, feature, item, api, revision, selectedNode }} /> :
         <Alert>No features are enabled for this target.</Alert>}</main>
     </div>
   </>;

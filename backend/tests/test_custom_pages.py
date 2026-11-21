@@ -60,3 +60,30 @@ class CustomPages(unittest.TestCase):
         self.assertEqual(preview.public()['pages'][0]['title'],'Platform overview')
         updated['pages']['operations']['sources']['delete']={'target':'lab','operation':'containers.remove','inputs':{'id':'a'*64}}
         with self.assertRaises(OperationError):FileSettings.validate(yaml.safe_dump(updated),dashboard,yaml.safe_dump(original))
+
+    def test_page_placement_defaults_and_environment_only_pages(self):
+        config=self.config()
+        self.assertTrue(self.load(config).public()['pages'][0]['top_level'])
+        config['pages']['operations']['top_level']=False
+        config['environments']={'production':{'targets':['production'],'pages':['operations']},'lab':{'targets':['lab']}}
+        dashboard=self.load(config)
+        self.assertFalse(dashboard.public()['pages'][0]['top_level'])
+        self.assertEqual(dashboard.environments[0]['pages'],['operations'])
+        self.assertEqual(dashboard.environments[1]['pages'],[])
+        config['pages']['operations']['top_level']=True
+        self.assertTrue(self.load(config).public()['pages'][0]['top_level'])
+
+    def test_hidden_pages_require_placement_and_scope_flag_is_boolean(self):
+        for value in ('false',None,0,[]):
+            config=self.config();config['pages']['operations']['top_level']=value
+            with self.subTest(value=value),self.assertRaises(ConfigError):self.load(config)
+        config=self.config();config['pages']['operations']['top_level']=False
+        with self.assertRaisesRegex(ConfigError,'environment-only'):self.load(config)
+        config['environments']={}
+        with self.assertRaises(ConfigError):self.load(config)
+
+    def test_page_can_belong_to_multiple_environments(self):
+        config=self.config();config['pages']['operations']['top_level']=False
+        config['environments']={'one':{'pages':['operations']},'two':{'pages':['operations']}}
+        dashboard=self.load(config)
+        self.assertEqual([environment['pages'] for environment in dashboard.environments],[['operations'],['operations']])

@@ -266,3 +266,10 @@ metrics and reviewed commands. Copy it into `runtime/config/80-tools.yaml` and
 reload. SSH metrics require Python 3 on those hosts; new lab engine builds include
 it. The standalone Docker override points volume helpers to `declarack-lab:local`.
 See [volume/fleet documentation](../../docs/VOLUME_BROWSER_AND_BATCHES.md).
+
+## Environment-only custom pages
+
+Copy `optional/environment-pages.yaml` into `runtime/config/85-page-placement.yaml`
+and reload Settings to add **Local engine overview** only within **Local Docker**.
+It is excluded from the global Custom pages section. The existing lab overview
+remains global and linked in the Swarm groups, demonstrating shared placement.

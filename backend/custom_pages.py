@@ -10,12 +10,14 @@ def custom_pages(config, targets, operations, features):
     for identifier, definition in definitions.items():
         named(identifier, 'pages')
         definition = mapping(definition, identifier)
-        if set(definition) - {'title', 'description', 'sources', 'cards', 'panels'}:
+        if set(definition) - {'title', 'description', 'sources', 'cards', 'panels', 'top_level'}:
             raise ConfigError(f'{identifier}: unsupported page setting.')
         if not isinstance(definition.get('title'), str) or not definition['title'].strip():
             raise ConfigError(f'{identifier}: page needs a title.')
         if not isinstance(definition.get('description', ''), str):
             raise ConfigError(f'{identifier}: description must be text.')
+        if type(definition.get('top_level', True)) is not bool:
+            raise ConfigError(f'{identifier}: top_level must be boolean.')
         sources = mapping(definition.get('sources'), identifier + ' sources')
         if not 1 <= len(sources) <= 24:
             raise ConfigError(f'{identifier}: provide 1–24 sources.')
@@ -88,5 +90,5 @@ def custom_pages(config, targets, operations, features):
                 raise ConfigError(f'{identifier}: linked panel needs a row_id.')
             output_panels.append({**panel, 'sources': dependencies(panel), 'limit': panel.get('limit', 8)})
         pages.append({'id': identifier, 'title': definition['title'], 'description': definition.get('description', ''),
-                      'sources': normalized, 'cards': output_cards, 'panels': output_panels})
+                      'sources': normalized, 'cards': output_cards, 'panels': output_panels, 'top_level': definition.get('top_level', True)})
     return pages

@@ -353,6 +353,10 @@ class Dashboard:
         self.pages = custom_pages(config, self.targets, self.operations, self.features)
         from backend.checks import environments, definitions
         self.environments = environments(config, self.targets, self.pages)
+        placed_pages = {page for environment in self.environments for page in environment['pages']}
+        for page in self.pages:
+            if not page['top_level'] and page['id'] not in placed_pages:
+                raise ConfigError(f"{page['id']}: an environment-only page must be listed in an environment's pages.")
         self.checks = definitions(config, self)
         from backend.batches import definitions as batch_definitions
         self.batches = batch_definitions(config, self)
