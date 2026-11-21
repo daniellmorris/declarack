@@ -122,9 +122,12 @@ features:
     operation: containers.list
     environment:
       cards:
-      - {label: Containers, value: '$count($)'}
-      - {label: Running, value: '$count($[State = "running"])'}
-      - {label: Not running, value: '$count($[State != "running"])'}
+      - label: Containers
+        value: $count($)
+      - label: Running
+        value: $count($[State = "running"])
+      - label: Not running
+        value: $count($[State != "running"])
     rows: $
     columns:
     - label: Name
@@ -347,12 +350,280 @@ features:
         back: true
       defaults:
         options: {}
+    workflow_by_provider:
+      docker_standalone:
+        embedded: true
+        create_label: Create container
+        seed:
+          expression: '{}'
+        defaults:
+          mode: replace
+          start: false
+          share_mounts: false
+          keep_ports: false
+          verify_timeout: 30
+          env: []
+          labels: {}
+          command: []
+          config: {}
+          host_config: {}
+          networking_config:
+            EndpointsConfig: {}
+          options: {}
+          ports: []
+        initial:
+          name: editor.name
+          image: editor.config.Image
+          env: editor.config.Env
+          labels: editor.config.Labels
+          command: editor.config.Cmd
+          config: editor.config
+          host_config: editor.host_config
+          networking_config: editor.networking_config
+          start: editor.running
+          ports: editor.ports
+        summary:
+        - label: Recreation unavailable
+          value: editor.error
+        sections:
+        - id: basic
+          title: Container settings
+        - id: data
+          title: Environment and labels
+          collapsible: true
+        - id: advanced
+          title: Advanced configuration
+          collapsible: true
+          collapsed: true
+        - id: review
+          title: Review and execute
+        fields:
+        - key: name
+          label: Container name
+          required: true
+          section: basic
+          changes_source: true
+        - key: image
+          label: Local image reference
+          required: true
+          description: Pull the image first. The container is created stopped; advanced
+            options can override image defaults.
+          section: basic
+          changes_source: true
+        - key: options
+          label: Advanced container options (Docker create JSON)
+          type: json
+          rows: 14
+          description: Set Env, Cmd, Entrypoint, Labels, ExposedPorts, Healthcheck,
+            HostConfig (binds, ports, restart policy and limits), or NetworkingConfig.
+            Image is supplied above.
+          section: advanced
+          when:
+            creating: true
+          changes_source: true
+        - key: mode
+          label: Operation
+          type: select
+          choices:
+            replace: Edit / replace
+            duplicate: Duplicate
+          section: basic
+          reset_map:
+            name: 'form.mode = "duplicate" ? entry.editor.copy_name : entry.editor.name'
+            start: form.mode = "replace" and entry.editor.running
+            share_mounts: 'false'
+            keep_ports: 'false'
+          when:
+            creating: false
+          locked:
+            entry.editor.supported: false
+          changes_source: true
+        - key: start
+          label: Start and verify the new container
+          type: checkbox
+          section: basic
+          when:
+            creating: false
+          locked:
+            entry.editor.supported: false
+          changes_source: true
+        - key: share_mounts
+          label: Reuse source mounts (shared data)
+          type: checkbox
+          section: basic
+          when:
+            creating: false
+            form.mode: duplicate
+          locked:
+            entry.editor.supported: false
+          changes_source: true
+        - key: keep_ports
+          label: Publish the port rows below (may conflict)
+          type: checkbox
+          section: basic
+          when:
+            creating: false
+            form.mode: duplicate
+          locked:
+            entry.editor.supported: false
+          changes_source: true
+        - key: env
+          label: Environment variables (NAME=value)
+          type: string-list
+          section: data
+          when:
+            creating: false
+          locked:
+            entry.editor.supported: false
+          changes_source: true
+        - key: labels
+          label: Container labels
+          type: key-value
+          section: data
+          when:
+            creating: false
+          locked:
+            entry.editor.supported: false
+          changes_source: true
+        - key: command
+          label: Command arguments
+          type: string-list
+          section: data
+          when:
+            creating: false
+          locked:
+            entry.editor.supported: false
+          changes_source: true
+        - key: config
+          label: Docker Config (advanced)
+          type: json
+          section: advanced
+          rows: 12
+          description: Image, Env, Labels and Cmd are controlled by the fields above.
+            Other config fields are preserved.
+          when:
+            creating: false
+          locked:
+            entry.editor.supported: false
+          changes_source: true
+        - key: host_config
+          label: Docker HostConfig
+          type: json
+          section: advanced
+          rows: 12
+          description: Normalized explicit Mounts, resource limits and ports. Use
+            Mounts rather than Binds/VolumesFrom. PortBindings are controlled by the
+            published-port rows.
+          when:
+            creating: false
+          locked:
+            entry.editor.supported: false
+          changes_source: true
+        - key: networking_config
+          label: Docker NetworkingConfig
+          type: json
+          section: advanced
+          rows: 10
+          description: Endpoint settings for existing networks. Duplicate drops copied
+            static addresses and aliases by default.
+          when:
+            creating: false
+          locked:
+            entry.editor.supported: false
+          changes_source: true
+        - key: verify_timeout
+          label: Health verification timeout (seconds)
+          type: number
+          section: advanced
+          when:
+            creating: false
+          locked:
+            entry.editor.supported: false
+          changes_source: true
+        - key: ports
+          label: Published ports
+          type: collection
+          section: data
+          when:
+            creating: false
+          changes_source: true
+          item_fields:
+          - key: port
+            label: Container port
+            type: number
+            min: 1
+            max: 65535
+            integer: true
+            required: true
+          - key: protocol
+            label: Protocol
+            type: select
+            choices:
+              tcp: TCP
+              udp: UDP
+              sctp: SCTP
+            default: tcp
+            required: true
+          - key: host_ip
+            label: Host IP
+            default: 127.0.0.1
+          - key: host_port
+            label: Host port (blank = dynamic)
+            type: number
+            min: 0
+            max: 65535
+            integer: true
+        review: results.preview
+        actions:
+        - label: Create container
+          operation: containers.create
+          icon: plus
+          help: Create a stopped container using an existing image.
+          bind:
+            name: form.name
+            image: form.image
+            options: form.options
+          validate: true
+          primary: true
+          back: true
+          when:
+            creating: true
+          section: review
+        - label: Preview clone / replacement
+          operation: containers.recreate.preview
+          map:
+            request: '{"id":entry.Id,"fingerprint":entry.editor.fingerprint,"mode":form.mode,"name":form.name,"start":form.start,"share_mounts":form.share_mounts,"keep_ports":form.keep_ports,"verify_timeout":$number(form.verify_timeout),"config":$merge([form.config,{"Image":form.image,"Env":form.env,"Labels":form.labels,"Cmd":form.command,"ExposedPorts":$merge([form.config.ExposedPorts?form.config.ExposedPorts:{},$reduce(form.ports,function($a,$p){($key:=$string($p.port)&"/"&$p.protocol;$merge([$a,{$key:{}}]))},{})])}]),"host_config":$merge([form.host_config,{"PortBindings":$reduce(form.ports,function($a,$p){($key:=$string($p.port)&"/"&$p.protocol;$value:=$merge([$p._binding?$p._binding:{},{"HostIp":$exists($p.host_ip)?$p.host_ip:"","HostPort":$exists($p.host_port)
+              and $p.host_port!=""?$string($p.host_port):""}]);$merge([$a,{$key:$append($lookup($a,$key)?$lookup($a,$key):[],[$value])}]))},{})}]),"networking_config":form.networking_config}'
+          store: preview
+          validate: true
+          when:
+            creating: false
+          section: review
+          disabled: entry.editor.error
+          icon: json
+        - label: Execute reviewed plan
+          operation: containers.recreate.apply
+          bind:
+            request: results.preview.request
+            digest: results.preview.digest
+          needs: results.preview
+          clean: true
+          confirmation: Execute this reviewed container plan? Replacement stops the
+            original and keeps it as a backup. Shared storage changes cannot be undone.
+          await_run: true
+          open_result: container_id
+          when:
+            creating: false
+          section: review
+          primary: true
+          icon: edit
   images:
     title: Images
     operation: images.list
     environment:
       cards:
-      - {label: Images, value: '$count($)'}
+      - label: Images
+        value: $count($)
     rows: $
     columns:
     - label: Tags

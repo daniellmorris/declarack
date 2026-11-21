@@ -186,24 +186,11 @@ operations:
         - NetworkSettings
         - HostConfig
       docker_standalone:
-        executor: docker.request
-        path: /containers/{id}/json
+        executor: docker.container_manage
+        action: inspect
         inputs:
           id:
             type: docker_id
-        fields:
-        - Id
-        - Name
-        - State
-        - Image
-        - Created
-        - Path
-        - Args
-        - Platform
-        - RestartCount
-        - Mounts
-        - NetworkSettings
-        - HostConfig
   containers.logs:
     bindings:
       docker_swarm:
@@ -424,8 +411,12 @@ operations:
           container:
             type: docker_id
             label: Container ID
+          endpoint_config:
+            type: object
+            default: {}
         body:
           Container: '{container}'
+          EndpointConfig: '{endpoint_config}'
   networks.disconnect:
     bindings:
       docker_standalone:
@@ -444,7 +435,7 @@ operations:
       docker_standalone:
         executor: docker.terminal
         operation: open
-        inputs: &id007
+        inputs: &id005
           id: *id004
           shell:
             type: choice
@@ -466,25 +457,25 @@ operations:
       docker_swarm:
         executor: docker.terminal
         operation: open
-        inputs: *id007
+        inputs: *id005
   containers.terminal.read:
     bindings:
       docker_standalone:
         executor: docker.terminal
         operation: read
-        inputs: &id008
+        inputs: &id006
           session:
             type: string
       docker_swarm:
         executor: docker.terminal
         operation: read
-        inputs: *id008
+        inputs: *id006
   containers.terminal.write:
     bindings:
       docker_standalone:
         executor: docker.terminal
         operation: write
-        inputs: &id009
+        inputs: &id007
           data:
             type: text
           session:
@@ -492,13 +483,13 @@ operations:
       docker_swarm:
         executor: docker.terminal
         operation: write
-        inputs: *id009
+        inputs: *id007
   containers.terminal.resize:
     bindings:
       docker_standalone:
         executor: docker.terminal
         operation: resize
-        inputs: &id010
+        inputs: &id008
           cols:
             type: integer
             min: 20
@@ -512,28 +503,28 @@ operations:
       docker_swarm:
         executor: docker.terminal
         operation: resize
-        inputs: *id010
+        inputs: *id008
   containers.terminal.close:
     bindings:
       docker_standalone:
         executor: docker.terminal
         operation: close
-        inputs: &id011
+        inputs: &id009
           session:
             type: string
       docker_swarm:
         executor: docker.terminal
         operation: close
-        inputs: *id011
+        inputs: *id009
   containers.create:
     bindings:
       docker_standalone:
         executor: docker.request
         method: POST
         path: /containers/create
-        query: &management_containers_create_id010
+        query: &id010
           name: '{name}'
-        inputs: &management_containers_create_id011
+        inputs: &id011
           name:
             type: volume_name
           image:
@@ -546,8 +537,8 @@ operations:
         executor: docker.request
         method: POST
         path: /containers/create
-        query: *management_containers_create_id010
-        inputs: *management_containers_create_id011
+        query: *id010
+        inputs: *id011
         body_expression: $merge([options,{"Image":image}])
   images.pull:
     bindings:

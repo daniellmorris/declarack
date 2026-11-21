@@ -10,7 +10,7 @@ async function api(path, method = 'GET', body, options = {}) {
     body: body === undefined ? undefined : JSON.stringify(body)
   });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error([data.error || 'Request failed (' + response.status + ').', data.output].filter(Boolean).join('\n'));
+  if (!response.ok) {const error=new Error([data.error || 'Request failed (' + response.status + ').', data.output].filter(Boolean).join('\n'));error.details=data;throw error;}
   return data;
 }
 

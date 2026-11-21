@@ -1,0 +1,59 @@
+operations:
+  containers.recreate.preview:
+    on_demand: true
+    bindings:
+      docker_standalone:
+        executor: docker.container_manage
+        action: preview
+        inputs:
+          request:
+            type: object
+  containers.recreate.apply:
+    on_demand: true
+    bindings:
+      docker_standalone:
+        executor: docker.container_manage
+        action: apply
+        inputs:
+          request:
+            type: object
+          digest:
+            type: string
+        steps:
+        - id: inspect
+          title: Inspect source, image, mounts and dependencies
+          retry_safe: true
+        - id: stop
+          title: Stop original container
+          retry_safe: false
+        - id: rename
+          title: Retain original under backup name
+          retry_safe: false
+        - id: disconnect
+          title: Release original network endpoints
+          retry_safe: false
+        - id: create
+          title: Create new container
+          retry_safe: false
+        - id: connect
+          title: Connect additional networks
+          retry_safe: false
+        - id: start
+          title: Start new container if requested
+          retry_safe: false
+        - id: verify
+          title: Verify state and health
+          retry_safe: true
+        recovery:
+        - id: quarantine
+          title: Retain failed new container stopped
+          retry_safe: false
+        - id: restore-name
+          title: Restore original name
+          retry_safe: false
+        - id: restore-networks
+          title: Restore original networks
+          retry_safe: false
+        - id: restore-state
+          title: Restore original running state
+          retry_safe: false

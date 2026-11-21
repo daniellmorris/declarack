@@ -35,7 +35,7 @@ Portainer reference: [Docker resource overview](https://docs.portainer.io/user/d
 | Start, stop, restart, pause, resume, rename, remove | Covered | Individual container actions with confirmations for destructive actions. |
 | Create a container | Partial | Name/image fields now combine with typed expert Docker create JSON. Creation stays stopped and does not pull missing images. |
 | Advanced create settings | Partial — expanded | Typed create-options JSON now supports command, env, ports, mounts, restart/logging policies, limits, devices, DNS, capabilities and health checks. Dedicated guided controls for all options are still missing. |
-| Edit/replace or duplicate an existing container | Missing | No equivalent of Portainer's Duplicate/Edit flow. |
+| Edit/replace or duplicate an existing container | Partial — implemented | Reviewed standalone cloning/replacement, retained backups, explicit recovery and tracked runs. Fresh-storage duplicate defaults; advanced JSON for many settings. Compose and Swarm use their deployment workflows. See [limits](RESOURCE_CLONING_AND_PLANS.md). |
 | Interactive container console | Covered | Shell/user selection, interactive I/O and resize through Docker exec. |
 | Attach to the primary container process | Missing | Exec terminal is not process attachment. |
 | Container logs | Partial | Fetchable output, not a full live-tail/filter/download log viewer. |

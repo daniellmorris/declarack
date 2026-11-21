@@ -22,9 +22,10 @@ React workflow renderer does not contain service, node, or network update logic.
   fields, and the image field takes precedence over `options.Image`.
 
 The advanced JSON fields expose Docker structures rather than a guided editor for
-every Docker option. Standalone container **edit/recreate/duplicate** is still not
-implemented. Creating a container does not automatically start it or pull a missing
-image. Swarm engine-level container creation still acts on the manager engine.
+every Docker option. Standalone container **edit/replace/duplicate** now uses
+[tracked server-owned plans](RESOURCE_CLONING_AND_PLANS.md), structured row editors,
+and retained backups. Creating a container does not automatically start it or pull
+a missing image. Swarm engine-level container creation still acts on the manager engine.
 Service creation, private registry credential management and GitOps remain gaps.
 
 ## Typed operation inputs and defaults

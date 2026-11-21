@@ -22,3 +22,17 @@ test('review reports nested additions removals and array replacements without ch
  assert.deepEqual(changedPaths(before,after).map(item=>item.path),['$.a.one','$.a.remove','$.list','$.added']);
  assert.deepEqual(before,{a:{one:1,remove:true},list:[1]});assert.deepEqual(changedPaths(before,structuredClone(before)),[]);
 });
+test('row editors preserve unknown collection properties and reject invalid keys and choices',()=>{
+ const fields=[{key:'labels',type:'key-value'},{key:'env',type:'string-list'},{key:'ports',type:'collection',item_fields:[{key:'port',type:'number',required:true,integer:true,min:1,max:65535},{key:'protocol',type:'select',choices:{tcp:'TCP',udp:'UDP'}}]}];
+ const form={labels:[{key:'team',value:'ops'}],env:['MODE=prod'],ports:[{port:80,protocol:'tcp',future:'preserved'}]};
+ assert.deepEqual(normalizeForm(fields,form),{values:{...form,labels:{team:'ops'}},errors:{}});
+ assert.ok(normalizeForm(fields,{...form,labels:[{key:'x',value:'1'},{key:'x',value:'2'}]}).errors.labels);
+ assert.ok(normalizeForm(fields,{...form,ports:[{port:1.5,protocol:'tcp'}]}).errors.ports);
+ assert.ok(normalizeForm(fields,{...form,ports:[{port:80,protocol:'bogus'}]}).errors.ports);
+});
+test('source seeding omits nested identity without mutating its source',async()=>{
+ const source={Id:'source',config:{name:'sample',identity:'omit',nested:{keep:true}}};
+ const form=await initializeForm({fields:[],seed:{expression:'config',omit:['identity']},initial:{source:'Id'}},source,'docker',evaluate);
+ assert.deepEqual(form,{name:'sample',nested:{keep:true},source:'source'});form.nested.keep=false;
+ assert.equal(source.config.identity,'omit');assert.equal(source.config.nested.keep,true);
+});

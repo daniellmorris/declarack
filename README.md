@@ -14,6 +14,7 @@ portal without writing a new frontend for every integration.
   custom pages that query multiple targets and combine their results with JSONata.
 - **Useful Docker management from day one.** Manage Compose projects and Swarm
   stacks; inspect resources, read logs, open container terminals, and clean up storage.
+  Edit or duplicate standalone containers with reviewed plans and retained backups.
 - **Configuration-driven extensions.** Define API operations, map results with
   JSONata, and reuse views and workflows across environments.
 - **A small, modular core.** Python backend, React UI, folder-discovered adapters,
@@ -287,3 +288,6 @@ See [Targets, environments, and persisted checks](docs/ENVIRONMENTS_AND_CHECKS.m
 See [Portainer parity review](docs/PORTAINER_PARITY.md) and [volume browsing / multi-target batches](docs/VOLUME_BROWSER_AND_BATCHES.md).
 
 Resource editing is driven by adapter YAML and [reusable workflow capabilities](docs/FRAMEWORK_WORKFLOWS.md), including typed JSON forms, change previews and version-checked Swarm updates.
+
+See [source-based forms and tracked operation plans](docs/RESOURCE_CLONING_AND_PLANS.md)
+for reusable row editors, adapter plans, recovery behavior and container recreation limits.

@@ -175,22 +175,19 @@ features:
       - key: env
         label: Environment variables (JSON array)
         changes_source: true
-        type: json
-        json_type: array
+        type: string-list
         rows: 4
         section: general
       - key: labels
         label: Service labels
         changes_source: true
-        type: json
-        json_type: object
+        type: key-value
         rows: 4
         section: general
       - key: container_labels
         label: Container labels
         changes_source: true
-        type: json
-        json_type: object
+        type: key-value
         rows: 4
         section: general
       - key: mounts
@@ -203,10 +200,39 @@ features:
       - key: ports
         label: Ports
         changes_source: true
-        type: json
-        json_type: array
+        type: collection
         rows: 4
         section: network
+        item_fields:
+        - key: TargetPort
+          label: Target port
+          type: number
+          min: 1
+          max: 65535
+          integer: true
+          required: true
+        - key: PublishedPort
+          label: Published port
+          type: number
+          min: 0
+          max: 65535
+          integer: true
+          default: 0
+        - key: Protocol
+          label: Protocol
+          type: select
+          choices:
+            tcp: TCP
+            udp: UDP
+            sctp: SCTP
+          default: tcp
+        - key: PublishMode
+          label: Publish mode
+          type: select
+          choices:
+            ingress: Ingress
+            host: Host
+          default: ingress
       - key: networks
         label: Networks
         changes_source: true
@@ -262,15 +288,13 @@ features:
           not create new resources.
       - key: command
         label: Entrypoint / command (JSON array)
-        type: json
-        json_type: array
+        type: string-list
         rows: 4
         section: runtime
         changes_source: true
       - key: args
         label: Command arguments (JSON array)
-        type: json
-        json_type: array
+        type: string-list
         rows: 4
         section: runtime
         changes_source: true
@@ -448,8 +472,7 @@ features:
       - key: labels
         label: Labels
         changes_source: true
-        type: json
-        json_type: object
+        type: key-value
         rows: 4
         section: edit
       review: results.preview

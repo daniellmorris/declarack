@@ -1,5 +1,8 @@
-import React, { useEffect, useState } from 'react';
-import { initializeForm, normalizeForm, workflowDefaults } from './lib/workflow-values.mjs';
+import React, { useEffect, useState, useRef } from 'react';
+import { initializeForm, normalizeForm, workflowDefaults, mappedReset } from './lib/workflow-values.mjs';
+import StructuredField from './components/ui/structured-field';
+import {RunSteps} from './operation-runs';
+import {awaitOperationRun} from './lib/operation-run.mjs';
 import ChangeReview from './components/ui/change-review';
 import ActionLabel from './components/ui/action-label';
 import ConfirmationDialog from './components/ui/confirmation-dialog';
@@ -9,11 +12,16 @@ const read = (data, key) => key?.split('.').reduce((value, part) => value?.[part
 const matches = (data, rule) => Object.entries(rule || {}).every(([key, expected]) => read(data, key) === expected);
 const present = value => Array.isArray(value) ? value.length > 0 : value !== undefined && value !== null && value !== '' && value !== false;
 
-export default function Workflow({ definition, feature, creating, entry, nodes, run, evaluate, display, reload, back, open }) {
+export default function Workflow({ definition, feature, creating, entry, nodes, run, evaluate, display, reload, back, open, api }) {
   const [form, setForm] = useState(() => ({ ...workflowDefaults(definition,feature.provider), ...entry }));
-  const [initializing,setInitializing]=useState(Boolean(definition.initial));
+  const [initializing,setInitializing]=useState(Boolean(definition.initial || definition.seed));
   const normalized=normalizeForm(definition.fields,form);
   const [results, setResults] = useState({});
+  const [activeRun,setActiveRun]=useState(null);
+  const [runId,setRunId]=useState(null);
+  const resets=useRef(0), pendingReset=useRef(false), monitor=useRef(null);
+  const [resetting,setResetting]=useState(false);
+  useEffect(()=>()=>monitor.current?.abort(),[]);
   const [summary, setSummary] = useState([]);
   const [confirmation, setConfirmation] = useState(null);
   const [error, setError] = useState('');
@@ -24,7 +32,8 @@ export default function Workflow({ definition, feature, creating, entry, nodes, 
   const visibleFields = definition.fields.filter(field => matches(context, field.when));
   useEffect(() => {
     let active = true;
-    if(definition.initial) {
+    ++resets.current;
+    if(definition.initial || definition.seed) {
       setInitializing(true);
       initializeForm(definition,entry,feature.provider,evaluate).then(value=>{if(active){setForm(value);setResults({});setDirty(false);setInitializing(false);}}).catch(err=>{if(active)setError(err.message);});
     }
@@ -34,9 +43,11 @@ export default function Workflow({ definition, feature, creating, entry, nodes, 
     return () => { active = false; };
   }, [entry]);
 
-  function change(field, value) {
+  async function change(field, value) {
+    if(pendingReset.current)return;
+    const generation=++resets.current;
     setForm(current => ({ ...current, [field.key]: value }));
-    setConfirmation(null);
+    setConfirmation(null);setActiveRun(null);setRunId(null);
     if (field.changes_source || definition.review) {
       setDirty(true);
       setResults({});
@@ -44,6 +55,12 @@ export default function Workflow({ definition, feature, creating, entry, nodes, 
     if (field.reset) {
       setForm(current => ({ ...current, ...field.reset }));
       setResults(current => Object.fromEntries(Object.entries(current).filter(([key]) => !field.reset_results?.includes(key))));
+    }
+    if(field.reset_map) {
+      pendingReset.current=true;setResetting(true);
+      try {const values=await mappedReset(field,{...context,form:{...normalized.values,[field.key]:value}},evaluate);if(resets.current===generation)setForm(current=>({...current,...values}));}
+      catch(error){setError(error.message);}
+      finally{pendingReset.current=false;setResetting(false);}
     }
   }
 
@@ -61,7 +78,7 @@ export default function Workflow({ definition, feature, creating, entry, nodes, 
 
   async function execute(action) {
     const inputs = { ...action.values };
-    if(initializing || visibleFields.some(field=>normalized.errors[field.key])) {setError('Correct the JSON fields before continuing.');return;}
+    if(initializing || pendingReset.current || visibleFields.some(field=>normalized.errors[field.key])) {setError('Correct the JSON fields before continuing.');return;}
     try {
       for(const [name,expression] of Object.entries(action.map || {})) inputs[name]=await evaluate(expression,context);
     } catch(err) {setError(err.message);return;}
@@ -78,24 +95,30 @@ export default function Workflow({ definition, feature, creating, entry, nodes, 
     setError('');
     setOutput('');
     try {
-      const response = await run(action.operation, inputs);
+      let response = await run(action.operation, inputs);
+      if(action.await_run && response.run_id) {
+        setRunId(response.run_id);setConfirmation(null);monitor.current=new AbortController();
+        response=await awaitOperationRun(response.run_id,{api,onUpdate:setActiveRun,signal:monitor.current.signal});
+      }
       setConfirmation(null);
       if (action.reset) setForm(current => ({ ...current, ...Object.fromEntries(action.reset.map(key => [key, definition.defaults?.[key] ?? ''])) }));
       if (action.store) setResults(previous => ({ ...previous, [action.store]: response }));
       if (action.validate) setDirty(false);
       setOutput(action.output ? response[action.output] || '' : action.success || '');
-      if (action.back) back();
+      if(action.open_result && read(response,action.open_result))open(read(response,action.open_result));
+      else if (action.back) back();
       else if (creating && action.open) open(inputs[action.open]);
       else if (action.reload) await reload();
     } catch (err) {
       setError(err.message);
+      if(err.details?.run_id)setRunId(err.details.run_id);
       if (action.reload && action.reload_on_error !== false && !creating) await reload();
     } finally { setBusy(false); }
   }
 
   function renderField(field) {
         const value = form[field.key];
-        const disabled = busy || initializing || (field.locked && matches(context, field.locked));
+        const disabled = busy || resetting || initializing || (field.locked && matches(context, field.locked));
         if (field.type === 'selection') {
           const choices = read(context, field.source);
           return <Alert className="space-y-3" key={field.key}>
@@ -113,6 +136,7 @@ export default function Workflow({ definition, feature, creating, entry, nodes, 
             })}
           </Alert>;
         }
+        if (['key-value','collection','string-list'].includes(field.type)) return <StructuredField key={field.key} {...{field,value,disabled}} typedValue={normalized.values[field.key]} error={normalized.errors[field.key]} onChange={value=>change(field,value)}/>;
         if (field.type === 'json') return <label key={field.key}>{field.label}<Textarea value={typeof value==='string'?value:JSON.stringify(value ?? (field.json_type==='array'?[]:{}),null,2)} rows={field.rows || 7} spellCheck={false} aria-invalid={Boolean(normalized.errors[field.key])} disabled={disabled || initializing} onChange={event=>change(field,event.target.value)}/>{field.description && <small className="text-muted-foreground">{field.description}</small>}{normalized.errors[field.key] && <small className="text-destructive">{normalized.errors[field.key]}</small>}</label>;
         if (field.type === 'checkbox') return <label className="stack-checkbox" key={field.key}><Input type="checkbox"
           checked={Boolean(value)} disabled={disabled} onChange={event => change(field, event.target.checked)} />{field.label}</label>;
@@ -135,7 +159,7 @@ export default function Workflow({ definition, feature, creating, entry, nodes, 
 
   function renderAction(action) {
         const message = action.confirmation || action.confirmation_by?.choices[read(context, action.confirmation_by.field)];
-        const disabled = busy || initializing || visibleFields.some(field=>normalized.errors[field.key]) || (action.clean && dirty) || (action.needs && !present(read(context, action.needs)))
+        const disabled = busy || resetting || initializing || visibleFields.some(field=>normalized.errors[field.key]) || (action.clean && dirty) || (action.needs && !present(read(context, action.needs)))
           || (action.disabled && present(read(context, action.disabled)));
         return <Button key={action.label} variant={action.variant || (action.primary ? 'default' : 'outline')} title={action.help || message || action.label} disabled={disabled}
           onClick={() => message ? setConfirmation({ action, message }) : execute(action)}><ActionLabel action={action}/></Button>;
@@ -161,6 +185,8 @@ export default function Workflow({ definition, feature, creating, entry, nodes, 
         </Section>;
       })}
     </div>
+    {activeRun && <RunSteps run={activeRun}/>}
+    {runId && !activeRun && <a className="view-link" href={'#/~runs/'+runId}>View operation {runId.slice(0,12)}</a>}
     {definition.review && <ChangeReview value={read(context,definition.review)}/> }
     {confirmation && <ConfirmationDialog title={confirmation.action.label} busy={busy} onCancel={() => setConfirmation(null)}><div className="space-y-4">{error && <Alert variant="destructive" role="alert">{error}</Alert>}<p>{confirmation.message} Target: {feature.targetLabel}.</p>{definition.review && <ChangeReview value={read(context,definition.review)}/>}<div className="row-actions">
       <Button variant="destructive" disabled={busy} onClick={() => execute(confirmation.action)}>Confirm</Button>

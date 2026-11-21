@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 from copy import deepcopy
+from contextvars import ContextVar
 import json
 from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
@@ -14,6 +15,9 @@ import yaml
 ID = re.compile(r"[a-z][a-z0-9_.-]{0,79}")
 DOCKER_ID = re.compile(r"[a-z0-9]{12,64}")
 VOLUME_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{1,127}")
+
+
+CURRENT_TARGET = ContextVar("declarack_current_target", default=None)
 
 
 class ConfigError(ValueError):
@@ -288,11 +292,17 @@ class Dashboard:
             if not isinstance(actions, list):
                 raise ConfigError(f"{name}: expected a list of actions.")
             workflow = mapping(feature.get("workflow", {}), name)
-            workflow_actions = workflow.get("actions", [])
+            variants=mapping(feature.get('workflow_by_provider',{}),name)
+            for provider,variant in variants.items():
+                if not isinstance(provider,str):raise ConfigError(f'{name}: invalid workflow provider.')
+                mapping(variant,name)
+            all_workflows=[workflow,*variants.values()]
+            if any(not isinstance(definition.get("actions",[]),list) for definition in all_workflows):raise ConfigError(f"{name}: workflow actions must be lists.")
+            workflow_actions = [action for definition in all_workflows for action in definition.get("actions", [])]
             if not isinstance(workflow_actions, list):
                 raise ConfigError(f"{name}: workflow actions must be a list.")
             from backend.workflow_schema import validate_workflow
-            validate_workflow(workflow, name)
+            for definition in all_workflows:validate_workflow(definition, name)
             references = [feature.get("operation"), *(mapping(action, name).get("operation") for action in workflow_actions), *(mapping(action, name).get("operation") for action in actions)]
             if "selector" in feature:
                 references.append(feature["selector"])
@@ -353,7 +363,8 @@ class Dashboard:
                        [self.features[feature]["operation"], *(action["operation"] for action in self.features[feature].get("actions", []))]}
             for feature in (self.features[key] for key in features):
                 allowed.update([feature.get("selector"), feature.get("details", {}).get("operation")])
-                workflow_operations = [action["operation"] for action in feature.get("workflow", {}).get("actions", [])]
+                workflow = feature.get("workflow_by_provider", {}).get(provider, feature.get("workflow", {}))
+                workflow_operations = [action["operation"] for action in workflow.get("actions", [])]
                 if any(operation not in available for operation in workflow_operations):
                     raise ConfigError(f"{name}: feature has an incompatible workflow operation.")
                 allowed.update(workflow_operations)
@@ -397,6 +408,7 @@ class Dashboard:
             for key in settings.get("features", []):
                 info = self.features[key]
                 feature = {field: info[field] for field in ("title", "description", "group", "manual", "rows", "columns", "details", "workflow", "cards", "panels", "children", "related", "environment") if field in info}
+                if provider in info.get('workflow_by_provider',{}):feature['workflow']=info['workflow_by_provider'][provider]
                 if provider in info.get("group_by_provider", {}):
                     feature["group"] = info["group_by_provider"][provider]
                 if info.get("selector") in operations:
@@ -427,4 +439,6 @@ class Dashboard:
             raise OperationError("Operation unavailable on this target.", 404)
         binding = operations[operation]
         inputs = arguments(binding.get("inputs", {}), params)
-        return self.registry.executors[binding["executor"]].execute(target, binding, inputs)
+        token=CURRENT_TARGET.set(target_id)
+        try:return self.registry.executors[binding["executor"]].execute(target, binding, inputs)
+        finally:CURRENT_TARGET.reset(token)

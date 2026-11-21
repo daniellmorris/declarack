@@ -321,6 +321,28 @@ def update_configuration_file():
         return SETTINGS.update(body.get("path"), body.get("yaml"), body.get("revision"), DASHBOARD)
 
 
+OPERATION_RUNS = None
+OPERATION_RUNS_LOCK = threading.Lock()
+
+
+def operation_runs():
+    global OPERATION_RUNS
+    from backend.operation_runs import RunStore
+    with OPERATION_RUNS_LOCK:
+        if OPERATION_RUNS is None:OPERATION_RUNS=RunStore(DATA)
+    return OPERATION_RUNS
+
+
+@app.get('/api/v1/runs')
+def list_operation_runs():
+    return operation_runs().list()
+
+
+@app.get('/api/v1/runs/<run_id>')
+def operation_run(run_id):
+    return operation_runs().get(run_id)
+
+
 CHECK_ENGINE = None
 CHECK_ENGINE_LOCK = threading.Lock()
 
@@ -1218,7 +1240,7 @@ def swarm_feature(target, operation, values):
 def load_dashboard(path=None, adapter_directory=None):
     roots = [Path(__file__).resolve().parent / "adapters", Path(adapter_directory or "/etc/declarack/adapters")]
     services = {"demo_mode": DEMO, "agent_image": AGENT_IMAGE, "docker_request": docker, "agent_run": node_agent.run, "swarm_exec": configured_worker,
-                "docker_update": apply_docker_update, "docker_log_text": log_text, "swarm_feature": swarm_feature}
+                "operation_runs": operation_runs, "docker_update": apply_docker_update, "docker_log_text": log_text, "swarm_feature": swarm_feature}
     if DEMO:
         def demo_worker(call, target, node_id, binding, command):
             operation, *args = command[3:]
