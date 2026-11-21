@@ -21,6 +21,13 @@ portal without writing a new frontend for every integration.
 - **A small, modular core.** Python backend, React UI, folder-discovered adapters,
   and on-demand node work. Swarm workers are reached through jobs, not SSH.
 
+## Documentation
+
+Read the [quickstart](docs/site/start/quickstart.md), follow the runnable
+[API interface tutorial](docs/site/tutorials/api-interface.md), or browse the
+[configuration reference](docs/CONFIGURATION.md). To preview the complete searchable
+documentation website locally, see [documentation development](docs/site/project/documentation.md).
+
 ## Start with a configuration
 
 Already running with a writable configuration folder? Open **Targets → Add integration**
@@ -89,9 +96,9 @@ broader than a dashboard layout. Existing adapters cover Docker, Swarm jobs, SSH
 and HTTP; new execution mechanisms can be added as trusted adapter packages.
 
 This is a configurable administration framework with Docker/Swarm as its most
-complete application. Arbitrary chart builders, SSO/RBAC, and persistent scheduled
-health checks are not implemented. Existing health data can already feed the UI;
-see [health checks today and the proposed direction](docs/HEALTH_CHECKS.md).
+complete application. Config-defined charts and persisted scheduled checks are
+available. Visual chart builders, SSO/RBAC and outbound check notifications are
+not implemented; see [health checks](docs/HEALTH_CHECKS.md).
 
 Upgrading from the previous product name? Read the [rename guide](docs/RENAMING.md)
 before changing your Compose service or data-volume mapping.
@@ -158,7 +165,7 @@ Resource details and creation forms have their own URLs. Use the back link or yo
 `DECLARACK_CONFIG` can point to one file or a folder. Folder YAML fragments merge
 into one system configuration; Settings can show each file and reload validated
 changes without rebuilding the application. Start with the
-[folder example](configurations/folder-example) and [merge/reload guide](docs/CONFIG_FOLDERS.md).
+[folder example](configurations/folder-example/README.md) and [merge/reload guide](docs/CONFIG_FOLDERS.md).
 
 The main YAML is Declarack's **system configuration**: it controls connections, capabilities, execution definitions, UI presentation, and authentication. Read the [complete configuration guide](docs/CONFIGURATION.md) for schemas, examples, storage modes, edit restrictions, and runtime settings. A [complete custom API example](docs/examples/http-environments.yaml) is included.
 

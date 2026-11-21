@@ -9,7 +9,7 @@ used by a single-file installation.
 ## Start with the example
 
 The image includes `/app/configurations/folder-example`; the repository copy is
-[configurations/folder-example](../configurations/folder-example). It contains:
+[configurations/folder-example](../configurations/folder-example/README.md). It contains:
 
 ```text
 folder-example/

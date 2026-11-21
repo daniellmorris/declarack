@@ -1,0 +1,2 @@
+# Documentation tooling only; never installed in the application image.
+zensical==0.1.3

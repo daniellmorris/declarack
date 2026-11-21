@@ -1,0 +1,88 @@
+site_name: Declarack Docs
+site_description: Build and operate configuration-defined administration interfaces.
+site_url: !ENV [DOCS_SITE_URL, 'https://daniellmorris.github.io/declarack/']
+repo_url: https://github.com/daniellmorris/declarack
+repo_name: Declarack on GitHub
+edit_uri: ''
+docs_dir: .docs-build/source
+site_dir: .docs-build/site
+watch:
+  - docs
+  - configurations
+  - examples/tutorial-api
+  - examples/multi-environment/README.md
+  - ARCHITECTURE.md
+  - README.md
+theme:
+  variant: modern
+  language: en
+  font: false
+  logo: assets/logo.svg
+  favicon: assets/logo.svg
+  palette:
+    - scheme: slate
+      primary: custom
+      accent: custom
+      toggle: {icon: material/white-balance-sunny, name: Switch to light mode}
+    - scheme: default
+      primary: custom
+      accent: custom
+      toggle: {icon: material/weather-night, name: Switch to dark mode}
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.code.annotate
+plugins: [search]
+extra_css: [assets/site.css]
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc: {permalink: true}
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.highlight: {anchor_linenums: true}
+  - pymdownx.inlinehilite
+validation:
+  nav: {omitted_files: info, not_found: warn, absolute_links: warn}
+  links: {not_found: warn, anchors: warn, unrecognized_links: warn}
+nav:
+  - Home: index.md
+  - Get started:
+      - Quickstart: start/quickstart.md
+      - Concepts and terminology: start/concepts.md
+      - Choose a starting configuration: configurations/README.md
+  - Guides:
+      - Configuration workflow: guides/configuration-workflow.md
+      - Docker and Swarm: guides/docker-swarm.md
+      - Deployment and persistence: guides/deployment.md
+      - Troubleshooting: guides/troubleshooting.md
+      - Integration setup: docs/TEMPLATES_AND_DYNAMIC_FORMS.md
+      - Volume browsing and SSH fleets: docs/VOLUME_BROWSER_AND_BATCHES.md
+  - Tutorials:
+      - Your first API admin interface: tutorials/api-interface.md
+      - A dashboard across targets: tutorials/dashboard.md
+      - Scheduled checks: tutorials/checks.md
+      - Real two-Swarm lab: examples/multi-environment/README.md
+  - Reference:
+      - System configuration: docs/CONFIGURATION.md
+      - Configuration folders: docs/CONFIG_FOLDERS.md
+      - Targets, environments and checks: docs/ENVIRONMENTS_AND_CHECKS.md
+      - Custom pages: docs/CUSTOM_PAGES.md
+      - Tables, bulk actions and charts: docs/TABLES_BULK_AND_CHARTS.md
+      - Workflow building blocks: docs/FRAMEWORK_WORKFLOWS.md
+      - Resource cloning and operation plans: docs/RESOURCE_CLONING_AND_PLANS.md
+      - Docker action coverage: docs/DOCKER_ACTIONS.md
+      - Health information: docs/HEALTH_CHECKS.md
+      - Architecture: ARCHITECTURE.md
+  - Project:
+      - Documentation development and hosting: project/documentation.md
+      - Current coverage and limitations: docs/PORTAINER_PARITY.md
+      - Upgrade and rename compatibility: docs/RENAMING.md
+      - Repository README: project-readme.md

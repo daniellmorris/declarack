@@ -45,16 +45,20 @@ application. An HTTP environment is just as valid as a Docker environment.
 
 Start with the [included configuration catalog](../configurations/README.md) for
 Docker, Swarm, SSH, Prometheus, or Grafana. See [health checks](HEALTH_CHECKS.md)
-for current health integrations and the proposed scheduler/history direction.
+for current health integrations, persisted checks and notification limits.
 Upgraders should read the [Declarack rename guide](RENAMING.md).
 
 The main file has these recognized top-level sections:
 
 ```yaml
-targets: {}           # Required: at least one environment
+targets: {}           # Required: at least one connection
 operations: {}        # Optional: additional named operations
 features: {}          # Optional: additional UI features
 pages: {}             # Optional: custom pages querying multiple targets
+environments: {}      # Optional: groups of targets
+checks: {}            # Optional: scheduled read/connection checks
+batches: {}           # Optional: multi-target operation pages
+integration_templates: {} # Optional: trusted setup templates
 # auth: ...          # Optional: installation-wide Basic Auth settings
 # legacy_workspace: production
 ```

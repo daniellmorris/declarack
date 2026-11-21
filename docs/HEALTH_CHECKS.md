@@ -1,56 +1,41 @@
 # Health checks in Declarack
 
-Declarack can already display existing health information. It does not yet run a
-persistent, scheduled monitoring/alerting service.
+Declarack displays upstream health data and runs configured scheduled checks with
+persisted state/history. Outbound notifications are not implemented.
 
-## Available today
+## Health information available today
 
-- Docker container detail/inspect data exposes configured health checks and their
-  results when Docker supplies them. A running container is not automatically healthy.
+- Docker inspect data exposes configured health checks and their results when the
+  engine supplies them. A running container is not automatically healthy.
 - Swarm overviews highlight services below desired replicas and report ready nodes.
-  Replica convergence and node readiness are different from application health.
-- Settings can test configured connections on demand. Environment summary success
-  means its requests completed, not that all workloads are healthy.
-- The [Prometheus configuration](../configurations/prometheus.yaml) displays target
-  health and active alerts from an existing Prometheus server. Prometheus performs
-  the checks, rule evaluation, and retention.
-- Custom HTTP/SSH operations can return health JSON for a configured view. The HTTP
-  adapter expects a supported response body; it is not a generic HTTP/TCP probe
-  engine with status-code assertions, retries, or latency measurements.
+  Replica convergence and node readiness differ from application readiness.
+- Connector tests probe configured connections on demand. A successful probe does
+  not prove that every workload or resource operation is healthy.
+- The [Prometheus preset](../configurations/prometheus.yaml) displays target health
+  and active alerts from an existing Prometheus server. Prometheus owns that data's
+  collection, rule evaluation and retention.
+- Configured scheduled checks evaluate a connection or eligible read operation,
+  with JSONata conditions and consecutive failure/recovery thresholds.
 
-## What needs storage?
+## Persisted checks
 
-A single on-demand check can run and display its current result in memory. Reading
-Docker's latest health status also does not require Declarack's own health database.
-Persistent storage becomes useful for:
+Definitions live in system YAML. `checks.sqlite` under the controller data directory
+stores current state, recent results and operator pauses. The Checks page provides
+Run now, Pause, Resume and dedicated history pages. A browser does not need to stay
+open for the controller's scheduler to run.
 
-- Results surviving a restart.
-- Check history and uptime percentages over a defined time window.
-- Tracking incidents and consecutive failures/recoveries.
-- Notification delivery, retries, and duplicate suppression.
-- Scheduled-check state, ownership, and coordination across replicas.
+Read [targets, environments and checks](ENVIRONMENTS_AND_CHECKS.md) for the schema,
+interval/retention limits and reset behavior, or follow the
+[scheduled-check tutorial](site/tutorials/checks.md). A missing sample starts as
+unknown; it is not counted as healthy or as an invented numeric zero.
 
-Scheduling itself can run in memory, but reliable scheduling and alerting need
-clear restart behavior. A missing sample should be **unknown**, not counted as healthy.
+## What remains outside the implementation
 
-## Suggested implementation direction — not implemented config
+The current scheduler is a local single-controller service, not distributed
+coordination across replicas. Local alarm/recovery transitions do not send email,
+webhooks or messages. Notification delivery/retries, maintenance windows, alert
+acknowledgments, uptime percentages and public status pages remain future work.
 
-Keep check definitions separate from display definitions. An adapter could register
-HTTP, TCP, Docker-health, or command check types and return a common result:
-`check_id`, `target_id`, `checked_at`, `status`, `duration_ms`, and `message`.
-Use explicit timeouts, bounded concurrency, and distinct healthy/unhealthy/unknown states.
-
-For a small single-instance installation, SQLite would be a reasonable initial
-store for check results, incident transitions, and retention bookkeeping. DuckDB
-could later analyze exported history; it need not own operational alert state.
-Multi-replica scheduling would need ownership/locking and storage designed for that
-layout rather than several containers independently writing one SQLite file.
-
-The UI could consume current check results through the same operation/feature/
-JSONata contracts as the supplied monitoring presets. Current-state dashboards can
-therefore precede a built-in scheduler and history store.
-
-There is no `healthchecks:` system-config section or notification engine today.
-Any future schema needs an implemented executor and lifecycle design before it is
-presented as supported configuration. Existing Docker application `healthcheck:`
-definitions remain part of that application's Compose file.
+Chart refresh does not store history. Use an upstream time-series query for chart
+samples, or the existing check history for check-specific results. No general log
+ingestion or DuckDB analytics pipeline is implied.
