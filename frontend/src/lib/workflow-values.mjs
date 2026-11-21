@@ -1,3 +1,4 @@
+import jsonata from 'jsonata';
 function checkFinite(value) {
   if(typeof value==='number' && !Number.isFinite(value))throw new Error('JSON numbers must be finite.');
   if(value && typeof value==='object')for(const child of Object.values(value))checkFinite(child);
@@ -44,6 +45,16 @@ export function normalizeForm(fields, form) {
       }
       checkFinite(value);values[field.key]=value;
     } catch(error) {values[field.key]=undefined;errors[field.key]=error.message;}
+  }
+  for(const field of fields.filter(field=>!structuredTypes.includes(field.type))) {
+    const value=form[field.key],empty=value===undefined||value===null||value==='';
+    if(field.required&&empty)errors[field.key]=field.label+' is required.';
+    if(empty)continue;
+    if(field.type==='number'&&(typeof value!=='number'||!Number.isFinite(value)||(field.integer&&!Number.isInteger(value))||(field.min!==undefined&&value<field.min)||(field.max!==undefined&&value>field.max)))errors[field.key]='Enter a number within the allowed bounds.';
+    if(field.pattern&&!new RegExp(field.pattern).test(String(value)))errors[field.key]='Value does not match the required format.';
+    if(field.max_length&&String(value).length>field.max_length)errors[field.key]='Value is too long.';
+    if(field.type==='select'&&!field.options_from&&!field.allow_custom&&field.choices&&!Object.hasOwn(field.choices,value))errors[field.key]='Choose a supported value.';
+    if(field.format==='jsonata')try{jsonata(value);}catch(error){errors[field.key]='Invalid JSONata expression: '+error.message;}
   }
   return {values,errors};
 }

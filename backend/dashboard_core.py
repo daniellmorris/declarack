@@ -107,6 +107,7 @@ class Registry:
         self.executors = {}
         self.operations = {}
         self.features = {}
+        self.integration_templates = {}
 
     @staticmethod
     def add(store, name, value):
@@ -166,7 +167,7 @@ def discover(roots, services):
         except Exception as exc:
             sys.modules.pop(module_name, None)
             raise ConfigError(f"{adapter_id}: {exc}") from exc
-        for kind in ("operations", "features"):
+        for kind in ("operations", "features", "integration_templates"):
             files = manifest.get(kind, [])
             if not isinstance(files, list):
                 raise ConfigError(f"{adapter_id}: {kind} must be a list of files.")
@@ -268,11 +269,14 @@ class Dashboard:
         self.registry = registry
         self.operations = dict(registry.operations)
         self.features = dict(registry.features)
+        self.integration_templates = dict(registry.integration_templates)
         self.targets = {}
-        for kind in ("operations", "features"):
+        for kind in ("operations", "features", "integration_templates"):
             store = getattr(self, kind)
             for name, definition in mapping(config.get(kind, {}), kind).items():
                 registry.add(store, name, mapping(definition, name))
+        from backend.integration_templates import validate as validate_template
+        for name, definition in self.integration_templates.items():validate_template(definition,name)
         for name, operation in self.operations.items():
             bindings = mapping(operation.get("bindings"), name)
             if not bindings:
@@ -303,7 +307,9 @@ class Dashboard:
                 raise ConfigError(f"{name}: workflow actions must be a list.")
             from backend.workflow_schema import validate_workflow
             for definition in all_workflows:validate_workflow(definition, name)
-            references = [feature.get("operation"), *(mapping(action, name).get("operation") for action in workflow_actions), *(mapping(action, name).get("operation") for action in actions)]
+            from backend.form_options import validate_sources
+            option_sources=validate_sources(all_workflows,self.features,self.operations,name)
+            references = [*option_sources,feature.get("operation"), *(mapping(action, name).get("operation") for action in workflow_actions), *(mapping(action, name).get("operation") for action in actions)]
             if "selector" in feature:
                 references.append(feature["selector"])
             if "details" in feature:
@@ -366,7 +372,8 @@ class Dashboard:
             for feature in (self.features[key] for key in features):
                 allowed.update([feature.get("selector"), feature.get("details", {}).get("operation")])
                 workflow = feature.get("workflow_by_provider", {}).get(provider, feature.get("workflow", {}))
-                workflow_operations = [action["operation"] for action in workflow.get("actions", [])]
+                from backend.form_options import operations as option_operations
+                workflow_operations = [action["operation"] for action in workflow.get("actions", [])]+option_operations(workflow)
                 if any(operation not in available for operation in workflow_operations):
                     raise ConfigError(f"{name}: feature has an incompatible workflow operation.")
                 allowed.update(workflow_operations)

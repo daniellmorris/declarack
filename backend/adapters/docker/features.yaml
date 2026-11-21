@@ -385,6 +385,7 @@ features:
             EndpointsConfig: {}
           options: {}
           ports: []
+          network_id: ''
         initial:
           name: editor.name
           image: editor.config.Image
@@ -423,6 +424,26 @@ features:
           description: Pull the image first. The container is created stopped; advanced options
             can override image defaults.
           section: basic
+          changes_source: true
+          type: select
+          allow_custom: true
+          options_from:
+            operation: images.list
+            rows: $distinct(RepoTags[$ != "<none>:<none>"])
+            value: $
+            label: $
+        - key: network_id
+          label: Primary network (optional)
+          type: select
+          section: basic
+          when:
+            creating: true
+          description: Leave blank to use Docker defaults or the advanced create options.
+          options_from:
+            operation: networks.list
+            rows: $
+            value: Id
+            label: Name
           changes_source: true
         - key: options
           label: Advanced container options (Docker create JSON)
@@ -595,13 +616,16 @@ features:
           bind:
             name: form.name
             image: form.image
-            options: form.options
           validate: true
           primary: true
           back: true
           when:
             creating: true
           section: review
+          map:
+            options: '$merge([form.options,form.network_id != "" and $exists(form.network_id)
+              ? {"HostConfig":$merge([form.options.HostConfig ? form.options.HostConfig : {},{"NetworkMode":form.network_id}])}
+              : {}])'
         - label: Preview clone / replacement
           operation: containers.recreate.preview
           map:

@@ -294,6 +294,36 @@ def reload_settings():
         return {"ok": True, "revision": snapshot["revision"], "message": "Configuration reloaded."}
 
 
+@app.get('/api/v1/settings/integrations')
+def integration_catalog():
+    if SETTINGS is None or DASHBOARD is None:raise ApiError('Configuration settings are unavailable.',404)
+    from backend.integration_templates import catalog
+    try:return catalog(DASHBOARD,SETTINGS)
+    except ConfigError as error:raise OperationError(str(error)) from error
+
+
+@app.post('/api/v1/settings/integrations/<action>')
+def setup_integration(action):
+    if action not in ('preview','test','save'):raise ApiError('Unknown integration action.',404)
+    from backend.integration_templates import preview
+    body=json_body()
+    with CONFIGURATION_RELOAD_LOCK:
+        try:result,candidate=preview(DASHBOARD,SETTINGS,body)
+        except ConfigError as error:raise OperationError(str(error)) from error
+        if action=='save':
+            if body.get('digest')!=result['digest']:raise ApiError('Review this integration again before saving.',409)
+            saved=SETTINGS.create(result['path'],result['yaml'],result['revision'],DASHBOARD)
+            from backend.integration_templates import path_prefix
+            return {**saved,'path_prefix':path_prefix(saved['files'])}
+    if action=='test':
+        from backend.ssh_transport import isolated_tunnels
+        try:
+            with isolated_tunnels():candidate.probe(result['target_id'])
+            return {'ok':True,'message':'Connection passed. The integration has not been saved or applied.'}
+        except Exception as error:return {'ok':False,'message':str(error) or 'Connection failed.'}
+    return result
+
+
 @app.post("/api/v1/settings/files/validate")
 def validate_new_configuration_file():
     if not isinstance(SETTINGS, FolderSettings):

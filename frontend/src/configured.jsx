@@ -4,6 +4,7 @@ import { pageLink, resolvePage } from './lib/page-placement.mjs';
 import { readPreference } from './lib/preferences.mjs';
 import { sortRows } from './lib/sort-rows.mjs';
 import Workflow from './workflow';
+import IntegrationSetup from './integration-setup';
 import OperationRuns from './operation-runs';
 import BulkActions from './bulk-actions';
 import {filterRows,rowKey} from './lib/table-tools.mjs';
@@ -99,8 +100,8 @@ function Feature({ target, feature, item, api, revision, selectedNode }) {
   const [page, setPage] = useState(1);
   const [sort, setSort] = useState({column:null, direction:'asc'});
   useEffect(() => {setPage(1);}, [search, pageSize,filters]);
-  const run = (name, inputs) => api('v1/targets/' + encodeURIComponent(target.id) + '/operations/' + encodeURIComponent(name) + '/run',
-    'POST', inputs).then(response => response.result);
+  const run = (name, inputs,options={}) => api('v1/targets/' + encodeURIComponent(target.id) + '/operations/' + encodeURIComponent(name) + '/run',
+    'POST', inputs,options).then(response => response.result);
 
   async function updateResult(raw) {
     setResult(raw);
@@ -344,7 +345,7 @@ function Feature({ target, feature, item, api, revision, selectedNode }) {
   </>;
 }
 
-function Settings({ api, saved }) {
+function Settings({ api, saved,initialPath }) {
   const [config, setConfig] = useState(null);
   const [content, setContent] = useState('');
   const [testResults, setTestResults] = useState(null);
@@ -356,7 +357,7 @@ function Settings({ api, saved }) {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState(null);
   useEffect(() => {
-    api('v1/settings').then(data => { setConfig(data); setContent(data.yaml); })
+    api('v1/settings').then(data => { setConfig(data); setContent(data.yaml);if(initialPath&&data.files?.some(file=>file.path===initialPath)){setSourceFile(initialPath);setSourceContent(data.files.find(file=>file.path===initialPath).yaml);} })
       .catch(error => setStatus({ error: error.message }));
   }, []);
   async function readSource() {
@@ -434,7 +435,7 @@ function Settings({ api, saved }) {
   return <>
     <div className="page-head"><h1>Settings</h1></div>
     <Card className="detail-body">
-      <div className="row-actions"><Button variant="outline" disabled={busy || dirty} onClick={readSource}>Read source files</Button>
+      <div className="row-actions"><Button asChild variant="outline"><a href="#/~integrations">Add integration</a></Button><Button variant="outline" disabled={busy || dirty} onClick={readSource}>Read source files</Button>
         {config?.creatable && <Button variant="outline" disabled={busy || dirty || Boolean(newFile)} onClick={() => {setNewFile({path:'',yaml:'# New Declarack configuration fragment\n'}); setStatus(null);}}>New file</Button>}
         {config?.reloadable && <Button disabled={busy || Boolean(newFile) || dirty} onClick={reloadSource}><RefreshCw aria-hidden="true"/>Reload configuration</Button>}</div>
       {dirty && <Alert>Save or discard your draft before reloading configuration from disk. <Button variant="outline" disabled={busy} onClick={() => {setContent(config.yaml); setSourceContent(sourceOriginal); setStatus(null);}}>Discard draft</Button></Alert>}
@@ -493,14 +494,15 @@ export default function ConfiguredDashboard({ targets, pages = [], environments 
   const globalPages = pages.filter(page => page.top_level !== false);
   const environmentPages = environment ? pages.filter(page => environment.pages.includes(page.id)) : [];
   const targetsPage = targetId === '~targets';
+  const integrationsPage = targetId === '~integrations'&&settings;
   const checksPage = targetId === '~checks';
   const runsPage = targetId === '~runs';
   const batchPage = targetId === '~batches';
   const batch = batches.find(entry=>entry.id===featureId);
   const customPageRoute = targetId === '~pages' || environmentPageRoute;
   const customPage = customPageRoute ? resolvePage(pages,environments,environmentPageRoute ? selectedNode : featureId,environmentPageRoute ? featureId : undefined) : null;
-  const settingsPage = targetId === 'settings' && !featureId && settings;
-  const globalPage = environmentsPage || customPageRoute || settingsPage || targetsPage || checksPage || batchPage || runsPage;
+  const settingsPage = targetId === 'settings' && settings;
+  const globalPage = environmentsPage || customPageRoute || settingsPage || targetsPage || checksPage || batchPage || runsPage || integrationsPage;
   const feature = selected.features.find(feature => feature.id === featureId) || selected.features[0];
   const navigation = new Map();
   for (const entry of globalPage ? [] : selected.features) {
@@ -526,9 +528,9 @@ export default function ConfiguredDashboard({ targets, pages = [], environments 
       </div>)}</nav>
     </aside>
     <div className="workspace">
-      <header className="topbar"><div id="breadcrumb"><span className="truncate">{environmentPageRoute ? environment?.label || 'Environment' : globalPage ? 'Workspace' : selected.label}</span><ChevronRight className="size-4 shrink-0" aria-hidden="true" />{customPageRoute ? <strong>{customPage?.title || 'Custom page'}</strong> : environmentsPage ? <strong>{environment?.label || 'Environments'}</strong> : targetsPage ? <strong>Targets</strong> : batchPage ? <strong>{batch?.title || 'Batch'}</strong> : runsPage ? <strong>Operations</strong> : checksPage ? <strong>Checks</strong> : settingsPage ? <strong>Settings</strong> : feature && <strong>{feature.title}</strong>}</div>
+      <header className="topbar"><div id="breadcrumb"><span className="truncate">{environmentPageRoute ? environment?.label || 'Environment' : globalPage ? 'Workspace' : selected.label}</span><ChevronRight className="size-4 shrink-0" aria-hidden="true" />{integrationsPage?<strong>Add integration</strong>:customPageRoute ? <strong>{customPage?.title || 'Custom page'}</strong> : environmentsPage ? <strong>{environment?.label || 'Environments'}</strong> : targetsPage ? <strong>Targets</strong> : batchPage ? <strong>{batch?.title || 'Batch'}</strong> : runsPage ? <strong>Operations</strong> : checksPage ? <strong>Checks</strong> : settingsPage ? <strong>Settings</strong> : feature && <strong>{feature.title}</strong>}</div>
         {!settingsPage && !batchPage && (globalPage || (feature && !feature.manual)) && <Button variant="outline" onClick={() => setRevision(previous => previous + 1)}><RefreshCw aria-hidden="true" />Refresh</Button>}</header>
-      <main>{customPageRoute ? customPage ? <CustomPage key={JSON.stringify([environment?.id,customPage.id])} definition={customPage} {...{targets, api, evaluate, display, link, revision}}/> : <Alert variant="destructive">Custom page is unavailable in this scope.</Alert> : batchPage ? batch ? <BatchPage key={batch.id} definition={batch} {...{targets,api,evaluate,display}}/> : <Alert>Batch page not found.</Alert> : runsPage ? <OperationRuns key={featureId || 'all'} {...{api,revision}} runId={featureId}/> : checksPage ? <Checks key={featureId || 'all'} {...{api, revision}} checkId={featureId}/> : targetsPage ? <Environments {...{targets, api, evaluate, link, display, revision}}/> : environmentsPage ? <EnvironmentGroups {...{environments, environment, featureId, targets, pages, api, evaluate, link, display, revision}}/> : settingsPage ? <Settings api={api} saved={reload} /> : feature ? <Feature key={JSON.stringify([selected.id, feature.id, item, selectedNode])} {...{ target: selected, feature, item, api, revision, selectedNode }} /> :
+      <main>{integrationsPage?<IntegrationSetup {...{api}} reload={reload}/>:customPageRoute ? customPage ? <CustomPage key={JSON.stringify([environment?.id,customPage.id])} definition={customPage} {...{targets, api, evaluate, display, link, revision}}/> : <Alert variant="destructive">Custom page is unavailable in this scope.</Alert> : batchPage ? batch ? <BatchPage key={batch.id} definition={batch} {...{targets,api,evaluate,display}}/> : <Alert>Batch page not found.</Alert> : runsPage ? <OperationRuns key={featureId || 'all'} {...{api,revision}} runId={featureId}/> : checksPage ? <Checks key={featureId || 'all'} {...{api, revision}} checkId={featureId}/> : targetsPage ? <>{settings&&<div className="mb-4"><Button asChild><a href="#/~integrations">Add integration</a></Button></div>}<Environments {...{targets, api, evaluate, link, display, revision}}/></> : environmentsPage ? <EnvironmentGroups {...{environments, environment, featureId, targets, pages, api, evaluate, link, display, revision}}/> : settingsPage ? <Settings key={featureId||"merged"} initialPath={featureId} api={api} saved={reload} /> : feature ? <Feature key={JSON.stringify([selected.id, feature.id, item, selectedNode])} {...{ target: selected, feature, item, api, revision, selectedNode }} /> :
         <Alert>No features are enabled for this target.</Alert>}</main>
     </div>
   </>;

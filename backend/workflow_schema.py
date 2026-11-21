@@ -1,5 +1,7 @@
 """Validation for reusable workflow extensions, independent of resource adapters."""
 import jsonata
+import re
+import math
 from backend.dashboard_core import ConfigError, mapping
 
 
@@ -7,6 +9,8 @@ def validate_workflow(workflow, context):
     if not workflow:return
     if not isinstance(workflow.get('fields',[]),list):raise ConfigError(f'{context}: workflow fields must be a list.')
     if type(workflow.get('embedded',False)) is not bool:raise ConfigError(f'{context}: embedded must be boolean.')
+    from backend.form_options import dependencies
+    dependencies(workflow.get('fields',[]),context)
     defaults=mapping(workflow.get('defaults',{}),context)
     for provider,values in mapping(workflow.get('defaults_by_provider',{}),context).items():
         if not isinstance(provider,str):raise ConfigError(f'{context}: invalid workflow provider.')
@@ -28,6 +32,18 @@ def validate_workflow(workflow, context):
         field=mapping(field,context)
         if not isinstance(field.get('key'),str):raise ConfigError(f'{context}: field requires a key.')
         expressions.extend(mapping(field.get('reset_map',{}),context).values())
+        for flag in ('allow_custom','integer','required'):
+            if flag in field and type(field[flag]) is not bool:raise ConfigError(f'{context}: {flag} must be boolean.')
+        for bound in ('min','max'):
+            if bound in field and (type(field[bound]) not in (int,float) or not math.isfinite(field[bound])):raise ConfigError(f'{context}: invalid numeric bound.')
+        if field.get('min',float('-inf'))>field.get('max',float('inf')):raise ConfigError(f'{context}: reversed numeric bounds.')
+        if 'max_length' in field and (type(field['max_length']) is not int or not 1<=field['max_length']<=65536):raise ConfigError(f'{context}: invalid maximum text length.')
+        if 'pattern' in field:
+            if not isinstance(field['pattern'],str) or len(field['pattern'])>256:raise ConfigError(f'{context}: invalid field pattern.')
+            try:re.compile(field['pattern'])
+            except re.error as error:raise ConfigError(f'{context}: invalid field pattern.') from error
+        if 'format' in field and field['format']!='jsonata':raise ConfigError(f'{context}: unsupported field format.')
+        if field.get('type')=='select' and not field.get('options_from') and not isinstance(field.get('choices'),dict):raise ConfigError(f'{context}: select fields require choices or options_from.')
         if field.get('type') in ('key-value','collection','string-list'):
             if type(field.get('max_items',256)) is not int or not 1<=field.get('max_items',256)<=1000:raise ConfigError(f'{context}: invalid structured row limit.')
             if field.get('type')=='collection' and (not isinstance(field.get('item_fields'),list) or not field['item_fields']):raise ConfigError(f'{context}: collections require item_fields.')

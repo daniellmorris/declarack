@@ -1,0 +1,478 @@
+integration_templates:
+  http.grafana:
+    title: Grafana
+    description: Read-only Grafana inventory. Credential files are mounted in Declarack.
+    fields:
+    - key: base_url
+      label: API origin
+      required: true
+      default: https://grafana.example.com
+    - key: bearer_token_file
+      label: Mounted bearer token file (optional)
+      description: Use HTTPS when a credential file is supplied.
+    document:
+      targets:
+        '{{id}}':
+          label: '{{label}}'
+          connection: http
+          base_url: '{{base_url}}'
+          features:
+          - '{{id}}.dashboards'
+          bearer_token_file: '{{bearer_token_file}}'
+      operations:
+        '{{id}}.dashboards.read':
+          bindings:
+            http:
+              executor: http.request
+              path: /api/search
+              query:
+                type: dash-db
+                limit: 1000
+                page: 1
+      features:
+        '{{id}}.dashboards':
+          title: Dashboards
+          group: Monitoring
+          operation: '{{id}}.dashboards.read'
+          rows: $
+          columns:
+          - label: Title
+            value: title
+          - label: Folder
+            value: folderTitle
+          - label: UID
+            value: uid
+          - label: Tags
+            value: $join(tags, ", ")
+          - label: Grafana path
+            value: url
+            truncate: true
+          environment:
+            cards:
+            - label: Dashboards returned
+              value: $count($)
+              caption: '"First page, up to 1000 visible dashboards"'
+  http.prometheus:
+    title: Prometheus
+    description: Read-only Prometheus inventory. Credential files are mounted in Declarack.
+    fields:
+    - key: base_url
+      label: API origin
+      required: true
+      default: https://prometheus.example.com
+    - key: bearer_token_file
+      label: Mounted bearer token file (optional)
+      description: Use HTTPS when a credential file is supplied.
+    document:
+      targets:
+        '{{id}}':
+          label: '{{label}}'
+          connection: http
+          base_url: '{{base_url}}'
+          features:
+          - '{{id}}.targets'
+          - '{{id}}.alerts'
+          bearer_token_file: '{{bearer_token_file}}'
+      operations:
+        '{{id}}.targets.read':
+          bindings:
+            http:
+              executor: http.request
+              path: /api/v1/targets
+              query:
+                state: active
+        '{{id}}.alerts.read':
+          bindings:
+            http:
+              executor: http.request
+              path: /api/v1/alerts
+      features:
+        '{{id}}.targets':
+          title: Scrape targets
+          group: Monitoring
+          operation: '{{id}}.targets.read'
+          rows: data.activeTargets
+          columns:
+          - label: Job
+            value: labels.job
+          - label: Instance
+            value: labels.instance
+          - label: Health
+            value: health
+            badges:
+              up: active
+              down: destructive
+              unknown: muted
+          - label: Endpoint
+            value: scrapeUrl
+            truncate: true
+          - label: Last scrape
+            value: lastScrape
+          - label: Last error
+            value: lastError
+            truncate: true
+          environment:
+            cards:
+            - label: Targets
+              value: $count(data.activeTargets)
+            - label: Up
+              value: $count(data.activeTargets[health = "up"])
+            - label: Not up
+              value: $count(data.activeTargets[health != "up"])
+              tone: '$count(data.activeTargets[health != "up"]) > 0 ? "destructive" : null'
+        '{{id}}.alerts':
+          title: Active alerts
+          group: Monitoring
+          operation: '{{id}}.alerts.read'
+          rows: data.alerts
+          columns:
+          - label: Alert
+            value: labels.alertname
+          - label: State
+            value: state
+            badges:
+              firing: destructive
+              pending: muted
+          - label: Instance
+            value: labels.instance
+          - label: Summary
+            value: annotations.summary
+            truncate: true
+          - label: Active since
+            value: activeAt
+          environment:
+            cards:
+            - label: Firing alerts
+              value: $count(data.alerts[state = "firing"])
+              tone: '$count(data.alerts[state = "firing"]) > 0 ? "destructive" : null'
+            - label: Pending alerts
+              value: $count(data.alerts[state = "pending"])
+  http.api:
+    title: Custom HTTP API
+    description: Start a table backed by a JSON endpoint, then customize its YAML columns and operations.
+    fields:
+    - key: base_url
+      label: API origin
+      required: true
+      default: https://api.example.com
+    - key: path
+      label: Resource endpoint
+      required: true
+      pattern: ^/
+      default: /items
+    - key: rows
+      label: JSONata rows expression
+      required: true
+      default: items
+      format: jsonata
+    - key: bearer_token_file
+      label: Mounted bearer token file (optional)
+    document:
+      targets:
+        '{{id}}':
+          label: '{{label}}'
+          connection: http
+          base_url: '{{base_url}}'
+          bearer_token_file: '{{bearer_token_file}}'
+          features:
+          - '{{id}}.resources'
+      operations:
+        '{{id}}.list':
+          bindings:
+            http:
+              executor: http.request
+              path: '{{path}}'
+      features:
+        '{{id}}.resources':
+          title: '{{label}}'
+          group: Workspace
+          operation: '{{id}}.list'
+          rows: '{{rows}}'
+          columns:
+          - label: Resource
+            value: $
+  http.grafana-ssh:
+    title: Grafana through SSH
+    description: Read-only Grafana inventory. Credential files are mounted in Declarack. Uses an SSH tunnel
+      to the API origin from the remote host.
+    fields:
+    - key: base_url
+      label: API origin
+      required: true
+      default: https://grafana.example.com
+    - key: bearer_token_file
+      label: Mounted bearer token file (optional)
+      description: Use HTTPS when a credential file is supplied.
+    - key: host
+      label: SSH host
+      required: true
+    - key: port
+      label: SSH port
+      type: number
+      integer: true
+      min: 1
+      max: 65535
+      default: 22
+    - key: user
+      label: SSH user
+      required: true
+      default: root
+    - key: identity_file
+      label: Mounted SSH identity file
+      required: true
+      pattern: ^/
+      default: /run/secrets/ssh_key
+    - key: known_hosts_file
+      label: Mounted known_hosts file
+      required: true
+      pattern: ^/
+      default: /etc/declarack/known_hosts
+    document:
+      targets:
+        '{{id}}':
+          label: '{{label}}'
+          connection: http
+          base_url: '{{base_url}}'
+          features:
+          - '{{id}}.dashboards'
+          bearer_token_file: '{{bearer_token_file}}'
+          ssh_tunnel:
+            host: '{{host}}'
+            port: '{{port}}'
+            user: '{{user}}'
+            identity_file: '{{identity_file}}'
+            known_hosts_file: '{{known_hosts_file}}'
+      operations:
+        '{{id}}.dashboards.read':
+          bindings:
+            http:
+              executor: http.request
+              path: /api/search
+              query:
+                type: dash-db
+                limit: 1000
+                page: 1
+      features:
+        '{{id}}.dashboards':
+          title: Dashboards
+          group: Monitoring
+          operation: '{{id}}.dashboards.read'
+          rows: $
+          columns:
+          - label: Title
+            value: title
+          - label: Folder
+            value: folderTitle
+          - label: UID
+            value: uid
+          - label: Tags
+            value: $join(tags, ", ")
+          - label: Grafana path
+            value: url
+            truncate: true
+          environment:
+            cards:
+            - label: Dashboards returned
+              value: $count($)
+              caption: '"First page, up to 1000 visible dashboards"'
+  http.prometheus-ssh:
+    title: Prometheus through SSH
+    description: Read-only Prometheus inventory. Credential files are mounted in Declarack. Uses an SSH
+      tunnel to the API origin from the remote host.
+    fields:
+    - key: base_url
+      label: API origin
+      required: true
+      default: https://prometheus.example.com
+    - key: bearer_token_file
+      label: Mounted bearer token file (optional)
+      description: Use HTTPS when a credential file is supplied.
+    - key: host
+      label: SSH host
+      required: true
+    - key: port
+      label: SSH port
+      type: number
+      integer: true
+      min: 1
+      max: 65535
+      default: 22
+    - key: user
+      label: SSH user
+      required: true
+      default: root
+    - key: identity_file
+      label: Mounted SSH identity file
+      required: true
+      pattern: ^/
+      default: /run/secrets/ssh_key
+    - key: known_hosts_file
+      label: Mounted known_hosts file
+      required: true
+      pattern: ^/
+      default: /etc/declarack/known_hosts
+    document:
+      targets:
+        '{{id}}':
+          label: '{{label}}'
+          connection: http
+          base_url: '{{base_url}}'
+          features:
+          - '{{id}}.targets'
+          - '{{id}}.alerts'
+          bearer_token_file: '{{bearer_token_file}}'
+          ssh_tunnel:
+            host: '{{host}}'
+            port: '{{port}}'
+            user: '{{user}}'
+            identity_file: '{{identity_file}}'
+            known_hosts_file: '{{known_hosts_file}}'
+      operations:
+        '{{id}}.targets.read':
+          bindings:
+            http:
+              executor: http.request
+              path: /api/v1/targets
+              query:
+                state: active
+        '{{id}}.alerts.read':
+          bindings:
+            http:
+              executor: http.request
+              path: /api/v1/alerts
+      features:
+        '{{id}}.targets':
+          title: Scrape targets
+          group: Monitoring
+          operation: '{{id}}.targets.read'
+          rows: data.activeTargets
+          columns:
+          - label: Job
+            value: labels.job
+          - label: Instance
+            value: labels.instance
+          - label: Health
+            value: health
+            badges:
+              up: active
+              down: destructive
+              unknown: muted
+          - label: Endpoint
+            value: scrapeUrl
+            truncate: true
+          - label: Last scrape
+            value: lastScrape
+          - label: Last error
+            value: lastError
+            truncate: true
+          environment:
+            cards:
+            - label: Targets
+              value: $count(data.activeTargets)
+            - label: Up
+              value: $count(data.activeTargets[health = "up"])
+            - label: Not up
+              value: $count(data.activeTargets[health != "up"])
+              tone: '$count(data.activeTargets[health != "up"]) > 0 ? "destructive" : null'
+        '{{id}}.alerts':
+          title: Active alerts
+          group: Monitoring
+          operation: '{{id}}.alerts.read'
+          rows: data.alerts
+          columns:
+          - label: Alert
+            value: labels.alertname
+          - label: State
+            value: state
+            badges:
+              firing: destructive
+              pending: muted
+          - label: Instance
+            value: labels.instance
+          - label: Summary
+            value: annotations.summary
+            truncate: true
+          - label: Active since
+            value: activeAt
+          environment:
+            cards:
+            - label: Firing alerts
+              value: $count(data.alerts[state = "firing"])
+              tone: '$count(data.alerts[state = "firing"]) > 0 ? "destructive" : null'
+            - label: Pending alerts
+              value: $count(data.alerts[state = "pending"])
+  http.api-ssh:
+    title: Custom HTTP API through SSH
+    description: Start a table backed by a JSON endpoint, then customize its YAML columns and operations.
+      Uses an SSH tunnel to the API origin from the remote host.
+    fields:
+    - key: base_url
+      label: API origin
+      required: true
+      default: https://api.example.com
+    - key: path
+      label: Resource endpoint
+      required: true
+      pattern: ^/
+      default: /items
+    - key: rows
+      label: JSONata rows expression
+      required: true
+      default: items
+      format: jsonata
+    - key: bearer_token_file
+      label: Mounted bearer token file (optional)
+    - key: host
+      label: SSH host
+      required: true
+    - key: port
+      label: SSH port
+      type: number
+      integer: true
+      min: 1
+      max: 65535
+      default: 22
+    - key: user
+      label: SSH user
+      required: true
+      default: root
+    - key: identity_file
+      label: Mounted SSH identity file
+      required: true
+      pattern: ^/
+      default: /run/secrets/ssh_key
+    - key: known_hosts_file
+      label: Mounted known_hosts file
+      required: true
+      pattern: ^/
+      default: /etc/declarack/known_hosts
+    document:
+      targets:
+        '{{id}}':
+          label: '{{label}}'
+          connection: http
+          base_url: '{{base_url}}'
+          bearer_token_file: '{{bearer_token_file}}'
+          features:
+          - '{{id}}.resources'
+          ssh_tunnel:
+            host: '{{host}}'
+            port: '{{port}}'
+            user: '{{user}}'
+            identity_file: '{{identity_file}}'
+            known_hosts_file: '{{known_hosts_file}}'
+      operations:
+        '{{id}}.list':
+          bindings:
+            http:
+              executor: http.request
+              path: '{{path}}'
+      features:
+        '{{id}}.resources':
+          title: '{{label}}'
+          group: Workspace
+          operation: '{{id}}.list'
+          rows: '{{rows}}'
+          columns:
+          - label: Resource
+            value: $

@@ -23,6 +23,10 @@ portal without writing a new frontend for every integration.
 
 ## Start with a configuration
 
+Already running with a writable configuration folder? Open **Targets → Add integration**
+to generate and review a Docker, Swarm, SSH, Grafana, Prometheus or HTTP API configuration.
+Save it as a new YAML fragment, then reload.
+
 | Your use case | Included starting point |
 | --- | --- |
 | Standalone Docker / Compose apps | [Docker management](configurations/docker.yaml) |
@@ -295,3 +299,5 @@ for reusable row editors, adapter plans, recovery behavior and container recreat
 
 [Tables, bulk actions and charts](docs/TABLES_BULK_AND_CHARTS.md) explains reviewed
 resource selection, CSV/JSON exports and multi-source chart configuration.
+
+See [integration templates and dynamic form options](docs/TEMPLATES_AND_DYNAMIC_FORMS.md) for the Add integration workflow, adapter-owned presets, dependent dropdowns and validation.

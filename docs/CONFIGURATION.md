@@ -1016,3 +1016,5 @@ Features can opt row actions into reviewed bulk execution. Custom pages can defi
 line/bar charts and browser-driven refresh intervals. See the complete
 [tables, bulk actions and charts reference](TABLES_BULK_AND_CHARTS.md) for schemas,
 examples, execution guarantees, and limits.
+
+See [integration templates and dynamic form options](TEMPLATES_AND_DYNAMIC_FORMS.md) for the Add integration workflow, adapter-owned presets, dependent dropdowns and validation.

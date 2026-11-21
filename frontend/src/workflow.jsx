@@ -1,5 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { initializeForm, normalizeForm, workflowDefaults, mappedReset } from './lib/workflow-values.mjs';
+import DynamicSelect from './components/ui/dynamic-select';
+import {dependentFields} from './lib/form-options.mjs';
 import StructuredField from './components/ui/structured-field';
 import {RunSteps} from './operation-runs';
 import {awaitOperationRun} from './lib/operation-run.mjs';
@@ -28,6 +30,7 @@ export default function Workflow({ definition, feature, creating, entry, nodes, 
   const [output, setOutput] = useState('');
   const [busy, setBusy] = useState(false);
   const [dirty, setDirty] = useState(false);
+  const [optionStates,setOptionStates]=useState({});
   const context = { form:normalized.values, entry: { running: false, ...entry }, creating, results, provider: feature.provider };
   const visibleFields = definition.fields.filter(field => matches(context, field.when));
   useEffect(() => {
@@ -46,22 +49,29 @@ export default function Workflow({ definition, feature, creating, entry, nodes, 
   async function change(field, value) {
     if(pendingReset.current)return;
     const generation=++resets.current;
-    setForm(current => ({ ...current, [field.key]: value }));
+    const cleared=dependentFields(definition.fields,[field.key]);
+    setForm(current => ({ ...current, [field.key]: value,...Object.fromEntries(cleared.map(key=>[key,''])) }));
     setConfirmation(null);setActiveRun(null);setRunId(null);
-    if (field.changes_source || definition.review) {
+    if (field.changes_source || definition.review || cleared.length) {
       setDirty(true);
       setResults({});
     }
     if (field.reset) {
-      setForm(current => ({ ...current, ...field.reset }));
+      setForm(current => ({ ...current, ...field.reset,...Object.fromEntries(dependentFields(definition.fields,Object.keys(field.reset)).map(key=>[key,''])) }));
       setResults(current => Object.fromEntries(Object.entries(current).filter(([key]) => !field.reset_results?.includes(key))));
     }
     if(field.reset_map) {
       pendingReset.current=true;setResetting(true);
-      try {const values=await mappedReset(field,{...context,form:{...normalized.values,[field.key]:value}},evaluate);if(resets.current===generation)setForm(current=>({...current,...values}));}
+      try {const values=await mappedReset(field,{...context,form:{...normalized.values,[field.key]:value}},evaluate);if(resets.current===generation)setForm(current=>({...current,...values,...Object.fromEntries(dependentFields(definition.fields,Object.keys(values)).map(key=>[key,'']))}));}
       catch(error){setError(error.message);}
       finally{pendingReset.current=false;setResetting(false);}
     }
+  }
+
+  function fieldError(field) {
+    if(normalized.errors[field.key])return normalized.errors[field.key];
+    if(field.options_from&&!field.required&&(form[field.key]===undefined||form[field.key]===null||form[field.key]===''))return;
+    if(field.options_from&&!field.allow_custom){const source=optionStates[field.key];if(source?.state!=='ready')return 'Load valid options before continuing.';if(form[field.key]&&!source.values.includes(String(form[field.key])))return 'Choose a value from the loaded options.';}
   }
 
   async function fileValue(field, file) {
@@ -78,7 +88,7 @@ export default function Workflow({ definition, feature, creating, entry, nodes, 
 
   async function execute(action) {
     const inputs = { ...action.values };
-    if(initializing || pendingReset.current || visibleFields.some(field=>normalized.errors[field.key])) {setError('Correct the JSON fields before continuing.');return;}
+    if(initializing || pendingReset.current || visibleFields.some(field=>fieldError(field))) {setError('Correct the form fields before continuing.');return;}
     try {
       for(const [name,expression] of Object.entries(action.map || {})) inputs[name]=await evaluate(expression,context);
     } catch(err) {setError(err.message);return;}
@@ -119,6 +129,7 @@ export default function Workflow({ definition, feature, creating, entry, nodes, 
   function renderField(field) {
         const value = form[field.key];
         const disabled = busy || resetting || initializing || (field.locked && matches(context, field.locked));
+        if(field.options_from)return <div key={field.key}><DynamicSelect {...{field,value,context,run,evaluate,disabled}} onChange={value=>change(field,value)} onStatus={status=>setOptionStates(previous=>JSON.stringify(previous[field.key])===JSON.stringify(status)?previous:{...previous,[field.key]:status})}/>{normalized.errors[field.key]&&<p className="text-xs text-destructive">{normalized.errors[field.key]}</p>}</div>;
         if (field.type === 'selection') {
           const choices = read(context, field.source);
           return <Alert className="space-y-3" key={field.key}>
@@ -144,22 +155,23 @@ export default function Workflow({ definition, feature, creating, entry, nodes, 
           {field.type === 'textarea' ? <Textarea value={value || ''} rows={field.rows || 7} spellCheck={false}
             disabled={disabled} onChange={event => change(field, event.target.value)} /> :
             field.type === 'select' ? <Select value={value || ''} disabled={disabled}
-              onChange={event => change(field, event.target.value)}>{Object.entries(field.choices).map(([option, label]) =>
+              onChange={event => change(field, event.target.value)}>{Object.entries(field.choices||{}).map(([option, label]) =>
                 <option key={option} value={option}>{label}</option>)}</Select> :
               field.type === 'node-picker' ? <Select value={value || ''} disabled={disabled}
               onChange={event => change(field, event.target.value)}><option value="">Choose a node</option>
               {nodes.map(node => <option key={node.ID} value={node.ID}>{node.Description?.Hostname || node.ID}</option>)}
             </Select> :
             field.type === 'file' ? <Input type="file" disabled={disabled} onChange={event => fileValue(field, event.target.files[0])} /> :
-                <Input type={field.type || 'text'} value={value || ''} disabled={disabled} autoComplete={field.type === 'password' ? 'new-password' : 'off'}
-                  onChange={event => change(field, event.target.value)} />}
+                <Input type={field.type || 'text'} min={field.min} max={field.max} step={field.integer?1:undefined} maxLength={field.max_length} value={value ?? ''} disabled={disabled} autoComplete={field.type === 'password' ? 'new-password' : 'off'}
+                  onChange={event => change(field, field.type==='number'&&event.target.value!==''?Number(event.target.value):event.target.value)} />}
+          {normalized.errors[field.key]&&<small className="text-destructive">{normalized.errors[field.key]}</small>}
           {field.description && <small className="text-muted-foreground">{field.description}</small>}
         </label>;
   }
 
   function renderAction(action) {
         const message = action.confirmation || action.confirmation_by?.choices[read(context, action.confirmation_by.field)];
-        const disabled = busy || resetting || initializing || visibleFields.some(field=>normalized.errors[field.key]) || (action.clean && dirty) || (action.needs && !present(read(context, action.needs)))
+        const disabled = busy || resetting || initializing || visibleFields.some(field=>fieldError(field)) || (action.clean && dirty) || (action.needs && !present(read(context, action.needs)))
           || (action.disabled && present(read(context, action.disabled)));
         return <Button key={action.label} variant={action.variant || (action.primary ? 'default' : 'outline')} title={action.help || message || action.label} disabled={disabled}
           onClick={() => message ? setConfirmation({ action, message }) : execute(action)}><ActionLabel action={action}/></Button>;
