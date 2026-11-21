@@ -63,3 +63,12 @@ class OperationRuns(unittest.TestCase):
         record=wait(self.store,result['run_id'])
         self.assertEqual(recovered,[True]);self.assertEqual(record['recovery'][0]['status'],'completed')
         self.assertIn('journal update failed',record['error'])
+    def test_bulk_journal_failure_stops_further_normal_mutations(self):
+        original=self.store.save;called=[]
+        def fail_journal(id,**values):
+            if 'steps' in values and json.loads(values['steps'])[1]['status']=='running':raise RuntimeError('database locked')
+            return original(id,**values)
+        self.store.save=fail_journal
+        result=self.store.start(target='host',resource='bulk-journal',steps=[Step('one','One',lambda ctx:called.append('one')),Step('two','Two',lambda ctx:called.append('two'))],continue_on_error=True)
+        record=wait(self.store,result['run_id'])
+        self.assertEqual(called,['one']);self.assertEqual(record['status'],'failed')

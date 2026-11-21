@@ -1,4 +1,3 @@
-# Complete custom page example. Mount the production socket and edit the Prometheus origin.
 targets:
   lab:
     label: Local Docker
@@ -143,8 +142,7 @@ pages:
       sources:
       - alerts
       value: $count(data.alerts.data.alerts[state = "firing"])
-      tone: '$count(data.alerts.data.alerts[state = "firing"]) > 0 ? "destructive"
-        : null'
+      tone: '$count(data.alerts.data.alerts[state = "firing"]) > 0 ? "destructive" : null'
     panels:
     - title: Production services
       sources:
@@ -179,6 +177,15 @@ pages:
       - label: Image
         value: Image
         truncate: true
+      filters:
+      - key: state
+        label: State
+        value: State
+        choices:
+          running: Running
+          exited: Stopped
+          created: Created
+          paused: Paused
     - title: Active alerts
       sources:
       - alerts
@@ -195,3 +202,27 @@ pages:
         value: annotations.summary
         truncate: true
       wide: true
+    refresh_interval: 30
+    charts:
+    - title: Workloads across targets
+      type: bar
+      sources:
+      - local_containers
+      - production_services
+      rows: '[{"target":"Local Docker","count":$count(data.local_containers)},{"target":"Production
+        Swarm","count":$count(data.production_services)}]'
+      x: target
+      series:
+      - label: Workloads
+        value: count
+    - title: Production service replicas
+      type: bar
+      sources:
+      - production_services
+      rows: data.production_services
+      x: Spec.Name
+      series:
+      - label: Running
+        value: ServiceStatus.RunningTasks
+      - label: Desired
+        value: ServiceStatus.DesiredTasks

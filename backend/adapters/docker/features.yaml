@@ -34,11 +34,11 @@ features:
       operation: networks.remove
       row:
         id: Id
-      confirmation: Remove this network? Docker will reject removal if endpoints are
-        attached.
+      confirmation: Remove this network? Docker will reject removal if endpoints are attached.
       icon: trash
       help: Remove this network? Docker will reject removal if endpoints are attached.
       variant: destructive
+      bulk: true
     - label: Connect container
       operation: networks.connect
       icon: network
@@ -95,8 +95,8 @@ features:
         label: Advanced network options (Docker create JSON)
         type: json
         rows: 10
-        description: Set IPAM (subnets/gateways), Labels, Options, or EnableIPv6.
-          Name, Driver, Internal and Attachable are supplied by the fields above.
+        description: Set IPAM (subnets/gateways), Labels, Options, or EnableIPv6. Name, Driver,
+          Internal and Attachable are supplied by the fields above.
       actions:
       - label: Create network
         operation: networks.create
@@ -117,6 +117,15 @@ features:
     group_by_provider:
       docker_standalone: Engine
       docker_swarm: Swarm
+    filters:
+    - key: driver
+      label: Driver
+      value: Driver
+      choices:
+        bridge: Bridge
+        overlay: Overlay
+        host: Host
+        'null': None
   containers:
     title: Local containers
     operation: containers.list
@@ -152,8 +161,8 @@ features:
     - label: Status
       value: Status
     - label: Ports
-      value: '$join(Ports[PrivatePort].($string(PublicPort ? PublicPort : PrivatePort)
-        & "/" & Type), ", ")'
+      value: '$join(Ports[PrivatePort].($string(PublicPort ? PublicPort : PrivatePort) & "/"
+        & Type), ", ")'
       truncate: true
     - label: Created
       value: $fromMillis(Created * 1000)
@@ -209,6 +218,7 @@ features:
       icon: play
       help: Start this container?
       enabled_when: State = "exited" or State = "created"
+      bulk: true
     - label: Stop container
       operation: containers.stop
       row:
@@ -217,6 +227,7 @@ features:
       icon: stop
       help: Stop this container? Applications may become unavailable.
       enabled_when: State = "running"
+      bulk: true
     - label: Restart container
       operation: containers.restart
       row:
@@ -225,17 +236,18 @@ features:
       icon: restart
       help: Restart this container? Applications will be briefly interrupted.
       enabled_when: State = "running"
+      bulk: true
     - label: Remove container
       operation: containers.remove
       row:
         id: Id
-      confirmation: Remove this stopped container? Its writable layer will be deleted;
-        volumes are retained.
-      icon: trash
-      help: Remove this stopped container? Its writable layer will be deleted; volumes
+      confirmation: Remove this stopped container? Its writable layer will be deleted; volumes
         are retained.
+      icon: trash
+      help: Remove this stopped container? Its writable layer will be deleted; volumes are retained.
       variant: destructive
       enabled_when: State != "running" and State != "paused"
+      bulk: true
     - label: Pause container
       operation: containers.pause
       icon: pause
@@ -244,6 +256,7 @@ features:
         id: Id
       confirmation: Suspend all container processes without stopping them.
       enabled_when: State = "running"
+      bulk: true
     - label: Resume container
       operation: containers.unpause
       icon: play
@@ -252,6 +265,7 @@ features:
         id: Id
       confirmation: Resume a paused container.
       enabled_when: State = "paused"
+      bulk: true
     - label: Rename container
       operation: containers.rename
       icon: edit
@@ -269,8 +283,8 @@ features:
     - label: Open terminal
       operation: containers.terminal.open
       icon: terminal
-      help: Open an interactive shell in this engine-local container. The shell must
-        exist in its image.
+      help: Open an interactive shell in this engine-local container. The shell must exist in
+        its image.
       row:
         id: Id
       terminal:
@@ -327,15 +341,15 @@ features:
       - key: image
         label: Local image reference
         required: true
-        description: Pull the image first. The container is created stopped; advanced
-          options can override image defaults.
+        description: Pull the image first. The container is created stopped; advanced options
+          can override image defaults.
       - key: options
         label: Advanced container options (Docker create JSON)
         type: json
         rows: 14
-        description: Set Env, Cmd, Entrypoint, Labels, ExposedPorts, Healthcheck,
-          HostConfig (binds, ports, restart policy and limits), or NetworkingConfig.
-          Image is supplied above.
+        description: Set Env, Cmd, Entrypoint, Labels, ExposedPorts, Healthcheck, HostConfig
+          (binds, ports, restart policy and limits), or NetworkingConfig. Image is supplied
+          above.
       actions:
       - label: Create container
         operation: containers.create
@@ -406,17 +420,17 @@ features:
         - key: image
           label: Local image reference
           required: true
-          description: Pull the image first. The container is created stopped; advanced
-            options can override image defaults.
+          description: Pull the image first. The container is created stopped; advanced options
+            can override image defaults.
           section: basic
           changes_source: true
         - key: options
           label: Advanced container options (Docker create JSON)
           type: json
           rows: 14
-          description: Set Env, Cmd, Entrypoint, Labels, ExposedPorts, Healthcheck,
-            HostConfig (binds, ports, restart policy and limits), or NetworkingConfig.
-            Image is supplied above.
+          description: Set Env, Cmd, Entrypoint, Labels, ExposedPorts, Healthcheck, HostConfig
+            (binds, ports, restart policy and limits), or NetworkingConfig. Image is supplied
+            above.
           section: advanced
           when:
             creating: true
@@ -499,8 +513,8 @@ features:
           type: json
           section: advanced
           rows: 12
-          description: Image, Env, Labels and Cmd are controlled by the fields above.
-            Other config fields are preserved.
+          description: Image, Env, Labels and Cmd are controlled by the fields above. Other
+            config fields are preserved.
           when:
             creating: false
           locked:
@@ -511,9 +525,8 @@ features:
           type: json
           section: advanced
           rows: 12
-          description: Normalized explicit Mounts, resource limits and ports. Use
-            Mounts rather than Binds/VolumesFrom. PortBindings are controlled by the
-            published-port rows.
+          description: Normalized explicit Mounts, resource limits and ports. Use Mounts rather
+            than Binds/VolumesFrom. PortBindings are controlled by the published-port rows.
           when:
             creating: false
           locked:
@@ -524,8 +537,8 @@ features:
           type: json
           section: advanced
           rows: 10
-          description: Endpoint settings for existing networks. Duplicate drops copied
-            static addresses and aliases by default.
+          description: Endpoint settings for existing networks. Duplicate drops copied static
+            addresses and aliases by default.
           when:
             creating: false
           locked:
@@ -608,8 +621,8 @@ features:
             digest: results.preview.digest
           needs: results.preview
           clean: true
-          confirmation: Execute this reviewed container plan? Replacement stops the
-            original and keeps it as a backup. Shared storage changes cannot be undone.
+          confirmation: Execute this reviewed container plan? Replacement stops the original
+            and keeps it as a backup. Shared storage changes cannot be undone.
           await_run: true
           open_result: container_id
           when:
@@ -617,6 +630,16 @@ features:
           section: review
           primary: true
           icon: edit
+    filters:
+    - key: state
+      label: State
+      value: State
+      choices:
+        running: Running
+        exited: Stopped
+        created: Created
+        paused: Paused
+        restarting: Restarting
   images:
     title: Images
     operation: images.list
@@ -633,8 +656,8 @@ features:
       value: Id
       truncate: true
     - label: Local size
-      value: '($exists(Size) ? ($string($round(Size / (Size >= 1000000000 ? 1000000000
-        : 1000000), 2)) & (Size >= 1000000000 ? " GB" : " MB")) : "—")'
+      value: '($exists(Size) ? ($string($round(Size / (Size >= 1000000000 ? 1000000000 : 1000000),
+        2)) & (Size >= 1000000000 ? " GB" : " MB")) : "—")'
       sort_value: Size
     - label: Created
       value: $fromMillis(Created * 1000)
@@ -646,12 +669,11 @@ features:
       operation: images.remove
       row:
         id: Id
-      confirmation: Remove this local image? Docker will reject removal if it is still
-        in use.
+      confirmation: Remove this local image? Docker will reject removal if it is still in use.
       icon: trash
-      help: Remove this local image? Docker will reject removal if it is still in
-        use.
+      help: Remove this local image? Docker will reject removal if it is still in use.
       variant: destructive
+      bulk: true
     - label: Tag image
       operation: images.tag
       icon: tag
@@ -699,8 +721,8 @@ features:
       - key: reference
         label: Image reference
         required: true
-        description: Repository with tag or digest, for example alpine:3.22. Uses
-          the dashboard Docker CLI registry credentials.
+        description: Repository with tag or digest, for example alpine:3.22. Uses the dashboard
+          Docker CLI registry credentials.
       actions:
       - label: Pull image
         operation: images.pull
@@ -718,8 +740,7 @@ features:
     columns:
     - label: Local image layers
       value: '($exists(LayersSize) ? ($string($round(LayersSize / (LayersSize >= 1000000000
-        ? 1000000000 : 1000000), 2)) & (LayersSize >= 1000000000 ? " GB" : " MB"))
-        : "—")'
+        ? 1000000000 : 1000000), 2)) & (LayersSize >= 1000000000 ? " GB" : " MB")) : "—")'
       sort_value: LayersSize
     - label: Images
       value: $count(Images)
@@ -732,16 +753,17 @@ features:
   volumes:
     title: Volumes
     operation: volumes.list
-    rows: 'nodes ? [nodes.result.items] : items'
+    rows: '($items := nodes ? [nodes.result.items] : items; $items.($merge([$,{"_selection_key":node_id
+      & ":" & name}])))'
     columns:
     - label: Name
       value: name
       truncate: true
     - label: Size
-      value: 'size_status = "available" ? (size_bytes > 0 and size_bytes < 10000 ?
-        "<0.01 MB" : ($string($round(size_bytes / (size_bytes >= 1000000000 ? 1000000000
-        : 1000000), 2)) & (size_bytes >= 1000000000 ? " GB" : " MB"))) : (size_status
-        = "unavailable" ? "Unavailable" : "Not collected")'
+      value: 'size_status = "available" ? (size_bytes > 0 and size_bytes < 10000 ? "<0.01 MB"
+        : ($string($round(size_bytes / (size_bytes >= 1000000000 ? 1000000000 : 1000000), 2))
+        & (size_bytes >= 1000000000 ? " GB" : " MB"))) : (size_status = "unavailable" ? "Unavailable"
+        : "Not collected")'
       sort_value: size_bytes
     - label: Node
       value: node_name
@@ -771,8 +793,8 @@ features:
     - label: Collect volume sizes
       operation: volumes.sizes
       icon: activity
-      help: Measure volume disk usage on the selected node or all nodes. This can
-        take longer than inventory collection.
+      help: Measure volume disk usage on the selected node or all nodes. This can take longer
+        than inventory collection.
       immediate: true
       result: replace
     - label: Remove volume
@@ -785,6 +807,7 @@ features:
       icon: trash
       help: Remove this volume and its data?
       variant: destructive
+      bulk: true
     - label: Inspect JSON
       operation: volumes.raw
       icon: json
@@ -824,3 +847,4 @@ features:
     group_by_provider:
       docker_standalone: Engine
       docker_swarm: Swarm
+    selection_key: _selection_key

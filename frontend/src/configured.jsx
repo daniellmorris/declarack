@@ -1,10 +1,14 @@
-import React, { lazy, Suspense, useEffect, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useState, useRef } from 'react';
 import jsonata from 'jsonata';
 import { pageLink, resolvePage } from './lib/page-placement.mjs';
 import { readPreference } from './lib/preferences.mjs';
 import { sortRows } from './lib/sort-rows.mjs';
 import Workflow from './workflow';
 import OperationRuns from './operation-runs';
+import BulkActions from './bulk-actions';
+import {filterRows,rowKey} from './lib/table-tools.mjs';
+import {startAutoRefresh} from './lib/auto-refresh.mjs';
+import {ExportButtons,TableFilters,RefreshControl} from './components/ui/table-tools';
 import Environments from './environments';
 import Checks from './checks';
 import BatchPage from './batch-page';
@@ -85,10 +89,16 @@ function Feature({ target, feature, item, api, revision, selectedNode }) {
   const [cards, setCards] = useState([]);
   const [panels, setPanels] = useState([]);
   const [search, setSearch] = useState('');
+  const [filters,setFilters]=useState({});
+  const [selected,setSelected]=useState([]);
+  const [refreshInterval,setRefreshInterval]=useState(feature.refresh_interval||0);
+  const [bulkBusy,setBulkBusy]=useState(false);
+  const selectionKey=feature.selection_key||feature.details?.row_id;
+  const hasBulk=Boolean(selectionKey&&feature.actions.some(action=>action.bulk));
   const [pageSize, setPageSize] = useState(() => {const saved=Number(readPreference('declarack-page-size'));return [10,25,50,100,250].includes(saved)?saved:25;});
   const [page, setPage] = useState(1);
   const [sort, setSort] = useState({column:null, direction:'asc'});
-  useEffect(() => {setPage(1);}, [search, pageSize]);
+  useEffect(() => {setPage(1);}, [search, pageSize,filters]);
   const run = (name, inputs) => api('v1/targets/' + encodeURIComponent(target.id) + '/operations/' + encodeURIComponent(name) + '/run',
     'POST', inputs).then(response => response.result);
 
@@ -110,9 +120,11 @@ function Feature({ target, feature, item, api, revision, selectedNode }) {
       return;
     }
     const entries = array(await evaluate(feature.rows || '$', raw));
+    setSelected([]);
     setRows(await Promise.all(entries.map(async entry => {
       const cells = await Promise.all((feature.columns || []).map(column => evaluate(column.value, entry)));
       return {entry, cells,
+        filters:Object.fromEntries(await Promise.all((feature.filters||[]).map(async filter=>[filter.key,await evaluate(filter.value,entry)]))),
         sortValues: await Promise.all((feature.columns || []).map((column, index) => column.sort_value ? evaluate(column.sort_value, entry) : cells[index])),
         enabled: await Promise.all((feature.actions || []).map(action => action.enabled_when ? evaluate(action.enabled_when, entry) : true))};
     })));
@@ -143,6 +155,11 @@ function Feature({ target, feature, item, api, revision, selectedNode }) {
   useEffect(() => {
     if (!fileMode && !terminalMode && !creating && (details || !feature.manual) && (!feature.inputs.node_id || node)) collect();
   }, [revision]);
+
+  useEffect(()=>{
+    if(details||creating||fileMode||terminalMode||feature.manual||busy||bulkBusy||pending||selected.length||!result)return;
+    return startAutoRefresh({seconds:refreshInterval,read:collect});
+  },[refreshInterval,busy,bulkBusy,pending,node,details,creating,fileMode,terminalMode,feature.manual,result,selected.length]);
 
   async function saveAction(event) {
     event.preventDefault();
@@ -187,6 +204,7 @@ function Feature({ target, feature, item, api, revision, selectedNode }) {
 
   const actions = (feature.actions || []).filter(action => !action.hidden);
   const activate = (action, entry) => {
+    if(bulkBusy)return;
     setError('');
     if (action.file_browser) location.hash = link(target.id, feature.id, '~files:' + JSON.stringify(Object.fromEntries(Object.entries(action.row || {}).map(([name, field]) => [name, at(entry,field)]))));
     else if (action.immediate) executeAction(action, {...(feature.inputs.node_id ? {node_id: node} : {}), ...Object.fromEntries(Object.entries(action.row || {}).map(([name, field]) => [name, at(entry,field)]))});
@@ -206,8 +224,7 @@ function Feature({ target, feature, item, api, revision, selectedNode }) {
   }
   const title = creating ? feature.workflow.create_label : details ? display(at(result, details.title) || result?.name || result?.Name || result?.Spec?.Name || item) : feature.title;
   const back = () => { location.hash = link(target.id, feature.id); };
-  const matchesSearch = ({cells}) => !search || cells.some(cell => display(cell).toLowerCase().includes(search.toLowerCase()));
-  const filteredRows = sortRows(rows.filter(matchesSearch), sort.column, sort.direction);
+  const filteredRows = details?rows:sortRows(filterRows(rows,search,filters),sort.column,sort.direction);
   const pageCount = Math.max(1, Math.ceil(filteredRows.length / pageSize));
   const currentPage = Math.min(page, pageCount);
   const pagedRows = filteredRows.slice((currentPage - 1) * pageSize, currentPage * pageSize);
@@ -255,7 +272,7 @@ function Feature({ target, feature, item, api, revision, selectedNode }) {
     <Card className={"detail-body density-" + density}>
       <div className="row-actions">
         <Button variant="outline" title="Toggle compact or comfortable spacing" onClick={() => {const next=density==='compact'?'comfortable':'compact';setDensity(next);localStorage.setItem('declarack-density',next);}}>{density === 'compact' ? 'Compact' : 'Comfortable'}</Button>
-        {feature.selector && !details && <label className="flex items-center gap-2 text-sm text-muted-foreground">Node <Select value={node} disabled={busy} onChange={event => { setNode(event.target.value); setResult(undefined); setRows([]); setPending(null); setError(''); }}>
+        {feature.selector && !details && <label className="flex items-center gap-2 text-sm text-muted-foreground">Node <Select value={node} disabled={busy} onChange={event => { setNode(event.target.value);setSelected([]); setResult(undefined); setRows([]); setPending(null); setError(''); }}>
           {feature.inputs.node_id?.type === 'string' && <option value="all">All nodes</option>}
           {!node && <option value="">Choose a node</option>}
           {nodes.map(item => <option key={item.ID} value={item.ID}>{item.Description?.Hostname || item.ID}</option>)}
@@ -264,12 +281,14 @@ function Feature({ target, feature, item, api, revision, selectedNode }) {
         {!details && feature.workflow?.create_label && <Button asChild><a href={link(target.id, feature.id, '~new')}><ActionLabel action={{label:feature.workflow.create_label, icon:'plus'}}/></a></Button>}
         {!details && (feature.columns || []).length > 0 && <label className="relative min-w-[12rem] flex-1 sm:max-w-64"><Search aria-hidden="true" className="pointer-events-none absolute top-3 left-3 size-4 text-muted-foreground" /><Input className="pl-9" type="search" placeholder="Search" aria-label="Search"
           value={search} onChange={event => setSearch(event.target.value)} /></label>}
-        <Button variant="outline" onClick={collect} disabled={busy || (feature.inputs.node_id && !node)}>
+        {!details && (feature.columns||[]).length>0 && <><TableFilters definitions={feature.filters} values={filters} onChange={setFilters}/><ExportButtons columns={visibleColumns} rows={filteredRows} name={feature.id}/><RefreshControl value={refreshInterval} onChange={setRefreshInterval} disabled={feature.manual||bulkBusy}/></>}
+        <Button variant="outline" onClick={collect} disabled={busy || bulkBusy || (feature.inputs.node_id && !node)}>
           {busy ? 'Working…' : feature.manual && result === undefined ? 'Collect' : 'Refresh'}
         </Button>
         {actions.filter(action => details ? action.detail && (!action.requires || at(result, action.requires)) : !action.row && !action.detail).map(action =>
           <Button key={action.operation} disabled={busy || (details && !result) || (action.immediate && !details && feature.inputs.node_id && !node)} title={action.help || action.confirmation || action.label} variant={action.variant} onClick={() => activate(action, details ? result : undefined)}><ActionLabel action={action}/></Button>)}
       </div>
+      {!details&&hasBulk&&<BulkActions {...{target,feature,api}} keys={selected} inputs={feature.inputs.node_id?{node_id:node}:{}} disabled={busy} onBusyChange={setBulkBusy} onClear={()=>setSelected([])} onComplete={collect}/>}
       {pending && <ConfirmationDialog modal={Boolean(pending.action.confirmation)} title={pending.action.label} busy={busy} onCancel={() => setPending(null)}>
       <form className="editor-form confirmation rounded-lg border border-border bg-elevated/45 p-4" onSubmit={saveAction}>
         {!pending.action.confirmation && <h2>{pending.action.label}</h2>}
@@ -305,13 +324,13 @@ function Feature({ target, feature, item, api, revision, selectedNode }) {
       {details && result && feature.workflow?.embedded && <Workflow definition={feature.workflow} feature={{...feature,targetLabel:target.label,provider:target.provider}} entry={result} creating={false} {...{nodes,run,evaluate,display,api}} reload={collect} back={back} open={id=>{location.hash=link(target.id,feature.id,id);}}/>}
       {details ? <dl className="detail-grid">{rows.map(([label, value], index) => <div key={index}><dt>{label}</dt><dd><StructuredValue value={value}/></dd></div>)}</dl> :
         rows.length ? <div className="configured-table"><Table>
-          <TableHeader><TableRow>{feature.children && <TableHead scope="col">Expand</TableHead>}{visibleColumns.map(column => <TableHead scope="col" key={column.index} aria-sort={sort.column === column.index ? (sort.direction === 'asc' ? 'ascending' : 'descending') : 'none'}><button type="button" className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-sm text-left hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring" aria-label={'Sort by ' + column.label} title={'Sort ' + (sort.column === column.index && sort.direction === 'asc' ? 'descending' : 'ascending')} onClick={()=>{setSort({column:column.index,direction:sort.column===column.index&&sort.direction==='asc'?'desc':'asc'});setPage(1);}}>{column.label}{sort.column===column.index?(sort.direction==='asc'?<ArrowUp className="size-3" aria-hidden="true"/>:<ArrowDown className="size-3" aria-hidden="true"/>):<ArrowUpDown className="size-3 opacity-40" aria-hidden="true"/>}</button></TableHead>)}
+          <TableHeader><TableRow>{feature.children && <TableHead scope="col">Expand</TableHead>}{hasBulk&&<TableHead><input type="checkbox" aria-label="Select current page" disabled={busy||bulkBusy} checked={Boolean(pagedRows.length)&&pagedRows.every(row=>selected.includes(rowKey(row,selectionKey)))} onChange={event=>setSelected(event.target.checked?[...new Set([...selected,...pagedRows.map(row=>rowKey(row,selectionKey)).filter(Boolean)])].slice(0,100):selected.filter(key=>!pagedRows.some(row=>rowKey(row,selectionKey)===key)))}/></TableHead>}{visibleColumns.map(column => <TableHead scope="col" key={column.index} aria-sort={sort.column === column.index ? (sort.direction === 'asc' ? 'ascending' : 'descending') : 'none'}><button type="button" className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-sm text-left hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring" aria-label={'Sort by ' + column.label} title={'Sort ' + (sort.column === column.index && sort.direction === 'asc' ? 'descending' : 'ascending')} onClick={()=>{setSort({column:column.index,direction:sort.column===column.index&&sort.direction==='asc'?'desc':'asc'});setPage(1);}}>{column.label}{sort.column===column.index?(sort.direction==='asc'?<ArrowUp className="size-3" aria-hidden="true"/>:<ArrowDown className="size-3" aria-hidden="true"/>):<ArrowUpDown className="size-3 opacity-40" aria-hidden="true"/>}</button></TableHead>)}
             {(actions.some(action => action.row && !action.detail)) && <TableHead scope="col">Actions</TableHead>}</TableRow></TableHeader>
-          <TableBody>{filteredRows.length === 0 && <TableRow><TableCell colSpan={visibleColumns.length + (feature.children ? 1 : 0) + (actions.some(action => action.row && !action.detail) ? 1 : 0)}>No matching resources.</TableCell></TableRow>}{pagedRows.map(({ entry, cells, enabled }, index) => <ExpandableResourceRow key={entry[feature.children?.row_id || feature.details?.row_id] || index} definition={feature.children} rowEntry={entry} colSpan={visibleColumns.length + 1 + (actions.some(action=>action.row&&!action.detail)?1:0)} {...{run,evaluate,display,target}}>
-            {visibleColumns.map(column => <TableCell key={column.index}>{column.index === visibleColumns[0]?.index && feature.details && entry?.[feature.details.row_id] ? <a className="view-link" href={link(target.id, feature.id, entry[feature.details.row_id])}><DisplayCell value={cells[column.index]} column={column}/></a> : <DisplayCell value={cells[column.index]} column={column}/>}</TableCell>)}
+          <TableBody>{filteredRows.length === 0 && <TableRow><TableCell colSpan={visibleColumns.length + (hasBulk ? 1 : 0) + (feature.children ? 1 : 0) + (actions.some(action => action.row && !action.detail) ? 1 : 0)}>No matching resources.</TableCell></TableRow>}{pagedRows.map(({ entry, cells, enabled }, index) => <ExpandableResourceRow key={entry[feature.children?.row_id || feature.details?.row_id] || index} definition={feature.children} rowEntry={entry} colSpan={visibleColumns.length + (hasBulk?1:0) + 1 + (actions.some(action=>action.row&&!action.detail)?1:0)} {...{run,evaluate,display,target}}>
+            {hasBulk&&<TableCell><input type="checkbox" aria-label={'Select '+rowKey({entry},selectionKey)} disabled={!rowKey({entry},selectionKey)||busy||bulkBusy||(!selected.includes(rowKey({entry},selectionKey))&&selected.length>=100)} checked={selected.includes(rowKey({entry},selectionKey))} onChange={event=>setSelected(event.target.checked?[...selected,rowKey({entry},selectionKey)]:selected.filter(key=>key!==rowKey({entry},selectionKey)))}/></TableCell>}{visibleColumns.map(column => <TableCell key={column.index}>{column.index === visibleColumns[0]?.index && feature.details && entry?.[feature.details.row_id] ? <a className="view-link" href={link(target.id, feature.id, entry[feature.details.row_id])}><DisplayCell value={cells[column.index]} column={column}/></a> : <DisplayCell value={cells[column.index]} column={column}/>}</TableCell>)}
             {(actions.some(action => action.row && !action.detail)) && <TableCell><div className="row-actions">
               {actions.filter(action => action.row && !action.detail).map(action => <span key={action.operation} className="inline-flex" title={action.help || action.confirmation || action.label}><Button variant={action.variant || "outline"} title={action.help || action.confirmation || action.label} aria-label={action.label} className="h-8 w-8 p-0 [&_span]:sr-only"
-                disabled={busy || enabled?.[(feature.actions || []).indexOf(action)] === false || Boolean(action.disabled && (Array.isArray(entry[action.disabled]) ? entry[action.disabled].length : entry[action.disabled]))}
+                disabled={busy || bulkBusy || enabled?.[(feature.actions || []).indexOf(action)] === false || Boolean(action.disabled && (Array.isArray(entry[action.disabled]) ? entry[action.disabled].length : entry[action.disabled]))}
                 onClick={() => activate(action, entry)}><ActionLabel action={action}/></Button></span>)}
             </div></TableCell>}
           </ExpandableResourceRow>)}</TableBody>

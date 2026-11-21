@@ -3,6 +3,11 @@ import { ArrowUpRight, ArrowUpDown, RefreshCw } from 'lucide-react';
 import { Alert, Badge, Button, Card, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './components/ui/primitives';
 import { createLimiter } from './lib/environment-summary.mjs';
 import { collectPageSources, dependencyState, mapPageCard, pageContext } from './lib/custom-page.mjs';
+import DashboardChart from './dashboard-chart';
+import {filterRows} from './lib/table-tools.mjs';
+import {startAutoRefresh} from './lib/auto-refresh.mjs';
+import {ExportButtons,TableFilters,PanelPagination,RefreshControl} from './components/ui/table-tools';
+import {Input} from './components/ui/primitives';
 import { sortRows } from './lib/sort-rows.mjs';
 const array = value => value == null ? [] : Array.isArray(value) ? value : [value];
 const stateText = { idle: 'Collect source to view', loading: 'Loading…', error: 'Source unavailable' };
@@ -27,6 +32,7 @@ function PagePanel({ definition, context, evaluate, display, link }) {
   const [rows, setRows] = useState([]);
   const [error, setError] = useState('');
   const [sort, setSort] = useState({ column: null, direction: 'asc' });
+  const [search,setSearch]=useState(''),[filters,setFilters]=useState({}),[page,setPage]=useState(1),[size,setSize]=useState(definition.limit);
   const state = dependencyState(definition.sources, context.sources);
   useEffect(() => {
     let active = true;
@@ -34,39 +40,43 @@ function PagePanel({ definition, context, evaluate, display, link }) {
     if (state !== 'ready') return () => { active = false; };
     Promise.resolve().then(async () => Promise.all(array(await evaluate(definition.rows, context)).map(async entry => {
       const cells = await Promise.all(definition.columns.map(column => evaluate(column.value, entry)));
-      return { entry, cells, sortValues: await Promise.all(definition.columns.map((column, index) => column.sort_value ? evaluate(column.sort_value, entry) : cells[index])),
+      return { entry, cells,filters:Object.fromEntries(await Promise.all((definition.filters||[]).map(async filter=>[filter.key,await evaluate(filter.value,entry)]))), sortValues: await Promise.all(definition.columns.map((column, index) => column.sort_value ? evaluate(column.sort_value, entry) : cells[index])),
         tones: await Promise.all(definition.columns.map(column => column.tone ? evaluate(column.tone, entry) : undefined)) };
     }))).then(value => { if (active) setRows(value); }).catch(failure => { if (active) setError(failure.message); });
     return () => { active = false; };
   }, [definition, context, evaluate, state]);
-  const sorted = sortRows(rows, sort.column, sort.direction);
+  const sorted = sortRows(filterRows(rows,search,filters),sort.column,sort.direction);
+  const current=Math.min(page,Math.max(1,Math.ceil(sorted.length/size)));
+  const columns=definition.columns.map((column,index)=>({...column,index}));
   return <Card className={'custom-page-panel ' + (definition.wide ? 'xl:col-span-2' : '')}>
     <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2>{definition.title}</h2>
       {definition.feature && <a className="view-link" href={link(definition.target, definition.feature)}>Open view <ArrowUpRight className="size-3" aria-hidden="true"/></a>}</div>
     {state !== 'ready' ? <p className="text-sm text-muted-foreground">{stateText[state]}</p> : error ? <Alert variant="destructive">{error}</Alert> : <>
+      <div className="mb-3 flex flex-wrap items-center gap-2"><Input type="search" aria-label={'Search '+definition.title} placeholder="Search resources…" value={search} onChange={event=>{setSearch(event.target.value);setPage(1);}}/><TableFilters definitions={definition.filters} values={filters} onChange={value=>{setFilters(value);setPage(1);}}/><ExportButtons {...{columns}} rows={sorted} name={definition.title}/></div>
       <Table><TableHeader><TableRow>{definition.columns.map((column, index) => <TableHead key={column.label} aria-sort={sort.column === index ? (sort.direction === 'asc' ? 'ascending' : 'descending') : 'none'}>
         <button className="inline-flex items-center gap-1" aria-label={'Sort by ' + column.label} onClick={() => setSort({ column: index, direction: sort.column === index && sort.direction === 'asc' ? 'desc' : 'asc' })}>{column.label}<ArrowUpDown className="size-3" aria-hidden="true"/></button>
       </TableHead>)}</TableRow></TableHeader><TableBody>
-        {sorted.slice(0, definition.limit).map((row, rowIndex) => <TableRow key={rowIndex}>{row.cells.map((value, columnIndex) => {
+        {sorted.slice((current-1)*size,current*size).map((row, rowIndex) => <TableRow key={rowIndex}>{row.cells.map((value, columnIndex) => {
           const column = definition.columns[columnIndex];
           const tone = row.tones[columnIndex] || column.badges?.[value];
           const content = tone ? <Badge variant={tone}>{display(value)}</Badge> : display(value);
           return <TableCell key={columnIndex}>{columnIndex === 0 && definition.feature && row.entry?.[definition.row_id] ? <a className="view-link" href={link(definition.target, definition.feature, row.entry[definition.row_id])}>{content}</a> : <span className={column.truncate ? 'block max-w-64 truncate' : ''} title={display(value)}>{content}</span>}</TableCell>;
         })}</TableRow>)}
-        {!rows.length && <TableRow><TableCell colSpan={definition.columns.length}>No resources.</TableCell></TableRow>}
-      </TableBody></Table><p className="mt-2 text-xs text-muted-foreground">Showing {Math.min(rows.length, definition.limit)} of {rows.length} rows</p>
+        {!sorted.length && <TableRow><TableCell colSpan={definition.columns.length}>No resources.</TableCell></TableRow>}
+      </TableBody></Table><PanelPagination total={sorted.length} page={current} size={size} onPage={setPage} onSize={value=>{setSize(value);setPage(1);}}/>
     </>}
   </Card>;
 }
 
 export default function CustomPage({ definition, targets, api, evaluate, display, link, revision }) {
   const [sources, setSources] = useState({});
+  const [refreshInterval,setRefreshInterval]=useState(definition.refresh_interval||0);
   const limit = useMemo(() => createLimiter(4), []);
   const controllers = useRef(new Set());
   const previousDefinition = useRef(null);
   function collect(selected) {
     const controller = new AbortController(); controllers.current.add(controller);
-    collectPageSources(definition.sources, { api, limit, selected, signal: controller.signal,
+    return collectPageSources(definition.sources, { api, limit, selected, signal: controller.signal,
       update: (name, value) => setSources(previous => ({ ...previous, [name]: value }))
     }).finally(() => controllers.current.delete(controller));
   }
@@ -77,9 +87,10 @@ export default function CustomPage({ definition, targets, api, evaluate, display
     collect();
     return () => { for (const controller of controllers.current) controller.abort(); controllers.current.clear(); };
   }, [definition, api, limit, revision]);
+  useEffect(()=>startAutoRefresh({seconds:refreshInterval,read:()=>controllers.current.size?undefined:collect()}),[definition,refreshInterval,api,limit]);
   const context = useMemo(() => pageContext(sources), [sources]);
   return <>
-    <div className="page-head"><div><h1>{definition.title}</h1>{definition.description && <p className="mt-2 text-sm text-muted-foreground">{definition.description}</p>}</div><Badge>{new Set(Object.values(definition.sources).map(source => source.target)).size} targets</Badge></div>
+    <div className="page-head"><div><h1>{definition.title}</h1>{definition.description && <p className="mt-2 text-sm text-muted-foreground">{definition.description}</p>}</div><RefreshControl value={refreshInterval} onChange={setRefreshInterval}/><Badge>{new Set(Object.values(definition.sources).map(source => source.target)).size} targets</Badge></div>
     <div className="mb-4 grid gap-2 sm:grid-cols-2">{Object.entries(definition.sources).map(([name, source]) => {
       const result = sources[name] || { state: source.manual ? 'idle' : 'loading' };
       const target = targets.find(target => target.id === source.target);
@@ -92,6 +103,6 @@ export default function CustomPage({ definition, targets, api, evaluate, display
       </div>;
     })}</div>
     {definition.cards.length > 0 && <div className="snapshot-grid mb-4">{definition.cards.map((card, index) => <PageCard key={index} definition={card} {...{context, evaluate, display, link}}/>)}</div>}
-    <div className="grid gap-4 xl:grid-cols-2">{definition.panels.map((panel, index) => <PagePanel key={index} definition={panel} {...{context, evaluate, display, link}}/>)}</div>
+    <div className="grid gap-4 xl:grid-cols-2">{(definition.charts||[]).map((chart,index)=><DashboardChart key={'chart-'+index} definition={chart} {...{context,evaluate,display}}/>)}{definition.panels.map((panel, index) => <PagePanel key={index} definition={panel} {...{context, evaluate, display, link}}/>)}</div>
   </>;
 }

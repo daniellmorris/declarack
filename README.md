@@ -11,7 +11,8 @@ Manage a homelab, operate a small Swarm, or assemble an internal administration
 portal without writing a new frontend for every integration.
 
 - **One view across environments.** See configured systems together, or define
-  custom pages that query multiple targets and combine their results with JSONata.
+  custom pages that query multiple targets and combine their results with JSONata,
+  including charts, filterable tables and opt-in refresh.
 - **Useful Docker management from day one.** Manage Compose projects and Swarm
   stacks; inspect resources, read logs, open container terminals, and clean up storage.
   Edit or duplicate standalone containers with reviewed plans and retained backups.
@@ -291,3 +292,6 @@ Resource editing is driven by adapter YAML and [reusable workflow capabilities](
 
 See [source-based forms and tracked operation plans](docs/RESOURCE_CLONING_AND_PLANS.md)
 for reusable row editors, adapter plans, recovery behavior and container recreation limits.
+
+[Tables, bulk actions and charts](docs/TABLES_BULK_AND_CHARTS.md) explains reviewed
+resource selection, CSV/JSON exports and multi-source chart configuration.

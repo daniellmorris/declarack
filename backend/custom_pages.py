@@ -10,7 +10,7 @@ def custom_pages(config, targets, operations, features):
     for identifier, definition in definitions.items():
         named(identifier, 'pages')
         definition = mapping(definition, identifier)
-        if set(definition) - {'title', 'description', 'sources', 'cards', 'panels', 'top_level'}:
+        if set(definition) - {'title', 'description', 'sources', 'cards', 'panels', 'top_level', 'charts', 'refresh_interval'}:
             raise ConfigError(f'{identifier}: unsupported page setting.')
         if not isinstance(definition.get('title'), str) or not definition['title'].strip():
             raise ConfigError(f'{identifier}: page needs a title.')
@@ -49,9 +49,11 @@ def custom_pages(config, targets, operations, features):
                 raise ConfigError(f'{identifier}: invalid source inputs: {error}') from error
             normalized[key] = {**source, 'inputs': inputs,
                                'manual': bool(source.get('manual') or operations[operation].get('on_demand') or operation in manual_reads)}
-        cards, panels = definition.get('cards', []), definition.get('panels', [])
+        from backend.view_schema import table_settings, expression
+        table_settings(definition,identifier)
+        cards, panels, charts = definition.get('cards', []), definition.get('panels', []), definition.get('charts', [])
         define_fields(cards, identifier + ' cards')
-        if not isinstance(panels, list) or len(cards) > 24 or len(panels) > 24 or not (cards or panels):
+        if not isinstance(panels, list) or len(cards) > 24 or len(panels) > 24 or not (cards or panels or charts):
             raise ConfigError(f'{identifier}: provide cards/panels, at most 24 each.')
 
         def dependencies(item):
@@ -76,7 +78,8 @@ def custom_pages(config, targets, operations, features):
             output_cards.append({**card, 'sources': dependencies(card)})
         for panel in panels:
             panel = mapping(panel, identifier)
-            if set(panel) - {'title', 'rows', 'columns', 'row_id', 'sources', 'target', 'feature', 'limit', 'wide'}:
+            table_settings(panel,identifier)
+            if set(panel) - {'title', 'rows', 'columns', 'row_id', 'sources', 'target', 'feature', 'limit', 'wide','filters'}:
                 raise ConfigError(f'{identifier}: unsupported panel setting.')
             if not isinstance(panel.get('title'), str) or not isinstance(panel.get('rows'), str):
                 raise ConfigError(f'{identifier}: panels need title and JSONata rows.')
@@ -89,6 +92,22 @@ def custom_pages(config, targets, operations, features):
             if panel.get('feature') and not panel.get('row_id'):
                 raise ConfigError(f'{identifier}: linked panel needs a row_id.')
             output_panels.append({**panel, 'sources': dependencies(panel), 'limit': panel.get('limit', 8)})
+        if not isinstance(charts,list) or len(charts)>24:raise ConfigError(f'{identifier}: configure at most 24 charts.')
+        output_charts=[]
+        for chart in charts:
+            chart=mapping(chart,identifier)
+            if set(chart)-{'title','type','rows','x','series','sources','limit','wide'}:raise ConfigError(f'{identifier}: unsupported chart setting.')
+            if not isinstance(chart.get('title'),str) or chart.get('type') not in ('bar','line'):raise ConfigError(f'{identifier}: charts need title and bar/line type.')
+            for key in ('rows','x'):expression(chart.get(key),identifier)
+            series=chart.get('series')
+            if not isinstance(series,list) or not 1<=len(series)<=8:raise ConfigError(f'{identifier}: charts need 1–8 series.')
+            for item in series:
+                item=mapping(item,identifier)
+                if set(item)-{'label','value'} or not isinstance(item.get('label'),str):raise ConfigError(f'{identifier}: invalid chart series.')
+                expression(item.get('value'),identifier)
+            if type(chart.get('limit',100)) is not int or not 1<=chart.get('limit',100)<=200:raise ConfigError(f'{identifier}: chart limit must be 1–200.')
+            if type(chart.get('wide',False)) is not bool:raise ConfigError(f'{identifier}: chart wide must be boolean.')
+            output_charts.append({**chart,'sources':dependencies(chart),'limit':chart.get('limit',100)})
         pages.append({'id': identifier, 'title': definition['title'], 'description': definition.get('description', ''),
-                      'sources': normalized, 'cards': output_cards, 'panels': output_panels, 'top_level': definition.get('top_level', True)})
+                      'sources': normalized, 'cards': output_cards, 'panels': output_panels, 'charts':output_charts, 'refresh_interval':definition.get('refresh_interval',0), 'top_level': definition.get('top_level', True)})
     return pages

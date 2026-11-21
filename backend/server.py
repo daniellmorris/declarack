@@ -333,6 +333,15 @@ def operation_runs():
     return OPERATION_RUNS
 
 
+@app.post('/api/v1/targets/<target_id>/features/<feature_id>/bulk/<action>')
+def bulk_action(target_id,feature_id,action):
+    if DASHBOARD is None:raise ApiError('Configure named targets first.',404)
+    from backend import bulk_actions
+    if action=='preview':return bulk_actions.prepare(DASHBOARD,target_id,feature_id,json_body())
+    if action=='run':return bulk_actions.run(DASHBOARD,operation_runs(),target_id,feature_id,json_body())
+    raise ApiError('Unknown bulk action.',404)
+
+
 @app.get('/api/v1/runs')
 def list_operation_runs():
     return operation_runs().list()

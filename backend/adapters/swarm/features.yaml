@@ -53,9 +53,9 @@ features:
       row:
         id: ID
       icon: restart
-      help: Force a rolling replacement of service tasks using its current update
-        policy.
+      help: Force a rolling replacement of service tasks using its current update policy.
       confirmation: Restart all tasks in this service using a rolling update?
+      bulk: true
     - label: Remove service
       operation: swarm.services.remove
       detail: true
@@ -63,10 +63,11 @@ features:
         id: ID
       icon: trash
       variant: destructive
-      help: Delete the service and its tasks. Volumes are retained. For stack-managed
-        services, update the stack source too.
+      help: Delete the service and its tasks. Volumes are retained. For stack-managed services,
+        update the stack source too.
       confirmation: Remove this service and stop all its tasks?
       back: true
+      bulk: true
     - label: Inspect JSON
       operation: swarm.services.raw
       icon: json
@@ -92,8 +93,8 @@ features:
       row:
         id: ID
         version: Version.Index
-      confirmation: Roll back this service to its previous specification? This may
-        replace running tasks.
+      confirmation: Roll back this service to its previous specification? This may replace running
+        tasks.
       icon: restart
       help: Restore the previous Docker service specification using its current version.
     group: Swarm
@@ -104,9 +105,9 @@ features:
         id: ID
       row_id: task_id
       rows: items
-      description: Container identity and placement come from Swarm tasks. Pending
-        tasks may not have a container yet. Historical tasks are included; worker-container
-        inspection is not proxied through the manager.
+      description: Container identity and placement come from Swarm tasks. Pending tasks may
+        not have a container yet. Historical tasks are included; worker-container inspection
+        is not proxied through the manager.
       columns:
       - label: Container
         value: 'container_id ? $substring(container_id,0,12) : "Not created"'
@@ -275,8 +276,8 @@ features:
         json_type: array
         rows: 4
         section: storage
-        description: Docker reference objects using existing resource IDs; this does
-          not create new resources.
+        description: Docker reference objects using existing resource IDs; this does not create
+          new resources.
       - key: secrets
         label: Secrets
         changes_source: true
@@ -284,8 +285,8 @@ features:
         json_type: array
         rows: 4
         section: storage
-        description: Docker reference objects using existing resource IDs; this does
-          not create new resources.
+        description: Docker reference objects using existing resource IDs; this does not create
+          new resources.
       - key: command
         label: Entrypoint / command (JSON array)
         type: string-list
@@ -336,8 +337,8 @@ features:
         needs: results.preview
         clean: true
         primary: true
-        confirmation: Apply these reviewed changes? This may reschedule workloads
-          or affect the cluster.
+        confirmation: Apply these reviewed changes? This may reschedule workloads or affect
+          the cluster.
         reload: true
         disabled: results.preview.unchanged
         section: apply
@@ -499,8 +500,8 @@ features:
         needs: results.preview
         clean: true
         primary: true
-        confirmation: Apply these reviewed changes? This may reschedule workloads
-          or affect the cluster.
+        confirmation: Apply these reviewed changes? This may reschedule workloads or affect
+          the cluster.
         reload: true
         disabled: results.preview.unchanged
         section: edit
@@ -508,6 +509,20 @@ features:
       sections:
       - id: edit
         title: Edit node
+    filters:
+    - key: role
+      label: Role
+      value: Spec.Role
+      choices:
+        manager: Manager
+        worker: Worker
+    - key: availability
+      label: Availability
+      value: Spec.Availability
+      choices:
+        active: Active
+        pause: Pause
+        drain: Drain
   tasks:
     title: Tasks
     operation: swarm.tasks.list
@@ -630,6 +645,16 @@ features:
       enabled_when: Status.State = "running" and $exists(Status.ContainerStatus.ContainerID)
       detail: true
       requires: Status.ContainerStatus.ContainerID
+    filters:
+    - key: state
+      label: State
+      value: Status.State
+      choices:
+        running: Running
+        pending: Pending
+        failed: Failed
+        shutdown: Shutdown
+        complete: Complete
   host_metrics:
     title: Host metrics
     operation: host.metrics

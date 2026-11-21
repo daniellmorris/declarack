@@ -87,3 +87,13 @@ class CustomPages(unittest.TestCase):
         config['environments']={'one':{'pages':['operations']},'two':{'pages':['operations']}}
         dashboard=self.load(config)
         self.assertEqual([environment['pages'] for environment in dashboard.environments],[['operations'],['operations']])
+
+    def test_chart_only_pages_validate_mapping_series_limits_and_refresh(self):
+        config=self.config();page=config['pages']['operations'];page['cards']=[];page['panels']=[]
+        page['refresh_interval']=30
+        page['charts']=[{'title':'Counts','type':'bar','sources':['local'],'rows':'[{"name":"local","value":$count(data.local)}]','x':'name','series':[{'label':'Resources','value':'value'}]}]
+        public=self.load(config).public()['pages'][0]
+        self.assertEqual(public['refresh_interval'],30);self.assertEqual(public['charts'][0]['limit'],100)
+        for change in [{'type':'pie'},{'limit':201},{'x':'[[ '},{'series':[]},{'sources':['unknown']}]:
+            bad=copy.deepcopy(config);bad['pages']['operations']['charts'][0].update(change)
+            with self.subTest(change=change),self.assertRaises(ConfigError):self.load(bad)

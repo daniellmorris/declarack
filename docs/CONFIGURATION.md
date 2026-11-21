@@ -1008,3 +1008,11 @@ See [Targets, environments, and persisted checks](ENVIRONMENTS_AND_CHECKS.md) fo
 See [Portainer parity review](PORTAINER_PARITY.md) and [volume browsing / multi-target batches](VOLUME_BROWSER_AND_BATCHES.md).
 
 See [framework workflow extensions](FRAMEWORK_WORKFLOWS.md) for typed JSON, JSONata initialization/payloads, previews and embedded resource editing.
+
+## Table tools and dashboard charts
+
+Features and page panels support configured filters and filtered CSV/JSON exports.
+Features can opt row actions into reviewed bulk execution. Custom pages can define
+line/bar charts and browser-driven refresh intervals. See the complete
+[tables, bulk actions and charts reference](TABLES_BULK_AND_CHARTS.md) for schemas,
+examples, execution guarantees, and limits.

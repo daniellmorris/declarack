@@ -162,9 +162,8 @@ or remote agent lifecycle management is claimed.
 1. Extend the new reviewed service editor with more guided field types and remaining
    service settings (for example user, working directory, hostname/DNS), then add a
    dedicated service creation flow. Rollback and basic editing are now shipped.
-2. Add standalone edit/recreate/duplicate with reviewed options and explicit data/
-   network handling. Advanced create JSON is now shipped; existing-container
-   replacement is still a separate missing workflow.
+2. Expand guided controls on the shipped standalone edit/replace/duplicate flow;
+   retain its explicit data/network handling and recovery checks.
 3. Introduce registry credential references usable by image and stack deployment;
    separate registry authentication from Git authentication.
 4. Make container/image/network node scope explicit everywhere; add selected-node
@@ -192,3 +191,5 @@ node scope, source modes, and governance separately.
 - `frontend/src/{configured,workflow,terminal,related-resources,file-browser,batch-page}.jsx`
 
 See [framework workflow extensions](FRAMEWORK_WORKFLOWS.md) for the reusable capabilities behind these additions.
+
+Recent framework additions: [reviewed bulk actions, filters, CSV/JSON export, opt-in refresh and multi-source charts](TABLES_BULK_AND_CHARTS.md). These do not add continuous statistics history, bulk rollback or unrestricted node scope.

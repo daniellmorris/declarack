@@ -60,7 +60,7 @@ class RunStore:
             return text if len(text.encode())<=128*1024 else json.dumps({'truncated':True})
         except (TypeError,ValueError):return json.dumps({'unavailable':'Result could not be serialized.'})
 
-    def start(self, *, target, resource, steps, recovery=(), context=None, metadata=None, result=None, execution_context=None):
+    def start(self, *, target, resource, steps, recovery=(), context=None, metadata=None, result=None, execution_context=None, continue_on_error=False):
         identifiers=[step.id for step in steps]
         if not steps or len(identifiers)!=len(set(identifiers)):raise OperationError('A plan needs uniquely named steps.')
         resource_lock=self.file_lock('resource-'+hashlib.sha256(resource.encode()).hexdigest())
@@ -76,7 +76,10 @@ class RunStore:
                 error=None;status='completed'
                 try:
                     with execution_context() if execution_context else nullcontext():
-                        try:self.execute_steps(run_id,steps,ctx,state,'steps')
+                        try:
+                            self.execute_steps(run_id,steps,ctx,state,'steps',continue_on_error=continue_on_error)
+                            failed=sum(row['status']=='failed' for row in state['steps'])
+                            if failed:raise OperationError(f'{failed} resource operation(s) failed. Review individual results before retrying.')
                         except Exception as failure:
                             error=str(failure) or type(failure).__name__;status='failed'
                             try:self.save(run_id,status='recovering',error=error)
@@ -103,23 +106,25 @@ class RunStore:
         with self.db() as db:
             db.execute('UPDATE runs SET '+','.join(key+'=?' for key in values)+' WHERE id=?',(*values.values(),run_id))
 
-    def execute_steps(self, run_id, steps, ctx, state, key, best_effort=False):
+    def execute_steps(self, run_id, steps, ctx, state, key, best_effort=False, continue_on_error=False):
         def persist():
             try:self.save(run_id,**{key:json.dumps(state[key])})
             except Exception:
                 if not best_effort:raise
         for index,step in enumerate(steps):
             row=state[key][index]
+            # Normal execution must journal before a side effect. Recovery safety
+            # actions still run if the journal itself is unavailable.
+            row.update(status='running',started=time.time())
+            persist()
             try:
                 if step.when and not step.when(ctx):row['status']='skipped';continue
-                row.update(status='running',started=time.time())
-                persist()
                 value=step.execute(ctx)
                 row.update(status='completed',finished=time.time(),result=json.loads(self.bounded(value)))
                 ctx[step.id]=value
             except Exception as failure:
                 row.update(status='failed',finished=time.time(),error=str(failure) or type(failure).__name__)
-                if not best_effort:raise
+                if not (best_effort or continue_on_error):raise
             finally:persist()
 
     def record(self, row):

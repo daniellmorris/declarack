@@ -322,6 +322,8 @@ class Dashboard:
                     raise ConfigError(f"{name}: environment summaries cannot run on-demand operations.")
                 if any(binding.get("inputs") for binding in operation["bindings"].values()):
                     raise ConfigError(f"{name}: environment summaries require an operation without inputs.")
+            from backend.view_schema import feature_settings
+            feature_settings(feature,name)
             columns = feature.get("columns", [])
             define_fields(columns, name)
             if "details" in feature:
@@ -407,7 +409,7 @@ class Dashboard:
             features = []
             for key in settings.get("features", []):
                 info = self.features[key]
-                feature = {field: info[field] for field in ("title", "description", "group", "manual", "rows", "columns", "details", "workflow", "cards", "panels", "children", "related", "environment") if field in info}
+                feature = {field: info[field] for field in ("title", "description", "group", "manual", "rows", "columns", "details", "workflow", "cards", "panels", "children", "related", "environment", "filters", "selection_key", "refresh_interval") if field in info}
                 if provider in info.get('workflow_by_provider',{}):feature['workflow']=info['workflow_by_provider'][provider]
                 if provider in info.get("group_by_provider", {}):
                     feature["group"] = info["group_by_provider"][provider]
