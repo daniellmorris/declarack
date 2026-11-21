@@ -1,10 +1,13 @@
 """Reviewed inventory selection execution, independent of resource adapters."""
-from copy import deepcopy
 import hashlib
 import json
-import jsonata
 import time
-from backend.dashboard_core import OperationError, arguments
+from copy import deepcopy
+
+import jsonata
+
+from backend.errors import OperationError
+from backend.input_schema import arguments
 from backend.operation_runs import Step
 from backend.ssh_transport import isolated_tunnels
 

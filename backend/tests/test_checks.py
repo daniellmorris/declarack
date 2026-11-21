@@ -1,14 +1,14 @@
+import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
-import unittest
 from unittest.mock import Mock, patch
 
 import yaml
 
 from backend import server
 from backend.checks import CheckEngine
-from backend.dashboard_core import ConfigError, OperationError
+from backend.errors import ConfigError, OperationError
 
 
 class CheckConfiguration(unittest.TestCase):

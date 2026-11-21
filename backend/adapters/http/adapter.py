@@ -1,13 +1,27 @@
-import json
 import http.client
+import json
 import socket
 from dataclasses import dataclass
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
-from urllib.request import HTTPRedirectHandler, HTTPHandler, HTTPSHandler, ProxyHandler, Request, build_opener
+from urllib.request import (
+    HTTPHandler,
+    HTTPRedirectHandler,
+    HTTPSHandler,
+    ProxyHandler,
+    Request,
+    build_opener,
+)
 
-from backend.adapters_support import MAX_OUTPUT, decode_output, request_body, request_path, validate_request
-from backend.dashboard_core import ConfigError, OperationError, read_credential
+from backend.adapters_support import (
+    MAX_OUTPUT,
+    decode_output,
+    request_body,
+    request_path,
+    validate_request,
+)
+from backend.configuration_types import read_credential
+from backend.errors import ConfigError, OperationError
 from backend.ssh_transport import TCPTunnelSpec, current_pool
 
 

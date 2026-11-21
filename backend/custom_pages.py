@@ -1,5 +1,8 @@
 """Validated custom pages combining named operations across existing targets."""
-from backend.dashboard_core import ConfigError, OperationError, arguments, define_fields, mapping, named, related_operations
+from backend.configuration_types import mapping, named
+from backend.errors import ConfigError, OperationError
+from backend.input_schema import arguments
+from backend.view_schema import define_fields, related_operations
 
 
 def custom_pages(config, targets, operations, features):
@@ -49,7 +52,7 @@ def custom_pages(config, targets, operations, features):
                 raise ConfigError(f'{identifier}: invalid source inputs: {error}') from error
             normalized[key] = {**source, 'inputs': inputs,
                                'manual': bool(source.get('manual') or operations[operation].get('on_demand') or operation in manual_reads)}
-        from backend.view_schema import table_settings, expression
+        from backend.view_schema import expression, table_settings
         table_settings(definition,identifier)
         cards, panels, charts = definition.get('cards', []), definition.get('panels', []), definition.get('charts', [])
         define_fields(cards, identifier + ' cards')

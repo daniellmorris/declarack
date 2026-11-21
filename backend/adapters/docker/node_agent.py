@@ -1,11 +1,11 @@
 """One-shot operations executed on a selected Swarm node."""
 
-from datetime import datetime, timezone
 import json
 import os
-from pathlib import Path
 import sys
 import time
+from datetime import datetime, timezone
+from pathlib import Path
 from urllib.parse import quote
 
 PREFIX = "declarack-result:"
@@ -50,7 +50,6 @@ def volumes(docker, with_sizes=False):
                        "containers": sorted(set(attached.get(item["Name"], []))), **size_fields(item["Name"])}
                       for item in response.get("Volumes") or []],
             "warnings": response.get("Warnings") or []}
-
 
 
 def owned_volume(volume, stack):
@@ -136,7 +135,11 @@ def run(operation, name, docker):
 
 
 def main():
-    from backend.adapters.docker.runtime import ApiError, docker, valid_name
+    from backend.adapters.docker.client import DockerClient
+    from backend.adapters.docker.context import DockerContext
+    from backend.adapters.docker.validation import valid_name
+    from backend.api_support import ApiError
+    docker = DockerClient(DockerContext()).request
 
     try:
         operation, *args = sys.argv[1:]

@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict';
+import {before,after,test} from 'node:test';
+import React from 'react';
+import {renderToString} from 'react-dom/server';
+import {createServer} from 'vite';
+let vite,DashboardShell,ResourceTable;
+const feature={id:'items',title:'Items',group:'Workspace',operation:'items.list',inputs:{},columns:[{label:'Name',value:'name'}],actions:[],details:{row_id:'id',input:'id',operation:'items.inspect',title:'name',fields:[{label:'Name',value:'name'}]}};
+const target={id:'engine',label:'Test engine',provider:'docker_standalone',features:[feature]};
+const configuration={targets:[target],environments:[{id:'production',label:'Production',targets:['engine'],pages:[]}],pages:[],batches:[],settings:true,api:async()=>({}),reload:async()=>{}};
+before(async()=>{
+ globalThis.localStorage={getItem:()=>null,setItem:()=>{}};
+ vite=await createServer({server:{middlewareMode:true},appType:'custom'});
+ DashboardShell=(await vite.ssrLoadModule('/src/app/dashboard-shell.jsx')).default;
+ ResourceTable=(await vite.ssrLoadModule('/src/features/resources/resource-table.jsx')).default;
+});
+after(async()=>{await vite?.close();delete globalThis.location;delete globalThis.localStorage;});
+function render(hash,overrides={}){globalThis.location={hash};return renderToString(React.createElement(DashboardShell,{...configuration,...overrides}));}
+test('target resource view composes sidebar, toolbar and explicit navigation',()=>{
+ const html=render('#/engine/items');
+ assert.match(html,/Test engine/);assert.match(html,/href="#\/engine\/items"/);assert.match(html,/>Items<\/h1>/);assert.match(html,/Search/);
+});
+test('environment and settings routes render their own feature modules',()=>{
+ assert.match(render('#/environments'),/Production/);
+ const settings=render('#/settings');assert.match(settings,/>Settings<\/h1>/);assert.match(settings,/Read source files/);
+});
+test('workflow view composes field editor and title without collecting inventory',()=>{
+ const configured={...feature,workflow:{create_label:'Create item',fields:[{key:'name',label:'Name'}],actions:[],defaults:{}}};
+ const html=render('#/engine/items/~new',{targets:[{...target,features:[configured]}]});assert.match(html,/Create item/);assert.match(html,/Name/);
+});
+test('unavailable custom pages remain explicit errors',()=>{assert.match(render('#/environments/missing/pages/missing'),/Custom page is unavailable/);});
+test('resource table composes sorting, selection, detail links and edge pagination',()=>{
+ const html=renderToString(React.createElement(ResourceTable,{feature,target,visibleColumns:[{...feature.columns[0],index:0}],hasBulk:true,busy:false,bulkBusy:false,pagedRows:[{entry:{id:'first'},cells:['First'],enabled:[]}],selected:[],selectionKey:'id',setSelected:()=>{},sort:{column:null,direction:'asc'},setSort:()=>{},setPage:()=>{},actions:[],filteredRows:[{}],run:async()=>({}),activate:()=>{},pageSize:25,setPageSize:()=>{},currentPage:1}));
+ assert.match(html,/Sort by Name/);assert.match(html,/Select first/);assert.match(html,/href="#\/engine\/items\/first"/);assert.match(html,/>First<\/button>/);assert.match(html,/>Last<\/button>/);
+});

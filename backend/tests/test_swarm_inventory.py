@@ -1,8 +1,10 @@
-from pathlib import Path
 import unittest
+from pathlib import Path
 
-from backend.dashboard_core import Dashboard, OperationError, discover
+from backend.adapter_registry import discover
 from backend.adapters.swarm.inventory import service_containers, stack_resources
+from backend.dashboard_core import Dashboard
+from backend.errors import OperationError
 
 
 class SwarmInventory(unittest.TestCase):

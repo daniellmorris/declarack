@@ -1,9 +1,9 @@
+import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
-import unittest
 from unittest.mock import patch
 
-from backend.dashboard_core import ConfigError, OperationError
+from backend.errors import ConfigError, OperationError
 from backend.server import load_dashboard
 from backend.ssh_transport import TunnelPool, TunnelSpec
 

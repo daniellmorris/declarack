@@ -1,10 +1,12 @@
 """Config-defined, bounded multi-target operation execution."""
-from concurrent.futures import ThreadPoolExecutor
-import time
 import json
+import time
+from concurrent.futures import ThreadPoolExecutor
 
-from backend.dashboard_core import ConfigError, OperationError, define_fields, mapping, named
+from backend.configuration_types import mapping, named
+from backend.errors import ConfigError, OperationError
 from backend.ssh_transport import isolated_tunnels
+from backend.view_schema import define_fields
 
 
 def definitions(config, dashboard):
@@ -43,7 +45,7 @@ def run(dashboard, key, body):
     if not isinstance(selected,list) or not selected or any(not isinstance(item,str) or item not in definition['targets'] for item in selected) or len(selected)!=len(set(selected)):
         raise OperationError('Select targets from this configured batch.')
     if definition['confirmation'] and body.get('confirmed') is not True: raise OperationError('Confirm this multi-target action.',409)
-    from backend.dashboard_core import arguments
+    from backend.input_schema import arguments
     params=arguments(definition['inputs'],body.get('inputs',{}))
     def execute(target):
         started=time.monotonic();result={'target':target,'label':dashboard.targets[target][0].get('label',target)}

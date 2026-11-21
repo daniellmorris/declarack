@@ -82,6 +82,7 @@ nav:
       - Docker action coverage: docs/DOCKER_ACTIONS.md
       - Health information: docs/HEALTH_CHECKS.md
       - Architecture: ARCHITECTURE.md
+      - Code organization and development: docs/CODE_ORGANIZATION.md
   - Project:
       - Documentation development and hosting: project/documentation.md
       - Current coverage and limitations: docs/PORTAINER_PARITY.md

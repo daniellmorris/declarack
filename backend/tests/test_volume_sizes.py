@@ -1,9 +1,11 @@
-from pathlib import Path
 import unittest
+from pathlib import Path
 from unittest.mock import Mock
 
+from backend.adapter_registry import discover
 from backend.adapters.docker import node_agent
-from backend.dashboard_core import Dashboard, OperationError, discover
+from backend.dashboard_core import Dashboard
+from backend.errors import OperationError
 
 
 class VolumeSizes(unittest.TestCase):

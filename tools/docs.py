@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 """Build or preview the standalone documentation site."""
 import argparse
-from html.parser import HTMLParser
 import os
-from pathlib import Path
 import subprocess
 import sys
 import threading
+from html.parser import HTMLParser
+from urllib.parse import unquote, urlsplit
+
 import yaml
-from urllib.parse import unquote,urlsplit
-from docs_stage import ROOT,SOURCE,stage
+from docs_stage import ROOT, SOURCE, stage
+
 
 class Links(HTMLParser):
     def __init__(self):super().__init__();self.links=[];self.ids=set()

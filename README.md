@@ -308,3 +308,6 @@ for reusable row editors, adapter plans, recovery behavior and container recreat
 resource selection, CSV/JSON exports and multi-source chart configuration.
 
 See [integration templates and dynamic form options](docs/TEMPLATES_AND_DYNAMIC_FORMS.md) for the Add integration workflow, adapter-owned presets, dependent dropdowns and validation.
+
+Contributor setup, module boundaries and local verification commands are in the
+[code organization guide](docs/CODE_ORGANIZATION.md).

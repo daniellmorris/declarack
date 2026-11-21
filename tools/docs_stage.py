@@ -1,7 +1,7 @@
 """Stage published documentation from maintained sources, never runtime state."""
-from pathlib import Path
-import re
 import os
+import re
+from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[1]
 SOURCE=ROOT/'.docs-build/source'

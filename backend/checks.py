@@ -9,7 +9,9 @@ from pathlib import Path
 
 import jsonata
 
-from backend.dashboard_core import ConfigError, OperationError, arguments, mapping, named
+from backend.configuration_types import mapping, named
+from backend.errors import ConfigError, OperationError
+from backend.input_schema import arguments
 from backend.ssh_transport import isolated_tunnels
 
 

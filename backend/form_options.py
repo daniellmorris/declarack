@@ -1,5 +1,6 @@
 """Read-source references and dependency validation for generic form fields."""
-from backend.dashboard_core import ConfigError, related_operations
+from backend.errors import ConfigError
+from backend.view_schema import related_operations
 
 
 def operations(workflow, provider=None):

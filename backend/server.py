@@ -1,21 +1,29 @@
 import base64
 import hmac
 import os
-from pathlib import Path
 import threading
 from concurrent.futures import ThreadPoolExecutor
-
-
-from backend.compatibility import setting, LEGACY_ACTION_HEADER
-from backend.configuration_loader import configuration_snapshot
-from backend.configuration_store import FolderSettings, FileSettings, GitHubSettings, SwarmSettings
-from backend.dashboard_core import ConfigError, Dashboard, OperationError, discover, read_credential
+from pathlib import Path
 
 from flask import Flask, jsonify, request, send_from_directory
 from waitress import serve
-from backend.api_support import ApiError, json_body
+
+from backend.adapter_registry import discover
 from backend.adapters.docker import runtime
-DATA = runtime.DATA
+from backend.api_support import ApiError, json_body
+from backend.compatibility import LEGACY_ACTION_HEADER, setting
+from backend.configuration_loader import configuration_snapshot
+from backend.configuration_store import (
+    FileSettings,
+    FolderSettings,
+    GitHubSettings,
+    SwarmSettings,
+)
+from backend.configuration_types import read_credential
+from backend.dashboard_core import Dashboard
+from backend.errors import ConfigError, OperationError
+
+DATA = runtime.context.data
 from backend.ssh_transport import isolated_tunnels
 
 DEMO = setting("DECLARACK_MODE") == "demo"
@@ -36,7 +44,7 @@ def authorize():
         expected = "Basic " + base64.b64encode(f"{USERNAME}:{PASSWORD}".encode()).decode()
         if not hmac.compare_digest(request.headers.get("Authorization", "").encode(), expected.encode()):
             return "Declarack login required.", 401, {"WWW-Authenticate": 'Basic realm="Declarack", charset="UTF-8"'}
-    if DASHBOARD is not None and not (DASHBOARD.legacy_workspace or runtime.LEGACY_TARGET is not None) and request.path.startswith("/api/") and not request.path.startswith("/api/v1/"):
+    if DASHBOARD is not None and not (DASHBOARD.legacy_workspace or runtime.context.legacy_target is not None) and request.path.startswith("/api/") and not request.path.startswith("/api/v1/"):
         raise ApiError("Use operations configured for this dashboard.", 404)
     if request.method in ("POST", "PUT", "DELETE", "PATCH"):
         if request.headers.get("X-Declarack-Action", request.headers.get(LEGACY_ACTION_HEADER)) != "1" or request.headers.get("Sec-Fetch-Site") == "cross-site":
@@ -76,7 +84,7 @@ def dashboard_settings():
     body = json_body()
     with CONFIGURATION_RELOAD_LOCK:
         DASHBOARD, result = SETTINGS.write(body.get("yaml"), body.get("revision"), DASHBOARD)
-        runtime.ensure_cleanup(DASHBOARD)
+        runtime.lifecycle.ensure_cleanup(DASHBOARD)
     return {**result, "reloadable": type(SETTINGS) in (FileSettings, FolderSettings)}
 
 
@@ -106,7 +114,7 @@ def reload_settings():
         except ConfigError as error:
             raise OperationError(str(error)) from error
         DASHBOARD = candidate
-        runtime.ensure_cleanup(DASHBOARD)
+        runtime.lifecycle.ensure_cleanup(DASHBOARD)
         return {"ok": True, "revision": snapshot["revision"], "message": "Configuration reloaded."}
 
 
@@ -270,7 +278,6 @@ def test_settings():
         except Exception as error:
             return {**result, "ok": False, "message": str(error) or "Connection failed."}
 
-    from concurrent.futures import ThreadPoolExecutor
     with ThreadPoolExecutor(max_workers=4) as executor:
         results = list(executor.map(test_target, preview.targets.items()))
     passed = sum(result["ok"] for result in results)
@@ -313,7 +320,7 @@ def setup_settings(path):
         service = setting("DECLARACK_CONFIG_SERVICE")
         if not service:
             raise ConfigError("Set DECLARACK_CONFIG_SERVICE to the dashboard's Swarm service.")
-        call = lambda route, method="GET", body=None: runtime.docker(route, method, body, socket_path=socket_path)
+        call = lambda route, method="GET", body=None: runtime.client.request(route, method, body, socket_path=socket_path)
         return SwarmSettings(path, call, service, setting("DECLARACK_CONFIG_MOUNT", path))
     if store == "git":
         secret = setting("DECLARACK_CONFIG_GIT_TOKEN_FILE")
@@ -326,7 +333,7 @@ def setup_settings(path):
 
 def load_dashboard(path=None, adapter_directory=None):
     roots = [Path(__file__).resolve().parent / "adapters", Path(adapter_directory or "/etc/declarack/adapters")]
-    runtime.DEMO = DEMO
+    runtime.context.demo = DEMO
     services = runtime.execution_services(operation_runs)
     if path:
         config = configuration_snapshot(path)["config"]
@@ -348,21 +355,21 @@ if __name__ == "__main__":
         PASSWORD = DASHBOARD.password or PASSWORD
         USERNAME = DASHBOARD.username
         if DASHBOARD.legacy_workspace:
-            runtime.LEGACY_TARGET = DASHBOARD.targets[DASHBOARD.legacy_workspace][1]
-            target = runtime.LEGACY_TARGET
-            runtime.AGENT_IMAGE = target.get("agent_image", "")
-            runtime.HOST_METRICS = target.get("host_metrics", False)
-            runtime.WORKER_SOCKET = target.get("worker_socket", runtime.WORKER_SOCKET)
-            runtime.METRICS_DISK_PATH = target.get("metrics_disk_path", runtime.METRICS_DISK_PATH)
+            runtime.context.legacy_target = DASHBOARD.targets[DASHBOARD.legacy_workspace][1]
+            target = runtime.context.legacy_target
+            runtime.context.agent_image = target.get("agent_image", "")
+            runtime.context.host_metrics = target.get("host_metrics", False)
+            runtime.context.worker_socket = target.get("worker_socket", runtime.context.worker_socket)
+            runtime.context.metrics_disk_path = target.get("metrics_disk_path", runtime.context.metrics_disk_path)
     if not DEMO and not PASSWORD:
         raise SystemExit("Set DECLARACK_PASSWORD or run with DECLARACK_MODE=demo.")
     if DASHBOARD is None:
-        runtime.CIPHER = runtime.init()
+        runtime.stacks.cipher = runtime.stacks.init()
         DASHBOARD = load_dashboard()
-        runtime.LEGACY_TARGET = DASHBOARD.targets["local"][1]
+        runtime.context.legacy_target = DASHBOARD.targets["local"][1]
     elif DASHBOARD.legacy_workspace:
-        runtime.CIPHER = runtime.init()
-    runtime.ensure_cleanup(DASHBOARD)
+        runtime.stacks.cipher = runtime.stacks.init()
+    runtime.lifecycle.ensure_cleanup(DASHBOARD)
     check_engine().start()
     serve(app, host=os.environ.get("HOST", "127.0.0.1"), port=int(os.environ.get("PORT", "8080")),
           threads=6, max_request_body_size=1024 * 1024)

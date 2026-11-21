@@ -1,13 +1,16 @@
 """Adapter-owned setup templates, expanded as data and saved through folder settings."""
-from copy import deepcopy
 import hashlib
 import json
-import re
 import math
+import re
+from copy import deepcopy
+
 import jsonata
 import yaml
-from backend.dashboard_core import ConfigError, OperationError, Dashboard, named, mapping
-from backend.configuration_loader import configuration_snapshot, merge_config
+
+from backend.configuration_loader import configuration_snapshot
+from backend.configuration_types import mapping, named
+from backend.errors import ConfigError, OperationError
 
 TOKEN=re.compile(r'\{\{([a-zA-Z_][a-zA-Z0-9_]*)\}\}')
 COMMON=[{'key':'id','label':'Target ID','required':True,'pattern':r'^[a-z][a-z0-9_-]{0,47}$','description':'A unique configuration identifier, for example staging-docker.'},

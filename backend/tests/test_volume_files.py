@@ -1,13 +1,13 @@
 import os
+import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
-import unittest
 from unittest.mock import Mock
 
-from backend.file_tree import browse
 from backend import server
+from backend.adapter_registry import Registry
 from backend.adapters.docker.volume_files import register
-from backend.dashboard_core import Registry
+from backend.file_tree import browse
 
 
 class VolumeFiles(unittest.TestCase):
@@ -40,7 +40,7 @@ class VolumeFiles(unittest.TestCase):
         self.assertEqual(result,{'items':[]});docker.assert_not_called()
         self.assertEqual(worker.call_args_list[0].args[3]['mount_profile'],'docker_socket')
         self.assertEqual(worker.call_args_list[1].args[3]['mount_profile'],'volume_readonly')
-        spec=server.runtime.worker_spec('n'*25,'test',None,None,target={'agent_image':'test'},binding=worker.call_args_list[1].args[3],command=['python'])
+        spec=server.runtime.jobs.worker_spec('n'*25,'test',None,None,target={'agent_image':'test'},binding=worker.call_args_list[1].args[3],command=['python'])
         mount=spec['TaskTemplate']['ContainerSpec']['Mounts'][0]
         self.assertTrue(mount['ReadOnly']);self.assertEqual(mount['Source'],'only-on-worker')
         self.assertEqual(mount['Target'],'/volume')
@@ -69,7 +69,7 @@ class VolumeFiles(unittest.TestCase):
         self.assertEqual(base64.b64decode(result['base64']),raw)
 
     def test_demo_never_creates_helpers(self):
-        from backend.dashboard_core import OperationError
+        from backend.errors import OperationError
         registry=Registry();docker=Mock()
         register(registry,{'demo_mode':True,'docker_request':docker})
         with self.assertRaises(OperationError):

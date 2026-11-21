@@ -4,9 +4,9 @@ import pty
 import unittest
 from unittest.mock import patch
 
-from backend.terminal_sessions import Terminals
-from backend.dashboard_core import OperationError
 from backend import server
+from backend.errors import OperationError
+from backend.terminal_sessions import Terminals
 
 
 class ContainerTerminals(unittest.TestCase):
@@ -54,9 +54,9 @@ class ContainerTerminals(unittest.TestCase):
 
     def test_service_restart_preserves_spec_and_uses_version(self):
         spec = {'Name': 'web', 'TaskTemplate': {'ForceUpdate': 2, 'ContainerSpec': {'Image': 'example'}}}
-        with patch('backend.server.runtime.docker') as call:
+        with patch('backend.server.runtime.client.request') as call:
             call.return_value = {'Spec': spec, 'Version': {'Index': 7}}
-            server.runtime.apply_docker_update(call, 'services', 'a' * 25, 'restart', {})
+            server.runtime.resources.apply_docker_update(call, 'services', 'a' * 25, 'restart', {})
         self.assertEqual(spec['TaskTemplate']['ForceUpdate'], 3)
         self.assertEqual(spec['TaskTemplate']['ContainerSpec']['Image'], 'example')
         self.assertIn('/update?version=7', call.call_args.args[0])
@@ -64,8 +64,10 @@ class ContainerTerminals(unittest.TestCase):
 
 class TerminalConfiguration(unittest.TestCase):
     def test_demo_refuses_terminal_and_standalone_grouping(self):
-        from backend.dashboard_core import Dashboard, discover
         from pathlib import Path
+
+        from backend.adapter_registry import discover
+        from backend.dashboard_core import Dashboard
         root = Path(__file__).resolve().parents[1] / "adapters"
         dashboard = Dashboard({"targets": {"demo": {"connection": "docker_socket", "socket": "/tmp/docker.sock", "features": ["containers", "networks", "volumes"]}}}, discover([root], {"demo_mode": True}))
         features = dashboard.public()["targets"][0]["features"]

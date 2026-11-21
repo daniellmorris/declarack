@@ -13,6 +13,7 @@ features:
     - label: Scope
       value: Scope
     details:
+      title: Name
       operation: networks.inspect
       row_id: Id
       input: id
@@ -178,6 +179,7 @@ features:
       truncate: true
       optional: true
     details:
+      title: Name
       operation: containers.inspect
       row_id: Id
       input: id
@@ -726,6 +728,7 @@ features:
         id: Id
       detail: true
     details:
+      title: Id
       operation: images.inspect
       row_id: Id
       input: id

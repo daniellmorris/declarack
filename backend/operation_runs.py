@@ -1,16 +1,16 @@
 """Server-owned step execution with explicit recovery and durable run records."""
-from contextlib import nullcontext, contextmanager
-from dataclasses import dataclass
 import fcntl
 import hashlib
 import json
-from pathlib import Path
 import sqlite3
 import threading
 import time
+from contextlib import contextmanager, nullcontext
+from dataclasses import dataclass
+from pathlib import Path
 from uuid import uuid4
 
-from backend.dashboard_core import OperationError
+from backend.errors import OperationError
 
 TERMINAL = {'completed', 'failed', 'interrupted'}
 

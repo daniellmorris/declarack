@@ -1,11 +1,10 @@
 import json
-import signal
 import unittest
 from unittest.mock import patch
 
-from backend.adapters.swarm.terminal import SwarmTerminals, job_spec
-from backend.adapters.swarm.terminal_relay import messages, MAX_FRAME
-from backend.dashboard_core import OperationError
+from backend.adapters.swarm.terminal import SwarmTerminals
+from backend.adapters.swarm.terminal_relay import MAX_FRAME, messages
+from backend.errors import OperationError
 
 
 class SwarmTerminalTests(unittest.TestCase):

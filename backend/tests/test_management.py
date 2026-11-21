@@ -1,9 +1,12 @@
+import unittest
 from copy import deepcopy
 from pathlib import Path
-import unittest
 
-from backend.dashboard_core import Dashboard,Registry,discover,arguments,input_schema,ConfigError,OperationError
-from backend.adapters.swarm.management import preview,register
+from backend.adapter_registry import Registry, discover
+from backend.adapters.swarm.management import preview, register
+from backend.dashboard_core import Dashboard
+from backend.errors import ConfigError, OperationError
+from backend.input_schema import arguments, input_schema
 
 
 class Management(unittest.TestCase):

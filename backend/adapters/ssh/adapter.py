@@ -1,8 +1,13 @@
-from pathlib import Path
 import shlex
+from pathlib import Path
 
-from backend.adapters_support import command_arguments, decode_output, run_command, validate_command
-from backend.dashboard_core import ConfigError, OperationError
+from backend.adapters_support import (
+    command_arguments,
+    decode_output,
+    run_command,
+    validate_command,
+)
+from backend.errors import ConfigError, OperationError
 from backend.ssh_transport import ssh_arguments
 
 
@@ -27,8 +32,8 @@ def execute(target, binding, inputs):
 def register(registry, services):
     registry.connection("ssh", ssh_arguments, lambda target: "ssh", lambda target: run_command([*target, "true"]))
     registry.executor("ssh.exec", "ssh", validate, execute)
-    from backend.terminal_sessions import terminals
     from backend.dashboard_core import CURRENT_TARGET
+    from backend.terminal_sessions import terminals
     def validate_terminal(binding, schema):
         if binding.get('operation') not in ('open', 'read', 'write', 'resize', 'close'):
             raise ConfigError('Unknown terminal operation.')

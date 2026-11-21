@@ -12,7 +12,7 @@ import threading
 import time
 from uuid import uuid4
 
-from backend.dashboard_core import OperationError
+from backend.errors import OperationError
 
 
 class Terminals:

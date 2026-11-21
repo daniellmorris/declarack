@@ -1,0 +1,242 @@
+import { ExpandableResourceRow } from "./related-resources";
+import SortableHeader from "../../components/ui/sortable-header";
+import { TablePagination } from "../../components/ui/table-tools";
+import React from "react";
+import { rowKey } from "../../lib/table-tools.mjs";
+import ActionLabel from "../../components/ui/action-label";
+
+import {
+  Button,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "../../components/ui/primitives";
+
+import { display, evaluate } from "../../lib/view-values.mjs";
+import { link } from "../../lib/workspace-route.mjs";
+import DisplayCell from "../../components/ui/display-cell";
+
+export default function ResourceTable({
+  feature,
+  target,
+  visibleColumns,
+  hasBulk,
+  busy,
+  bulkBusy,
+  pagedRows,
+  selected,
+  selectionKey,
+  setSelected,
+  sort,
+  setSort,
+  setPage,
+  actions,
+  filteredRows,
+  run,
+  activate,
+  pageSize,
+  setPageSize,
+  currentPage,
+}) {
+  return (
+    <div className="configured-table">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            {feature.children && <TableHead scope="col">Expand</TableHead>}
+            {hasBulk && (
+              <TableHead>
+                <input
+                  type="checkbox"
+                  aria-label="Select current page"
+                  disabled={busy || bulkBusy}
+                  checked={
+                    Boolean(pagedRows.length) &&
+                    pagedRows.every((row) =>
+                      selected.includes(rowKey(row, selectionKey)),
+                    )
+                  }
+                  onChange={(event) =>
+                    setSelected(
+                      event.target.checked
+                        ? [
+                            ...new Set([
+                              ...selected,
+                              ...pagedRows
+                                .map((row) => rowKey(row, selectionKey))
+                                .filter(Boolean),
+                            ]),
+                          ].slice(0, 100)
+                        : selected.filter(
+                            (key) =>
+                              !pagedRows.some(
+                                (row) => rowKey(row, selectionKey) === key,
+                              ),
+                          ),
+                    )
+                  }
+                />
+              </TableHead>
+            )}
+            {visibleColumns.map((column) => (
+              <SortableHeader
+                key={column.index}
+                label={column.label}
+                index={column.index}
+                sort={sort}
+                onSort={(next) => {
+                  setSort(next);
+                  setPage(1);
+                }}
+              />
+            ))}
+            {actions.some((action) => action.row && !action.detail) && (
+              <TableHead scope="col">Actions</TableHead>
+            )}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {filteredRows.length === 0 && (
+            <TableRow>
+              <TableCell
+                colSpan={
+                  visibleColumns.length +
+                  (hasBulk ? 1 : 0) +
+                  (feature.children ? 1 : 0) +
+                  (actions.some((action) => action.row && !action.detail)
+                    ? 1
+                    : 0)
+                }
+              >
+                No matching resources.
+              </TableCell>
+            </TableRow>
+          )}
+          {pagedRows.map(({ entry, cells, enabled }, index) => (
+            <ExpandableResourceRow
+              key={
+                entry[feature.children?.row_id || feature.details?.row_id] ||
+                index
+              }
+              definition={feature.children}
+              rowEntry={entry}
+              colSpan={
+                visibleColumns.length +
+                (hasBulk ? 1 : 0) +
+                1 +
+                (actions.some((action) => action.row && !action.detail) ? 1 : 0)
+              }
+              {...{ run, evaluate, display, target }}
+            >
+              {hasBulk && (
+                <TableCell>
+                  <input
+                    type="checkbox"
+                    aria-label={"Select " + rowKey({ entry }, selectionKey)}
+                    disabled={
+                      !rowKey({ entry }, selectionKey) ||
+                      busy ||
+                      bulkBusy ||
+                      (!selected.includes(rowKey({ entry }, selectionKey)) &&
+                        selected.length >= 100)
+                    }
+                    checked={selected.includes(rowKey({ entry }, selectionKey))}
+                    onChange={(event) =>
+                      setSelected(
+                        event.target.checked
+                          ? [...selected, rowKey({ entry }, selectionKey)]
+                          : selected.filter(
+                              (key) => key !== rowKey({ entry }, selectionKey),
+                            ),
+                      )
+                    }
+                  />
+                </TableCell>
+              )}
+              {visibleColumns.map((column) => (
+                <TableCell key={column.index}>
+                  {column.index === visibleColumns[0]?.index &&
+                  feature.details &&
+                  entry?.[feature.details.row_id] ? (
+                    <a
+                      className="view-link"
+                      href={link(
+                        target.id,
+                        feature.id,
+                        entry[feature.details.row_id],
+                      )}
+                    >
+                      <DisplayCell
+                        value={cells[column.index]}
+                        column={column}
+                      />
+                    </a>
+                  ) : (
+                    <DisplayCell value={cells[column.index]} column={column} />
+                  )}
+                </TableCell>
+              ))}
+              {actions.some((action) => action.row && !action.detail) && (
+                <TableCell>
+                  <div className="row-actions">
+                    {actions
+                      .filter((action) => action.row && !action.detail)
+                      .map((action) => (
+                        <span
+                          key={action.operation}
+                          className="inline-flex"
+                          title={
+                            action.help || action.confirmation || action.label
+                          }
+                        >
+                          <Button
+                            variant={action.variant || "outline"}
+                            title={
+                              action.help || action.confirmation || action.label
+                            }
+                            aria-label={action.label}
+                            className="h-8 w-8 p-0 [&_span]:sr-only"
+                            disabled={
+                              busy ||
+                              bulkBusy ||
+                              enabled?.[
+                                (feature.actions || []).indexOf(action)
+                              ] === false ||
+                              Boolean(
+                                action.disabled &&
+                                  (Array.isArray(entry[action.disabled])
+                                    ? entry[action.disabled].length
+                                    : entry[action.disabled]),
+                              )
+                            }
+                            onClick={() => activate(action, entry)}
+                          >
+                            <ActionLabel action={action} />
+                          </Button>
+                        </span>
+                      ))}
+                  </div>
+                </TableCell>
+              )}
+            </ExpandableResourceRow>
+          ))}
+        </TableBody>
+      </Table>
+      <TablePagination
+        total={filteredRows.length}
+        page={currentPage}
+        size={pageSize}
+        onPage={setPage}
+        onSize={(next) => {
+          setPageSize(next);
+          localStorage.setItem("declarack-page-size", String(next));
+        }}
+        showEdges
+        showRange
+      />
+    </div>
+  );
+}

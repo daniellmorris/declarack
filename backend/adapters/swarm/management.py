@@ -1,11 +1,11 @@
-from backend.adapters.docker.identifiers import DOCKER_ID, constrained
 """Version-checked specification editing described by adapter binding paths."""
-from copy import deepcopy
 import hashlib
 import json
+from copy import deepcopy
 from urllib.parse import quote
 
-from backend.dashboard_core import ConfigError, OperationError
+from backend.adapters.docker.identifiers import DOCKER_ID, constrained
+from backend.errors import ConfigError, OperationError
 from backend.ssh_transport import docker_socket
 
 

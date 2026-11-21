@@ -1,14 +1,16 @@
 import base64
 import json
+import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Thread
-import unittest
 from unittest.mock import patch
 
+from backend.adapter_registry import discover
 from backend.configuration_store import FileSettings, GitHubSettings, SwarmSettings
-from backend.dashboard_core import ConfigError, Dashboard, OperationError, discover, load_yaml
+from backend.dashboard_core import Dashboard
+from backend.errors import OperationError
 from backend.server import load_dashboard
 
 ROOT = Path(__file__).resolve().parents[2]

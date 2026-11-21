@@ -36,8 +36,8 @@ def messages(buffer, chunk):
 
 
 def server(token, identifier, shell, user, rows, cols):
-    from backend.terminal_sessions import terminals
     from backend.adapters.docker.terminal import exec_command
+    from backend.terminal_sessions import terminals
     with socket.socket() as listener:
         listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         listener.bind(('0.0.0.0', PORT)); listener.listen(4); listener.settimeout(1)

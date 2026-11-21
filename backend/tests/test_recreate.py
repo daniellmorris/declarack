@@ -1,14 +1,17 @@
-from copy import deepcopy
 import json
+import unittest
+from copy import deepcopy
 from pathlib import Path
 from tempfile import TemporaryDirectory
-import unittest
-from urllib.parse import unquote,urlsplit,parse_qs
+from urllib.parse import parse_qs, unquote, urlsplit
 
-from backend.adapters.docker.recreate import inspect_info,build_review,register
-from backend.dashboard_core import Registry,OperationError,Dashboard,discover
+from backend.adapter_registry import Registry, discover
+from backend.adapters.docker.recreate import build_review, inspect_info, register
+from backend.dashboard_core import Dashboard
+from backend.errors import OperationError
 from backend.operation_runs import RunStore
 from backend.tests.test_operation_runs import wait
+
 
 class FakeDocker:
     def __init__(self):

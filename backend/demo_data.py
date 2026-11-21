@@ -3,7 +3,7 @@
 from copy import deepcopy
 from urllib.parse import urlsplit
 
-from backend.dashboard_core import OperationError
+from backend.errors import OperationError
 
 
 def identifier(number):

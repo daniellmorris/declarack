@@ -1,12 +1,12 @@
 import json
-import jsonata
-import re
-from string import Formatter
 import subprocess
 import tempfile
+from string import Formatter
 from urllib.parse import quote, urlencode
 
-from backend.dashboard_core import ConfigError, OperationError
+import jsonata
+
+from backend.errors import ConfigError, OperationError
 
 MAX_OUTPUT = 2 * 1024 * 1024
 

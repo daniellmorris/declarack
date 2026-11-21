@@ -1,22 +1,23 @@
 """Exercise the documentation's API, mappings, action and merged configurations."""
-from importlib.util import spec_from_file_location,module_from_spec
-from pathlib import Path
-import sys
-import threading
 import base64
 import json
 import os
 import secrets
 import socket
 import subprocess
+import sys
 import tempfile
+import threading
 import time
-from urllib.request import Request,urlopen
+from importlib.util import module_from_spec, spec_from_file_location
+from pathlib import Path
+from urllib.request import Request, urlopen
 
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
-from backend.dashboard_core import Dashboard,discover,load_yaml
+from backend.adapter_registry import discover
 from backend.configuration_loader import merge_config
-
+from backend.configuration_types import load_yaml
+from backend.dashboard_core import Dashboard
 
 
 def exercise_controller(config):

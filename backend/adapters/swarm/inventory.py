@@ -34,7 +34,7 @@ def stack_resources(call, name):
             return call(path)
         except Exception as error:
             # Preserve other resource groups when a manager request fails.
-            from backend.dashboard_core import OperationError
+            from backend.errors import OperationError
             if not isinstance(error, (OperationError, OSError)) and not hasattr(error, 'status'):
                 raise
             errors.append({'resource': path.strip('/'), 'error': str(error)})

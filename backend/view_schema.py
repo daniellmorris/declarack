@@ -1,6 +1,8 @@
 """Validation shared by inventory tables and multi-target dashboard panels."""
 import jsonata
-from backend.dashboard_core import ConfigError, mapping
+
+from backend.configuration_types import mapping
+from backend.errors import ConfigError
 
 
 def expression(value, context):
@@ -55,7 +57,8 @@ def capabilities(feature, operations, context):
             choice=mapping(selector['all'],context)
             if set(choice)!={'value','label'} or any(not isinstance(value,str) or not value for value in choice.values()):raise ConfigError(f'{context}: selector all needs value and label.')
         if selector['operation'] not in operations:raise ConfigError(f'{context}: unknown selector operation.')
-        from backend.dashboard_core import arguments, OperationError
+        from backend.errors import OperationError
+        from backend.input_schema import arguments
         for binding in operations[selector['operation']]['bindings'].values():
             try:arguments(binding.get('inputs',{}),supplied)
             except OperationError as error:raise ConfigError(f'{context}: invalid selector lookup inputs: {error}') from error
@@ -78,3 +81,24 @@ def capabilities(feature, operations, context):
             # Every transport operation must be an explicitly available action on this feature.
             declared={item.get('operation') for item in feature.get('actions',[])}
             if any(definition[role] not in declared for role in roles):raise ConfigError(f'{context}: capability transport operations must be declared as feature actions.')
+
+
+def define_fields(fields, feature):
+    if not isinstance(fields, list) or any(not isinstance(field, dict) or
+            not all(isinstance(field.get(key), str) for key in ("label", "value")) for field in fields):
+        raise ConfigError(f"{feature}: columns and fields require labels and JSONata expressions.")
+
+
+def related_operations(feature):
+    operations = []
+    def visit(definition):
+        if not isinstance(definition, dict):
+            return
+        if definition.get("operation"):
+            operations.append(definition["operation"])
+        visit(definition.get("children"))
+        for section in definition.get("sections", []):
+            visit(section)
+    visit(feature.get("children"))
+    visit(feature.get("related"))
+    return operations

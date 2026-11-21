@@ -1,9 +1,9 @@
-from backend.adapters.docker.identifiers import DOCKER_ID, constrained
 from concurrent.futures import ThreadPoolExecutor
 
 from backend.adapters.docker import runtime
+from backend.adapters.docker.identifiers import DOCKER_ID, constrained
 from backend.adapters_support import command_arguments, validate_command
-from backend.dashboard_core import ConfigError, OperationError
+from backend.errors import ConfigError, OperationError
 from backend.ssh_transport import docker_socket
 
 
@@ -69,7 +69,7 @@ def register(registry, services):
         if not call("/info").get("Swarm", {}).get("ControlAvailable"):
             raise OperationError("This target must be an active Swarm manager.", 409)
         action = binding["action"]
-        return runtime.apply_docker_update(call, mutations[action], inputs["id"], action, inputs)
+        return runtime.resources.apply_docker_update(call, mutations[action], inputs["id"], action, inputs)
 
     registry.executor("swarm.exec", "docker_socket", validate, execute)
     registry.executor("swarm.update", "docker_socket", validate_update, update)
@@ -83,7 +83,7 @@ def register(registry, services):
             raise ConfigError("Unknown Swarm workflow handler.")
 
     registry.executor("swarm.workflow", "docker_socket", validate_workflow,
-                      lambda target, binding, inputs: runtime.swarm_feature(target, binding["handler"], inputs))
+                      lambda target, binding, inputs: runtime.workflows.swarm_feature(target, binding["handler"], inputs))
 
     from backend.adapters.swarm.management import register as register_management
     register_management(registry, services)

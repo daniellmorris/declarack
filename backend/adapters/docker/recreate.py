@@ -1,14 +1,15 @@
 """Standalone Docker configuration cloning and non-destructive replacement plans."""
-from copy import deepcopy
-from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import os
 import re
 import time
+from concurrent.futures import ThreadPoolExecutor
+from copy import deepcopy
 from urllib.parse import quote
 
-from backend.dashboard_core import ConfigError, OperationError, CURRENT_TARGET
+from backend.dashboard_core import CURRENT_TARGET
+from backend.errors import ConfigError, OperationError
 from backend.operation_runs import Step
 from backend.ssh_transport import docker_socket, isolated_tunnels
 

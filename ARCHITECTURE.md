@@ -161,8 +161,9 @@ Validate the expected revision before saving. Credentials stay in mounted secret
 ## Current implementation boundaries
 
 The HTTP host in `backend/server.py` contains authentication, settings, operation
-and check endpoints, and static assets. Docker/Swarm implementations and the legacy
-route blueprint live in `backend/adapters/docker/runtime.py`; node helper commands
+and check endpoints, and static assets. Docker/Swarm services are grouped under `backend/adapters/docker/` and
+`backend/adapters/swarm/`. The runtime module composes those services, and
+`legacy_routes.py` adapts old URLs to them. Node helper commands
 live in `backend/adapters/docker/node_agent.py`. Adapters do not call back into the
 HTTP server to perform resource operations.
 
@@ -176,3 +177,6 @@ are explicit configuration rather than resource-name branches in core.
 
 See [generic capabilities](docs/GENERIC_CAPABILITIES.md) for schemas and the
 pre-release configuration changes.
+
+See [code organization and development checks](docs/CODE_ORGANIZATION.md) for
+module responsibilities and the contributor verification commands.

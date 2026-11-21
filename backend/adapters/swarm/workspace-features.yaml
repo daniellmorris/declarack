@@ -90,6 +90,7 @@ features:
     - label: Last deployed commit
       value: commit
     details:
+      title: name
       operation: stacks.inspect
       row_id: name
       input: name
@@ -490,6 +491,7 @@ features:
     - label: Created
       value: created
     details:
+      title: name
       operation: configs.inspect
       row_id: id
       input: id
@@ -576,6 +578,7 @@ features:
     - label: Created
       value: created
     details:
+      title: name
       operation: secrets.inspect
       row_id: id
       input: id

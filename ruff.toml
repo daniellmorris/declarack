@@ -1,0 +1,3 @@
+# Import mistakes and undefined names are errors throughout the backend/tooling.
+[lint]
+select = ["F", "I"]

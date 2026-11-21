@@ -1,17 +1,18 @@
 """OpenSSH command arguments and supervised stream-local forwarding."""
 
 import atexit
+import re
+import subprocess
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
 from pathlib import Path
-import re
-import subprocess
 from tempfile import TemporaryDirectory
 from threading import Event, Lock, Thread
 from time import monotonic
 
-from backend.dashboard_core import ConfigError, OperationError, absolute
+from backend.configuration_types import absolute
+from backend.errors import ConfigError, OperationError
 
 
 def ssh_arguments(settings):

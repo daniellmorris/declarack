@@ -24,6 +24,7 @@ features:
       truncate: true
       optional: true
     details:
+      title: name
       operation: compose.inspect
       row_id: name
       input: name

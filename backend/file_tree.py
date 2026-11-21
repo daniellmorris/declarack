@@ -2,9 +2,9 @@
 import base64
 import json
 import os
-from pathlib import PurePosixPath
 import stat
 import sys
+from pathlib import PurePosixPath
 
 MAX_FILE = 64 * 1024
 

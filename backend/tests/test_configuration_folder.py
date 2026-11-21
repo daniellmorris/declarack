@@ -1,15 +1,17 @@
 import hashlib
 import os
+import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
-import unittest
 from unittest.mock import patch
+
 import yaml
 
 from backend import server
 from backend.configuration_loader import configuration_snapshot
 from backend.configuration_store import FileSettings, FolderSettings
-from backend.dashboard_core import ConfigError
+from backend.errors import ConfigError
+
 
 class ConfigurationFolders(unittest.TestCase):
     def setUp(self):
@@ -70,7 +72,7 @@ class ConfigurationFolders(unittest.TestCase):
     def request(self, dashboard, store):
         patches=[patch.object(server,'DASHBOARD',dashboard),patch.object(server,'SETTINGS',store),
                  patch.object(server,'PASSWORD','test-password'),patch.object(server,'USERNAME','admin'),
-                 patch.object(server,'DEMO',True),patch.object(server.runtime,'ensure_cleanup'),
+                 patch.object(server,'DEMO',True),patch.object(server.runtime.lifecycle,'ensure_cleanup'),
                  patch.dict(os.environ,{'DECLARACK_PASSWORD':'test-password'})]
         for item in patches:item.start();self.addCleanup(item.stop)
         return server.app.test_client()
@@ -162,7 +164,7 @@ class ConfigurationFolders(unittest.TestCase):
         self.assertEqual(server.DASHBOARD.public()['targets'][0]['label'], 'Operator')
 
     def test_new_file_rejects_invalid_merge_stale_revision_and_overwrites(self):
-        from backend.dashboard_core import OperationError
+        from backend.errors import OperationError
         dashboard = server.load_dashboard(self.root)
         store = FolderSettings(self.root, writable=True)
         revision = store.read()['revision']
@@ -179,7 +181,7 @@ class ConfigurationFolders(unittest.TestCase):
         self.assertEqual(server.load_dashboard(self.root).public()['targets'][0]['label'], 'Original')
 
     def test_new_file_paths_and_readonly_store(self):
-        from backend.dashboard_core import OperationError
+        from backend.errors import OperationError
         store = FolderSettings(self.root, writable=True)
         for name in ('../escape.yaml', '/tmp/escape.yaml', '.hidden.yaml', 'nested/.hidden/x.yaml', 'a\\b.yaml', 'file.txt'):
             with self.subTest(name=name), self.assertRaises(OperationError):
@@ -192,7 +194,8 @@ class ConfigurationFolders(unittest.TestCase):
         self.assertFalse(FolderSettings(self.root).read()['creatable'])
 
     def test_all_connections_reports_individual_failures_and_does_not_apply(self):
-        from backend.dashboard_core import Dashboard, OperationError
+        from backend.dashboard_core import Dashboard
+        from backend.errors import OperationError
         (self.root/'zz.yaml').write_text('targets: {other: {connection: docker_socket, socket: /tmp/other.sock, features: [containers]}}')
         original = server.load_dashboard(self.root)
         store = FolderSettings(self.root)
@@ -247,7 +250,7 @@ class ConfigurationFolders(unittest.TestCase):
         self.assertEqual(client.put('/api/v1/settings/files', json=body, headers=headers).status_code, 409)
 
     def test_source_edit_rejects_invalid_merge_readonly_and_symlinks(self):
-        from backend.dashboard_core import OperationError
+        from backend.errors import OperationError
         dashboard = server.load_dashboard(self.root)
         store = FolderSettings(self.root, writable=True)
         revision = store.read()['revision']

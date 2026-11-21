@@ -1,12 +1,14 @@
-from copy import deepcopy
-from types import SimpleNamespace
-from tempfile import TemporaryDirectory
 import unittest
-from backend.bulk_actions import prepare,run
-from backend.dashboard_core import OperationError,ConfigError
+from copy import deepcopy
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
+
+from backend.bulk_actions import prepare, run
+from backend.errors import ConfigError, OperationError
 from backend.operation_runs import RunStore
 from backend.tests.test_operation_runs import wait
-from backend.view_schema import feature_settings,table_settings
+from backend.view_schema import feature_settings, table_settings
+
 
 class BulkActions(unittest.TestCase):
     def setUp(self):

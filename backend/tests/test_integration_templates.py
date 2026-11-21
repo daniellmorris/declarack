@@ -1,12 +1,17 @@
+import unittest
 from copy import deepcopy
 from pathlib import Path
 from tempfile import TemporaryDirectory
-import unittest
+
 import yaml
-from backend.dashboard_core import Dashboard,discover,OperationError,ConfigError
-from backend.configuration_store import FolderSettings
+
+from backend.adapter_registry import discover
 from backend.configuration_loader import configuration_snapshot
-from backend.integration_templates import catalog,preview,validate,expand
+from backend.configuration_store import FolderSettings
+from backend.dashboard_core import Dashboard
+from backend.errors import ConfigError, OperationError
+from backend.integration_templates import catalog, preview, validate
+
 
 class IntegrationTemplates(unittest.TestCase):
     def setUp(self):

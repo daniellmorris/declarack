@@ -1,8 +1,13 @@
+import unittest
 from copy import deepcopy
 from pathlib import Path
-import unittest
-from backend.dashboard_core import Dashboard,discover,ConfigError
+
+from backend.adapter_registry import discover
+from backend.dashboard_core import Dashboard
+from backend.errors import ConfigError
 from backend.workflow_schema import validate_workflow
+
+
 class FormOptions(unittest.TestCase):
     def workflow(self):
         return {'fields':[{'key':'parent','label':'Parent'},{'key':'child','label':'Child','type':'select','options_from':{'operation':'read','depends_on':['parent'],'inputs':{'id':'form.parent'},'rows':'items','value':'id','label':'name'}}],'actions':[]}

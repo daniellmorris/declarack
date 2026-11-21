@@ -179,10 +179,11 @@ The result shape belongs to the operation. Another adapter can use `rows: hosts`
 
 ## Adapter ownership and schema changes
 
-Docker/Swarm legacy HTTP routes, stack sources and encrypted credentials, deployment
-and volume cleanup, network inspection, versioned updates, overview aggregation and
-node jobs live in `backend/adapters/docker/runtime.py`. They are exposed through
-an adapter blueprint and adapter executors. The HTTP host retains authentication,
+Docker/Swarm services are grouped by responsibility: stack sources/deployment in
+`adapters/swarm/stacks.py`, node jobs in `adapters/swarm/jobs.py`, inventory in
+`adapters/docker/resources.py`, and overview dispatch in `adapters/swarm/workflows.py`.
+The runtime module composes those services. They are exposed through an adapter
+blueprint and adapter executors. The HTTP host retains authentication,
 settings, operation dispatch, check/run endpoints and static assets. Stack databases
 and encryption keys continue using the configured data directory and target scope.
 

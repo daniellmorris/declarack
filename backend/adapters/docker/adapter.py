@@ -1,6 +1,12 @@
 
-from backend.dashboard_core import ConfigError, OperationError, absolute
-from backend.adapters_support import request_body, request_path, validate_request, run_command
+from backend.adapters_support import (
+    request_body,
+    request_path,
+    run_command,
+    validate_request,
+)
+from backend.configuration_types import absolute
+from backend.errors import ConfigError, OperationError
 from backend.ssh_transport import TunnelSpec, docker_socket
 
 

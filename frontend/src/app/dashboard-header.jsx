@@ -1,0 +1,68 @@
+import React from "react";
+
+import { ChevronRight, RefreshCw } from "lucide-react";
+import { Button } from "../components/ui/primitives";
+
+export default function DashboardHeader({
+  environmentPageRoute,
+  environment,
+  globalPage,
+  selected,
+  integrationsPage,
+  customPageRoute,
+  customPage,
+  environmentsPage,
+  targetsPage,
+  batchPage,
+  batch,
+  runsPage,
+  checksPage,
+  settingsPage,
+  feature,
+  setRevision,
+}) {
+  return (
+    <header className="topbar">
+      <div id="breadcrumb">
+        <span className="truncate">
+          {environmentPageRoute
+            ? environment?.label || "Environment"
+            : globalPage
+              ? "Workspace"
+              : selected.label}
+        </span>
+        <ChevronRight className="size-4 shrink-0" aria-hidden="true" />
+        {integrationsPage ? (
+          <strong>Add integration</strong>
+        ) : customPageRoute ? (
+          <strong>{customPage?.title || "Custom page"}</strong>
+        ) : environmentsPage ? (
+          <strong>{environment?.label || "Environments"}</strong>
+        ) : targetsPage ? (
+          <strong>Targets</strong>
+        ) : batchPage ? (
+          <strong>{batch?.title || "Batch"}</strong>
+        ) : runsPage ? (
+          <strong>Operations</strong>
+        ) : checksPage ? (
+          <strong>Checks</strong>
+        ) : settingsPage ? (
+          <strong>Settings</strong>
+        ) : (
+          feature && <strong>{feature.title}</strong>
+        )}
+      </div>
+      {!settingsPage &&
+        !batchPage &&
+        (globalPage || (feature && !feature.manual)) && (
+          <Button
+            variant="outline"
+            onClick={() => setRevision((previous) => previous + 1)}
+          >
+            <RefreshCw aria-hidden="true" />
+            Refresh
+          </Button>
+        )}
+    </header>
+  );
+}

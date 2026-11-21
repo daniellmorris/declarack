@@ -1,11 +1,11 @@
-from backend.adapters.docker.identifiers import VOLUME_NAME, constrained
 """Short-lived read-only helper containers, or manager-scheduled node jobs."""
-from functools import partial
 import json
 import time
+from functools import partial
 from urllib.parse import quote
 
-from backend.dashboard_core import ConfigError, OperationError
+from backend.adapters.docker.identifiers import VOLUME_NAME, constrained
+from backend.errors import ConfigError, OperationError
 from backend.ssh_transport import docker_socket
 
 

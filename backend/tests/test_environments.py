@@ -1,6 +1,9 @@
 import unittest
 from pathlib import Path
-from backend.dashboard_core import Dashboard, ConfigError, OperationError, discover
+
+from backend.adapter_registry import discover
+from backend.dashboard_core import Dashboard
+from backend.errors import ConfigError, OperationError
 
 ROOT = Path(__file__).resolve().parents[2]
 

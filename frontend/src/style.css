@@ -15,116 +15,306 @@
 }
 
 @layer base {
-  :root { color-scheme: dark; }
-  body { @apply bg-canvas text-foreground antialiased; }
-  h1 { @apply text-3xl font-semibold tracking-tight sm:text-4xl; overflow-wrap: anywhere; }
-  h2 { @apply text-base font-semibold text-foreground; }
-  p + p { @apply mt-1; }
-  a:focus-visible { @apply outline-2 outline-offset-2 outline-ring; }
+  :root {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-canvas text-foreground antialiased;
+  }
+  h1 {
+    @apply text-3xl font-semibold tracking-tight sm:text-4xl;
+    overflow-wrap: anywhere;
+  }
+  h2 {
+    @apply text-base font-semibold text-foreground;
+  }
+  p + p {
+    @apply mt-1;
+  }
+  a:focus-visible {
+    @apply outline-2 outline-offset-2 outline-ring;
+  }
 }
 
 @layer components {
-  .sidebar { @apply fixed inset-y-0 left-0 z-10 flex w-60 flex-col gap-5 overflow-y-auto border-r border-border bg-[#141925] px-4 py-6; }
-  .brand { @apply flex items-center gap-2.5 px-1 text-xl font-semibold tracking-tight; }
-  .brand-mark { @apply grid size-8 place-items-center rounded-lg border border-primary/30 bg-primary/15 text-primary; }
-  .context { @apply flex min-w-0 items-center gap-3 rounded-lg border border-border bg-elevated/45 p-3; }
-  .context strong { @apply block truncate text-sm font-medium; }
-  .context small { @apply block text-xs capitalize text-muted-foreground; }
-  .target-select { @apply grid gap-1.5 text-xs font-medium text-muted-foreground; }
-  .sidebar nav { @apply grid gap-1; }
-  .sidebar nav a { @apply flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground; }
-  .sidebar nav a[aria-current] { @apply bg-primary/10 font-medium text-primary; }
-  .workspace { @apply ml-60 min-w-0; }
-  .topbar { @apply flex min-h-16 items-center justify-between gap-3 border-b border-border bg-[#141925] px-7; }
-  #breadcrumb { @apply flex min-w-0 items-center gap-2 text-sm text-muted-foreground; }
-  #breadcrumb strong { @apply truncate font-medium text-foreground; }
-  main { @apply mx-auto max-w-[1560px] px-7 pt-8 pb-12; }
-  .page-head { @apply mb-6 flex flex-wrap items-center justify-between gap-3; }
-  .page-head p { @apply mt-2 text-sm text-muted-foreground; }
-  .view-link { @apply inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline; }
-  .back-link { @apply mb-4; }
-  .row-actions { @apply flex flex-wrap items-center gap-2; }
-  .editor-actions { @apply mt-5; }
-  .editor-form { @apply grid max-w-3xl gap-4; }
-  .editor-form + .editor-form { @apply mt-5; }
-  .editor-form label { @apply grid gap-1.5 text-sm font-medium text-muted-foreground; }
-  .editor-form .stack-checkbox { @apply flex flex-wrap items-center gap-2; }
-  .editor-form .stack-checkbox input { @apply w-4; }
-  .detail-body { @apply space-y-5 p-5; }
-  .detail-body dl { @apply divide-y divide-border rounded-lg border border-border; }
-  .detail-body dl > div { @apply grid grid-cols-[minmax(7rem,1fr)_3fr] gap-3 px-4 py-3 text-sm; }
-  .detail-body dt { @apply text-muted-foreground; }
-  .detail-body dd { overflow-wrap: anywhere; }
-  pre { @apply max-h-[26rem] overflow-auto rounded-lg border border-border bg-canvas p-4 font-mono text-xs leading-relaxed whitespace-pre-wrap; overflow-wrap: anywhere; }
-  .form-error { @apply text-destructive; }
-  .confirmation { @apply space-y-3; }
-  .empty { @apply rounded-lg border border-dashed border-border p-8 text-center text-sm text-muted-foreground; }
-  .snapshot-grid { @apply grid gap-4 sm:grid-cols-2 xl:grid-cols-4; }
-  .snapshot-grid small { @apply block text-sm text-muted-foreground; }
-  .snapshot-grid strong { @apply block text-3xl font-semibold tracking-tight; }
-  .configured-table { @apply mt-4; }
-  .notice { @apply mb-4; }
+  .sidebar {
+    @apply fixed inset-y-0 left-0 z-10 flex w-60 flex-col gap-5 overflow-y-auto border-r border-border bg-[#141925] px-4 py-6;
+  }
+  .brand {
+    @apply flex items-center gap-2.5 px-1 text-xl font-semibold tracking-tight;
+  }
+  .brand-mark {
+    @apply grid size-8 place-items-center rounded-lg border border-primary/30 bg-primary/15 text-primary;
+  }
+  .context {
+    @apply flex min-w-0 items-center gap-3 rounded-lg border border-border bg-elevated/45 p-3;
+  }
+  .context strong {
+    @apply block truncate text-sm font-medium;
+  }
+  .context small {
+    @apply block text-xs capitalize text-muted-foreground;
+  }
+  .target-select {
+    @apply grid gap-1.5 text-xs font-medium text-muted-foreground;
+  }
+  .sidebar nav {
+    @apply grid gap-1;
+  }
+  .sidebar nav a {
+    @apply flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground;
+  }
+  .sidebar nav a[aria-current] {
+    @apply bg-primary/10 font-medium text-primary;
+  }
+  .workspace {
+    @apply ml-60 min-w-0;
+  }
+  .topbar {
+    @apply flex min-h-16 items-center justify-between gap-3 border-b border-border bg-[#141925] px-7;
+  }
+  #breadcrumb {
+    @apply flex min-w-0 items-center gap-2 text-sm text-muted-foreground;
+  }
+  #breadcrumb strong {
+    @apply truncate font-medium text-foreground;
+  }
+  main {
+    @apply mx-auto max-w-[1560px] px-7 pt-8 pb-12;
+  }
+  .page-head {
+    @apply mb-6 flex flex-wrap items-center justify-between gap-3;
+  }
+  .page-head p {
+    @apply mt-2 text-sm text-muted-foreground;
+  }
+  .view-link {
+    @apply inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline;
+  }
+  .back-link {
+    @apply mb-4;
+  }
+  .row-actions {
+    @apply flex flex-wrap items-center gap-2;
+  }
+  .editor-actions {
+    @apply mt-5;
+  }
+  .editor-form {
+    @apply grid max-w-3xl gap-4;
+  }
+  .editor-form + .editor-form {
+    @apply mt-5;
+  }
+  .editor-form label {
+    @apply grid gap-1.5 text-sm font-medium text-muted-foreground;
+  }
+  .editor-form .stack-checkbox {
+    @apply flex flex-wrap items-center gap-2;
+  }
+  .editor-form .stack-checkbox input {
+    @apply w-4;
+  }
+  .detail-body {
+    @apply space-y-5 p-5;
+  }
+  .detail-body dl {
+    @apply divide-y divide-border rounded-lg border border-border;
+  }
+  .detail-body dl > div {
+    @apply grid grid-cols-[minmax(7rem,1fr)_3fr] gap-3 px-4 py-3 text-sm;
+  }
+  .detail-body dt {
+    @apply text-muted-foreground;
+  }
+  .detail-body dd {
+    overflow-wrap: anywhere;
+  }
+  pre {
+    @apply max-h-[26rem] overflow-auto rounded-lg border border-border bg-canvas p-4 font-mono text-xs leading-relaxed whitespace-pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .form-error {
+    @apply text-destructive;
+  }
+  .confirmation {
+    @apply space-y-3;
+  }
+  .empty {
+    @apply rounded-lg border border-dashed border-border p-8 text-center text-sm text-muted-foreground;
+  }
+  .snapshot-grid {
+    @apply grid gap-4 sm:grid-cols-2 xl:grid-cols-4;
+  }
+  .snapshot-grid small {
+    @apply block text-sm text-muted-foreground;
+  }
+  .snapshot-grid strong {
+    @apply block text-3xl font-semibold tracking-tight;
+  }
+  .configured-table {
+    @apply mt-4;
+  }
+  .notice {
+    @apply mb-4;
+  }
 }
 
 @media (max-width: 760px) {
-  .sidebar { @apply static w-auto gap-3 border-r-0 border-b px-3 py-3; }
-  .sidebar nav { @apply flex flex-wrap gap-1; }
-  .sidebar nav a { @apply px-2 py-1.5 text-xs; }
-  .context { @apply hidden; }
-  .workspace { @apply ml-0; }
-  main, .topbar { @apply px-3; }
-  main { @apply pt-5; }
+  .sidebar {
+    @apply static w-auto gap-3 border-r-0 border-b px-3 py-3;
+  }
+  .sidebar nav {
+    @apply flex flex-wrap gap-1;
+  }
+  .sidebar nav a {
+    @apply px-2 py-1.5 text-xs;
+  }
+  .context {
+    @apply hidden;
+  }
+  .workspace {
+    @apply ml-0;
+  }
+  main,
+  .topbar {
+    @apply px-3;
+  }
+  main {
+    @apply pt-5;
+  }
 }
 
 @layer components {
-  .nav-group { @apply grid gap-0.5; }
-  .nav-group + .nav-group { @apply mt-3; }
-  .nav-label { @apply px-2.5 pb-1 text-[10px] font-semibold tracking-widest text-muted-foreground uppercase; }
-  .workflow-sections { @apply grid gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]; }
-  .workflow-section { @apply min-w-0 rounded-lg border border-border bg-canvas/35 p-4; }
-  .workflow-section > h2 { @apply mb-4; }
-  .brand-mark { @apply size-9; }
+  .nav-group {
+    @apply grid gap-0.5;
+  }
+  .nav-group + .nav-group {
+    @apply mt-3;
+  }
+  .nav-label {
+    @apply px-2.5 pb-1 text-[10px] font-semibold tracking-widest text-muted-foreground uppercase;
+  }
+  .workflow-sections {
+    @apply grid gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)];
+  }
+  .workflow-section {
+    @apply min-w-0 rounded-lg border border-border bg-canvas/35 p-4;
+  }
+  .workflow-section > h2 {
+    @apply mb-4;
+  }
+  .brand-mark {
+    @apply size-9;
+  }
 }
 @media (max-width: 760px) {
-  .nav-label { @apply hidden; }
-  .nav-group { @apply contents; }
+  .nav-label {
+    @apply hidden;
+  }
+  .nav-group {
+    @apply contents;
+  }
 }
 
 @layer components {
-  .density-compact { @apply space-y-3 p-3; }
-  .density-compact [data-slot="table"] { @apply text-xs; }
-  .density-compact [data-slot="table"] td { @apply px-2.5 py-1.5; }
-  .density-compact [data-slot="table"] th { @apply h-8 px-2.5; }
-  .density-compact [data-slot="table"] .view-link { @apply text-xs; }
-  .density-compact [data-slot="table"] .row-actions { @apply gap-1; }
-  .density-compact [data-slot="table"] td button { @apply size-7; }
-  .density-compact [data-slot="table"] td button svg { @apply size-3.5; }
-  .detail-body .detail-grid { @apply grid gap-px border-0 bg-border sm:grid-cols-2; }
-  .detail-body .detail-grid > div { @apply min-w-0 grid-cols-1 gap-1 bg-surface px-3 py-2; }
-  .column-picker { @apply relative; }
-  .column-options { @apply absolute top-full left-0 z-20 mt-1 grid min-w-52 gap-2 rounded-lg border border-border bg-surface p-3 shadow-xl; }
-  .json-tree { @apply max-h-[34rem] overflow-auto font-mono text-xs leading-6; }
-  .json-branch summary { @apply cursor-pointer rounded px-1 hover:bg-elevated; }
-  .json-leaf { @apply break-words px-1 text-muted-foreground; overflow-wrap: anywhere; }
-  .json-leaf strong { @apply font-normal text-foreground; }
-  .json-text { @apply max-h-[34rem] whitespace-pre; overflow-wrap: normal; }
+  .density-compact {
+    @apply space-y-3 p-3;
+  }
+  .density-compact [data-slot="table"] {
+    @apply text-xs;
+  }
+  .density-compact [data-slot="table"] td {
+    @apply px-2.5 py-1.5;
+  }
+  .density-compact [data-slot="table"] th {
+    @apply h-8 px-2.5;
+  }
+  .density-compact [data-slot="table"] .view-link {
+    @apply text-xs;
+  }
+  .density-compact [data-slot="table"] .row-actions {
+    @apply gap-1;
+  }
+  .density-compact [data-slot="table"] td button {
+    @apply size-7;
+  }
+  .density-compact [data-slot="table"] td button svg {
+    @apply size-3.5;
+  }
+  .detail-body .detail-grid {
+    @apply grid gap-px border-0 bg-border sm:grid-cols-2;
+  }
+  .detail-body .detail-grid > div {
+    @apply min-w-0 grid-cols-1 gap-1 bg-surface px-3 py-2;
+  }
+  .column-picker {
+    @apply relative;
+  }
+  .column-options {
+    @apply absolute top-full left-0 z-20 mt-1 grid min-w-52 gap-2 rounded-lg border border-border bg-surface p-3 shadow-xl;
+  }
+  .json-tree {
+    @apply max-h-[34rem] overflow-auto font-mono text-xs leading-6;
+  }
+  .json-branch summary {
+    @apply cursor-pointer rounded px-1 hover:bg-elevated;
+  }
+  .json-leaf {
+    @apply break-words px-1 text-muted-foreground;
+    overflow-wrap: anywhere;
+  }
+  .json-leaf strong {
+    @apply font-normal text-foreground;
+  }
+  .json-text {
+    @apply max-h-[34rem] whitespace-pre;
+    overflow-wrap: normal;
+  }
 }
 
 @layer components {
-  .environments-grid { @apply grid items-stretch gap-4 xl:grid-cols-2; }
-  .environments-grid > div { @apply min-w-0; }
-  .environment-card { @apply flex h-full flex-col gap-4 p-4; }
-  .environment-metrics { @apply grid grid-cols-2 gap-2 sm:grid-cols-3; }
-  .environment-metrics:empty { @apply hidden; }
-  .environment-metric { @apply min-w-0 rounded-lg border border-border bg-canvas/40 p-3 transition-colors hover:bg-elevated; }
-  .environment-metric span, .environment-metric small { @apply block text-xs text-muted-foreground; }
-  .environment-metric strong { @apply mt-1 block text-2xl font-semibold; }
-  .environment-feature { @apply rounded-md border border-border px-2 py-1 text-xs text-muted-foreground hover:bg-elevated hover:text-foreground; }
+  .environments-grid {
+    @apply grid items-stretch gap-4 xl:grid-cols-2;
+  }
+  .environments-grid > div {
+    @apply min-w-0;
+  }
+  .environment-card {
+    @apply flex h-full flex-col gap-4 p-4;
+  }
+  .environment-metrics {
+    @apply grid grid-cols-2 gap-2 sm:grid-cols-3;
+  }
+  .environment-metrics:empty {
+    @apply hidden;
+  }
+  .environment-metric {
+    @apply min-w-0 rounded-lg border border-border bg-canvas/40 p-3 transition-colors hover:bg-elevated;
+  }
+  .environment-metric span,
+  .environment-metric small {
+    @apply block text-xs text-muted-foreground;
+  }
+  .environment-metric strong {
+    @apply mt-1 block text-2xl font-semibold;
+  }
+  .environment-feature {
+    @apply rounded-md border border-border px-2 py-1 text-xs text-muted-foreground hover:bg-elevated hover:text-foreground;
+  }
 }
 
 @layer components {
-  .custom-page-panel { @apply min-w-0 p-4; }
-  .custom-page-panel h2 { @apply text-sm font-semibold; }
-  .custom-page-panel td { @apply px-3 py-2 text-xs; }
-  .custom-page-panel th { @apply px-3; }
+  .custom-page-panel {
+    @apply min-w-0 p-4;
+  }
+  .custom-page-panel h2 {
+    @apply text-sm font-semibold;
+  }
+  .custom-page-panel td {
+    @apply px-3 py-2 text-xs;
+  }
+  .custom-page-panel th {
+    @apply px-3;
+  }
 }

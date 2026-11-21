@@ -4,7 +4,8 @@ from pathlib import Path
 
 import yaml
 
-from backend.dashboard_core import ConfigError, UniqueKeys, mapping
+from backend.configuration_types import UniqueKeys, mapping
+from backend.errors import ConfigError
 
 MAX_BYTES = 1024 * 1024
 MAX_FILES = 256

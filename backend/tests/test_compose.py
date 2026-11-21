@@ -1,13 +1,16 @@
 import json
 import os
+import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
-import unittest
 from unittest.mock import Mock, patch
 from urllib.parse import parse_qs, urlsplit
 
+from backend.adapter_registry import discover
 from backend.adapters.docker import compose
-from backend.dashboard_core import ConfigError, Dashboard, OperationError, discover, load_yaml
+from backend.configuration_types import load_yaml
+from backend.dashboard_core import Dashboard
+from backend.errors import ConfigError, OperationError
 
 ROOT = Path(__file__).resolve().parents[2]
 ADAPTER = ROOT / "backend" / "adapters" / "docker"

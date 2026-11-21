@@ -6,17 +6,17 @@ read or executed. The Docker CLI with its Compose v2 plugin is a runtime depende
 import hashlib
 import json
 import os
-from pathlib import Path
 import re
-import subprocess
 import stat
+import subprocess
 import tempfile
 import threading
+from pathlib import Path
 from urllib.parse import urlencode
 
-from backend.compatibility import setting
 from backend.adapters_support import MAX_OUTPUT
-from backend.dashboard_core import ConfigError, OperationError
+from backend.compatibility import setting
+from backend.errors import ConfigError, OperationError
 from backend.ssh_transport import docker_socket
 
 PROJECT = "com.docker.compose.project"

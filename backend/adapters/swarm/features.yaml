@@ -16,6 +16,7 @@ features:
     - label: Desired
       value: ServiceStatus.DesiredTasks
     details:
+      title: Spec.Name
       operation: swarm.services.edit_info
       row_id: ID
       input: id

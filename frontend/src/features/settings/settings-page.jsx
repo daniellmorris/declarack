@@ -1,0 +1,478 @@
+import React, { useEffect, useState } from "react";
+import { RefreshCw } from "lucide-react";
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  Input,
+  Select,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  Textarea,
+} from "../../components/ui/primitives";
+
+export default function SettingsPage({ api, saved, initialPath }) {
+  const [config, setConfig] = useState(null);
+  const [content, setContent] = useState("");
+  const [testResults, setTestResults] = useState(null);
+  const [sourceFile, setSourceFile] = useState("");
+  const [sourceContent, setSourceContent] = useState("");
+  const sourceOriginal =
+    config?.files?.find((file) => file.path === sourceFile)?.yaml || "";
+  const dirty = Boolean(
+    config &&
+      (content !== config.yaml ||
+        (sourceFile && sourceContent !== sourceOriginal)),
+  );
+  const [newFile, setNewFile] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState(null);
+  useEffect(() => {
+    api("v1/settings")
+      .then((data) => {
+        setConfig(data);
+        setContent(data.yaml);
+        if (
+          initialPath &&
+          data.files?.some((file) => file.path === initialPath)
+        ) {
+          setSourceFile(initialPath);
+          setSourceContent(
+            data.files.find((file) => file.path === initialPath).yaml,
+          );
+        }
+      })
+      .catch((error) => setStatus({ error: error.message }));
+  }, []);
+  async function readSource() {
+    setBusy(true);
+    setStatus(null);
+    setTestResults(null);
+    try {
+      const next = await api("v1/settings");
+      setConfig(next);
+      setContent(next.yaml);
+      setSourceFile("");
+      setStatus({
+        message:
+          "Source configuration read. Use Reload configuration to apply it to the running system.",
+      });
+    } catch (error) {
+      setStatus({ error: error.message });
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function reloadSource() {
+    setBusy(true);
+    setStatus(null);
+    setTestResults(null);
+    try {
+      const next = await api("v1/settings");
+      const result = await api("v1/settings/reload", "POST", {
+        revision: next.revision,
+      });
+      setConfig(next);
+      setContent(next.yaml);
+      setSourceFile("");
+      await saved();
+      setStatus({ message: result.message });
+    } catch (error) {
+      setStatus({ error: error.message });
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function saveNewFile(create) {
+    setBusy(true);
+    setStatus(null);
+    setTestResults(null);
+    try {
+      const next = await api(
+        "v1/settings/files" + (create ? "" : "/validate"),
+        "POST",
+        { path: newFile.path, yaml: newFile.yaml, revision: config.revision },
+      );
+      if (create) {
+        setConfig(next);
+        setContent(next.yaml);
+        setSourceFile(next.created_path);
+        setSourceContent(
+          next.files.find((file) => file.path === next.created_path)?.yaml ||
+            "",
+        );
+        setNewFile(null);
+        setStatus({ message: next.message });
+      } else
+        setStatus({
+          message:
+            "The new file is valid as part of the full merged configuration.",
+        });
+    } catch (error) {
+      setStatus({ error: error.message });
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function saveSource(save) {
+    setBusy(true);
+    setStatus(null);
+    setTestResults(null);
+    try {
+      const body = {
+        path: sourceFile,
+        yaml: sourceContent,
+        revision: config.revision,
+        existing: true,
+      };
+      const next = await api(
+        "v1/settings/files" + (save ? "" : "/validate"),
+        save ? "PUT" : "POST",
+        body,
+      );
+      if (save) {
+        setConfig(next);
+        setContent(next.yaml);
+        setSourceContent(
+          next.files.find((file) => file.path === sourceFile)?.yaml || "",
+        );
+      }
+      setStatus({
+        message: save
+          ? next.message
+          : "Source file is valid as part of the full merged configuration.",
+      });
+    } catch (error) {
+      setStatus({ error: error.message });
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function apply(save) {
+    setBusy(true);
+    setStatus(null);
+    try {
+      if (save) {
+        const next = await api("v1/settings", "PUT", {
+          yaml: content,
+          revision: config.revision,
+        });
+        setConfig(next);
+        if (!next.message) await saved();
+        setStatus({
+          message: next.message || "Configuration saved.",
+          url: next.url,
+        });
+      } else {
+        await api("v1/settings/validate", "POST", { yaml: content });
+        setStatus({ message: "Configuration is valid." });
+      }
+    } catch (error) {
+      setStatus({ error: error.message });
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function testConnection(event) {
+    event.preventDefault();
+    setBusy(true);
+    setStatus(null);
+    setTestResults(null);
+    try {
+      const result = await api("v1/settings/test", "POST", { yaml: content });
+      setTestResults(result.results);
+      setStatus({
+        message: `${result.passed} passed, ${result.failed} failed. Configuration was not saved or applied.`,
+      });
+    } catch (error) {
+      setStatus({ error: error.message });
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <>
+      <div className="page-head">
+        <h1>Settings</h1>
+      </div>
+      <Card className="detail-body">
+        <div className="row-actions">
+          <Button asChild variant="outline">
+            <a href="#/~integrations">Add integration</a>
+          </Button>
+          <Button
+            variant="outline"
+            disabled={busy || dirty}
+            onClick={readSource}
+          >
+            Read source files
+          </Button>
+          {config?.creatable && (
+            <Button
+              variant="outline"
+              disabled={busy || dirty || Boolean(newFile)}
+              onClick={() => {
+                setNewFile({
+                  path: "",
+                  yaml: "# New Declarack configuration fragment\n",
+                });
+                setStatus(null);
+              }}
+            >
+              New file
+            </Button>
+          )}
+          {config?.reloadable && (
+            <Button
+              disabled={busy || Boolean(newFile) || dirty}
+              onClick={reloadSource}
+            >
+              <RefreshCw aria-hidden="true" />
+              Reload configuration
+            </Button>
+          )}
+        </div>
+        {dirty && (
+          <Alert>
+            Save or discard your draft before reloading configuration from disk.{" "}
+            <Button
+              variant="outline"
+              disabled={busy}
+              onClick={() => {
+                setContent(config.yaml);
+                setSourceContent(sourceOriginal);
+                setStatus(null);
+              }}
+            >
+              Discard draft
+            </Button>
+          </Alert>
+        )}
+        {config?.directory && (
+          <>
+            <Alert>
+              {config.files.length} YAML files merged in filename order.
+              Mappings merge recursively; later scalar/list values replace
+              earlier values. Select a source file to edit it, click Save file,
+              then Reload configuration. The merged preview is read-only. A
+              writable mount and DECLARACK_CONFIG_EDIT=1 enable editing.
+            </Alert>
+            <label className="grid gap-2 text-sm">
+              Configuration source
+              <Select
+                aria-label="Configuration source"
+                disabled={busy || dirty || Boolean(newFile)}
+                value={sourceFile}
+                onChange={(event) => {
+                  setSourceFile(event.target.value);
+                  setSourceContent(
+                    config.files.find(
+                      (file) => file.path === event.target.value,
+                    )?.yaml || "",
+                  );
+                  setStatus(null);
+                }}
+              >
+                <option value="">Merged configuration</option>
+                {config.files.map((file) => (
+                  <option key={file.path} value={file.path}>
+                    {file.path}
+                  </option>
+                ))}
+              </Select>
+            </label>
+          </>
+        )}
+        {newFile && (
+          <form
+            className="editor-form"
+            onSubmit={(event) => {
+              event.preventDefault();
+              saveNewFile(true);
+            }}
+          >
+            <h2>New configuration file</h2>
+            <label>
+              Relative file path
+              <Input
+                aria-label="Relative file path"
+                placeholder="features/grafana-alerts.yaml"
+                value={newFile.path}
+                required
+                disabled={busy}
+                onChange={(event) =>
+                  setNewFile((previous) => ({
+                    ...previous,
+                    path: event.target.value,
+                  }))
+                }
+              />
+            </label>
+            <label>
+              New file YAML
+              <Textarea
+                aria-label="New file YAML"
+                rows={18}
+                spellCheck={false}
+                value={newFile.yaml}
+                disabled={busy}
+                onChange={(event) =>
+                  setNewFile((previous) => ({
+                    ...previous,
+                    yaml: event.target.value,
+                  }))
+                }
+              />
+            </label>
+            <p className="text-xs text-muted-foreground">
+              The full merge is validated before creation. Existing files are
+              never overwritten. Creating the file does not apply it until you
+              reload configuration.
+            </p>
+            <div className="row-actions">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={busy || !newFile.path}
+                onClick={() => saveNewFile(false)}
+              >
+                Validate new file
+              </Button>
+              <Button type="submit" disabled={busy || !newFile.path}>
+                Create file
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={busy}
+                onClick={() => {
+                  setNewFile(null);
+                  setStatus(null);
+                }}
+              >
+                Cancel
+              </Button>
+            </div>
+          </form>
+        )}
+        {config && !newFile && (
+          <div className="editor-form">
+            <label>
+              {config.directory
+                ? sourceFile || "Merged system configuration YAML"
+                : "System configuration YAML"}
+              <Textarea
+                rows="24"
+                spellCheck={false}
+                readOnly={
+                  config.directory
+                    ? !sourceFile || !config.editable
+                    : !config.writable
+                }
+                value={config.directory && sourceFile ? sourceContent : content}
+                onChange={(event) => {
+                  if (config.directory) setSourceContent(event.target.value);
+                  else setContent(event.target.value);
+                  setTestResults(null);
+                }}
+              />
+            </label>
+            <div className="row-actions">
+              <Button
+                variant="outline"
+                disabled={busy}
+                onClick={() =>
+                  config.directory && sourceFile
+                    ? saveSource(false)
+                    : apply(false)
+                }
+              >
+                {config.directory
+                  ? sourceFile
+                    ? "Validate file"
+                    : "Validate merged configuration"
+                  : "Validate"}
+              </Button>
+              {config.directory && sourceFile && config.editable && (
+                <Button
+                  disabled={busy || !dirty}
+                  onClick={() => saveSource(true)}
+                >
+                  Save file
+                </Button>
+              )}
+              {config.writable && (
+                <Button disabled={busy} onClick={() => apply(true)}>
+                  {config.applyLabel || "Save settings"}
+                </Button>
+              )}
+            </div>
+          </div>
+        )}
+        {config && (
+          <form className="editor-form" onSubmit={testConnection}>
+            <p className="text-sm text-muted-foreground">
+              Test every target in the configuration shown here. This does not
+              save or apply changes.
+            </p>
+            <Button
+              variant="outline"
+              disabled={busy || Boolean(newFile) || (config.directory && dirty)}
+            >
+              Test all connections
+            </Button>
+          </form>
+        )}
+        {testResults && (
+          <div aria-live="polite">
+            <Table aria-label="Connection test results">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Target</TableHead>
+                  <TableHead>Result</TableHead>
+                  <TableHead>Details</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {testResults.map((result) => (
+                  <TableRow key={result.id}>
+                    <TableCell>
+                      {result.label}
+                      <div className="text-xs text-muted-foreground">
+                        {result.id}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={result.ok ? "secondary" : "destructive"}>
+                        {result.ok ? "Passed" : "Failed"}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>{result.message}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        )}
+        {status && (
+          <Alert
+            variant={status.error ? "destructive" : "default"}
+            role={status.error ? "alert" : "status"}
+          >
+            {status.error || status.message}
+            {status.url && (
+              <a className="view-link" href={status.url}>
+                View pull request
+              </a>
+            )}
+          </Alert>
+        )}
+      </Card>
+    </>
+  );
+}

@@ -1,9 +1,14 @@
 import copy
-from pathlib import Path
 import unittest
+from pathlib import Path
+
 import yaml
+
+from backend.adapter_registry import discover
 from backend.configuration_store import FileSettings
-from backend.dashboard_core import ConfigError, OperationError, Dashboard, discover
+from backend.dashboard_core import Dashboard
+from backend.errors import ConfigError, OperationError
+
 ROOT = Path(__file__).resolve().parents[2]
 
 class CustomPages(unittest.TestCase):

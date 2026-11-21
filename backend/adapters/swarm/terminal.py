@@ -1,12 +1,12 @@
 """Swarm terminal sessions backed by node-pinned relay and manager bridge jobs."""
+import json
 import secrets
 import threading
 import time
 from urllib.parse import quote
-import json
 
+from backend.errors import OperationError
 from backend.terminal_sessions import terminals
-from backend.dashboard_core import OperationError
 
 JOB_LABEL = 'io.declarack.worker-job'
 TTL_LABEL = JOB_LABEL + '.expires'

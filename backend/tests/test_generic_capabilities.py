@@ -1,27 +1,20 @@
+from backend.tests.fixtures import memory_inventory
+
 """Framework contracts exercised without Docker or resource-shaped fixtures."""
+import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
-import unittest
 from unittest.mock import patch
 
-from backend.dashboard_core import Registry, Dashboard, ConfigError, OperationError, arguments, input_schema, discover
-
-
-def definitions():
-    registry=Registry()
-    registry.connection('memory',lambda settings:settings,lambda state:'memory')
-    registry.executor('memory.read','memory',lambda binding,schema:None,lambda target,binding,inputs:inputs)
-    config={'targets':{'workspace':{'connection':'memory','features':['records']}},
-      'operations':{'teams':{'bindings':{'memory':{'executor':'memory.read'}}},
-        'records':{'bindings':{'memory':{'executor':'memory.read','inputs':{'team':{'type':'string','pattern':'product|platform'}}}}}},
-      'features':{'records':{'title':'Records','operation':'records','rows':'items','columns':[],
-        'selector':{'operation':'teams','input':'team','label':'Team','rows':'payload.teams','value':'slug','text':'title','all':{'value':'all','label':'Every team'}}}}}
-    return registry,config
+from backend.adapter_registry import discover
+from backend.dashboard_core import Dashboard
+from backend.errors import ConfigError, OperationError
+from backend.input_schema import arguments, input_schema
 
 
 class GenericCapabilities(unittest.TestCase):
     def test_arbitrary_selector_and_provider_scoped_all_choice(self):
-        registry,config=definitions();dashboard=Dashboard(config,registry)
+        registry,config=memory_inventory();dashboard=Dashboard(config,registry)
         selector=dashboard.public()['targets'][0]['features'][0]['selector']
         self.assertEqual(selector['input'],'team');self.assertEqual(selector['rows'],'payload.teams')
         self.assertNotIn('all',selector)
@@ -32,7 +25,7 @@ class GenericCapabilities(unittest.TestCase):
         for mutate in [lambda c:c['features']['records']['selector'].update(input='host'),
                        lambda c:c['features']['records']['selector'].update(rows='('),
                        lambda c:c['operations']['teams']['bindings']['memory'].update(method='POST')]:
-            registry,config=definitions();mutate(config)
+            registry,config=memory_inventory();mutate(config)
             with self.assertRaises(ConfigError):Dashboard(config,registry)
 
     def test_generic_string_constraints_and_defaults(self):
@@ -44,13 +37,13 @@ class GenericCapabilities(unittest.TestCase):
             with self.assertRaises(ConfigError):input_schema({'value':schema},'test')
 
     def test_connector_binds_its_own_target_identity(self):
-        registry,config=definitions()
+        registry,config=memory_inventory()
         registry.connectors.clear()
         registry.connection('memory',lambda settings:settings,lambda state:'memory',bind=lambda state,name,config:{**state,'identity':name})
         self.assertEqual(Dashboard(config,registry).targets['workspace'][1]['identity'],'workspace')
 
     def test_terminal_transport_roles_must_be_declared(self):
-        registry,config=definitions()
+        registry,config=memory_inventory()
         config['features']['records']['actions']=[{'label':'Terminal','operation':'records','terminal':{'read':'teams','write':'teams','resize':'teams','close':'teams'}}]
         with self.assertRaisesRegex(ConfigError,'transport operations'):Dashboard(config,registry)
 
@@ -85,7 +78,10 @@ class GenericCapabilities(unittest.TestCase):
         with self.assertRaisesRegex(OperationError,'expired'):sessions.run('second','read',{'session':'fixture'})
 
     def test_node_helper_entrypoint_runs_without_importing_the_http_server(self):
-        import os, subprocess, sys, json
+        import json
+        import os
+        import subprocess
+        import sys
         result=subprocess.run([sys.executable,'-m','backend.adapters.docker.node_agent','volumes'],env={**os.environ,'DOCKER_SOCKET':'/tmp/declarack-nonexistent-test.sock','DECLARACK_MODE':''},capture_output=True,text=True,timeout=5)
         self.assertEqual(result.returncode,0,result.stderr)
         self.assertTrue(result.stdout.startswith('declarack-result:'),result.stdout)

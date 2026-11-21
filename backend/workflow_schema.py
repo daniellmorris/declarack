@@ -1,8 +1,11 @@
 """Validation for reusable workflow extensions, independent of resource adapters."""
-import jsonata
-import re
 import math
-from backend.dashboard_core import ConfigError, mapping
+import re
+
+import jsonata
+
+from backend.configuration_types import mapping
+from backend.errors import ConfigError
 
 
 def validate_workflow(workflow, context):

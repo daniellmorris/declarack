@@ -1,12 +1,14 @@
 import os
-from pathlib import Path
 import sqlite3
-from tempfile import TemporaryDirectory
 import unittest
+from contextlib import closing
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from backend.compatibility import database_path, setting, is_worker, worker_expiry
 from backend import server
+from backend.compatibility import database_path, is_worker, setting, worker_expiry
+
 
 class RenameCompatibility(unittest.TestCase):
     def test_new_settings_win_and_legacy_settings_remain_readable(self):
@@ -21,16 +23,16 @@ class RenameCompatibility(unittest.TestCase):
     def test_existing_stack_database_and_encryption_key_are_reused(self):
         with TemporaryDirectory() as directory:
             root=Path(directory); previous=root/'swarmdeck.sqlite'
-            with sqlite3.connect(previous) as db:
+            with closing(sqlite3.connect(previous)) as db, db:
                 db.execute('CREATE TABLE stacks (name TEXT PRIMARY KEY, source TEXT NOT NULL, token BLOB, deployed TEXT, commit_sha TEXT)')
                 db.execute('INSERT INTO stacks(name,source) VALUES (?,?)',('web','{"type":"editor","yaml":"services: {}"}'))
-            cipher=server.runtime.init(root)
+            cipher=server.runtime.stacks.init(root)
             key=(root/'credential.key').read_bytes()
             encrypted=cipher.encrypt(b'test-credential')
-            with sqlite3.connect(previous) as db: db.execute('UPDATE stacks SET token=? WHERE name=?',(encrypted,'web'))
-            with patch.object(server.runtime,'DATA',root):
-                self.assertEqual(server.runtime.records()[0][0],'web')
-                self.assertEqual(server.runtime.init(root).decrypt(server.runtime.records('web')[1]),b'test-credential')
+            with closing(sqlite3.connect(previous)) as db, db: db.execute('UPDATE stacks SET token=? WHERE name=?',(encrypted,'web'))
+            with patch.object(server.runtime.context,'data',root):
+                self.assertEqual(server.runtime.stacks.records()[0][0],'web')
+                self.assertEqual(server.runtime.stacks.init(root).decrypt(server.runtime.stacks.records('web')[1]),b'test-credential')
             self.assertEqual((root/'credential.key').read_bytes(),key)
             self.assertFalse((root/'declarack.sqlite').exists())
             self.assertEqual(database_path(root),previous)

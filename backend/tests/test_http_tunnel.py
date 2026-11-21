@@ -1,16 +1,20 @@
-from http.server import BaseHTTPRequestHandler
 import json
+import unittest
+from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 from socketserver import UnixStreamServer
 from tempfile import TemporaryDirectory
 from threading import Thread
-import unittest
 from unittest.mock import Mock, patch
 
-from backend.adapters.http.adapter import prepare, execute, UnixHTTPSConnection
-from backend.dashboard_core import ConfigError, Dashboard, discover, load_yaml
-from backend.ssh_transport import TCPTunnelSpec
 from backend import server
+from backend.adapter_registry import discover
+from backend.adapters.http.adapter import UnixHTTPSConnection, execute, prepare
+from backend.configuration_types import load_yaml
+from backend.dashboard_core import Dashboard
+from backend.errors import ConfigError
+from backend.ssh_transport import TCPTunnelSpec
+
 
 class HTTPTunnels(unittest.TestCase):
     def setUp(self):
@@ -52,7 +56,7 @@ class HTTPTunnels(unittest.TestCase):
                         result=execute(target,{'path':'/api/items/{id}','query':{'q':'{id}'}},{'id':'a/b'})
                         self.assertEqual(result,{'path':'/api/items/a%2Fb?q=a%2Fb','host':'unresolvable.invalid:3000'})
                         pool.socket.assert_called_with(target.ssh_tunnel)
-                        from backend.dashboard_core import OperationError
+                        from backend.errors import OperationError
                         with self.assertRaises(OperationError):execute(target,{'path':'/redirect'},{})
                 finally:upstream.shutdown();thread.join()
 
@@ -89,6 +93,6 @@ class HTTPTunnels(unittest.TestCase):
     def test_http_tunnels_are_retained_with_manager_tunnels(self):
         target=prepare({'base_url':'http://grafana:3000','ssh_tunnel':self.settings})
         dashboard=Mock();dashboard.targets={'grafana':({'connection':'http'},target,'http',{})}
-        with patch.object(server.runtime,'CLEANUP_SOCKETS',{}),patch.object(server.runtime.pool,'retain') as retain:
-            server.runtime.ensure_cleanup(dashboard)
+        with patch.object(server.runtime.lifecycle,'cleanup_sockets',{}),patch('backend.adapters.docker.lifecycle.pool.retain') as retain:
+            server.runtime.lifecycle.ensure_cleanup(dashboard)
             retain.assert_called_once_with({target.ssh_tunnel})

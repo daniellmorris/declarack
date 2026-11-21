@@ -1,13 +1,14 @@
-from types import SimpleNamespace
-from tempfile import TemporaryDirectory
-from pathlib import Path
 import threading
 import time
 import unittest
-from unittest.mock import Mock
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 
-from backend.batches import run,definitions
-from backend.dashboard_core import ConfigError,OperationError,discover,Dashboard
+from backend.adapter_registry import discover
+from backend.batches import definitions, run
+from backend.dashboard_core import Dashboard
+from backend.errors import ConfigError, OperationError
 
 
 class Batches(unittest.TestCase):
