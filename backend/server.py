@@ -12,6 +12,7 @@ from backend.adapter_registry import discover
 from backend.adapters.docker import runtime
 from backend.api_support import ApiError, json_body
 from backend.compatibility import LEGACY_ACTION_HEADER, setting
+from backend.configuration.routes import editor_routes
 from backend.configuration_loader import configuration_snapshot
 from backend.configuration_store import (
     FileSettings,
@@ -80,7 +81,7 @@ def dashboard_settings():
     if SETTINGS is None:
         raise ApiError("No configuration file is available.", 404)
     if request.method == "GET":
-        return {**SETTINGS.read(), "reloadable": type(SETTINGS) in (FileSettings, FolderSettings)}
+        return {**SETTINGS.read(), "source_path": SETTINGS.path.name, "reloadable": type(SETTINGS) in (FileSettings, FolderSettings)}
     body = json_body()
     with CONFIGURATION_RELOAD_LOCK:
         DASHBOARD, result = SETTINGS.write(body.get("yaml"), body.get("revision"), DASHBOARD)
@@ -89,6 +90,10 @@ def dashboard_settings():
 
 
 CONFIGURATION_RELOAD_LOCK = threading.Lock()
+
+# Editor routes read the host's current state after each reload, not a stale copy.
+
+app.register_blueprint(editor_routes(lambda: SETTINGS, lambda: DASHBOARD, CONFIGURATION_RELOAD_LOCK, lambda: DATA))
 
 
 @app.post("/api/v1/settings/reload")

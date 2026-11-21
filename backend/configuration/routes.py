@@ -1,0 +1,36 @@
+"""Configuration editor HTTP boundary; the host owns active configuration state."""
+from flask import Blueprint
+
+from backend.api_support import ApiError, json_body
+from backend.configuration.editor import ConfigurationEditor
+from backend.configuration.history import ConfigurationHistory
+from backend.configuration_store import FileSettings, FolderSettings
+
+
+def editor_routes(get_settings, get_dashboard, lock, get_data):
+    app=Blueprint('configuration_editor',__name__)
+    def editor():
+        settings,dashboard=get_settings(),get_dashboard()
+        if settings is None or dashboard is None:raise ApiError('Configuration editing is unavailable.',404)
+        return ConfigurationEditor(settings,dashboard,ConfigurationHistory(get_data()))
+
+    @app.post('/api/v1/settings/review')
+    def review():
+        with lock:return editor().review(json_body())
+
+    @app.post('/api/v1/settings/changes/save')
+    def save():
+        with lock:return editor().save(json_body())
+
+    @app.get('/api/v1/settings/history')
+    def revisions():
+        service=editor()
+        local=type(service.settings) in (FileSettings,FolderSettings)
+        return {'supported':local,'revisions':service.history.list(service.settings) if local else [],'limit':service.history.limit}
+
+    @app.post('/api/v1/settings/history/<snapshot_id>/draft')
+    def draft(snapshot_id):
+        service=editor()
+        if type(service.settings) not in (FileSettings,FolderSettings):raise ApiError('Local history is unavailable for this storage provider.',409)
+        return service.history.draft(service.settings,snapshot_id,json_body().get('path'))
+    return app

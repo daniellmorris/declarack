@@ -1,3 +1,5 @@
+import ConfigurationReview from "./configuration-review";
+import ConfigurationHistory from "./configuration-history";
 import React, { useEffect, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import {
@@ -18,6 +20,10 @@ import {
 
 export default function SettingsPage({ api, saved, initialPath }) {
   const [config, setConfig] = useState(null);
+  const [review, setReview] = useState(null);
+  const [reviewBody, setReviewBody] = useState(null);
+  const [historyVersion, setHistoryVersion] = useState(0);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [content, setContent] = useState("");
   const [testResults, setTestResults] = useState(null);
   const [sourceFile, setSourceFile] = useState("");
@@ -88,38 +94,64 @@ export default function SettingsPage({ api, saved, initialPath }) {
       setBusy(false);
     }
   }
-  async function saveNewFile(create) {
+  async function reviewChanges() {
     setBusy(true);
     setStatus(null);
-    setTestResults(null);
+    setReview(null);
+    const body = {
+      revision: config.revision,
+      yaml: newFile ? newFile.yaml : config.directory ? sourceContent : content,
+      path: newFile ? newFile.path : config.directory ? sourceFile : undefined,
+      existing: !newFile,
+    };
     try {
-      const next = await api(
-        "v1/settings/files" + (create ? "" : "/validate"),
-        "POST",
-        { path: newFile.path, yaml: newFile.yaml, revision: config.revision },
-      );
-      if (create) {
-        setConfig(next);
-        setContent(next.yaml);
-        setSourceFile(next.created_path);
-        setSourceContent(
-          next.files.find((file) => file.path === next.created_path)?.yaml ||
-            "",
-        );
-        setNewFile(null);
-        setStatus({ message: next.message });
-      } else
-        setStatus({
-          message:
-            "The new file is valid as part of the full merged configuration.",
-        });
+      const result = await api("v1/settings/review", "POST", body);
+      setReview(result);
+      setReviewBody(body);
     } catch (error) {
       setStatus({ error: error.message });
     } finally {
       setBusy(false);
     }
   }
+  async function saveReviewed() {
+    setBusy(true);
+    setStatus(null);
+    try {
+      const next = await api("v1/settings/changes/save", "POST", {
+        ...reviewBody,
+        digest: review.digest,
+      });
+      setReview(null);
+      setReviewBody(null);
+      setNewFile(null);
+      setHistoryVersion((value) => value + 1);
+      if (next.local) {
+        setConfig(next);
+        setContent(next.yaml);
+        setSourceFile(next.directory ? next.path : "");
+        setSourceContent(
+          next.directory
+            ? next.files.find((file) => file.path === next.path)?.yaml || ""
+            : "",
+        );
+      } else {
+        setConfig(next);
+        setContent(next.yaml);
+      }
+      setStatus({ message: next.message, url: next.url });
+    } catch (error) {
+      setStatus({ error: error.message });
+      setReview(null);
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function saveNewFile() {
+    return reviewChanges();
+  }
   async function saveSource(save) {
+    if (save) return reviewChanges();
     setBusy(true);
     setStatus(null);
     setTestResults(null);
@@ -130,22 +162,10 @@ export default function SettingsPage({ api, saved, initialPath }) {
         revision: config.revision,
         existing: true,
       };
-      const next = await api(
-        "v1/settings/files" + (save ? "" : "/validate"),
-        save ? "PUT" : "POST",
-        body,
-      );
-      if (save) {
-        setConfig(next);
-        setContent(next.yaml);
-        setSourceContent(
-          next.files.find((file) => file.path === sourceFile)?.yaml || "",
-        );
-      }
+      await api("v1/settings/files/validate", "POST", body);
       setStatus({
-        message: save
-          ? next.message
-          : "Source file is valid as part of the full merged configuration.",
+        message:
+          "Source file is valid as part of the full merged configuration.",
       });
     } catch (error) {
       setStatus({ error: error.message });
@@ -154,24 +174,12 @@ export default function SettingsPage({ api, saved, initialPath }) {
     }
   }
   async function apply(save) {
+    if (save) return reviewChanges();
     setBusy(true);
     setStatus(null);
     try {
-      if (save) {
-        const next = await api("v1/settings", "PUT", {
-          yaml: content,
-          revision: config.revision,
-        });
-        setConfig(next);
-        if (!next.message) await saved();
-        setStatus({
-          message: next.message || "Configuration saved.",
-          url: next.url,
-        });
-      } else {
-        await api("v1/settings/validate", "POST", { yaml: content });
-        setStatus({ message: "Configuration is valid." });
-      }
+      await api("v1/settings/validate", "POST", { yaml: content });
+      setStatus({ message: "Configuration is valid." });
     } catch (error) {
       setStatus({ error: error.message });
     } finally {
@@ -195,6 +203,18 @@ export default function SettingsPage({ api, saved, initialPath }) {
       setBusy(false);
     }
   }
+  useEffect(() => {
+    if (!dirty && !newFile) return;
+    const warn = (event) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty, newFile]);
+  const revisionPath = config?.directory
+    ? sourceFile
+    : config?.source_path || initialPath;
   return (
     <>
       <div className="page-head">
@@ -202,12 +222,19 @@ export default function SettingsPage({ api, saved, initialPath }) {
       </div>
       <Card className="detail-body">
         <div className="row-actions">
+          <Button
+            variant="outline"
+            disabled={busy}
+            onClick={() => setHistoryOpen((value) => !value)}
+          >
+            Revision history
+          </Button>
           <Button asChild variant="outline">
             <a href="#/~integrations">Add integration</a>
           </Button>
           <Button
             variant="outline"
-            disabled={busy || dirty}
+            disabled={busy || dirty || Boolean(review)}
             onClick={readSource}
           >
             Read source files
@@ -215,7 +242,7 @@ export default function SettingsPage({ api, saved, initialPath }) {
           {config?.creatable && (
             <Button
               variant="outline"
-              disabled={busy || dirty || Boolean(newFile)}
+              disabled={busy || dirty || Boolean(newFile) || Boolean(review)}
               onClick={() => {
                 setNewFile({
                   path: "",
@@ -229,7 +256,7 @@ export default function SettingsPage({ api, saved, initialPath }) {
           )}
           {config?.reloadable && (
             <Button
-              disabled={busy || Boolean(newFile) || dirty}
+              disabled={busy || Boolean(newFile) || dirty || Boolean(review)}
               onClick={reloadSource}
             >
               <RefreshCw aria-hidden="true" />
@@ -242,7 +269,7 @@ export default function SettingsPage({ api, saved, initialPath }) {
             Save or discard your draft before reloading configuration from disk.{" "}
             <Button
               variant="outline"
-              disabled={busy}
+              disabled={busy || Boolean(review)}
               onClick={() => {
                 setContent(config.yaml);
                 setSourceContent(sourceOriginal);
@@ -258,15 +285,16 @@ export default function SettingsPage({ api, saved, initialPath }) {
             <Alert>
               {config.files.length} YAML files merged in filename order.
               Mappings merge recursively; later scalar/list values replace
-              earlier values. Select a source file to edit it, click Save file,
-              then Reload configuration. The merged preview is read-only. A
-              writable mount and DECLARACK_CONFIG_EDIT=1 enable editing.
+              earlier values. Select a source file to edit it, review and save
+              the file, then Reload configuration. The merged preview is
+              read-only. A writable mount and DECLARACK_CONFIG_EDIT=1 enable
+              editing.
             </Alert>
             <label className="grid gap-2 text-sm">
               Configuration source
               <Select
                 aria-label="Configuration source"
-                disabled={busy || dirty || Boolean(newFile)}
+                disabled={busy || dirty || Boolean(newFile) || Boolean(review)}
                 value={sourceFile}
                 onChange={(event) => {
                   setSourceFile(event.target.value);
@@ -288,12 +316,12 @@ export default function SettingsPage({ api, saved, initialPath }) {
             </label>
           </>
         )}
-        {newFile && (
+        {newFile && !review && (
           <form
             className="editor-form"
             onSubmit={(event) => {
               event.preventDefault();
-              saveNewFile(true);
+              saveNewFile();
             }}
           >
             <h2>New configuration file</h2>
@@ -335,16 +363,8 @@ export default function SettingsPage({ api, saved, initialPath }) {
               reload configuration.
             </p>
             <div className="row-actions">
-              <Button
-                type="button"
-                variant="outline"
-                disabled={busy || !newFile.path}
-                onClick={() => saveNewFile(false)}
-              >
-                Validate new file
-              </Button>
               <Button type="submit" disabled={busy || !newFile.path}>
-                Create file
+                Review new file
               </Button>
               <Button
                 type="button"
@@ -360,7 +380,7 @@ export default function SettingsPage({ api, saved, initialPath }) {
             </div>
           </form>
         )}
-        {config && !newFile && (
+        {config && !newFile && !review && (
           <div className="editor-form">
             <label>
               {config.directory
@@ -379,6 +399,7 @@ export default function SettingsPage({ api, saved, initialPath }) {
                   if (config.directory) setSourceContent(event.target.value);
                   else setContent(event.target.value);
                   setTestResults(null);
+                  setReview(null);
                 }}
               />
             </label>
@@ -403,7 +424,7 @@ export default function SettingsPage({ api, saved, initialPath }) {
                   disabled={busy || !dirty}
                   onClick={() => saveSource(true)}
                 >
-                  Save file
+                  Review & save file
                 </Button>
               )}
               {config.writable && (
@@ -427,6 +448,37 @@ export default function SettingsPage({ api, saved, initialPath }) {
               Test all connections
             </Button>
           </form>
+        )}
+        {review && (
+          <ConfigurationReview
+            review={review}
+            busy={busy}
+            onSave={saveReviewed}
+            onCancel={() => {
+              setReview(null);
+              setReviewBody(null);
+            }}
+          />
+        )}
+        {historyOpen && config && (
+          <ConfigurationHistory
+            api={api}
+            path={revisionPath || (!config.directory ? "__single__" : "")}
+            disabled={
+              busy ||
+              dirty ||
+              Boolean(newFile) ||
+              Boolean(review) ||
+              (!config.editable && !config.writable)
+            }
+            refresh={historyVersion}
+            onDraft={(draft) => {
+              if (config.directory) setSourceContent(draft.yaml);
+              else setContent(draft.yaml);
+              setReview(null);
+              setStatus({ message: draft.message });
+            }}
+          />
         )}
         {testResults && (
           <div aria-live="polite">

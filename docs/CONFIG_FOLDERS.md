@@ -206,3 +206,24 @@ Folder reads include ordered `files` (`path`, original `yaml`), merged `yaml`,
 `revision`, `directory: true`, `writable: false`, and `reloadable: true`. Reads expose
 administrative configuration and use the same authentication as Settings. Reload
 returns its accepted revision and message; errors leave the current model active.
+
+## Reviewed edits and recovery
+
+Settings now offers **Review & save file** and **Review new file**. Review
+validates the proposed full merge, shows the source-file diff and effective
+merged-config diff, and allows inspecting the proposed merged YAML. Saving
+checks the revision again; concurrent source changes require a fresh review.
+Saving writes the file; **Reload configuration** applies it separately.
+Authentication and legacy-workspace changes can require a restart.
+
+**Revision history** keeps up to 20 source snapshots per local configuration
+source in `configuration-history.sqlite` under `DECLARACK_DATA` (default
+`/data`). Persist that directory to retain history across container replacement.
+History begins with the first save through the reviewed editor, including the
+pre-edit content. External edits and integration-wizard writes are not independently
+recorded. Source snapshots include all current YAML files, but restore operates
+on one selected file: **Restore to draft**, review, save, then reload. Restored
+content is validated against the other files as they exist now. This is not an
+atomic rollback of an entire folder, and it does not remove newly added files.
+Git and Swarm-config providers retain their own publication/history workflows.
+Drafts remain in the open page; they are not persisted automatically.

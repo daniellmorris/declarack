@@ -311,3 +311,8 @@ See [integration templates and dynamic form options](docs/TEMPLATES_AND_DYNAMIC_
 
 Contributor setup, module boundaries and local verification commands are in the
 [code organization guide](docs/CODE_ORGANIZATION.md).
+
+Configuration folders can be edited from Settings with full-merge validation,
+source and effective-config diffs, and local revision history. Save a reviewed
+file, then reload to apply it. Historical content restores into a draft for review.
+See [configuration editing and recovery](docs/CONFIG_FOLDERS.md#reviewed-edits-and-recovery).

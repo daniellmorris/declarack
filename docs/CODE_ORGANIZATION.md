@@ -107,3 +107,9 @@ props (such as bare `navigation`) are rejected by the frontend lint configuratio
 After changing integration execution, also run the relevant live workflow: a unit
 test cannot prove that a Swarm node can start its helper image or that a terminal
 relay can reach a running worker task. The helper image must match the controller.
+
+Configuration editing is grouped in `backend/configuration/`: `editor.py`
+validates reviews and revision-checked saves, `history.py` stores bounded local
+snapshots, and `routes.py` exposes their HTTP boundary without owning active
+configuration state. The frontend settings feature composes separate review
+and revision-history components.

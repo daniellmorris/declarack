@@ -114,7 +114,7 @@ A `.previous` file is a preceding-source backup, not a full revision history/rol
 
 [![Settings source editor with 20-checks.yaml selected, editable YAML, a draft notice and enabled Save file button.](../assets/screenshots/config-edit.png){ loading=lazy }](../assets/screenshots/config-edit.png)
 
-<figcaption>Select a source file rather than Merged configuration. Editing creates a draft; Save file writes it. This example only changes the comment above the tutorial check. Select the image to open it at full size.</figcaption>
+<figcaption>Select a source file rather than Merged configuration. Editing creates a draft; Review &amp; save file opens a diff before Save file writes it. This example only changes the comment above the tutorial check. Select the image to open it at full size.</figcaption>
 </figure>
 
 <figure class="docs-screenshot" markdown="1">
@@ -134,8 +134,9 @@ A `.previous` file is a preceding-source backup, not a full revision history/rol
 ## Create another file
 
 Choose **New file**, provide a relative `.yaml` path and enter a configuration
-mapping. **Validate new file** checks the entire proposed merge. **Create file**
-writes it without overwriting an existing path; reload afterward to apply it.
+mapping. **Review new file** validates the entire proposed merge and displays source
+and effective-config diffs. **Save file** writes it without overwriting an
+existing path; reload afterward to apply it.
 The empty mapping shown below is a harmless starting point; replace it with your
 actual definitions before creating a useful feature, page or check.
 
@@ -160,3 +161,25 @@ target in the displayed configuration. Testing does not save or apply changes.
 
 [Exact merge and save rules](../docs/CONFIG_FOLDERS.md) ·
 [Template and form reference](../docs/TEMPLATES_AND_DYNAMIC_FORMS.md)
+
+## Review and restore revisions
+
+Select a source file and choose **Review & save file** after editing. Inspect
+the source diff, expand **Effective merged configuration diff**, or inspect
+**Preview merged configuration**. Choose **Back to editing** to adjust the draft,
+or **Save file** and then **Reload configuration** to apply it.
+
+Open **Revision history**, choose an earlier snapshot, and select **Restore to
+draft**. This loads the selected file without writing or applying it. Review
+and save it through the same flow. Local history retains 20 snapshots per source
+and needs a persistent data directory. See the [recovery rules](../docs/CONFIG_FOLDERS.md#reviewed-edits-and-recovery) for retention and provider limits.
+
+The screenshots above show the earlier editor; the current editor inserts the
+review step between editing and saving.
+
+<figure class="docs-screenshot" markdown="1">
+
+[![Configuration review showing the file diff and effective merged target-label change.](../assets/screenshots/config-review.png){ loading=lazy }](../assets/screenshots/config-review.png)
+
+<figcaption>The current editor shows both the exact file change and its effect after all fragments merge.</figcaption>
+</figure>
