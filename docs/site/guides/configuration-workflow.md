@@ -1,5 +1,10 @@
 # Work with a configuration folder
 
+For the model, hierarchy diagrams and a complete example, start with
+[How configuration fits together](../start/configuration-model.md). For environment
+forms, use **Settings → Home & environments** and follow the
+[structured editing workflow](../start/configuration-model.md#the-operator-workflow).
+
 Use a folder when you want editable source files and guided integration setup.
 It is one system configuration assembled from ordered fragments, not a collection
 of independent plugin installations.

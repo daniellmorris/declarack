@@ -1,0 +1,217 @@
+# How configuration fits together
+
+Declarack has one **system configuration**: a YAML file or a collection of files
+merged into one document. It describes connections, administration views and
+execution. It is broader than a dashboard layout, and it is separate from the
+Compose files used to deploy your applications.
+
+## From deployment to the running system
+
+[![Deployment selects a YAML source; the core validates against adapter definitions; activation updates the interface. Runtime state lives separately in the database.](../assets/diagrams/configuration-layers.svg)](../assets/diagrams/configuration-layers.svg)
+
+| Layer | What you configure | Where it lives |
+| --- | --- | --- |
+| Deployment / bootstrap | Config source, database connection, mounts, process settings and mounted secrets | Compose or Swarm service specification and environment variables |
+| System configuration | Targets, environments, navigation, pages, features, operations, batches, checks and auth references | One authoritative YAML source |
+| Adapter definitions | Connection types, executors and bundled features/operations | Trusted adapter folders loaded at startup |
+| Application sources | Compose YAML, Git repository/ref and deployment inputs | External folders/repositories or adapter source records |
+| Runtime state | Check history, tracked runs, saved source metadata and configuration revisions | SQLite by default, or PostgreSQL |
+
+The runtime database does not replace the authoritative YAML source.
+Browser preferences and transient sessions are separate again. An external database
+does not enable multiple active controllers; one controller remains supported.
+See [deployment](../guides/deployment.md) and [storage](../docs/STORAGE.md).
+
+## Definitions reference each other
+
+[![Root and other environments place pages and fleet tools; targets enable features, and operations use adapter executors. These are references, not inherited settings.](../assets/diagrams/configuration-references.svg)](../assets/diagrams/configuration-references.svg)
+
+- **Target:** where you connect, and which features that connection exposes.
+- **Environment:** a group of existing targets with page, fleet-tool and navigation
+  placement. A target can belong to several environments or none.
+- **Root:** the reserved environment named `root`, normally labelled Home. It owns
+  links to installation-wide tools. It is not an inheritance parent for other
+  environments, and it does not automatically contain every target.
+- **Page:** a reusable dashboard whose sources explicitly name targets and read
+  operations. Placing a page in an environment does not filter its sources to
+  that environment; it may intentionally query several environments.
+- **Batch / fleet tool:** a reusable operation run across selected targets. If its
+  `targets` list is omitted, eligible targets are inferred from environments that
+  assign it. The UI limits selection to the current environment's targets and
+  the batch's eligible list. Every inferred target must support the operation.
+- **Feature and operation:** a feature describes a resource view and its actions;
+  named operations describe requests or commands, with provider bindings that
+  select adapter execution. JSONata maps returned data into the view.
+- **Check:** a scheduled connection test or safe read operation naming a target.
+  It does not require that target to be visible in an environment.
+
+Settings, the complete target inventory, checks and operation history remain
+installation-wide. Root navigation can order, group, relabel or hide their links.
+**Navigation visibility is not authorization.**
+
+Root always exists. Without an `environments` section, Declarack also generates
+one environment per target. With `environments: {}`, only root remains. Root
+starts with no targets or batches and all custom pages unless its `pages` list is
+explicit. Other environments default to empty target/page/batch lists. Explicit
+`navigation` replaces that environment's generated links; it does not merge them.
+The old page `top_level` field is not supported.
+
+## A folder is one merged document
+
+```text
+config/
+  00-targets.yaml
+  20-dashboards.yaml
+  30-fleet-tools.yaml
+  40-environments.yaml
+  50-checks.yaml
+```
+
+Files are discovered recursively and sorted by relative path, case-sensitively.
+Folder names are organizational: they do not create environment scope or
+namespaces. Mappings merge recursively; a later list, scalar or different type
+replaces the earlier value at that key. Duplicate YAML keys inside a file fail
+validation. Hidden files/directories and non-YAML files are ignored.
+
+For example, a later `environments.engines.targets: [engine_b]` **replaces** an
+earlier `[engine_a, engine_b]`; it does not append. Prefer one owning file per
+environment so its complete definition can be edited through the form. See
+[exact merge rules and limits](../docs/CONFIG_FOLDERS.md#exact-merge-rules).
+
+## Complete example: two Docker targets
+
+The [copyable YAML file](../examples/configuration-overview.yaml) uses bundled
+Docker definitions; it needs no custom adapter, operation or frontend code.
+Adapt the socket paths and mount both engines' sockets before use. Socket paths
+are relative to the Declarack process/container, not your browser. The second
+path is illustrative: this example does not create a remote tunnel or an engine.
+Configure installation authentication through your deployment, such as
+`DECLARACK_PASSWORD` or the supported mounted-secret configuration.
+
+```yaml
+# Adapt both socket mounts before use. Loading this file does not connect to them.
+targets:
+  engine_a:
+    label: Engine A
+    connection: docker_socket
+    socket: /var/run/docker.sock
+    features: [containers]
+  engine_b:
+    label: Engine B
+    connection: docker_socket
+    socket: /run/engine-b/docker.sock
+    features: [containers]
+
+pages:
+  workloads:
+    title: Workload overview
+    sources:
+      a: {target: engine_a, operation: containers.list}
+      b: {target: engine_b, operation: containers.list}
+    cards:
+      - {label: Engine A containers, value: '$count(data.a)'}
+      - {label: Engine B containers, value: '$count(data.b)'}
+
+batches:
+  inventory:
+    title: Collect container inventory
+    operation: containers.list
+    columns:
+      - {label: Containers, value: '$count(result)'}
+
+environments:
+  root:
+    label: Home
+    pages: [workloads]
+    navigation:
+      - {item: environments, group: Workspace}
+      - {page: workloads}
+      - {item: targets, group: Administration}
+      - {item: checks}
+      - {item: operations}
+      - {item: settings}
+  engines:
+    label: Docker engines
+    targets: [engine_a, engine_b]
+    pages: [workloads]
+    batches: [inventory]
+    navigation:
+      - {page: workloads, group: Overview}
+      - {batch: inventory, label: Collect inventory, group: Tools}
+
+checks:
+  engine_a_connection:
+    title: Engine A connection
+    target: engine_a
+    every: 1m
+```
+
+What this produces:
+
+| Location | Result |
+| --- | --- |
+| Home | Workload overview and the chosen installation-wide links; no target membership |
+| Docker engines | Engine A and B workspaces, the shared dashboard, and Collect inventory |
+| Workload overview | Separate container counts queried from both engines, regardless of where the page is opened |
+| Collect inventory | On-demand reads from selected targets in Docker engines; each target returns its own result |
+| Checks | An Engine A connection check scheduled every minute after activation |
+
+The example connects to existing engines; it does not deploy containers. Engine B
+has no scheduled check here. The connection check does not assert that every
+container is healthy. Both target workspaces expose the bundled Containers view.
+Loading/validating the YAML does not execute its inventory operations or checks.
+
+For SSH fleets, use SSH targets with mounted identity and known-hosts files,
+enable `host_metrics` / `ssh_commands`, and assign a metrics or confirmed command
+batch to their environment. Use the complete [SSH fleet example](../docs/VOLUME_BROWSER_AND_BATCHES.md)
+for those transport prerequisites and execution limits.
+
+## The operator workflow
+
+[![Edit a draft, validate the full merge, review source and effective differences, save the source, then reload to update the running system.](../assets/diagrams/configuration-editing.svg)](../assets/diagrams/configuration-editing.svg)
+
+1. **Add connections:** use Settings → Add integration, or configure target YAML.
+   Add integration creates a source fragment in an editable configuration folder;
+   unsupported setup cases and single-file installations use YAML.
+2. **Arrange your workspace:** open Settings → Home & environments. Choose Home,
+   select an existing environment, or create one. Assign existing targets,
+   dashboards and fleet tools, then arrange navigation labels and groups.
+3. **Review the draft:** Validate & review checks the full proposed configuration.
+   Inspect the generated source YAML, source-file diff and effective merged diff.
+   An existing environment uses its owning file automatically; a new or implicit
+   definition needs a source-file destination.
+4. **Save:** the reviewed digest and source revision must still match. A local
+   save writes the file and records configuration history. It does not apply the
+   changes to the running interface.
+5. **Reload:** apply the saved local source revision. External edits invalidate a
+   stale review/reload; read the source again before proceeding. Reload does not
+   replace bootstrap settings, loaded adapter code or process-level credentials;
+   authentication changes require a restart.
+6. **Recover if needed:** in YAML settings → Revision history, Restore to draft
+   loads an earlier file into the editor. Review, save and reload it like any
+   other draft. Restoration does not immediately write or apply anything.
+
+![The environment form assigns targets, dashboards and fleet tools.](../assets/screenshots/environment-editor.png)
+
+![Review exposes generated YAML and the precise source-file change.](../assets/screenshots/environment-editor-review.png)
+
+The form does not create new dashboard layouts, feature schemas or operation
+bindings. Define those through the appropriate YAML/deployment workflow, then
+select them in the environment editor. Existing environment IDs cannot be renamed
+there, and deleting definitions remains a YAML operation. Split-file environment
+definitions must be consolidated first. Form saves normalize YAML formatting and
+remove comments in the affected file; the review exposes that change.
+
+The diagram describes **local file/folder** storage. Git-backed settings publish a
+pull request and take effect through deployment after merge. Swarm-config settings
+create a versioned config and update the controller service. Those providers use
+their own publication workflow rather than the local Reload button. Read-only
+sources permit inspection/review but not saves; see [provider behavior](../docs/CONFIGURATION.md#settings-editing-and-storage).
+
+## Where to go next
+
+- [Configuration editing walkthrough](../guides/configuration-workflow.md)
+- [Home, page placement and navigation reference](../docs/CUSTOM_PAGES.md#global-and-environment-placement)
+- [Copyable configuration snippets](../guides/snippets.md)
+- [System configuration reference](../docs/CONFIGURATION.md)
+- [Runnable API tutorial](../tutorials/api-interface.md)

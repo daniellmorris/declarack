@@ -43,7 +43,7 @@ Combine independent targets into a dashboard with cards, charts and tables. Keep
 ### Configure the framework
 Understand targets, operations, features, pages, checks, templates and adapters, with the current schemas and limits.
 
-[Read the configuration reference →](docs/CONFIGURATION.md)
+[Understand configuration →](start/configuration-model.md)
 </div>
 </div>
 

@@ -1,5 +1,8 @@
 # Declarack configuration guide
 
+New to the model? Read [How configuration fits together](site/start/configuration-model.md)
+for diagrams, an example and the edit/review/save/reload workflow.
+
 Declarack's main YAML is the **system configuration**. It describes the environments
 Declarack connects to, the capabilities it exposes, the operations it can execute,
 how their results appear, and the installation's authentication. A dashboard layout

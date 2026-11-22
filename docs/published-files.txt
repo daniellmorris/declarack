@@ -42,3 +42,5 @@ examples/tutorial-api/selectors.yaml
 configurations/snippets/README.md
 AGENTS.md
 CONFIG_SKILL.md
+
+examples/configuration-overview.yaml

@@ -56,6 +56,7 @@ nav:
   - Home: index.md
   - Get started:
       - Quickstart: start/quickstart.md
+      - How configuration fits together: start/configuration-model.md
       - Concepts and terminology: start/concepts.md
       - Choose a starting configuration: configurations/README.md
   - Guides:

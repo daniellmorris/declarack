@@ -129,3 +129,11 @@ Workspace totals, timestamps and counters change as the tutorials progress. Keep
 captions focused on the meaningful controls and states. Screenshots are excluded
 from the runtime Docker build context; they are served only by the documentation
 website. Capture genuine UI results rather than drawing replacement controls.
+
+## Configuration diagrams
+
+The configuration overview uses committed SVGs so diagrams render without
+JavaScript or external services. Edit `tools/docs_diagrams.py` and regenerate with
+`python3 tools/docs_diagrams.py`, then build the docs and inspect the diagrams.
+The complete example is `examples/configuration-overview.yaml`; keep the guide’s
+copy in sync and validate it with the installed backend before publishing.
