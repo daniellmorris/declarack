@@ -22,11 +22,11 @@ class CheckConfiguration(unittest.TestCase):
         return server.load_dashboard(self.path)
 
     def test_optional_environment_membership_and_legacy_fallback(self):
-        self.assertEqual(self.load().environments[0]['targets'], ['host'])
+        self.assertEqual(self.load().environments[1]['targets'], ['host'])
         self.config['environments'] = {}
-        self.assertEqual(self.load().environments, [])
+        self.assertEqual([entry['id'] for entry in self.load().environments], ['root'])
         self.config['environments'] = {'prod': {'targets': ['host']}, 'shared': {'targets': ['host']}}
-        self.assertEqual(len(self.load().environments), 2)
+        self.assertEqual(len(self.load().environments), 3)
         self.config['environments']['prod']['targets'] = ['missing']
         with self.assertRaises(ConfigError): self.load()
 

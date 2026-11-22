@@ -13,14 +13,12 @@ def custom_pages(config, targets, operations, features):
     for identifier, definition in definitions.items():
         named(identifier, 'pages')
         definition = mapping(definition, identifier)
-        if set(definition) - {'title', 'description', 'sources', 'cards', 'panels', 'top_level', 'charts', 'refresh_interval'}:
+        if set(definition) - {'title', 'description', 'sources', 'cards', 'panels', 'charts', 'refresh_interval'}:
             raise ConfigError(f'{identifier}: unsupported page setting.')
         if not isinstance(definition.get('title'), str) or not definition['title'].strip():
             raise ConfigError(f'{identifier}: page needs a title.')
         if not isinstance(definition.get('description', ''), str):
             raise ConfigError(f'{identifier}: description must be text.')
-        if type(definition.get('top_level', True)) is not bool:
-            raise ConfigError(f'{identifier}: top_level must be boolean.')
         sources = mapping(definition.get('sources'), identifier + ' sources')
         if not 1 <= len(sources) <= 24:
             raise ConfigError(f'{identifier}: provide 1–24 sources.')
@@ -112,5 +110,5 @@ def custom_pages(config, targets, operations, features):
             if type(chart.get('wide',False)) is not bool:raise ConfigError(f'{identifier}: chart wide must be boolean.')
             output_charts.append({**chart,'sources':dependencies(chart),'limit':chart.get('limit',100)})
         pages.append({'id': identifier, 'title': definition['title'], 'description': definition.get('description', ''),
-                      'sources': normalized, 'cards': output_cards, 'panels': output_panels, 'charts':output_charts, 'refresh_interval':definition.get('refresh_interval',0), 'top_level': definition.get('top_level', True)})
+                      'sources': normalized, 'cards': output_cards, 'panels': output_panels, 'charts':output_charts, 'refresh_interval':definition.get('refresh_interval',0)})
     return pages

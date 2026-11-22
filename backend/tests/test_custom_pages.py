@@ -66,32 +66,28 @@ class CustomPages(unittest.TestCase):
         updated['pages']['operations']['sources']['delete']={'target':'lab','operation':'containers.remove','inputs':{'id':'a'*64}}
         with self.assertRaises(OperationError):FileSettings.validate(yaml.safe_dump(updated),dashboard,yaml.safe_dump(original))
 
-    def test_page_placement_defaults_and_environment_only_pages(self):
+    def test_root_defaults_and_explicit_environment_placement(self):
         config=self.config()
-        self.assertTrue(self.load(config).public()['pages'][0]['top_level'])
-        config['pages']['operations']['top_level']=False
-        config['environments']={'production':{'targets':['production'],'pages':['operations']},'lab':{'targets':['lab']}}
+        self.assertEqual(self.load(config).environments[0]['pages'],['operations'])
+        config['environments']={'root':{'pages':[]},'production':{'targets':['production'],'pages':['operations']}}
         dashboard=self.load(config)
-        self.assertFalse(dashboard.public()['pages'][0]['top_level'])
-        self.assertEqual(dashboard.environments[0]['pages'],['operations'])
-        self.assertEqual(dashboard.environments[1]['pages'],[])
-        config['pages']['operations']['top_level']=True
-        self.assertTrue(self.load(config).public()['pages'][0]['top_level'])
-
-    def test_hidden_pages_require_placement_and_scope_flag_is_boolean(self):
-        for value in ('false',None,0,[]):
-            config=self.config();config['pages']['operations']['top_level']=value
-            with self.subTest(value=value),self.assertRaises(ConfigError):self.load(config)
-        config=self.config();config['pages']['operations']['top_level']=False
-        with self.assertRaisesRegex(ConfigError,'environment-only'):self.load(config)
-        config['environments']={}
+        self.assertEqual(dashboard.environments[0]['pages'],[])
+        self.assertEqual(dashboard.environments[1]['pages'],['operations'])
+        config['pages']['operations']['top_level']=False
         with self.assertRaises(ConfigError):self.load(config)
 
+    def test_navigation_validates_membership_and_root_only_tools(self):
+        for navigation in ([{'page':'missing'}],[{'item':'settings'}],[{'page':'operations','batch':'x'}]):
+            config=self.config();config['environments']={'production':{'navigation':navigation}}
+            with self.subTest(navigation=navigation),self.assertRaises(ConfigError):self.load(config)
+        config=self.config();config['environments']={'root':{'navigation':[{'item':'checks','label':'Monitoring','group':'Tools'}]}}
+        self.assertEqual(self.load(config).environments[0]['navigation'][0]['label'],'Monitoring')
+
     def test_page_can_belong_to_multiple_environments(self):
-        config=self.config();config['pages']['operations']['top_level']=False
-        config['environments']={'one':{'pages':['operations']},'two':{'pages':['operations']}}
+        config=self.config()
+        config['environments']={'root':{'pages':[]},'one':{'pages':['operations']},'two':{'pages':['operations']}}
         dashboard=self.load(config)
-        self.assertEqual([environment['pages'] for environment in dashboard.environments],[['operations'],['operations']])
+        self.assertEqual([environment['pages'] for environment in dashboard.environments],[[],['operations'],['operations']])
 
     def test_chart_only_pages_validate_mapping_series_limits_and_refresh(self):
         config=self.config();page=config['pages']['operations'];page['cards']=[];page['panels']=[]

@@ -1,40 +1,28 @@
 import React from "react";
 import { pageLink } from "../lib/page-placement.mjs";
-import {
-  Activity,
-  Box,
-  LayoutDashboard,
-  ListChecks,
-  Server,
-  TerminalSquare,
-} from "lucide-react";
+import { Box, LayoutDashboard, Server } from "lucide-react";
 import { Select } from "../components/ui/primitives";
 import { link } from "../lib/workspace-route.mjs";
 import FeatureIcon from "../components/ui/feature-icon";
 
 export default function DashboardSidebar({
   navigation,
+  rootEnvironment,
+  settings,
+  pages,
   environmentPageRoute,
   environment,
   globalPage,
   selected,
   environments,
   targets,
-  environmentsPage,
-  targetsPage,
-  checksPage,
-  runsPage,
   batches,
-  batch,
-  globalPages,
-  customPage,
-  environmentPages,
   settingsPage,
   feature,
 }) {
   return (
     <aside className="sidebar">
-      <a className="brand" href="#/environments">
+      <a className="brand" href="#/environments/root">
         <span className="brand-mark">
           <Box className="size-4" aria-hidden="true" />
         </span>
@@ -49,7 +37,7 @@ export default function DashboardSidebar({
             {environmentPageRoute
               ? environment?.label || "Environment"
               : globalPage
-                ? "Workspace"
+                ? environment?.label || "Home"
                 : selected.label}
           </strong>
           <small>
@@ -67,7 +55,7 @@ export default function DashboardSidebar({
           Environment{" "}
           <Select
             aria-label="Select environment"
-            value={environmentsPage && environment ? environment.id : ""}
+            value={globalPage && environment ? environment.id : ""}
             onChange={(event) => {
               location.hash =
                 "#/environments/" + encodeURIComponent(event.target.value);
@@ -85,73 +73,64 @@ export default function DashboardSidebar({
         </label>
       )}
       <nav aria-label="Workspace">
-        <a
-          href="#/environments"
-          aria-current={environmentsPage ? "page" : undefined}
-        >
-          <LayoutDashboard className="size-4" aria-hidden="true" />
-          Environments
+        <a href="#/environments/root">
+          <LayoutDashboard className="size-4" />
+          {rootEnvironment?.label || "Home"}
         </a>
-        <a href="#/~targets" aria-current={targetsPage ? "page" : undefined}>
-          <Server className="size-4" aria-hidden="true" />
-          Targets
-        </a>
-        <a href="#/~checks" aria-current={checksPage ? "page" : undefined}>
-          <Activity className="size-4" aria-hidden="true" />
-          Checks
-        </a>
-        <a href="#/~runs" aria-current={runsPage ? "page" : undefined}>
-          <ListChecks className="size-4" aria-hidden="true" />
-          Operations
-        </a>
-        {batches.map((entry) => (
-          <a
-            key={entry.id}
-            href={"#/~batches/" + encodeURIComponent(entry.id)}
-            aria-current={batch?.id === entry.id ? "page" : undefined}
-          >
-            <TerminalSquare className="size-4" aria-hidden="true" />
-            {entry.title}
-          </a>
-        ))}
-        {globalPages.length > 0 && (
-          <div className="nav-group">
-            <div className="nav-label">Custom pages</div>
-            {globalPages.map((page) => (
+        {(globalPage
+          ? environment?.navigation || []
+          : rootEnvironment?.navigation || []
+        ).map((entry) => {
+          if (entry.item === "settings" && !settings) return null;
+          const builtins = {
+            environments: ["Environments", "#/environments"],
+            targets: ["Targets", "#/~targets"],
+            checks: ["Checks", "#/~checks"],
+            operations: ["Operations", "#/~runs"],
+            settings: ["Settings", "#/settings"],
+          };
+          const scope = globalPage ? environment?.id : "root";
+          const [title, href] = entry.item
+            ? builtins[entry.item]
+            : entry.page
+              ? [
+                  pages.find((page) => page.id === entry.page)?.title,
+                  pageLink(entry.page, scope),
+                ]
+              : [
+                  batches.find((batch) => batch.id === entry.batch)?.title,
+                  "#/environments/" +
+                    encodeURIComponent(scope) +
+                    "/batches/" +
+                    encodeURIComponent(entry.batch),
+                ];
+          return (
+            <React.Fragment
+              key={JSON.stringify([entry.item, entry.page, entry.batch])}
+            >
+              {entry.group && <div className="nav-label">{entry.group}</div>}
               <a
-                key={page.id}
-                href={pageLink(page.id)}
-                aria-current={
-                  !environmentPageRoute && customPage?.id === page.id
-                    ? "page"
-                    : undefined
-                }
+                href={href}
+                aria-current={location.hash === href ? "page" : undefined}
               >
-                <LayoutDashboard className="size-4" aria-hidden="true" />
-                {page.title}
+                <FeatureIcon
+                  name={
+                    entry.batch
+                      ? "terminal"
+                      : entry.item === "settings"
+                        ? "settings"
+                        : {
+                            targets: "server",
+                            checks: "activity",
+                            operations: "checklist",
+                          }[entry.item] || "dashboard"
+                  }
+                />
+                {entry.label || title}
               </a>
-            ))}
-          </div>
-        )}
-        {environmentPages.length > 0 && (
-          <div className="nav-group">
-            <div className="nav-label">{environment.label} pages</div>
-            {environmentPages.map((page) => (
-              <a
-                key={page.id}
-                href={pageLink(page.id, environment.id)}
-                aria-current={
-                  environmentPageRoute && customPage?.id === page.id
-                    ? "page"
-                    : undefined
-                }
-              >
-                <LayoutDashboard className="size-4" aria-hidden="true" />
-                {page.title}
-              </a>
-            ))}
-          </div>
-        )}
+            </React.Fragment>
+          );
+        })}
         {[...navigation].map(([group, entries]) => (
           <div className="nav-group" key={group}>
             <div className="nav-label">{group}</div>

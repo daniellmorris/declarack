@@ -2,19 +2,20 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { pageLink, resolvePage } from "./page-placement.mjs";
 const pages = [
-  { id: "global", top_level: true },
-  { id: "prod", top_level: false },
-  { id: "both", top_level: true },
+  { id: "global" },
+  { id: "prod" },
+  { id: "both" },
   { id: "legacy" },
 ];
 const environments = [
+  { id: "root", pages: ["global", "both"] },
   { id: "production", pages: ["prod", "both"] },
   { id: "staging", pages: ["both"] },
 ];
-test("global pages exclude environment-only definitions and preserve legacy defaults", () => {
+test("root routes require root membership", () => {
   assert.equal(resolvePage(pages, environments, "prod"), null);
   assert.equal(resolvePage(pages, environments, "global").id, "global");
-  assert.equal(resolvePage(pages, environments, "legacy").id, "legacy");
+  assert.equal(resolvePage(pages, environments, "legacy"), null);
 });
 test("environment routes require explicit membership and keep shared page definitions", () => {
   assert.equal(
@@ -31,5 +32,5 @@ test("links preserve environment context with encoded IDs", () => {
     pageLink("prod", "production"),
     "#/environments/production/pages/prod",
   );
-  assert.equal(pageLink("both"), "#/~pages/both");
+  assert.equal(pageLink("both"), "#/environments/root/pages/both");
 });

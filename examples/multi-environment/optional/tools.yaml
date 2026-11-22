@@ -22,10 +22,10 @@ environments:
   ssh-hosts:
     label: SSH hosts
     targets: [ssh_a, ssh_b]
+    batches: [fleet-metrics, fleet-command]
 batches:
   fleet-metrics:
     title: SSH fleet metrics
-    targets: [ssh_a, ssh_b]
     operation: host.metrics
     columns:
       - {label: CPU percent, value: result.cpu}
@@ -34,7 +34,6 @@ batches:
       - {label: Disk available GB, value: '$round(result.disk.available / 1000000000, 2)'}
   fleet-command:
     title: SSH fleet command
-    targets: [ssh_a, ssh_b]
     operation: ssh.command
     confirmation: Run this command on every selected SSH host as its configured user?
     columns:

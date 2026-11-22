@@ -17,8 +17,10 @@ export default function DashboardShell({
   reload,
   legacyWorkspace,
 }) {
-  const [[targetId, featureId, item, selectedValue], setRoute] =
+  const [[routeTarget, routeFeature, item, selectedValue], setRoute] =
     useState(route);
+  const targetId = routeTarget || "environments";
+  const featureId = routeTarget ? routeFeature : "root";
   const [revision, setRevision] = useState(0);
   useEffect(() => {
     const update = () => {
@@ -31,30 +33,41 @@ export default function DashboardShell({
   const selected =
     targets.find((target) => target.id === (targetId || legacyWorkspace)) ||
     targets[0];
-  const environmentsPage =
-    targetId === "environments" || (!targetId && !featureId);
-  const environment =
-    targetId === "environments"
-      ? environments.find((entry) => entry.id === featureId)
-      : undefined;
+  const environmentsPage = targetId === "environments" && !item;
   const environmentPageRoute = targetId === "environments" && item === "pages";
-  const globalPages = pages.filter((page) => page.top_level !== false);
-  const environmentPages = environment
-    ? pages.filter((page) => environment.pages.includes(page.id))
-    : [];
+  const environmentBatchRoute =
+    targetId === "environments" && item === "batches";
+  const environment = environments.find(
+    (entry) =>
+      entry.id ===
+      (targetId === "environments" && featureId ? featureId : "root"),
+  );
+  const rootEnvironment = environments.find((entry) => entry.id === "root");
   const targetsPage = targetId === "~targets";
   const integrationsPage = targetId === "~integrations" && settings;
   const checksPage = targetId === "~checks";
   const runsPage = targetId === "~runs";
-  const batchPage = targetId === "~batches";
-  const batch = batches.find((entry) => entry.id === featureId);
+  const batchPage = targetId === "~batches" || environmentBatchRoute;
+  const batchDefinition = batches.find(
+    (entry) =>
+      entry.id === (environmentBatchRoute ? selectedValue : featureId) &&
+      environment?.batches.includes(entry.id),
+  );
+  const batch = batchDefinition
+    ? {
+        ...batchDefinition,
+        targets: batchDefinition.targets.filter((id) =>
+          environment.targets.includes(id),
+        ),
+      }
+    : null;
   const customPageRoute = targetId === "~pages" || environmentPageRoute;
   const customPage = customPageRoute
     ? resolvePage(
         pages,
         environments,
         environmentPageRoute ? selectedValue : featureId,
-        environmentPageRoute ? featureId : undefined,
+        environmentPageRoute ? featureId : "root",
       )
     : null;
   const settingsPage = targetId === "settings" && settings;
@@ -76,17 +89,14 @@ export default function DashboardShell({
     if (!navigation.has(group)) navigation.set(group, []);
     navigation.get(group).push(entry);
   }
-  if (settings && globalPage) {
-    if (!navigation.has("Workspace")) navigation.set("Workspace", []);
-    navigation
-      .get("Workspace")
-      .push({ id: "settings", title: "Settings", settings: true });
-  }
   return (
     <>
       <DashboardSidebar
         {...{
           navigation,
+          rootEnvironment,
+          settings,
+          pages,
           environmentPageRoute,
           environment,
           globalPage,
@@ -99,9 +109,7 @@ export default function DashboardShell({
           runsPage,
           batches,
           batch,
-          globalPages,
           customPage,
-          environmentPages,
           settingsPage,
           feature,
         }}
@@ -151,8 +159,6 @@ export default function DashboardShell({
               pages,
               settings,
               batches,
-              environmentPages,
-              globalPages,
               legacyWorkspace,
             }}
             {...{ api, revision, reload }}

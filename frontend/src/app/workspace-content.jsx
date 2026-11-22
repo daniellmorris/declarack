@@ -52,7 +52,7 @@ export default function WorkspaceContent({ view, api, revision, reload }) {
   if (batchPage)
     return batch ? (
       <BatchPage
-        key={batch.id}
+        key={JSON.stringify([environment?.id, batch.id, batch.targets])}
         definition={batch}
         {...{ targets, api, evaluate, display }}
       />

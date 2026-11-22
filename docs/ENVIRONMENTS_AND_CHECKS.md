@@ -6,9 +6,11 @@ belong to several environments or none. Environment membership does not grant or
 restrict execution permissions.
 
 Without an `environments` section, each target is presented as its own environment
-for compatibility. An explicit `environments: {}` means no environment groups.
-The top-level **Targets** page always lists all connections. **Settings** and
-**Checks** are top-level pages, not features owned by an environment.
+alongside the reserved `root` (Home) environment. An explicit `environments: {}`
+leaves only root. Root never implicitly includes targets.
+The installation-wide **Targets** page lists all connections. Root navigation
+controls links to **Targets**, **Settings**, **Checks**, **Operations** and the
+environment directory. Other environments place their own pages and fleet tools.
 
 ```yaml
 targets:
@@ -25,7 +27,7 @@ environments:
   local:
     label: Local infrastructure
     targets: [host]
-    # pages: [operations]  # Optional IDs of existing top-level custom pages.
+    # pages: [operations]  # Optional IDs of existing custom pages.
 
 operations:
   website.health:
@@ -140,4 +142,4 @@ The real lab includes grouped environments and manager/Grafana connection checks
 Copy `examples/multi-environment/optional/checks.yaml` into its runtime config folder
 for a JSONata Grafana database check using an additional ungrouped target.
 
-Custom pages can be global, environment-only, or both: see [page placement](CUSTOM_PAGES.md#global-and-environment-placement). `top_level: false` hides a page globally; environment `pages` lists place it in selected groups.
+Custom pages can be global, environment-only, or both: see [page placement](CUSTOM_PAGES.md#global-and-environment-placement). Environment `pages` and `batches` lists place tools in selected groups; `root` controls Home and installation-wide navigation.

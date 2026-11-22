@@ -124,3 +124,6 @@ documents, and explicit legacy-import/backend-transfer commands. Framework store
 and adapter source repositories use it; adapters receive `services["storage"]`.
 `runtime_settings.py` owns the data-directory setting independently of Docker.
 See [storage setup and boundaries](STORAGE.md) for SQLite/PostgreSQL behavior.
+
+Environment grouping and root navigation validation live in `backend/environments.py`;
+checks retain monitoring definitions and execution, and batches retain bounded fan-out.

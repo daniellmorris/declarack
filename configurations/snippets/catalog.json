@@ -81,7 +81,7 @@
     "requires": [
       "40-cross-target-dashboard"
     ],
-    "notes": "top_level: false hides the page from workspace navigation. The environment explicitly includes it. This controls page placement, not user authorization."
+    "notes": "Root pages are explicitly empty. The team environment includes the page. This controls page placement, not user authorization."
   },
   {
     "id": "30-connection-check",

@@ -79,10 +79,15 @@ targets:
     known_hosts_file: /etc/declarack/known_hosts
     features: [host_metrics, ssh_commands]
 
+environments:
+  servers:
+    label: SSH servers
+    targets: [server_a, server_b]
+    batches: [metrics, command]
+
 batches:
   metrics:
     title: Fleet metrics
-    targets: [server_a, server_b]
     operation: host.metrics
     columns:
       - {label: CPU percent, value: result.cpu}
@@ -90,15 +95,14 @@ batches:
       - {label: Disk available GB, value: '$round(result.disk.available / 1000000000, 2)'}
   command:
     title: Fleet command
-    targets: [server_a, server_b]
     operation: ssh.command
     confirmation: Run this command on all selected SSH hosts?
     columns:
       - {label: Output, value: '$substring(result.text, 0, 500)'}
 ```
 
-Save and reload configuration. Each batch appears in global navigation. Select a
-subset of its configured hosts, fill the operation's declared inputs, and run.
+Save and reload configuration. Open the SSH servers environment to access its batches. Select a
+subset of that environment’s hosts, fill the operation's declared inputs, and run.
 Command batches show a confirmation dialog including the hosts and input values.
 There is no scheduling, automatic retry or transaction rollback for batch changes.
 Metrics run only when requested. SSH Linux metrics require remote `python3` and

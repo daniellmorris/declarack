@@ -28,7 +28,7 @@ export default function DashboardHeader({
           {environmentPageRoute
             ? environment?.label || "Environment"
             : globalPage
-              ? "Workspace"
+              ? environment?.label || "Home"
               : selected.label}
         </span>
         <ChevronRight className="size-4 shrink-0" aria-hidden="true" />

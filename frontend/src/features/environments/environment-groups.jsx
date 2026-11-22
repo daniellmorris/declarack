@@ -25,13 +25,23 @@ export default function EnvironmentGroups({
             </Button>
           ))}
         </div>
-        <Environments
-          {...props}
-          targets={targets.filter((target) =>
-            environment.targets.includes(target.id),
-          )}
-          title={environment.label}
-        />
+        {(environment.id !== "root" || environment.targets.length > 0) && (
+          <Environments
+            {...props}
+            targets={targets.filter((target) =>
+              environment.targets.includes(target.id),
+            )}
+            title={environment.label}
+          />
+        )}
+        {environment.id === "root" && (
+          <EnvironmentGroups
+            {...props}
+            environments={environments.filter((entry) => entry.id !== "root")}
+            targets={targets}
+            pages={pages}
+          />
+        )}
       </>
     );
   return (

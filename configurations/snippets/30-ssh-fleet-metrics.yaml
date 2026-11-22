@@ -1,7 +1,6 @@
 batches:
   example_fleet_metrics:
     title: Example fleet metrics
-    targets: [example_ssh]
     operation: host.metrics
     columns:
       - {label: CPU percent, value: result.cpu}
@@ -9,3 +8,9 @@ batches:
         value: $round(result.memory.MemAvailable / 1000000, 1)
       - label: Available disk GB
         value: $round(result.disk.available / 1000000000, 2)
+
+environments:
+  example_fleet_metrics:
+    label: Example SSH metrics
+    targets: [example_ssh]
+    batches: [example_fleet_metrics]

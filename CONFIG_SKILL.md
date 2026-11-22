@@ -96,8 +96,8 @@ example catalog: it contains alternative configurations and incomplete fragments
    specific targets. Page expressions receive `data.<source-name>` results;
    feature expressions receive that feature's result/rows. Inspect actual response
    envelopes before mapping. Action-only operations cannot become page read sources.
-6. For pages limited to environments, set `top_level: false` and list their IDs in
-   the selected environments' `pages`. On-demand/manual sources remain explicit
+6. Place pages through `environments.<id>.pages`; set `environments.root.pages`
+   explicitly to control home placement. `top_level` is no longer supported. On-demand/manual sources remain explicit
    collection actions; opening a dashboard should not silently launch node metrics.
 
 ### Minimal HTTP integration example

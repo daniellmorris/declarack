@@ -1,6 +1,7 @@
 import React from "react";
 import {
   Activity,
+  TerminalSquare,
   Box,
   CircleGauge,
   Cpu,
@@ -17,6 +18,7 @@ import {
 } from "lucide-react";
 
 const icons = {
+  terminal: TerminalSquare,
   dashboard: LayoutDashboard,
   layers: Layers3,
   server: Server,

@@ -138,6 +138,16 @@ apps. Files load in relative filename order, mappings merge, and later scalars/l
 replace earlier values. Use [CONFIG_FOLDERS.md](CONFIG_FOLDERS.md) for source browsing,
 manual reload, a working example, and the current local-storage-only boundary.
 
+## Root environment and navigation
+
+`environments.root` is the reserved Home environment and always exists. Configure
+its `label`, `pages`, `batches`, `targets` and ordered `navigation` just like other
+environment placement. Root defaults to no targets or batches and all custom pages.
+An explicit root `pages` list replaces the default. Built-in installation tools
+can be ordered, grouped, renamed or hidden through root navigation; Settings
+remains installation-wide. See [page and fleet placement](CUSTOM_PAGES.md#global-and-environment-placement)
+for the complete schema and example. The former page `top_level` flag is removed.
+
 ## Targets and connections
 
 A target is a named environment. Its `connection` selects an adapter; that adapter

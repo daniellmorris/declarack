@@ -204,51 +204,54 @@ is a separate capability described in [HEALTH_CHECKS.md](HEALTH_CHECKS.md).
 ## Global and environment placement
 
 Custom pages can be top-level only, limited to selected environments, or both.
-Page placement uses the page's `top_level` flag and each environment's existing
-`pages` list. There is one page definition, even when several environments link it.
+The reserved `root` environment is Home. Place pages through environment `pages`
+lists; the old `top_level` property is no longer accepted.
 
 ```yaml
-pages:
-  production-summary:
-    title: Production summary
-    top_level: false
-    sources:
-      containers: {target: production_docker, operation: containers.list}
-    cards:
-      - {label: Containers, value: '$count(data.containers)'}
-
 environments:
+  root:
+    label: Home
+    pages: [overview]
+    navigation:
+      - {item: environments}
+      - {page: overview, group: Dashboards}
+      - {item: checks, label: Monitoring, group: Administration}
+      - {item: operations}
+      - {item: targets}
+      - {item: settings}
   production:
-    label: Production
     targets: [production_docker]
     pages: [production-summary]
+    batches: [fleet-command]
 ```
 
-This fragment assumes `production_docker` is already configured with its container
-feature. As with other system fragments, mapping keys merge and lists replace.
+This fragment assumes the referenced targets, pages and batch definitions exist.
+Root always exists, has no targets by default, and defaults to all defined pages
+when its `pages` list is omitted. Set `pages: []` to remove those root placements.
+Other environments default to empty page and batch lists. Root also defaults to
+an empty batch list; assign both targets and batches to run fleet tools from Home.
 
-| Placement | Configuration |
-| --- | --- |
-| Top-level only | `top_level: true` (the default), with no environment references |
-| Specific environments only | `top_level: false`, plus their `environments.<id>.pages` lists |
-| Both | `top_level: true`, plus environment page references |
+Navigation defaults to placed pages/batches, plus installation tools in root.
+An explicit `navigation` list replaces those defaults and controls order, optional
+`label`, and optional `group` headings. Each entry names exactly one `item`, `page`
+or `batch`. Page and batch entries must belong to that environment. Root supports
+built-in items `environments`, `targets`, `checks`, `operations`, and `settings`;
+these tools remain installation-wide and cannot be placed in other environments.
+An empty navigation list hides all configurable links; Home and the environment
+selector remain available. Navigation visibility is not authorization.
 
-An environment-only page must be assigned to at least one environment. Unknown
-page references and non-boolean `top_level` values fail validation. Existing pages
-stay top-level by default, including pages previously linked by environments.
+Pages may be shared by several environments. Links use
+`#/environments/<environment-id>/pages/<page-id>` (including `root`). An unassigned
+page does not render in that environment. The bare application URL opens Home.
+The old global page route resolves against root membership.
 
-Environment links use `#/environments/<environment-id>/pages/<page-id>`. The
-selected environment, breadcrumb and environment-page navigation stay visible.
-Global links use the existing `#/~pages/<page-id>` route. A page does not render
-from an unassigned environment or from the global route when `top_level: false`.
-Changing placement can therefore make an old global bookmark unavailable.
+Fleet tools use `environments.<id>.batches` and the environment's `targets`.
+Omit `batches.<id>.targets` to infer eligible targets from environments assigning
+that batch. Every inferred target must expose the operation with matching inputs.
+An explicit batch target list may further restrict eligible targets; the UI uses
+its intersection with the selected environment. Definitions are reusable across
+environments, while execution retains target selection and confirmation rules.
 
-Placement controls navigation and page rendering; it is not user authorization or
-a data-access boundary. Source target IDs remain explicit, and a scoped page can
-intentionally query a shared or cross-environment target. No automatic environment
-filtering or target substitution is applied to its queries. Existing operation
-permissions still apply. Environment grouping does not create per-user RBAC.
+![Configurable Home navigation](site/assets/screenshots/root-environment.png)
 
-The real lab's `optional/environment-pages.yaml` adds a page visible only in the
-Local Docker environment. Copy it into `runtime/config/85-page-placement.yaml`,
-save, then Reload configuration.
+![Fleet metrics scoped to an SSH environment](site/assets/screenshots/environment-fleet.png)

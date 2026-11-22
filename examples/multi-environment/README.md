@@ -273,3 +273,13 @@ Copy `optional/environment-pages.yaml` into `runtime/config/85-page-placement.ya
 and reload Settings to add **Local engine overview** only within **Local Docker**.
 It is excluded from the global Custom pages section. The existing lab overview
 remains global and linked in the Swarm groups, demonstrating shared placement.
+
+### Root and fleet navigation
+
+Home is the reserved `environments.root`. Configure its `navigation` to order or
+hide installation-wide links. Custom page placement uses environment `pages`
+lists; set root `pages` explicitly when a dashboard should appear only elsewhere.
+The optional SSH tools are assigned to `ssh-hosts.batches` and infer their hosts
+from that environment's targets, rather than repeating a host list in each tool.
+Open the SSH hosts environment to select hosts and collect metrics or confirm a
+fleet command. See [navigation configuration](../../docs/CUSTOM_PAGES.md#global-and-environment-placement).

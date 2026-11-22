@@ -43,7 +43,7 @@ class ConfigurationEditorTests(unittest.TestCase):
         self.assertIn('environments:',review['merged_yaml'])
         self.assertFalse((self.config/'10-env.yaml').exists())
         result=self.save(body);self.assertIn('Reload',result['message'])
-        self.assertEqual([environment['id'] for environment in self.dashboard.environments],['host'])
+        self.assertEqual([environment['id'] for environment in self.dashboard.environments],['root','host'])
 
     def test_changed_draft_stale_revision_and_missing_review_are_rejected(self):
         body=self.body();review=self.editor.review(body)

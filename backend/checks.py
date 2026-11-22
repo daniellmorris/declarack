@@ -16,44 +16,6 @@ from backend.storage import get_storage
 from backend.storage.schema import check_history, checks
 
 
-def environments(config, targets, pages):
-    if "environments" not in config:
-        return [
-            {
-                "id": key,
-                "label": value[0].get("label", key),
-                "targets": [key],
-                "pages": [],
-            }
-            for key, value in targets.items()
-        ]
-    result = []
-    page_ids = {page["id"] for page in pages}
-    for key, raw in mapping(config["environments"], "environments").items():
-        named(key, "environments")
-        value = mapping(raw, key)
-        if set(value) - {"label", "targets", "pages"}:
-            raise ConfigError(f"{key}: unsupported environment setting.")
-        label = value.get("label", key)
-        members, links = value.get("targets", []), value.get("pages", [])
-        if not isinstance(label, str) or not label.strip():
-            raise ConfigError(f"{key}: environment label must be text.")
-        for entries, allowed, kind in (
-            (members, targets, "target"),
-            (links, page_ids, "page"),
-        ):
-            if (
-                not isinstance(entries, list)
-                or any(
-                    not isinstance(item, str) or item not in allowed for item in entries
-                )
-                or len(entries) != len(set(entries))
-            ):
-                raise ConfigError(f"{key}: unknown or duplicate environment {kind}.")
-        result.append({"id": key, "label": label, "targets": members, "pages": links})
-    return result
-
-
 def definitions(config, dashboard):
     result = {}
     raw = mapping(config.get("checks", {}), "checks")

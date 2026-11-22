@@ -53,3 +53,11 @@ class Batches(unittest.TestCase):
         dashboard=SimpleNamespace(targets={'a':({},None,None,{'read':{'inputs':{}}})},features={'inventory':{'operation':'read','workflow':{'embedded':True,'actions':[]}}})
         config={'batches':{'inventory':{'title':'Inventory','targets':['a'],'operation':'read'}}}
         self.assertIsNone(definitions(config,dashboard)[0]['confirmation'])
+
+    def test_environment_membership_supplies_reusable_fleet_targets(self):
+        dashboard=SimpleNamespace(targets={key:({},None,None,{'read':{'inputs':{}}}) for key in ['a','b','c']},features={'inventory':{'operation':'read'}})
+        config={'environments':{'one':{'targets':['a','b'],'batches':['fleet']},'two':{'targets':['b','c'],'batches':['fleet']}},
+                'batches':{'fleet':{'title':'Metrics','operation':'read'}}}
+        self.assertEqual(definitions(config,dashboard)[0]['targets'],['a','b','c'])
+        config['environments']['two']['targets']=['missing']
+        with self.assertRaises(ConfigError):definitions(config,dashboard)

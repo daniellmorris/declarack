@@ -39,3 +39,14 @@ test('snippet library renders shared YAML examples and explicit prerequisites',a
  const html=renderToString(React.createElement(module.default));
  assert.match(html,/Search configuration snippets/);assert.match(html,/Copy YAML/);assert.match(html,/Standalone Docker/);assert.match(html,/Nothing is saved or applied here/);assert.match(html,/example_docker/);
 });
+test('root navigation is ordered and fleet pages use only their environment targets',()=>{
+ const environments=[{id:'root',label:'Home',targets:[],pages:[],batches:[],navigation:[{item:'checks',label:'Monitoring'},{item:'settings'}]},
+ {id:'ssh',label:'SSH hosts',targets:['engine'],pages:[],batches:['fleet'],navigation:[{batch:'fleet'}]}];
+ const batches=[{id:'fleet',title:'Fleet metrics',targets:['engine','outside'],inputs:{},columns:[]}];
+ const home=render('',{environments,batches});
+ assert.match(home,/Monitoring/);assert.doesNotMatch(home,/href="#\/~targets"/);assert.doesNotMatch(home,/Fleet metrics/);
+ const scoped=render('#/environments/ssh/batches/fleet',{environments,batches});
+ assert.match(scoped,/Fleet metrics/);assert.match(scoped,/Test engine/);assert.doesNotMatch(scoped,/>outside</);
+ const unavailable=render('#/environments/root/batches/fleet',{environments,batches});
+ assert.match(unavailable,/Batch page not found/);
+});

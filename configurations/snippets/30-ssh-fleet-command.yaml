@@ -1,9 +1,14 @@
 batches:
   example_fleet_command:
     title: Example fleet command
-    targets: [example_ssh]
     operation: ssh.command
     confirmation: Run this command on every selected SSH host as its configured user?
     columns:
       - label: Output
         value: $substring(result.text, 0, 1000)
+
+environments:
+  example_fleet_command:
+    label: Example SSH command
+    targets: [example_ssh]
+    batches: [example_fleet_command]

@@ -16,7 +16,21 @@ def definitions(config, dashboard):
     for key, value in raw.items():
         named(key,'batches');value=mapping(value,key)
         if set(value)-{'title','targets','operation','confirmation','columns'}: raise ConfigError(f'{key}: unsupported batch setting.')
-        targets=value.get('targets');operation=value.get('operation');schema=None
+        targets=value.get('targets')
+        if targets is None:
+            targets=[]
+            for environment in mapping(config.get('environments', {}),'environments').values():
+                environment=mapping(environment,'environment')
+                assigned=environment.get('batches', [])
+                members=environment.get('targets', [])
+                if not isinstance(assigned,list) or not isinstance(members,list):
+                    raise ConfigError('Environment batches and targets must be lists.')
+                if key in assigned:
+                    for target in members:
+                        if not isinstance(target,str):
+                            raise ConfigError('Environment targets must name configured targets.')
+                        if target not in targets:targets.append(target)
+        operation=value.get('operation');schema=None
         if not isinstance(targets,list) or not 1<=len(targets)<=32 or any(not isinstance(target,str) or target not in dashboard.targets for target in targets) or len(set(targets))!=len(targets):
             raise ConfigError(f'{key}: provide 1–32 unique configured targets.')
         if not isinstance(value.get('title'),str) or not value['title'].strip(): raise ConfigError(f'{key}: provide a title.')
