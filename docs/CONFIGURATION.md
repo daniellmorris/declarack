@@ -57,6 +57,7 @@ The main file has these recognized top-level sections:
 targets: {}           # Required: at least one connection
 operations: {}        # Optional: additional named operations
 features: {}          # Optional: additional UI features
+credentials: {}       # Named inline/file-backed credential profiles
 pages: {}             # Optional: custom pages querying multiple targets
 environments: {}      # Optional: groups of targets
 checks: {}            # Optional: scheduled read/connection checks
@@ -247,13 +248,28 @@ targets:
     swarm: true
     ssh_tunnel:
       host: manager.example.com
-      user: declarack
       port: 22
-      identity_file: /run/secrets/manager_ssh_key
-      known_hosts_file: /etc/declarack/known_hosts
       remote_socket: /var/run/docker.sock
+      credential: tunnel_remote_swarm
     agent_image: registry.example.com/declarack:YOUR_VERSION
-    features: [overview, services, nodes, tasks, stacks, configs, secrets, networks, volumes]
+    features:
+    - overview
+    - services
+    - nodes
+    - tasks
+    - stacks
+    - configs
+    - secrets
+    - networks
+    - volumes
+credentials:
+  tunnel_remote_swarm:
+    type: ssh
+    username: declarack
+    private_key:
+      file: /run/secrets/manager_ssh_key
+    known_hosts:
+      file: /etc/declarack/known_hosts
 ```
 
 The tunnel forwards the manager's Unix socket to a temporary local socket.
@@ -271,11 +287,18 @@ targets:
     label: Backup host
     connection: ssh
     host: backup.example.com
-    user: declarack
     port: 22
-    identity_file: /run/secrets/backup_ssh_key
-    known_hosts_file: /etc/declarack/known_hosts
-    features: [host_metrics]
+    features:
+    - host_metrics
+    credential: ssh_backup
+credentials:
+  ssh_backup:
+    type: ssh
+    username: declarack
+    private_key:
+      file: /run/secrets/backup_ssh_key
+    known_hosts:
+      file: /etc/declarack/known_hosts
 ```
 
 The SSH adapter executes configured commands on that host. The built-in metrics
@@ -290,8 +313,14 @@ targets:
     label: Inventory API
     connection: http
     base_url: https://inventory.example.com/api
-    bearer_token_file: /run/secrets/inventory_token
-    features: [asset_inventory]
+    features:
+    - asset_inventory
+    credential: token_inventory
+credentials:
+  token_inventory:
+    type: token
+    token:
+      file: /run/secrets/inventory_token
 ```
 
 `base_url` may have a path prefix. A binding path `/assets` is appended to it, giving
@@ -842,16 +871,25 @@ attachment. The settings socket is separate from targets' connection definitions
 
 ## Authentication and credential files
 
+All runtime credentials use [named credential profiles](CREDENTIALS.md), including
+mounted-file references. The GUI manages them under Settings → Credentials.
+
 ```yaml
 auth:
   provider: basic
-  username: admin
-  password_file: /run/secrets/declarack_admin_password
+  credential: declarack_login
+credentials:
+  declarack_login:
+    type: basic
+    username: admin
+    password:
+      file: /run/secrets/declarack_admin_password
 ```
 
 Only installation-wide Basic Auth is implemented. `provider` defaults to `basic`,
-`username` to `admin`. A configured `password_file` takes precedence over
-`DECLARACK_PASSWORD`. Without one, set `DECLARACK_PASSWORD` for a non-demo server.
+`auth.credential` selects a basic profile whose username/password take precedence
+over the bootstrap `DECLARACK_PASSWORD` fallback. Without one, the username is
+admin and `DECLARACK_PASSWORD` is required outside demo mode.
 There is no inline `auth.password`, user database, role mapping, or per-target login.
 Settings and operation APIs use the installation's authentication.
 
@@ -892,7 +930,7 @@ These configure the process/deployment, not arbitrary interpolation in system YA
 | --- | --- |
 | `DECLARACK_CONFIG` | Unset: generated local target; set: load a system YAML file or merged config folder |
 | `DECLARACK_ADAPTER_DIR` | Extra adapter root, default `/etc/declarack/adapters` when loading configured targets |
-| `DECLARACK_PASSWORD` | Required outside demo unless `auth.password_file` supplies it |
+| `DECLARACK_PASSWORD` | Required outside demo unless `auth.credential` supplies it |
 | `DECLARACK_MODE` | `demo` enables demo data; cannot combine demo with an explicit config file |
 | `HOST` | Python default `127.0.0.1`; runtime image sets `0.0.0.0` |
 | `PORT` | `8080` |

@@ -18,6 +18,7 @@ class IntegrationTemplates(unittest.TestCase):
         self.directory=TemporaryDirectory();self.addCleanup(self.directory.cleanup);self.root=Path(self.directory.name)
         self.config=self.root/'config';self.config.mkdir();self.key=self.root/'identity';self.key.touch();self.hosts=self.root/'known_hosts';self.hosts.touch()
         self.base={'targets':{'existing':{'connection':'docker_socket','socket':'/tmp/docker.sock','features':['containers']}},'environments':{'existing-group':{'label':'Existing environment','targets':['existing']}}}
+        self.base['credentials']={'ssh':{'type':'ssh','username':'root','private_key':{'file':str(self.key)},'known_hosts':{'file':str(self.hosts)}}}
         (self.config/'00-base.yaml').write_text(yaml.safe_dump(self.base))
         self.registry=discover([Path('backend/adapters')],{})
         self.dashboard=Dashboard(self.base,self.registry);self.settings=FolderSettings(self.config,writable=True)
@@ -25,7 +26,7 @@ class IntegrationTemplates(unittest.TestCase):
         definition=self.dashboard.integration_templates[template]
         values={field['key']:field.get('default','') for field in definition.get('fields',[])}
         values.update(id=id,label='New integration')
-        if 'host' in values:values.update(host='example.com',identity_file=str(self.key),known_hosts_file=str(self.hosts))
+        if 'host' in values:values.update(host='example.com',ssh_credential='ssh')
         if 'remote_socket' in values:values['remote_socket']='/run/custom-docker.sock'
         return {'template':template,'values':values,'environment':'existing-group','revision':self.settings.read()['revision']}
     def test_all_installed_templates_render_valid_namespaced_configuration_without_network_access(self):

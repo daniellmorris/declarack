@@ -131,7 +131,7 @@
     "requires": [
       "10-local-docker"
     ],
-    "notes": "Mount the registry token file first. Credentials apply to this target\u2019s image pulls and Compose operations by image hostname. Use docker.io for Docker Hub; Git tokens are separate."
+    "notes": "Mount the registry token file first. Credentials apply to this target’s image pulls and Compose operations by image hostname. Use docker.io for Docker Hub; Git tokens are separate."
   },
   {
     "id": "20-swarm-source-credentials",
@@ -142,5 +142,15 @@
       "10-remote-swarm"
     ],
     "notes": "Mount referenced files and replace hosts/users. In the stack editor choose Git repository, enter HTTPS or ssh:// URL and a branch/tag/commit, then select the credential. Registry auth is forwarded to workers during deployment."
+  },
+  {
+    "id": "05-credentials",
+    "title": "Named credential profiles",
+    "category": "Connections",
+    "description": "Centralize entered values or mounted-file references, then select profile IDs on connections.",
+    "requires": [
+      "10-local-docker"
+    ],
+    "notes": "Use Settings → Credentials to paste/upload values or edit paths. Replace the example secret paths. Profiles are stored in configuration and history; inline values also appear in exports and write-back files."
   }
 ]

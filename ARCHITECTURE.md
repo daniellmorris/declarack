@@ -69,35 +69,54 @@ The initial implementation includes Docker socket, Swarm node jobs, SSH, and HTT
 A target defines where a request goes. An operation defines what happens there. The names a feature invokes exist only when the loaded operation definitions register them.
 
 ```yaml
-# dashboard.yaml
 targets:
   production:
     connection: docker_socket
     socket: /var/run/docker.sock
     swarm: true
     agent_image: registry.example.com/declarack:0.3
-    features: [services, volumes, host_metrics]
+    features:
+    - services
+    - volumes
+    - host_metrics
   lab:
     connection: docker_socket
     socket: /run/docker-lab.sock
-    features: [volumes, networks]
+    features:
+    - volumes
+    - networks
   backup:
     connection: ssh
     host: backup.example.com
-    user: dashboard
-    identity_file: /run/secrets/backup_ssh_key
-    known_hosts_file: /etc/declarack/known_hosts
-    features: [host_metrics]
+    features:
+    - host_metrics
+    credential: ssh_backup
   inventory:
     connection: http
     base_url: https://inventory.example.com
-    bearer_token_file: /run/secrets/inventory_token
-    features: [asset_inventory]
-
+    features:
+    - asset_inventory
+    credential: token_inventory
 auth:
   provider: basic
-  username: admin
-  password_file: /run/secrets/declarack_admin_password
+  credential: declarack_login
+credentials:
+  ssh_backup:
+    type: ssh
+    username: dashboard
+    private_key:
+      file: /run/secrets/backup_ssh_key
+    known_hosts:
+      file: /etc/declarack/known_hosts
+  token_inventory:
+    type: token
+    token:
+      file: /run/secrets/inventory_token
+  declarack_login:
+    type: basic
+    username: admin
+    password:
+      file: /run/secrets/declarack_admin_password
 ```
 
 An operation can have more than one binding. Here, `volumes.list` uses a node-local collector on Swarm and an engine request on standalone Docker.

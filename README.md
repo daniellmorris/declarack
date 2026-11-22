@@ -1,5 +1,9 @@
 # Declarack
 
+Connections select reusable [credential profiles](docs/CREDENTIALS.md), managed
+through **Settings → Credentials**. Paste/upload a value or reference a mounted
+file; both use the same named configuration model.
+
 Configuration is database-managed: files seed the first startup, GUI edits are
 reviewed and saved, and **Activate configuration** makes a saved revision active.
 Optional `DECLARACK_CONFIG_FORCE_LOAD=1` imports files at each startup;
@@ -206,13 +210,29 @@ targets:
     swarm: true
     ssh_tunnel:
       host: swarm-manager.example.com
-      user: dashboard
-      identity_file: /run/secrets/production_ssh_key
-      known_hosts_file: /etc/declarack/known_hosts
       remote_socket: /var/run/docker.sock
-    features: [overview, services, nodes, tasks, stacks, configs, secrets, networks, volumes, host_metrics]
+      credential: tunnel_production
+    features:
+    - overview
+    - services
+    - nodes
+    - tasks
+    - stacks
+    - configs
+    - secrets
+    - networks
+    - volumes
+    - host_metrics
     agent_image: registry.example.com/declarack:0.3
     host_metrics: true
+credentials:
+  tunnel_production:
+    type: ssh
+    username: dashboard
+    private_key:
+      file: /run/secrets/production_ssh_key
+    known_hosts:
+      file: /etc/declarack/known_hosts
 ```
 
 Mount the OpenSSH-format private key and a verified `known_hosts` file in the container. Set the private key mount to mode `0400` and make it readable by the dashboard process. The manager's SSH server must allow stream-local forwarding and the SSH account must be able to access the manager's Docker socket. A nonstandard SSH port can be set with `port`. The socket is private to the dashboard container. Use a separate target for each manager. Swarm reaches workers via the manager's Docker API.

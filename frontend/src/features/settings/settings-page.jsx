@@ -227,6 +227,9 @@ export default function SettingsPage({ api, saved, initialPath }) {
       <Card className="detail-body">
         <div className="row-actions">
           <Button variant="outline" asChild>
+            <a href="#/settings/~credentials">Credentials</a>
+          </Button>
+          <Button variant="outline" asChild>
             <a href="#/settings/~environments">Home & environments</a>
           </Button>
           <Button

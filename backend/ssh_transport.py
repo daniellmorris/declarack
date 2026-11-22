@@ -12,11 +12,15 @@ from threading import Event, Lock, Thread
 from time import monotonic
 
 from backend.configuration_types import absolute
+from backend.credentials import catalog
 from backend.errors import ConfigError, OperationError
 
 
 def ssh_arguments(settings):
-    host, user = settings.get("host"), settings.get("user")
+    if any(key in settings for key in ('identity_file','known_hosts_file','user')):
+        raise ConfigError('SSH connections use credential: <profile-id>; move usernames and key files into credentials.')
+    credential = catalog(settings).ssh(settings.get('credential'))
+    host, user = settings.get("host"), credential['user']
     if not isinstance(host, str) or not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9.:-]*", host):
         raise ConfigError("SSH target requires a valid host.")
     if not isinstance(user, str) or not re.fullmatch(r"[a-zA-Z0-9_][a-zA-Z0-9_.-]*", user):
@@ -24,8 +28,10 @@ def ssh_arguments(settings):
     port = settings.get("port", 22)
     if type(port) is not int or not 1 <= port <= 65535:
         raise ConfigError("SSH port must be between 1 and 65535.")
-    identity = absolute(settings.get("identity_file"), "SSH identity file")
-    hosts = absolute(settings.get("known_hosts_file"), "SSH known hosts file")
+    if not catalog(settings).allows_host(settings['credential'],host,port):
+        raise ConfigError('SSH credential host does not match this target.')
+    identity = absolute(credential.get("identity_file"), "SSH identity file")
+    hosts = absolute(credential.get("known_hosts_file"), "SSH known hosts file")
     if not Path(identity).is_file() or not Path(hosts).is_file():
         raise ConfigError("SSH identity and known hosts must be mounted files.")
     return ["ssh", "-F", "/dev/null", "-T", "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes",

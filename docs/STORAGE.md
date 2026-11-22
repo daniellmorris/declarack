@@ -270,3 +270,11 @@ that database's framework tables; never use an installation database for them.
 
 <figcaption>Existing configuration revisions remain available for restoration into a draft after migration.</figcaption>
 </figure>
+
+## Credential profiles
+
+Named credential definitions are part of configuration documents. Entered values
+therefore persist in the database, history, exports, and optional write-back files.
+Mounted-file profiles persist only references. Inline SSH keys/known-hosts are
+materialized privately under temporary directories for OpenSSH and are disposable.
+Bootstrap credentials remain deployment settings. See [credential management](CREDENTIALS.md).

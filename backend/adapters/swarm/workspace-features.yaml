@@ -47,8 +47,8 @@ features:
       - label: Service
         value: name
       - label: Replicas
-        value: '$exists(running) and $exists(desired) ? $string(running) & " / " & $string(desired) :
-          null'
+        value: '$exists(running) and $exists(desired) ? $string(running) & " / " &
+          $string(desired) : null'
         tone: 'running < desired ? "destructive" : null'
     - title: Nodes
       feature: nodes
@@ -115,14 +115,6 @@ features:
         ref: HEAD
         git_path: compose.yaml
       summary:
-      - label: Saved repository
-        value: repo
-      - label: Git tag
-        value: tag
-      - label: Compose path
-        value: path
-      - label: Saved GitHub token
-        value: 'type = "github" ? (hasToken ? "Yes" : "No") : null'
       - label: Last deployed commit
         value: commit
       - label: Git repository
@@ -147,7 +139,6 @@ features:
         choices:
           editor: Compose editor
           folder: Mounted folder
-          github: GitHub tag
           git: Git repository (HTTPS / SSH)
         changes_source: true
         section: source
@@ -166,46 +157,14 @@ features:
         required: true
         changes_source: true
         section: source
-      - key: repo
-        label: Repository
-        when:
-          form.type: github
-        required: true
-        changes_source: true
-        section: source
-      - key: tag
-        label: Git tag
-        when:
-          form.type: github
-        required: true
-        changes_source: true
-        section: source
-      - key: path
-        label: Compose path
-        when:
-          form.type: github
-        changes_source: true
-        section: source
-      - key: user
-        label: GitHub username
-        when:
-          form.type: github
-        changes_source: true
-        section: source
-      - key: token
-        label: Personal access token
-        when:
-          form.type: github
-        type: password
-        changes_source: true
-        section: source
       - key: git_url
         label: Git repository URL
         when:
           form.type: git
         changes_source: true
         section: source
-        description: HTTPS or ssh:// URL. GitHub, GitLab, Gitea, Forgejo and other Git servers are supported.
+        description: HTTPS or ssh:// URL. GitHub, GitLab, Gitea, Forgejo and other
+          Git servers are supported.
         required: true
       - key: ref
         label: Git branch, tag or commit
@@ -213,22 +172,24 @@ features:
           form.type: git
         changes_source: true
         section: source
-        description: Defaults to HEAD. Use refs/heads/main or refs/tags/v1.0 to disambiguate names.
+        description: Defaults to HEAD. Use refs/heads/main or refs/tags/v1.0 to disambiguate
+          names.
       - key: git_path
         label: Compose path in repository
         when:
           form.type: git
         changes_source: true
         section: source
-        description: Relative path; defaults to compose.yaml. Submodules, LFS and symlinks are unsupported.
+        description: Relative path; defaults to compose.yaml. Submodules, LFS and
+          symlinks are unsupported.
       - key: credential
         label: Git credential ID
         when:
           form.type: git
         changes_source: true
         section: source
-        description: Optional target-scoped credential. Configure git_credentials in Settings; public
-          HTTPS sources can leave this empty.
+        description: Select an allowed named profile from Settings → Credentials.
+          Public HTTPS repositories can leave this empty.
         type: select
         options_from:
           operation: stacks.credentials
@@ -274,8 +235,8 @@ features:
           form.mode: replace
           entry.running: true
         limit: 20
-        description: Selected volume data is permanently deleted. Preview the source and review eligible
-          volumes by node.
+        description: Selected volume data is permanently deleted. Preview the source
+          and review eligible volumes by node.
         section: deployment
       actions:
       - label: Save source
@@ -285,19 +246,13 @@ features:
           type: form.type
           yaml: form.yaml
           folder: form.folder
-          repo: form.repo
-          tag: form.tag
-          path: form.path
-          user: form.user
-          token: form.token
           git_url: form.git_url
           ref: form.ref
           git_path: form.git_path
           credential: form.credential
         validate: true
         reload: true
-        reset:
-        - token
+        reset: []
         open: name
         success: Source saved.
         primary: true
@@ -368,7 +323,8 @@ features:
           choices:
             update: Update this stack in place?
             prune: Remove services absent from the reviewed Compose file?
-            replace: Remove and redeploy this stack? Expect downtime. Volumes are retained.
+            replace: Remove and redeploy this stack? Expect downtime. Volumes are
+              retained.
         output: output
         reload: true
         primary: true
@@ -387,7 +343,8 @@ features:
           form.mode: replace
         needs: form.selected
         clean: true
-        confirmation: Replace this stack and permanently delete the selected volumes? Expect downtime.
+        confirmation: Replace this stack and permanently delete the selected volumes?
+          Expect downtime.
         output: output
         reload: true
         primary: true
@@ -398,7 +355,8 @@ features:
           name: entry.name
         when:
           entry.running: true
-        confirmation: Remove this deployed stack? Its saved source and volumes are retained.
+        confirmation: Remove this deployed stack? Its saved source and volumes are
+          retained.
         output: output
         reload: true
         section: deployment
@@ -413,8 +371,8 @@ features:
       operation: stacks.resources
       inputs:
         name: name
-      description: Volume entries are declarations from deployed service specs, not confirmation that
-        a volume exists on every node. Use Volumes for node inventory.
+      description: Volume entries are declarations from deployed service specs, not
+        confirmation that a volume exists on every node. Use Volumes for node inventory.
       sections:
       - title: Services
         rows: services
@@ -438,9 +396,9 @@ features:
             id: ID
           row_id: task_id
           rows: items
-          description: Container identity and placement come from Swarm tasks. Pending tasks may not have
-            a container yet. Historical tasks are included; worker-container inspection is not proxied
-            through the manager.
+          description: Container identity and placement come from Swarm tasks. Pending
+            tasks may not have a container yet. Historical tasks are included; worker-container
+            inspection is not proxied through the manager.
           columns:
           - label: Container
             value: 'container_id ? $substring(container_id,0,12) : "Not created"'
@@ -458,7 +416,8 @@ features:
             value: error
             truncate: true
           - label: Terminal
-            value: 'state = "running" and $exists(container_id) ? "Open terminal" : "Unavailable"'
+            value: 'state = "running" and $exists(container_id) ? "Open terminal"
+              : "Unavailable"'
             feature: tasks
             row_id: task_id
             route_prefix: '~terminal:'
@@ -484,7 +443,8 @@ features:
           value: error
           truncate: true
         - label: Terminal
-          value: 'state = "running" and $exists(container_id) ? "Open terminal" : "Unavailable"'
+          value: 'state = "running" and $exists(container_id) ? "Open terminal" :
+            "Unavailable"'
           feature: tasks
           row_id: task_id
           route_prefix: '~terminal:'
@@ -604,7 +564,8 @@ features:
     - label: Inspect JSON
       operation: configs.raw
       icon: json
-      help: Show the complete Docker metadata response. Docker does not return secret values.
+      help: Show the complete Docker metadata response. Docker does not return secret
+        values.
       row:
         id: id
       detail: false
@@ -613,7 +574,8 @@ features:
     - label: Inspect JSON
       operation: configs.raw
       icon: json
-      help: Show the complete Docker metadata response. Docker does not return secret values.
+      help: Show the complete Docker metadata response. Docker does not return secret
+        values.
       row:
         id: id
       detail: true
@@ -685,7 +647,8 @@ features:
     - label: Inspect JSON
       operation: secrets.raw
       icon: json
-      help: Show the complete Docker metadata response. Docker does not return secret values.
+      help: Show the complete Docker metadata response. Docker does not return secret
+        values.
       row:
         id: id
       detail: false
@@ -694,7 +657,8 @@ features:
     - label: Inspect JSON
       operation: secrets.raw
       icon: json
-      help: Show the complete Docker metadata response. Docker does not return secret values.
+      help: Show the complete Docker metadata response. Docker does not return secret
+        values.
       row:
         id: id
       detail: true

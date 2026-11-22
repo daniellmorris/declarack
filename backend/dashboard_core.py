@@ -3,7 +3,7 @@
 from contextvars import ContextVar
 from copy import deepcopy
 
-from backend.configuration_types import mapping, named, read_credential
+from backend.configuration_types import mapping, named
 from backend.errors import ConfigError, OperationError
 from backend.input_schema import arguments, input_schema
 from backend.view_schema import define_fields, related_operations
@@ -13,6 +13,8 @@ CURRENT_TARGET = ContextVar("declarack_current_target", default=None)
 
 class Dashboard:
     def __init__(self, config, registry):
+        from backend.credentials import Credentials
+        self.credentials = Credentials(config.get("credentials", {}))
         self.registry = registry
         self.operations = dict(registry.operations)
         self.features = dict(registry.features)
@@ -130,7 +132,7 @@ class Dashboard:
                 raise ConfigError(
                     f"{name}: unknown connection {settings.get('connection')}."
                 )
-            state = connector.prepare(settings)
+            state = connector.prepare({**settings, "_credentials": self.credentials})
             provider = connector.describe(state)
             features = settings.get("features", [])
             if not isinstance(features, list):
@@ -242,16 +244,12 @@ class Dashboard:
         self.auth_config = dict(auth)
         if auth and auth.get("provider", "basic") != "basic":
             raise ConfigError("Unsupported authentication provider.")
-        self.username = auth.get("username", "admin")
-        if (
-            not isinstance(self.username, str)
-            or not self.username
-            or ":" in self.username
-        ):
-            raise ConfigError("Invalid Basic Auth username.")
-        self.password = (
-            read_credential(auth["password_file"]) if "password_file" in auth else None
-        )
+        if set(auth)-{'provider','credential'}:
+            raise ConfigError('Authentication uses a named basic credential; configure auth.credential.')
+        login=self.credentials.get(auth['credential'],'basic') if auth.get('credential') else None
+        self.username=login['username'] if login else 'admin'
+        if ':' in self.username:raise ConfigError('Login username cannot contain a colon.')
+        self.password=self.credentials.secret(auth['credential'],'password') if login else None
 
     def public(self):
         targets = []

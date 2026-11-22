@@ -29,7 +29,7 @@ SSH host metrics, Grafana, Prometheus and a custom HTTP JSON API. Each HTTP temp
 also has an SSH-tunneled variant. These connect to existing systems; they do not
 provision Docker engines, Swarm clusters or monitoring servers. SSH keys,
 known_hosts and optional bearer-token files must already be mounted in Declarack.
-HTTP bearer credentials require HTTPS, as they do for manually configured targets.
+HTTP bearer/basic credentials require HTTPS, as they do for manually configured targets.
 
 Generated operation and feature IDs use the new target ID as a namespace, allowing
 multiple copies of an integration. Existing targets, files, operation definitions
@@ -41,7 +41,8 @@ fails with a filename-ordering error rather than silently losing the new target.
 Review/save use the source revision and a digest. Any intervening source edit
 requires a fresh review. Saving does not reload configuration or run deployment
 operations. A failed connection test can still be saved for an offline target.
-No credential plaintext is requested by the installed templates: they use mounted
+Installed templates select named credentials from Settings → Credentials; profiles
+can hold entered values or mounted
 file references. The generated fragment remains ordinary editable configuration.
 
 ## Supply a new template

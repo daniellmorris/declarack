@@ -5,9 +5,24 @@ targets:
     swarm: true
     ssh_tunnel:
       host: manager.example.com
-      user: declarack
-      identity_file: /run/secrets/manager_ssh_key
-      known_hosts_file: /etc/declarack/known_hosts
       remote_socket: /var/run/docker.sock
+      credential: tunnel_example_swarm
     agent_image: ghcr.io/daniellmorris/declarack:latest
-    features: [overview, services, nodes, tasks, stacks, configs, secrets, networks, volumes]
+    features:
+    - overview
+    - services
+    - nodes
+    - tasks
+    - stacks
+    - configs
+    - secrets
+    - networks
+    - volumes
+credentials:
+  tunnel_example_swarm:
+    type: ssh
+    username: declarack
+    private_key:
+      file: /run/secrets/manager_ssh_key
+    known_hosts:
+      file: /etc/declarack/known_hosts

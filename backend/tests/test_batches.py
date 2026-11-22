@@ -43,8 +43,8 @@ class Batches(unittest.TestCase):
     def test_ssh_commands_feature_and_batch_discovery(self):
         with TemporaryDirectory() as directory:
             identity=Path(directory)/'key';identity.touch()
-            config={'targets':{'ssh':{'connection':'ssh','host':'example.com','user':'test','identity_file':str(identity),'known_hosts_file':str(identity),'features':['ssh_commands','host_metrics']}},
-                    'batches':{'commands':{'title':'Commands','targets':['ssh'],'operation':'ssh.command','confirmation':'Run?'}}}
+            config={'targets':{'ssh':{'connection':'ssh','host':'example.com','credential':'ssh','features':['ssh_commands','host_metrics']}},
+                    'credentials':{'ssh':{'type':'ssh','username':'test','private_key':{'file':str(identity)},'known_hosts':{'file':str(identity)}}},'batches':{'commands':{'title':'Commands','targets':['ssh'],'operation':'ssh.command','confirmation':'Run?'}}}
             dashboard=Dashboard(config,discover([Path('backend/adapters')],{}))
             self.assertEqual(dashboard.public()['batches'][0]['operation'],'ssh.command')
             self.assertIn('ssh.command',dashboard.targets['ssh'][3])

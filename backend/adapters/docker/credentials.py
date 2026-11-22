@@ -9,7 +9,8 @@ from contextlib import contextmanager
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from backend.configuration_types import absolute, mapping, read_credential
+from backend.configuration_types import mapping
+from backend.credentials import read_secret
 from backend.errors import ConfigError, OperationError
 
 
@@ -27,50 +28,53 @@ def registry_host(value):
 
 
 def prepare_credentials(target):
-    registries = mapping(target.get("registry_credentials", {}), "registry_credentials")
+    from backend.credentials import catalog
+
+    credentials = catalog(target)
     normalized = {}
-    for host, profile in registries.items():
+    for host, identifier in mapping(
+        target.get("registry_credentials", {}), "registry_credentials"
+    ).items():
         host = registry_host(host)
-        profile = mapping(profile, "registry credential")
-        if (
-            not isinstance(profile.get("username"), str)
-            or not profile["username"]
-            or any(char in profile["username"] for char in ":\r\n\0")
-        ):
-            raise ConfigError("Registry credentials require a username.")
-        absolute(profile.get("password_file"), "Registry password file")
+        profile = credentials.get(identifier, "basic")
+        if ":" in profile["username"]:
+            raise ConfigError("Registry username cannot contain a colon.")
+        if profile.get("host") and registry_host(profile["host"]) != host:
+            raise ConfigError("Registry credential host does not match.")
         if host in normalized:
             raise ConfigError("Duplicate registry credential hostname.")
-        normalized[host] = dict(profile)
+        normalized[host] = {
+            "username": profile["username"],
+            "password_source": profile["password"],
+        }
     target["registry_credentials"] = normalized
-    profiles = mapping(target.get("git_credentials", {}), "git_credentials")
-    for name, profile in profiles.items():
-        profile = mapping(profile, "Git credential")
-        if not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", name):
-            raise ConfigError("Git credential IDs must be simple names.")
+    references = target.get("git_credentials", [])
+    if not isinstance(references, list) or len(references) != len(
+        set(item for item in references if isinstance(item, str))
+    ):
+        raise ConfigError("git_credentials must list unique named credential IDs.")
+    profiles = {}
+    for identifier in references:
+        profile = credentials.get(identifier, ("basic", "ssh"))
         host = profile.get("host")
         if (
             not isinstance(host, str)
             or not host
             or urlsplit("https://" + host).netloc != host
-            or any(char in host for char in "/@?#\\\r\n")
+            or any(c in host for c in "/@?#\\\r\n")
         ):
-            raise ConfigError("Git credentials require a hostname and optional port.")
-        if "identity_file" in profile:
-            if "token_file" in profile:
-                raise ConfigError(
-                    "Choose SSH identity or HTTPS token for a Git credential."
-                )
-            absolute(profile["identity_file"], "Git SSH identity file")
-            absolute(profile.get("known_hosts_file"), "Git known hosts file")
+            raise ConfigError(
+                "Git credential profiles require a host and optional port."
+            )
+        if profile["type"] == "ssh":
+            profiles[identifier] = {"host": host, **credentials.ssh(identifier)}
         else:
-            absolute(profile.get("token_file"), "Git token file")
-            if (
-                not isinstance(profile.get("username"), str)
-                or not profile["username"]
-                or any(c in profile["username"] for c in "\r\n\0")
-            ):
-                raise ConfigError("Git HTTPS credentials require a username.")
+            profiles[identifier] = {
+                "host": host,
+                "username": profile["username"],
+                "token_source": profile["password"],
+            }
+    target["git_credentials"] = profiles
     return target
 
 
@@ -89,7 +93,7 @@ def registry_auth(target, image):
     if not profile:
         return None
     try:
-        password = read_credential(profile["password_file"])
+        password = read_secret(profile["password_source"])
     except (ConfigError, OSError) as error:
         raise OperationError(
             "Could not read the configured registry credential file.", 409
@@ -115,7 +119,7 @@ def docker_config(target):
         auths = {}
         for host, profile in profiles.items():
             try:
-                password = read_credential(profile["password_file"])
+                password = read_secret(profile["password_source"])
             except (ConfigError, OSError) as error:
                 raise OperationError(
                     "Could not read a configured registry credential file.", 409

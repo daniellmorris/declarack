@@ -11,6 +11,7 @@ from backend import server
 from backend.adapter_registry import discover
 from backend.adapters.http.adapter import UnixHTTPSConnection, execute, prepare
 from backend.configuration_types import load_yaml
+from backend.credentials import Credentials
 from backend.dashboard_core import Dashboard
 from backend.errors import ConfigError
 from backend.ssh_transport import TCPTunnelSpec
@@ -22,8 +23,9 @@ class HTTPTunnels(unittest.TestCase):
         # /tmp avoids macOS's long TemporaryDirectory paths exceeding sockaddr_un.
         self.directory=Path(self.temporary.name)
         self.credential=self.directory/'identity';self.credential.touch()
-        self.settings={'host':'bastion.example.com','user':'admin','identity_file':str(self.credential),
-                       'known_hosts_file':str(self.credential),'remote_host':'grafana','remote_port':3000}
+        self.catalog=Credentials({'ssh':{'type':'ssh','username':'admin','private_key':{'file':str(self.credential)},'known_hosts':{'file':str(self.credential)}}})
+        self.settings={'host':'bastion.example.com','credential':'ssh','_credentials':self.catalog,'remote_host':'grafana','remote_port':3000}
+
 
     def test_command_forwards_private_unix_socket_to_fixed_tcp_destination(self):
         spec=TCPTunnelSpec.from_settings(self.settings,remote_host='unused',remote_port=80)
@@ -77,10 +79,10 @@ class HTTPTunnels(unittest.TestCase):
         root = Path(__file__).resolve().parents[2]
         config = load_yaml(root / 'examples/multi-environment/declarack.yaml')
         self.credential.write_text('fixture-value')
-        config['auth']['password_file'] = str(self.credential)
-        for target in config['targets'].values():
-            if target.get('ssh_tunnel'):
-                target['ssh_tunnel'].update(identity_file=str(self.credential), known_hosts_file=str(self.credential))
+        config['credentials']['declarack_login']['password']['file'] = str(self.credential)
+        for profile in config.get('credentials',{}).values():
+            if profile['type']=='ssh':
+                profile['private_key']={'file':str(self.credential)};profile['known_hosts']={'file':str(self.credential)}
         for tunneled in (True, False):
             dashboard = Dashboard(config, discover([root / 'backend/adapters'], {}))
             providers = {target['id']: target['provider'] for target in dashboard.public()['targets']}

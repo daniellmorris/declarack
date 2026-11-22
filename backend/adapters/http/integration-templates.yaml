@@ -1,15 +1,20 @@
 integration_templates:
   http.grafana:
     title: Grafana
-    description: Read-only Grafana inventory. Credential files are mounted in Declarack.
+    description: Read-only Grafana inventory. Authentication uses named credential
+      profiles.
     fields:
     - key: base_url
       label: API origin
       required: true
       default: https://grafana.example.com
-    - key: bearer_token_file
-      label: Mounted bearer token file (optional)
-      description: Use HTTPS when a credential file is supplied.
+    - key: credential
+      label: API credential (optional)
+      type: select
+      choices: {}
+      credential_types:
+      - token
+      - basic
     document:
       targets:
         '{{id}}':
@@ -18,7 +23,7 @@ integration_templates:
           base_url: '{{base_url}}'
           features:
           - '{{id}}.dashboards'
-          bearer_token_file: '{{bearer_token_file}}'
+          credential: '{{credential}}'
       operations:
         '{{id}}.dashboards.read':
           bindings:
@@ -54,15 +59,20 @@ integration_templates:
               caption: '"First page, up to 1000 visible dashboards"'
   http.prometheus:
     title: Prometheus
-    description: Read-only Prometheus inventory. Credential files are mounted in Declarack.
+    description: Read-only Prometheus inventory. Authentication uses named credential
+      profiles.
     fields:
     - key: base_url
       label: API origin
       required: true
       default: https://prometheus.example.com
-    - key: bearer_token_file
-      label: Mounted bearer token file (optional)
-      description: Use HTTPS when a credential file is supplied.
+    - key: credential
+      label: API credential (optional)
+      type: select
+      choices: {}
+      credential_types:
+      - token
+      - basic
     document:
       targets:
         '{{id}}':
@@ -72,7 +82,7 @@ integration_templates:
           features:
           - '{{id}}.targets'
           - '{{id}}.alerts'
-          bearer_token_file: '{{bearer_token_file}}'
+          credential: '{{credential}}'
       operations:
         '{{id}}.targets.read':
           bindings:
@@ -119,7 +129,8 @@ integration_templates:
               value: $count(data.activeTargets[health = "up"])
             - label: Not up
               value: $count(data.activeTargets[health != "up"])
-              tone: '$count(data.activeTargets[health != "up"]) > 0 ? "destructive" : null'
+              tone: '$count(data.activeTargets[health != "up"]) > 0 ? "destructive"
+                : null'
         '{{id}}.alerts':
           title: Active alerts
           group: Monitoring
@@ -149,7 +160,8 @@ integration_templates:
               value: $count(data.alerts[state = "pending"])
   http.api:
     title: Custom HTTP API
-    description: Start a table backed by a JSON endpoint, then customize its YAML columns and operations.
+    description: Start a table backed by a JSON endpoint, then customize its YAML
+      columns and operations.
     fields:
     - key: base_url
       label: API origin
@@ -165,17 +177,22 @@ integration_templates:
       required: true
       default: items
       format: jsonata
-    - key: bearer_token_file
-      label: Mounted bearer token file (optional)
+    - key: credential
+      label: API credential (optional)
+      type: select
+      choices: {}
+      credential_types:
+      - token
+      - basic
     document:
       targets:
         '{{id}}':
           label: '{{label}}'
           connection: http
           base_url: '{{base_url}}'
-          bearer_token_file: '{{bearer_token_file}}'
           features:
           - '{{id}}.resources'
+          credential: '{{credential}}'
       operations:
         '{{id}}.list':
           bindings:
@@ -193,16 +210,20 @@ integration_templates:
             value: $
   http.grafana-ssh:
     title: Grafana through SSH
-    description: Read-only Grafana inventory. Credential files are mounted in Declarack. Uses an SSH tunnel
-      to the API origin from the remote host.
+    description: Read-only Grafana inventory. Authentication uses named credential
+      profiles. Uses an SSH tunnel to the API origin from the remote host.
     fields:
     - key: base_url
       label: API origin
       required: true
       default: https://grafana.example.com
-    - key: bearer_token_file
-      label: Mounted bearer token file (optional)
-      description: Use HTTPS when a credential file is supplied.
+    - key: credential
+      label: API credential (optional)
+      type: select
+      choices: {}
+      credential_types:
+      - token
+      - basic
     - key: host
       label: SSH host
       required: true
@@ -213,20 +234,13 @@ integration_templates:
       min: 1
       max: 65535
       default: 22
-    - key: user
-      label: SSH user
+    - key: ssh_credential
+      label: SSH credential
+      type: select
+      choices: {}
+      credential_types:
+      - ssh
       required: true
-      default: root
-    - key: identity_file
-      label: Mounted SSH identity file
-      required: true
-      pattern: ^/
-      default: /run/secrets/ssh_key
-    - key: known_hosts_file
-      label: Mounted known_hosts file
-      required: true
-      pattern: ^/
-      default: /etc/declarack/known_hosts
     document:
       targets:
         '{{id}}':
@@ -235,13 +249,11 @@ integration_templates:
           base_url: '{{base_url}}'
           features:
           - '{{id}}.dashboards'
-          bearer_token_file: '{{bearer_token_file}}'
           ssh_tunnel:
             host: '{{host}}'
             port: '{{port}}'
-            user: '{{user}}'
-            identity_file: '{{identity_file}}'
-            known_hosts_file: '{{known_hosts_file}}'
+            credential: '{{ssh_credential}}'
+          credential: '{{credential}}'
       operations:
         '{{id}}.dashboards.read':
           bindings:
@@ -277,16 +289,20 @@ integration_templates:
               caption: '"First page, up to 1000 visible dashboards"'
   http.prometheus-ssh:
     title: Prometheus through SSH
-    description: Read-only Prometheus inventory. Credential files are mounted in Declarack. Uses an SSH
-      tunnel to the API origin from the remote host.
+    description: Read-only Prometheus inventory. Authentication uses named credential
+      profiles. Uses an SSH tunnel to the API origin from the remote host.
     fields:
     - key: base_url
       label: API origin
       required: true
       default: https://prometheus.example.com
-    - key: bearer_token_file
-      label: Mounted bearer token file (optional)
-      description: Use HTTPS when a credential file is supplied.
+    - key: credential
+      label: API credential (optional)
+      type: select
+      choices: {}
+      credential_types:
+      - token
+      - basic
     - key: host
       label: SSH host
       required: true
@@ -297,20 +313,13 @@ integration_templates:
       min: 1
       max: 65535
       default: 22
-    - key: user
-      label: SSH user
+    - key: ssh_credential
+      label: SSH credential
+      type: select
+      choices: {}
+      credential_types:
+      - ssh
       required: true
-      default: root
-    - key: identity_file
-      label: Mounted SSH identity file
-      required: true
-      pattern: ^/
-      default: /run/secrets/ssh_key
-    - key: known_hosts_file
-      label: Mounted known_hosts file
-      required: true
-      pattern: ^/
-      default: /etc/declarack/known_hosts
     document:
       targets:
         '{{id}}':
@@ -320,13 +329,11 @@ integration_templates:
           features:
           - '{{id}}.targets'
           - '{{id}}.alerts'
-          bearer_token_file: '{{bearer_token_file}}'
           ssh_tunnel:
             host: '{{host}}'
             port: '{{port}}'
-            user: '{{user}}'
-            identity_file: '{{identity_file}}'
-            known_hosts_file: '{{known_hosts_file}}'
+            credential: '{{ssh_credential}}'
+          credential: '{{credential}}'
       operations:
         '{{id}}.targets.read':
           bindings:
@@ -373,7 +380,8 @@ integration_templates:
               value: $count(data.activeTargets[health = "up"])
             - label: Not up
               value: $count(data.activeTargets[health != "up"])
-              tone: '$count(data.activeTargets[health != "up"]) > 0 ? "destructive" : null'
+              tone: '$count(data.activeTargets[health != "up"]) > 0 ? "destructive"
+                : null'
         '{{id}}.alerts':
           title: Active alerts
           group: Monitoring
@@ -403,8 +411,9 @@ integration_templates:
               value: $count(data.alerts[state = "pending"])
   http.api-ssh:
     title: Custom HTTP API through SSH
-    description: Start a table backed by a JSON endpoint, then customize its YAML columns and operations.
-      Uses an SSH tunnel to the API origin from the remote host.
+    description: Start a table backed by a JSON endpoint, then customize its YAML
+      columns and operations. Uses an SSH tunnel to the API origin from the remote
+      host.
     fields:
     - key: base_url
       label: API origin
@@ -420,8 +429,13 @@ integration_templates:
       required: true
       default: items
       format: jsonata
-    - key: bearer_token_file
-      label: Mounted bearer token file (optional)
+    - key: credential
+      label: API credential (optional)
+      type: select
+      choices: {}
+      credential_types:
+      - token
+      - basic
     - key: host
       label: SSH host
       required: true
@@ -432,35 +446,26 @@ integration_templates:
       min: 1
       max: 65535
       default: 22
-    - key: user
-      label: SSH user
+    - key: ssh_credential
+      label: SSH credential
+      type: select
+      choices: {}
+      credential_types:
+      - ssh
       required: true
-      default: root
-    - key: identity_file
-      label: Mounted SSH identity file
-      required: true
-      pattern: ^/
-      default: /run/secrets/ssh_key
-    - key: known_hosts_file
-      label: Mounted known_hosts file
-      required: true
-      pattern: ^/
-      default: /etc/declarack/known_hosts
     document:
       targets:
         '{{id}}':
           label: '{{label}}'
           connection: http
           base_url: '{{base_url}}'
-          bearer_token_file: '{{bearer_token_file}}'
           features:
           - '{{id}}.resources'
           ssh_tunnel:
             host: '{{host}}'
             port: '{{port}}'
-            user: '{{user}}'
-            identity_file: '{{identity_file}}'
-            known_hosts_file: '{{known_hosts_file}}'
+            credential: '{{ssh_credential}}'
+          credential: '{{credential}}'
       operations:
         '{{id}}.list':
           bindings:

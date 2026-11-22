@@ -108,7 +108,7 @@ volumes:
 
 
 class TargetScopedStacks(unittest.TestCase):
-    def test_named_sources_and_tokens_are_isolated_and_original_storage_is_preserved(self):
+    def test_named_sources_are_isolated_and_original_storage_is_preserved(self):
         from pathlib import Path
         from tempfile import TemporaryDirectory
 
@@ -131,12 +131,12 @@ targets:
             self.assertEqual(dashboard.run("staging", "stacks.inspect", {"name": "frontend"})["saved"], False)
             self.assertFalse((Path(directory) / "targets").exists())
             for target in ("production", "staging"):
-                dashboard.run(target, "stacks.save", {"name": "frontend", "type": "github",
-                              "repo": "example/platform", "tag": target, "user": "user", "token": "test"})
+                dashboard.run(target, "stacks.save", {"name": "frontend", "type": "git",
+                              "git_url": "https://github.com/example/platform.git", "ref": target})
             for target in ("production", "staging"):
                 source = dashboard.run(target, "stacks.inspect", {"name": "frontend"})
-                self.assertEqual(source["tag"], target)
-                self.assertTrue(source["hasToken"])
+                self.assertEqual(source["ref"], target)
+                self.assertFalse(source["hasToken"])
                 self.assertNotIn("token", source)
             self.assertTrue((Path(directory) / "state.sqlite").is_file())
             self.assertFalse((Path(directory) / "targets" / "staging" / "declarack.sqlite").exists())

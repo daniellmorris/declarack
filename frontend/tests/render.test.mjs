@@ -76,3 +76,10 @@ test('database configuration panel distinguishes saved and active revisions',asy
  assert.match(html,/Review import from files/);
  assert.match(html,/Export documents/);
 });
+
+test('credentials have a dedicated installation settings page',()=>{
+ const html=render('#/settings/~credentials');
+ assert.match(html,/>Credentials<\/h1>/);
+ assert.match(html,/Configuration &amp; history/);
+ assert.match(html,/Create reusable profiles/);
+});

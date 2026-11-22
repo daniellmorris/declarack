@@ -93,6 +93,8 @@ class StackService:
         self.client.manager()
         valid_name(name)
         body = body or {}
+        if any(body.get(key) for key in ("token","user")):
+            raise ApiError("Use a named Git credential profile instead of per-stack credentials.")
         mode = body.get("type")
         saved_token = None
         if mode == "editor":
@@ -104,44 +106,6 @@ class StackService:
         elif mode == "git":
             settings=self.context.current_target.get() or self.context.legacy_target or {}
             source=git_definition(body,settings.get('git_credentials',{}))
-        elif mode == "github":
-            repo = text_field(body, "repo")
-            if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repo) or any(
-                part in (".", "..") for part in repo.split("/")
-            ):
-                raise ApiError("Use a GitHub repository in owner/name format.")
-            tag, user = text_field(body, "tag"), text_field(body, "user")
-            if (
-                not tag
-                or any(
-                    not part or part.startswith(".") or part.endswith(".lock")
-                    for part in tag.split("/")
-                )
-                or ".." in tag
-                or "@{" in tag
-                or re.search(r"[\x00-\x20\x7f~^:?*\[\\]", tag)
-                or tag.endswith(".")
-            ):
-                raise ApiError("Enter a valid Git tag.")
-            compose_path = text_field(body, "path") or "docker-compose.yml"
-            relative(compose_path)
-            token = text_field(body, "token", 2048)
-            source = {
-                "type": mode,
-                "repo": repo,
-                "tag": tag,
-                "user": user,
-                "path": compose_path,
-            }
-            current = self.records(name)
-            if token and not user:
-                raise ApiError("Enter a GitHub username with the PAT.")
-            if token:
-                saved_token = self.feature_cipher().encrypt(token.encode())
-            elif user and current:
-                old = json.loads(current[0])
-                if old.get("repo") == repo and old.get("user") == user:
-                    saved_token = current[1]
         else:
             raise ApiError("Choose a stack source.")
         self.source_store().save(name,source,saved_token)

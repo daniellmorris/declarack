@@ -23,9 +23,10 @@ def validate(definition,context):
     if not isinstance(definition.get('title'),str) or not definition['title'].strip() or not isinstance(definition.get('description',''),str):raise ConfigError(f'{context}: template needs title/description text.')
     fields=definition.get('fields',[])
     if not isinstance(fields,list):raise ConfigError(f'{context}: template fields must be a list.')
-    validate_workflow({'fields':[*COMMON,*fields],'actions':[]},context)
+    validate_workflow({'fields':[*COMMON,*[{k:v for k,v in field.items() if k!='credential_types'} for field in fields]],'actions':[]},context)
     if len(fields)>24 or any(field['key'] in ('id','label','environment') or field.get('type','text') not in ('text','number','checkbox','select') or field.get('options_from') for field in fields):raise ConfigError(f'{context}: template parameters must be simple scalar fields with unreserved names.')
     for field in fields:
+        if 'credential_types' in field and (field.get('type')!='select' or not isinstance(field['credential_types'],list) or not field['credential_types'] or any(kind not in ('ssh','token','basic') for kind in field['credential_types'])):raise ConfigError(f'{context}: invalid credential type selector.')
         if not isinstance(field.get('label'),str) or not field['label'].strip():raise ConfigError(f'{context}: template fields require labels.')
         if field.get('type')=='select' and any(not isinstance(key,str) or not isinstance(label,str) for key,label in field['choices'].items()):raise ConfigError(f'{context}: template choices need string keys and labels.')
         if 'default' in field:
@@ -83,10 +84,20 @@ def path_prefix(files):
     return 'zz-integrations/'+str(max(numbers,default=0)+1).zfill(6)+'-'
 
 
+def resolved_fields(template,config):
+    fields=deepcopy(template.get('fields',[]))
+    for field in fields:
+        kinds=field.pop('credential_types',None)
+        if kinds:
+            field['choices']={key:profile.get('label',key) for key,profile in config.get('credentials',{}).items() if profile['type'] in kinds}
+            if not field.get('required'):field['choices']={'':'No credential',**field['choices']}
+    return fields
+
+
 def catalog(dashboard,settings):
     snapshot=(settings.read() if getattr(settings,'documents',None) is not None else configuration_snapshot(settings.path)) if settings else None
     environments=mapping((snapshot or {}).get('config',{}).get('environments',{}),'environments')
-    return {'templates':[{'id':key,'title':value['title'],'description':value.get('description',''),'fields':deepcopy([*COMMON,*value.get('fields',[])])} for key,value in dashboard.integration_templates.items()],
+    return {'templates':[{'id':key,'title':value['title'],'description':value.get('description',''),'fields':[*deepcopy(COMMON),*resolved_fields(value,(snapshot or {}).get('config',{}))]} for key,value in dashboard.integration_templates.items()],
             'environments':[{'id':key,'label':mapping(value,key).get('label',key)} for key,value in environments.items()],
             'path_prefix':path_prefix((snapshot or {}).get('files',[])),'writable':bool(getattr(settings,'creatable',False)),'revision':snapshot['revision'] if snapshot else None}
 
@@ -96,7 +107,8 @@ def preview(dashboard,settings,body):
     if not isinstance(settings,FolderSettings):raise OperationError('Save integrations through a folder-backed configuration. Templates can still be viewed.',409)
     template=dashboard.integration_templates.get(body.get('template'))
     if template is None:raise OperationError('Unknown integration template.',404)
-    values=parameters([*COMMON,*template.get('fields',[])],body.get('values',{}));identifier=values['id']
+    snapshot=settings.read() if getattr(settings,'documents',None) is not None else configuration_snapshot(settings.path)
+    values=parameters([*COMMON,*resolved_fields(template,snapshot['config'])],body.get('values',{}));identifier=values['id']
     environment=body.get('environment','')
     if not isinstance(environment,str):raise OperationError('Environment must be an identifier.')
     if environment:

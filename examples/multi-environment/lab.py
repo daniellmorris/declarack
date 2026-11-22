@@ -4,11 +4,11 @@ import argparse
 import base64
 import json
 import os
-from pathlib import Path
 import secrets
 import subprocess
 import sys
 import time
+from pathlib import Path
 from urllib.error import URLError
 from urllib.request import Request, urlopen
 
@@ -163,19 +163,21 @@ def configure(mode):
             merged['targets'][name].pop('ssh_tunnel', None)
     config_dir = RUNTIME/'config'
     config_dir.mkdir(mode=0o700, exist_ok=True)
-    for filename, section in [('00-system.yaml','auth'), ('10-targets.yaml','targets'),
+    for filename, section in [('00-system.yaml','auth'), ('05-credentials.yaml','credentials'), ('10-targets.yaml','targets'),
                               ('20-operations.yaml','operations'), ('30-features.yaml','features'), ('40-pages.yaml','pages'), ('60-environments.yaml','environments'), ('70-checks.yaml','checks')]:
         write_yaml(config_dir/filename, {section: merged[section]})
 
     # Host-side variant, for running Python directly instead of the lab GUI container.
     config=read_template()
-    config['auth']['password_file']=str(RUNTIME/'declarack_password')
+    config['credentials'][config['auth']['credential']]['password']={'file':str(RUNTIME/'declarack_password')}
+    for profile in config['credentials'].values():
+        if profile['type']=='ssh':
+            profile['private_key']={'file':str(RUNTIME/'client_key')};profile['known_hosts']={'file':str(RUNTIME/'known_hosts')}
     for target in config['targets'].values():
         tunnel=target.get('ssh_tunnel')
         if tunnel:
             tunnel['port']=port('ssh_a' if tunnel['host']=='swarm-a-manager' else 'ssh_b')
             tunnel['host']='127.0.0.1'
-            tunnel['identity_file']=str(RUNTIME/'client_key');tunnel['known_hosts_file']=str(RUNTIME/'known_hosts')
     for name in ('grafana','prometheus'):
         config['targets'][name]['base_url']=f'http://127.0.0.1:{port(name)}'
         if mode=='direct':config['targets'][name].pop('ssh_tunnel',None)

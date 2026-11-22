@@ -62,43 +62,56 @@ remains responsible for connecting, executing commands and collecting metrics.
 Target/environment membership remains independent.
 
 ```yaml
-# Add your existing SSH connection settings and credentials to both targets.
 targets:
   server_a:
     connection: ssh
     host: server-a.example.com
-    user: operator
-    identity_file: /run/secrets/ssh_key
-    known_hosts_file: /etc/declarack/known_hosts
-    features: [host_metrics, ssh_commands]
+    features:
+    - host_metrics
+    - ssh_commands
+    credential: ssh_server_a
   server_b:
     connection: ssh
     host: server-b.example.com
-    user: operator
-    identity_file: /run/secrets/ssh_key
-    known_hosts_file: /etc/declarack/known_hosts
-    features: [host_metrics, ssh_commands]
-
+    features:
+    - host_metrics
+    - ssh_commands
+    credential: ssh_server_a
 environments:
   servers:
     label: SSH servers
-    targets: [server_a, server_b]
-    batches: [metrics, command]
-
+    targets:
+    - server_a
+    - server_b
+    batches:
+    - metrics
+    - command
 batches:
   metrics:
     title: Fleet metrics
     operation: host.metrics
     columns:
-      - {label: CPU percent, value: result.cpu}
-      - {label: Memory available MB, value: '$round(result.memory.MemAvailable / 1000000, 1)'}
-      - {label: Disk available GB, value: '$round(result.disk.available / 1000000000, 2)'}
+    - label: CPU percent
+      value: result.cpu
+    - label: Memory available MB
+      value: $round(result.memory.MemAvailable / 1000000, 1)
+    - label: Disk available GB
+      value: $round(result.disk.available / 1000000000, 2)
   command:
     title: Fleet command
     operation: ssh.command
     confirmation: Run this command on all selected SSH hosts?
     columns:
-      - {label: Output, value: '$substring(result.text, 0, 500)'}
+    - label: Output
+      value: $substring(result.text, 0, 500)
+credentials:
+  ssh_server_a:
+    type: ssh
+    username: operator
+    private_key:
+      file: /run/secrets/ssh_key
+    known_hosts:
+      file: /etc/declarack/known_hosts
 ```
 
 Save and reload configuration. Open the SSH servers environment to access its batches. Select a

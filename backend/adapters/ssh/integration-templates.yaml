@@ -1,7 +1,7 @@
 integration_templates:
   ssh.host:
     title: SSH host metrics
-    description: On-demand Linux metrics using a mounted identity and known host keys.
+    description: On-demand Linux metrics using a named SSH key/known-hosts credential.
     fields:
     - key: host
       label: SSH host
@@ -13,20 +13,13 @@ integration_templates:
       min: 1
       max: 65535
       default: 22
-    - key: user
-      label: SSH user
+    - key: ssh_credential
+      label: SSH credential
+      type: select
+      choices: {}
+      credential_types:
+      - ssh
       required: true
-      default: root
-    - key: identity_file
-      label: Mounted SSH identity file
-      required: true
-      pattern: ^/
-      default: /run/secrets/ssh_key
-    - key: known_hosts_file
-      label: Mounted known_hosts file
-      required: true
-      pattern: ^/
-      default: /etc/declarack/known_hosts
     document:
       targets:
         '{{id}}':
@@ -34,8 +27,6 @@ integration_templates:
           connection: ssh
           host: '{{host}}'
           port: '{{port}}'
-          user: '{{user}}'
-          identity_file: '{{identity_file}}'
-          known_hosts_file: '{{known_hosts_file}}'
           features:
           - host_metrics
+          credential: '{{ssh_credential}}'

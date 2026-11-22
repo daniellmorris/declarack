@@ -3,6 +3,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
+from backend.credentials import Credentials
 from backend.errors import ConfigError, OperationError
 from backend.server import load_dashboard
 from backend.ssh_transport import TunnelPool, TunnelSpec
@@ -15,8 +16,8 @@ class ManagedTunnel(unittest.TestCase):
             for file in ("identity", "known_hosts"):
                 (path / file).touch()
             spec = TunnelSpec.from_settings({
-                "host": "manager.example.com", "user": "dashboard", "port": 2222,
-                "identity_file": str(path / "identity"), "known_hosts_file": str(path / "known_hosts"),
+                "host": "manager.example.com", "credential": "ssh", "port": 2222,
+                "_credentials":Credentials({'ssh':{'type':'ssh','username':'dashboard','private_key':{'file':str(path/'identity')},'known_hosts':{'file':str(path/'known_hosts')}}}),
             })
             command = spec.command("/tmp/private.sock")
             self.assertEqual(command[-2:], ["--", "manager.example.com"])

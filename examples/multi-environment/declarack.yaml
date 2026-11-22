@@ -1,8 +1,6 @@
-# Complete lab config. lab.py creates runtime copies with direct or SSH HTTP targets.
 auth:
   provider: basic
-  username: admin
-  password_file: /run/lab/declarack_password
+  credential: declarack_login
 targets:
   host:
     label: Host Docker (standalone view)
@@ -18,14 +16,12 @@ targets:
     - volumes
     - disk_usage
   swarm_a:
-    label: "Swarm A \xB7 manager + worker"
+    label: Swarm A · manager + worker
     connection: docker_socket
     swarm: true
     ssh_tunnel:
       host: swarm-a-manager
-      user: root
-      identity_file: /run/lab/client_key
-      known_hosts_file: /run/lab/known_hosts
+      credential: tunnel_swarm_a
     agent_image: declarack-lab:local
     host_metrics: true
     features: &id001
@@ -41,14 +37,12 @@ targets:
     - host_metrics
     - containers
   swarm_b:
-    label: "Swarm B \xB7 manager + worker"
+    label: Swarm B · manager + worker
     connection: docker_socket
     swarm: true
     ssh_tunnel:
       host: swarm-b-manager
-      user: root
-      identity_file: /run/lab/client_key
-      known_hosts_file: /run/lab/known_hosts
+      credential: tunnel_swarm_a
     agent_image: declarack-lab:local
     host_metrics: true
     features: *id001
@@ -61,11 +55,9 @@ targets:
     - prometheus.alerts
     ssh_tunnel:
       host: swarm-a-manager
-      user: root
-      identity_file: /run/lab/client_key
-      known_hosts_file: /run/lab/known_hosts
       remote_host: prometheus
       remote_port: 9090
+      credential: tunnel_swarm_a
   grafana:
     label: Grafana dashboards
     connection: http
@@ -74,11 +66,9 @@ targets:
     - grafana.dashboards
     ssh_tunnel:
       host: swarm-b-manager
-      user: root
-      identity_file: /run/lab/client_key
-      known_hosts_file: /run/lab/known_hosts
       remote_host: grafana
       remote_port: 3000
+      credential: tunnel_swarm_a
 operations:
   prometheus.targets.read:
     bindings:
@@ -274,24 +264,28 @@ pages:
       - label: Last error
         value: lastError
         truncate: true
-
-# Targets are connections; only these explicit groups appear as environments.
 environments:
   swarm-a:
     label: Swarm A
-    targets: [swarm_a]
-    pages: [lab]
+    targets:
+    - swarm_a
+    pages:
+    - lab
   swarm-b:
     label: Swarm B
-    targets: [swarm_b]
-    pages: [lab]
+    targets:
+    - swarm_b
+    pages:
+    - lab
   local:
     label: Local Docker
-    targets: [host]
+    targets:
+    - host
   monitoring:
     label: Monitoring
-    targets: [grafana, prometheus]
-
+    targets:
+    - grafana
+    - prometheus
 checks:
   swarm-a-manager:
     title: Swarm A manager connection
@@ -310,3 +304,16 @@ checks:
     target: grafana
     every: 60s
     failure_threshold: 2
+credentials:
+  tunnel_swarm_a:
+    type: ssh
+    username: root
+    private_key:
+      file: /run/lab/client_key
+    known_hosts:
+      file: /run/lab/known_hosts
+  declarack_login:
+    type: basic
+    username: admin
+    password:
+      file: /run/lab/declarack_password

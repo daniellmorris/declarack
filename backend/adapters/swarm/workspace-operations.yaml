@@ -38,11 +38,6 @@ operations:
           folder: &id002
             type: string
             required: false
-          repo: *id002
-          tag: *id002
-          path: *id002
-          user: *id002
-          token: *id002
           git_url:
             type: string
             required: false

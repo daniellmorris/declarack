@@ -1,10 +1,11 @@
 # Registry credentials and Git stack sources
 
-Docker and Swarm targets accept separate `registry_credentials` and
-`git_credentials` mappings. Configure them through Settings using the normal
-review, save and reload workflow. Credentials reference mounted files, including
-Docker secrets mounted under `/run/secrets`; the configuration does not need to
-contain their values. Use **Example snippets** for starting fragments.
+Define reusable credentials through **Settings → Credentials**, then reference
+IDs in targets. Both entered values and mounted-file paths use the same profiles;
+see [credential management](CREDENTIALS.md). Target registry settings map hosts to
+basic profile IDs, and `git_credentials` lists allowed basic/SSH profile IDs.
+Save and activate configuration before use. Registry and Git authentication remain
+separate execution scopes even when profiles are reused.
 
 ## Configure target credentials
 
@@ -15,23 +16,47 @@ targets:
     connection: docker_socket
     socket: /var/run/docker.sock
     swarm: true
-    features: [overview, services, nodes, tasks, stacks, configs, secrets, networks, volumes]
+    features:
+    - overview
+    - services
+    - nodes
+    - tasks
+    - stacks
+    - configs
+    - secrets
+    - networks
+    - volumes
     registry_credentials:
-      ghcr.io:
-        username: example-user
-        password_file: /run/secrets/ghcr_token
-      registry.example.com:5000:
-        username: deploy
-        password_file: /run/secrets/registry_password
+      ghcr.io: registry_ghcr.io
+      registry.example.com:5000: registry_registry.example.com_5000
     git_credentials:
-      company_https:
-        host: git.example.com
-        username: deploy
-        token_file: /run/secrets/git_token
-      company_ssh:
-        host: git.example.com
-        identity_file: /run/secrets/git_key
-        known_hosts_file: /etc/declarack/git_known_hosts
+    - company_https
+    - company_ssh
+credentials:
+  registry_ghcr.io:
+    type: basic
+    username: example-user
+    password:
+      file: /run/secrets/ghcr_token
+  registry_registry.example.com_5000:
+    type: basic
+    username: deploy
+    password:
+      file: /run/secrets/registry_password
+  company_https:
+    type: basic
+    username: deploy
+    host: git.example.com
+    password:
+      file: /run/secrets/git_token
+  company_ssh:
+    type: ssh
+    username: git
+    host: git.example.com
+    private_key:
+      file: /run/secrets/git_key
+    known_hosts:
+      file: /etc/declarack/git_known_hosts
 ```
 
 Replace target IDs, addresses and usernames, and mount the referenced files before
@@ -100,16 +125,16 @@ not an automatic GitOps reconciler or webhook integration.
 ## Persistence and redeploy
 
 The saved Swarm source record stores `git_url`, `ref`, `git_path` and the
-`credential` profile ID in target-scoped documents in the [shared database](STORAGE.md). It stores the last deployed commit too. New general Git sources do
-not copy the referenced token/key into that database. Redeploy reads the saved
-metadata, resolves that target's current profile and reads its mounted files.
+`credential` profile ID in target-scoped documents in the [shared database](STORAGE.md). It stores the last deployed commit too. General Git source records store only the profile ID. The profile stores either
+a mounted-file reference or an entered value in system configuration. Redeploy reads the saved
+metadata, resolves that target's allowed named profile and reads its current credential source.
 Persist the configured database to retain saved source records; keep configuration
 and secret mounts available after container replacement.
 
-The older **GitHub tag** source remains supported. Its username/PAT storage still
+The older **GitHub tag** creation mode and per-stack PAT editor have been removed. Legacy stored records may remain as historical data. Its username/PAT storage still
 uses an encrypted per-stack token and target encryption key, both retained in
 the configured database (and copied by legacy import). New Git
-sources use reusable file-backed references instead.
+sources use named inline/file-backed profiles instead.
 
 General Git sources are currently offered for **Swarm stacks**. Standalone
 Compose retains inline and mounted-folder source modes; it gains registry

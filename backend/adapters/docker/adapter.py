@@ -22,7 +22,7 @@ def prepare(settings):
     if "ssh_tunnel" in target:
         if "socket" in target:
             raise ConfigError("Choose a Docker socket or a managed SSH tunnel.")
-        target["ssh_tunnel"] = TunnelSpec.from_settings(target["ssh_tunnel"])
+        target["ssh_tunnel"] = TunnelSpec.from_settings({**target["ssh_tunnel"], "_credentials": target.get("_credentials")})
     else:
         absolute(target.get("socket"), "Docker socket")
     return prepare_credentials(target)

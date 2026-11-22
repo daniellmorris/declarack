@@ -11,6 +11,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from backend.configuration_types import read_credential
+from backend.credentials import read_secret
 from backend.errors import ConfigError, OperationError
 
 
@@ -88,6 +89,8 @@ def definition(body, profiles):
             raise OperationError(
                 "The Git credential hostname does not match this repository."
             )
+        if parsed.scheme=="ssh" and profile.get("user") and profile["user"]!=parsed.username:
+            raise OperationError("Git SSH username must match the selected credential.")
         if ("identity_file" in profile) != (parsed.scheme == "ssh"):
             raise OperationError(
                 "The Git credential does not match the repository transport."
@@ -183,7 +186,7 @@ def checkout(source, profiles, destination):
                 )
             else:
                 try:
-                    token = read_credential(profile["token_file"])
+                    token = read_secret(profile["token_source"]) if "token_source" in profile else read_credential(profile["token_file"])
                 except (ConfigError, OSError) as error:
                     raise OperationError(
                         "Could not read the configured Git token file.", 409

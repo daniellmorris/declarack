@@ -103,7 +103,7 @@ class ConfigurationFolders(unittest.TestCase):
         revision=configuration_snapshot(self.root)['revision']
         (self.root/'zz.yaml').write_text('targets: {host: {label: Updated}}')
         self.assertEqual(self.reload(client,revision).status_code,409)
-        (self.root/'zz.yaml').write_text('auth: {username: different}\n')
+        (self.root/'zz.yaml').write_text('credentials: {login: {type: basic, username: different, password: {value: test}}}\nauth: {credential: login}\n')
         response=self.reload(client,configuration_snapshot(self.root)['revision'])
         self.assertEqual(response.status_code,409);self.assertIn('Authentication',response.get_json()['error'])
         self.assertIs(server.DASHBOARD,original)

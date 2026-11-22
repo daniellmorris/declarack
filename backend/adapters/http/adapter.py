@@ -20,7 +20,7 @@ from backend.adapters_support import (
     request_path,
     validate_request,
 )
-from backend.configuration_types import read_credential
+from backend.credentials import catalog
 from backend.errors import ConfigError, OperationError
 from backend.ssh_transport import TCPTunnelSpec, current_pool
 
@@ -28,7 +28,7 @@ from backend.ssh_transport import TCPTunnelSpec, current_pool
 @dataclass(frozen=True)
 class HTTPTarget:
     base: str
-    token: str | None
+    authorization: str | None
     ssh_tunnel: TCPTunnelSpec | None = None
 
 
@@ -95,22 +95,33 @@ def prepare(settings):
         destination_port = url.port or (443 if url.scheme == "https" else 80)
     except ValueError as error:
         raise ConfigError("Invalid HTTP target port.") from error
-    token = read_credential(settings["bearer_token_file"]) if settings.get("bearer_token_file") else None
+    if 'bearer_token_file' in settings:raise ConfigError('Use credential: <profile-id> instead of bearer_token_file.')
+    token=None
+    if settings.get('credential'):
+        profile=catalog(settings).get(settings['credential'],('token','basic'))
+        if not catalog(settings).allows_host(settings['credential'],url.hostname,destination_port):raise ConfigError('HTTP credential host does not match the origin.')
+        if profile['type']=='token':
+            token='Bearer '+catalog(settings).secret(settings['credential'],'token').strip()
+            if '\r' in token or '\n' in token:raise ConfigError('Bearer token must be one line.')
+        else:
+            import base64
+            if ':' in profile['username']:raise ConfigError('HTTP Basic username cannot contain a colon.')
+            token='Basic '+base64.b64encode((profile['username']+':'+catalog(settings).secret(settings['credential'],'password')).encode()).decode()
     if token and url.scheme != "https":
         raise ConfigError("Use HTTPS with an HTTP bearer credential.")
-    tunnel = TCPTunnelSpec.from_settings(settings["ssh_tunnel"], remote_host=url.hostname, remote_port=destination_port) if "ssh_tunnel" in settings else None
+    tunnel = TCPTunnelSpec.from_settings({**settings["ssh_tunnel"], "_credentials": settings.get("_credentials") or settings["ssh_tunnel"].get("_credentials")}, remote_host=url.hostname, remote_port=destination_port) if "ssh_tunnel" in settings else None
     return HTTPTarget(origin.rstrip("/"), token, tunnel)
 
 
 def execute(target, binding, inputs):
-    base, token = target.base, target.token
+    base, token = target.base, target.authorization
     headers = {"Accept": "application/json", "User-Agent": "Declarack"}
     body = request_body(binding, inputs)
     if body is not None:
         body = json.dumps(body).encode()
         headers["Content-Type"] = "application/json"
     if token:
-        headers["Authorization"] = "Bearer " + token
+        headers["Authorization"] = token
     request = Request(base + request_path(binding, inputs), headers=headers, data=body, method=binding.get("method", "GET"))
     try:
         with opener(target).open(request, timeout=15) as response:
@@ -127,7 +138,7 @@ def execute(target, binding, inputs):
 
 
 def probe(target):
-    base, token = target.base, target.token
+    base, token = target.base, target.authorization
     headers = {"Authorization": "Bearer " + token} if token else {}
     try:
         with opener(target).open(Request(base, method="HEAD", headers=headers), timeout=10):

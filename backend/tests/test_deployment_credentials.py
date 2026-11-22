@@ -14,6 +14,7 @@ from backend.adapters.docker.credentials import (
     prepare_credentials,
     registry_auth,
 )
+from backend.credentials import Credentials
 from backend.errors import ConfigError, OperationError
 from backend.sources.git import definition
 
@@ -25,16 +26,10 @@ class DeploymentCredentialTests(unittest.TestCase):
         self.root = Path(self.temp.name)
         self.password = self.root / "registry-password"
         self.password.write_text("test-token\n")
-        self.target = prepare_credentials(
-            {
-                "registry_credentials": {
-                    "ghcr.io": {
-                        "username": "example",
-                        "password_file": str(self.password),
-                    }
-                }
-            }
-        )
+        self.target = self.registry_target('ghcr.io')
+
+    def registry_target(self,host):
+        return prepare_credentials({'_credentials':Credentials({'registry':{'type':'basic','username':'example','password':{'file':str(self.password)}}}), 'registry_credentials':{host:'registry'}})
 
     def test_temporary_registry_config_is_private_rotatable_and_removed(self):
         with docker_config(self.target) as directory:
@@ -69,16 +64,7 @@ class DeploymentCredentialTests(unittest.TestCase):
         self.assertIsNone(
             registry_auth(self.target, "registry.example.com/example/app")
         )
-        target = prepare_credentials(
-            {
-                "registry_credentials": {
-                    "docker.io": {
-                        "username": "example",
-                        "password_file": str(self.password),
-                    }
-                }
-            }
-        )
+        target = self.registry_target('docker.io')
         self.assertIsNotNone(registry_auth(target, "alpine:latest"))
 
     def test_target_auth_does_not_leak_between_configs_or_on_failure(self):

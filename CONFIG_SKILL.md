@@ -22,6 +22,14 @@ GUI edits do not change import files. Both flags default to off. Use
 [the current storage contract](https://github.com/daniellmorris/declarack/blob/main/docs/STORAGE.md#active-system-configuration)
 for source imports, publication, recovery and backup requirements.
 
+## Credentials
+
+Use top-level `credentials` profiles for all runtime credentials, including file
+references. Targets/tunnels select `credential`; registries map hostnames to basic
+profile IDs; Git uses an allowed ID list. Do not emit removed target fields
+`identity_file`, `known_hosts_file`, `user`, `bearer_token_file`, or target-local
+credential objects. See [the schema](https://github.com/daniellmorris/declarack/blob/main/docs/CREDENTIALS.md).
+
 ## Locate the relevant references
 
 When a checkout is available, use its maintained files and adapter definitions.

@@ -131,9 +131,12 @@ export default function IntegrationSetup({ api, reload }) {
       <div className="page-head">
         <div>
           <h1>Add integration</h1>
+          <a className="view-link" href="#/settings/~credentials">
+            Manage credentials
+          </a>
           <p className="mt-2 text-sm text-muted-foreground">
-            Choose a template, review its YAML, save a file, then reload.
-            Existing source files are preserved.
+            Choose a template, review its YAML, save configuration, then
+            activate it.
           </p>
         </div>
         <Button

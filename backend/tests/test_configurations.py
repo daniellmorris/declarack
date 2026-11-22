@@ -16,10 +16,9 @@ class ShippedConfigurations(unittest.TestCase):
             for path in sorted((ROOT/'configurations').glob('*.yaml')):
                 with self.subTest(configuration=path.name):
                     config=load_yaml(path)
-                    for target in config['targets'].values():
-                        ssh=target.get('ssh_tunnel',target if target.get('connection')=='ssh' else None)
-                        if ssh:
-                            ssh['identity_file']=str(credential); ssh['known_hosts_file']=str(credential)
+                    for profile in config.get('credentials',{}).values():
+                        if profile['type']=='ssh':
+                            profile['private_key']={'file':str(credential)};profile['known_hosts']={'file':str(credential)}
                     dashboard=Dashboard(config,discover([ROOT/'backend/adapters'],{}))
                     public=dashboard.public()
                     self.assertEqual(len(public['targets']),len(config['targets']))

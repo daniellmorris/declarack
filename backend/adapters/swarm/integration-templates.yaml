@@ -1,8 +1,8 @@
 integration_templates:
   swarm.ssh:
     title: Swarm through SSH
-    description: Connect to one manager. Node-local work uses Swarm jobs; workers are never reached through
-      SSH.
+    description: Connect to one manager. Node-local work uses Swarm jobs; workers
+      are never reached through SSH.
     fields:
     - key: host
       label: SSH host
@@ -14,25 +14,18 @@ integration_templates:
       min: 1
       max: 65535
       default: 22
-    - key: user
-      label: SSH user
-      required: true
-      default: root
-    - key: identity_file
-      label: Mounted SSH identity file
-      required: true
-      pattern: ^/
-      default: /run/secrets/ssh_key
-    - key: known_hosts_file
-      label: Mounted known_hosts file
-      required: true
-      pattern: ^/
-      default: /etc/declarack/known_hosts
     - key: remote_socket
       label: Manager Docker socket
       required: true
       pattern: ^/
       default: /var/run/docker.sock
+    - key: ssh_credential
+      label: SSH credential
+      type: select
+      choices: {}
+      credential_types:
+      - ssh
+      required: true
     document:
       targets:
         '{{id}}':
@@ -42,10 +35,8 @@ integration_templates:
           ssh_tunnel:
             host: '{{host}}'
             port: '{{port}}'
-            user: '{{user}}'
-            identity_file: '{{identity_file}}'
-            known_hosts_file: '{{known_hosts_file}}'
             remote_socket: '{{remote_socket}}'
+            credential: '{{ssh_credential}}'
           features:
           - overview
           - services
