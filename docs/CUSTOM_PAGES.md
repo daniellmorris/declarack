@@ -255,3 +255,40 @@ environments, while execution retains target selection and confirmation rules.
 ![Configurable Home navigation](site/assets/screenshots/root-environment.png)
 
 ![Fleet metrics scoped to an SSH environment](site/assets/screenshots/environment-fleet.png)
+
+## Editing Home and environments in the GUI
+
+Open **Settings → Home & environments**. Select Home or an existing environment,
+or choose **Create environment** and supply a unique ID and display name.
+
+1. Select existing targets, dashboards and fleet tools. Selecting a dashboard or
+   fleet tool also adds its navigation link. Targets retain their own features.
+2. Arrange navigation with the up/down controls. Set optional labels and group
+   headings, remove links, or add previously hidden links. Installation-wide tools
+   are available only when editing root. Hiding a link does not restrict access.
+3. Choose a source file for a new or implicit definition. Existing definitions use
+   their owning file automatically. Definitions split across files are blocked;
+   consolidate them through the YAML editor first.
+4. Select **Validate & review changes**. Inspect generated YAML, the source diff,
+   and the effective merged diff. Full configuration validation includes target,
+   page, batch and navigation references.
+5. **Save file**, then **Reload configuration** to apply local changes. Saving
+   records the same revision history as the YAML editor. Reload checks the exact
+   saved revision; an intervening external edit must be read and reviewed again.
+
+The form edits YAML, not a separate database model. It normalizes formatting and
+removes comments in the affected file; the review shows this before saving.
+Other sections are retained. When editing implicit environments for the first
+time, generated groups are materialized so adding an explicit `environments`
+section does not silently remove existing groups. IDs of existing groups are
+fixed; creating groups is supported, while renaming IDs and deleting definitions
+remain YAML operations.
+
+Read-only configurations allow inspection and review but cannot save. Git and
+Swarm-config sources reuse their existing publication workflow instead of local
+save/reload. Review warnings and publication links remain visible. Local history
+and restoration are available through **YAML settings & history**.
+
+![Home and environment form editor](site/assets/screenshots/environment-editor.png)
+
+![Generated YAML and source review for a new SSH environment](site/assets/screenshots/environment-editor-review.png)

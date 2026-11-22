@@ -140,6 +140,9 @@ manual reload, a working example, and the current local-storage-only boundary.
 
 ## Root environment and navigation
 
+Use **Settings → Home & environments** for a form editor backed by the same YAML
+review/save/reload workflow. See [the environment editing guide](CUSTOM_PAGES.md#editing-home-and-environments-in-the-gui).
+
 `environments.root` is the reserved Home environment and always exists. Configure
 its `label`, `pages`, `batches`, `targets` and ordered `navigation` just like other
 environment placement. Root defaults to no targets or batches and all custom pages.

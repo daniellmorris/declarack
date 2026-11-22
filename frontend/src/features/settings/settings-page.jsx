@@ -224,6 +224,9 @@ export default function SettingsPage({ api, saved, initialPath }) {
       </div>
       <Card className="detail-body">
         <div className="row-actions">
+          <Button variant="outline" asChild>
+            <a href="#/settings/~environments">Home & environments</a>
+          </Button>
           <Button
             variant="outline"
             aria-expanded={snippetsOpen}

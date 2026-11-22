@@ -50,3 +50,20 @@ test('root navigation is ordered and fleet pages use only their environment targ
  const unavailable=render('#/environments/root/batches/fleet',{environments,batches});
  assert.match(unavailable,/Batch page not found/);
 });
+
+test('environment editing has a dedicated settings route',()=>{
+ const html=render('#/settings/~environments');
+ assert.match(html,/Home &amp; environments/);
+ assert.match(html,/YAML settings &amp; history/);
+ assert.doesNotMatch(html,/Read source files/);
+});
+test('navigation editor exposes assigned links and root-only tools',async()=>{
+ const Navigation=(await vite.ssrLoadModule('/src/features/settings/environment-navigation.jsx')).default;
+ const value={pages:['overview'],batches:[],navigation:[{page:'overview',group:'Dashboards'}]};
+ const props={id:'team',value,catalog:{pages:[{id:'overview',label:'Overview'}],batches:[]},busy:false,change:()=>{}};
+ const html=renderToString(React.createElement(Navigation,props));
+ assert.match(html,/Move Overview up/);assert.match(html,/Dashboards/);
+ assert.doesNotMatch(html,/>Settings<\/option>/);
+ const root=renderToString(React.createElement(Navigation,{...props,id:'root'}));
+ assert.match(root,/>Settings<\/option>/);
+});

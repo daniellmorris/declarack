@@ -14,6 +14,16 @@ def editor_routes(get_settings, get_dashboard, lock, get_data):
         if settings is None or dashboard is None:raise ApiError('Configuration editing is unavailable.',404)
         return ConfigurationEditor(settings,dashboard,ConfigurationHistory(get_data()))
 
+    @app.get('/api/v1/settings/environments')
+    def environments():
+        from backend.configuration.environments import EnvironmentEditor
+        with lock:return EnvironmentEditor(editor()).catalog()
+
+    @app.post('/api/v1/settings/environments/review')
+    def environment_review():
+        from backend.configuration.environments import EnvironmentEditor
+        with lock:return EnvironmentEditor(editor()).draft(json_body())
+
     @app.post('/api/v1/settings/review')
     def review():
         with lock:return editor().review(json_body())

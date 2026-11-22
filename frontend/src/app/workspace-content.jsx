@@ -10,6 +10,7 @@ import { Alert, Button } from "../components/ui/primitives";
 import { display, evaluate } from "../lib/view-values.mjs";
 import { link } from "../lib/workspace-route.mjs";
 import ResourcePage from "../features/resources/resource-page";
+import EnvironmentEditor from "../features/settings/environment-editor";
 import SettingsPage from "../features/settings/settings-page";
 import EnvironmentGroups from "../features/environments/environment-groups";
 
@@ -107,6 +108,8 @@ export default function WorkspaceContent({ view, api, revision, reload }) {
         }}
       />
     );
+  if (settingsPage && featureId === "~environments")
+    return <EnvironmentEditor api={api} saved={reload} />;
   if (settingsPage)
     return (
       <SettingsPage

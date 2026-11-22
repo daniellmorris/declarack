@@ -127,3 +127,7 @@ See [storage setup and boundaries](STORAGE.md) for SQLite/PostgreSQL behavior.
 
 Environment grouping and root navigation validation live in `backend/environments.py`;
 checks retain monitoring definitions and execution, and batches retain bounded fan-out.
+
+`backend/configuration/environments.py` projects structured environment forms into
+source-file drafts for the shared configuration editor. The dedicated frontend
+settings page is `features/settings/environment-editor.jsx`.
