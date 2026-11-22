@@ -1,5 +1,85 @@
 # Database storage
 
+## Active system configuration
+
+![Saved and active database configuration revisions](site/assets/screenshots/database-configuration.png)
+
+The database is now authoritative for system configuration as well as runtime
+state. Individual YAML documents retain their original text and folder paths in
+immutable revisions under the `framework.configuration` document namespace. A
+small state record points to the **saved** and **active** revisions. Saving a GUI
+draft does not change the running system; **Activate configuration** does. A
+restart loads the active database revision, including when import files are absent.
+Pending saved changes remain available after restart but are not applied silently.
+
+```yaml
+environment:
+  DECLARACK_CONFIG: /etc/declarack/config
+  DECLARACK_CONFIG_FORCE_LOAD: "0"
+  DECLARACK_CONFIG_WRITE_BACK: "0"
+  DECLARACK_CONFIG_EDIT: "1"
+volumes:
+  - declarack-data:/data
+  - ./config:/etc/declarack/config:ro
+```
+
+This is a deployment fragment; retain your normal authentication and target mounts.
+
+| Setting | Behavior |
+| --- | --- |
+| Both flags off (default) | Import the configured source only when the database has no configuration; later starts use the active database revision. GUI saves stay in the database. |
+| `DECLARACK_CONFIG_FORCE_LOAD=1` | Validate and import the configured source on every startup. Files take precedence over both saved and active GUI revisions. Invalid/unreadable source fails startup without replacing the previous active revision. |
+| `DECLARACK_CONFIG_WRITE_BACK=1` | Before activating a GUI revision, write its documents back to the local configured file/folder. Requires an existing source, writable directory mount and appropriate permissions. Saving alone does not write files. |
+| Both flags on | Startup loads files; GUI activation writes changes back so the next startup imports them. |
+| `DECLARACK_CONFIG_EDIT=0` | Disable GUI document editing. Editing defaults to enabled for database-managed configuration. |
+
+The two import/write-back flags require an explicit `DECLARACK_CONFIG` path.
+Without one, first startup seeds the database with the detected local Docker/Swarm
+configuration and exposes logical documents to the GUI. Importing a single YAML
+file preserves single-document editing; importing a folder retains folder-style
+editing and Add integration. Mounting source files read-only does not prevent
+DB-only GUI editing; set `DECLARACK_CONFIG_EDIT=0` when that is desired.
+
+Settings shows saved/active revisions and pending activation. **Review import from
+files → Import & activate** explicitly replaces database configuration after a
+source diff and revision check. **Export documents** returns JSON containing each
+logical path and its original YAML text, plus the saved revision. To recreate a
+folder, write each document's `yaml` to its relative `path`. Export never includes
+contents of externally referenced secret files. Restoring revision history still
+loads a draft, which must be reviewed, saved and activated.
+
+The source snapshot used for import is retained as the write-back baseline.
+External edits cause a conflict rather than an overwrite. Multi-document
+write-back uses a database journal and atomic replacement of each file; it is not
+an atomic filesystem/database transaction. Interrupted publication retains the old
+active revision and retries on activation or startup before any forced import.
+If a file contains an external edit, recovery stops: reconcile each affected file
+to its pre-activation or proposed contents, then retry. Fix mount/permission errors
+before retrying. Do not run another controller against a partially published tree.
+File deletions during write-back are unsupported; GUI operations currently add or
+update documents. Writable directory mounts are required even for a single file,
+so atomic replacement works. Concurrent external filesystem writers still require
+operator coordination; filesystems do not provide the database's compare-and-swap.
+
+Configuration snapshots retain 20 historical revisions per installation source.
+Immutable document revisions referenced by that history, the active/saved pointers,
+or the import/recovery baseline are retained; unreferenced ones are pruned.
+
+Git and Swarm-config providers remain import/publication sources. **Publish to
+source provider** uses their existing pull-request or service-config workflow.
+Publication does not replace the local active pointer. Import the updated source
+explicitly or use startup force-load. Automatic `WRITE_BACK` is supported only
+for local file/folder sources, so publishing a PR cannot be mistaken for updating
+its branch. Authentication/legacy workspace changes still require restart with
+an appropriate source import. None of this enables multiple active controllers.
+
+For normal DB-managed operation, back up the **database plus mounted credentials
+and external application folders**. YAML import files are useful exports/seeds;
+they are no longer required for restart unless force-load/write-back is enabled.
+An older database with no configuration record imports its source once at next
+startup; the prior configuration history and runtime records are retained.
+
+
 Declarack uses SQLAlchemy Core and Alembic with two supported backends:
 
 - **SQLite** by default: one controller, `/data/state.sqlite`, no database server.

@@ -62,16 +62,16 @@ diagram(
             145,
             500,
             80,
-            "2. One authoritative YAML source",
-            ["One file, a folder merge, Git or a Swarm config"],
+            "2. Import sources (optional after setup)",
+            ["File/folder, Git or Swarm configuration"],
         ),
         (
             25,
             265,
             500,
             80,
-            "3. Validated system configuration",
-            ["Targets, environments, views, operations and checks"],
+            "3. Database configuration revisions",
+            ["Original YAML documents + saved / active pointers"],
         ),
         (
             25,
@@ -79,7 +79,7 @@ diagram(
             500,
             80,
             "4. Running interface and execution",
-            ["Reload applies local configuration; adapters execute operations"],
+            ["Activate a saved revision; restart reads the active database revision"],
         ),
         (
             575,
@@ -94,13 +94,14 @@ diagram(
             365,
             260,
             100,
-            "Persistent runtime state",
-            ["SQLite by default or PostgreSQL", "Sources, checks, runs and revisions"],
+            "Runtime tables / documents",
+            ["Same SQLite / PostgreSQL database", "Sources, checks, runs and history"],
         ),
     ],
     [
-        ("275,105 275,145", "selects", 310, 130),
-        ("275,225 275,265", "merge + validate", 347, 250),
+        ("275,105 275,145", "first / force", 330, 130),
+        ("25,65 10,65 10,305 25,305", "", 0, 0),
+        ("275,225 275,265", "validate + import", 347, 250),
         ("275,345 275,385", "activate", 315, 370),
         ("575,195 550,195 550,305 525,305", "", 0, 0),
         ("525,425 575,425", "", 0, 0),
@@ -109,7 +110,7 @@ diagram(
         (
             430,
             495,
-            "System YAML, application Compose files and runtime state have different responsibilities.",
+            "Normal restart uses the active database revision; files supply imports or optional write-back.",
         )
     ],
 )
@@ -226,16 +227,16 @@ diagram(
             220,
             250,
             85,
-            "4. Save the reviewed source",
-            ["Revision and digest checks", "Local revision history recorded"],
+            "4. Save the reviewed revision",
+            ["Store immutable documents in DB", "Local revision history recorded"],
         ),
         (
             325,
             220,
             250,
             85,
-            "5. Reload configuration",
-            ["Apply the exact source revision"],
+            "5. Activate configuration",
+            ["Optional file write-back first"],
         ),
         (
             25,
@@ -249,7 +250,7 @@ diagram(
     [
         ("275,78 325,78", "", 0, 0),
         ("575,78 625,78", "", 0, 0),
-        ("750,120 750,220", "Save does not reload", 640, 175),
+        ("750,120 750,220", "Save does not activate", 640, 175),
         ("625,260 575,260", "", 0, 0),
         ("325,260 275,260", "", 0, 0),
     ],
@@ -257,12 +258,12 @@ diagram(
         (
             450,
             355,
-            "External edits invalidate stale reviews. Restore from history loads a draft; it does not apply it.",
+            "Saved and active DB revisions are separate. Restore history into a draft before activation.",
         ),
         (
             450,
             385,
-            "Git publishes a pull request; Swarm-config storage versions the config and updates the service.",
+            "File write-back uses recovery journaling. External source publication and imports are explicit.",
         ),
     ],
 )

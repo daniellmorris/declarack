@@ -63,7 +63,7 @@ def import_legacy(storage, directory):
             "No recognized legacy stores found in the selected source directory."
         )
     counts = {}
-    with storage.engine.begin() as connection:
+    with storage.transaction() as connection:
         empty(connection)
         for filename, old, table in [
             ("checks.sqlite", "checks", checks),
@@ -144,7 +144,7 @@ def transfer(source, destination):
     if source.url == destination.url:
         raise OperationError("Source and destination databases must differ.")
     counts = {}
-    with source.engine.connect() as incoming, destination.engine.begin() as outgoing:
+    with source.engine.connect() as incoming, destination.transaction() as outgoing:
         incoming = incoming.execution_options(isolation_level="SERIALIZABLE")
         with incoming.begin():
             empty(outgoing)

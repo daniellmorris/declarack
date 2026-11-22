@@ -20,7 +20,7 @@ class ConfigurationHistory:
     @staticmethod
     def source(settings):
         return hashlib.sha256(
-            (type(settings).__name__ + ":" + str(settings.path.resolve())).encode()
+            getattr(settings, "history_identity", type(settings).__name__ + ":" + str(settings.path.resolve())).encode()
         ).hexdigest()
 
     @staticmethod
@@ -31,7 +31,7 @@ class ConfigurationHistory:
 
     def record(self, settings, snapshot, reason):
         source = self.source(settings)
-        with self.storage.engine.begin() as db:
+        with self.storage.transaction() as db:
             latest = db.execute(
                 select(snapshots.c.revision)
                 .where(snapshots.c.source == source)

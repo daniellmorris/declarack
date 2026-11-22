@@ -84,7 +84,7 @@ def path_prefix(files):
 
 
 def catalog(dashboard,settings):
-    snapshot=configuration_snapshot(settings.path) if settings else None
+    snapshot=(settings.read() if getattr(settings,'documents',None) is not None else configuration_snapshot(settings.path)) if settings else None
     environments=mapping((snapshot or {}).get('config',{}).get('environments',{}),'environments')
     return {'templates':[{'id':key,'title':value['title'],'description':value.get('description',''),'fields':deepcopy([*COMMON,*value.get('fields',[])])} for key,value in dashboard.integration_templates.items()],
             'environments':[{'id':key,'label':mapping(value,key).get('label',key)} for key,value in environments.items()],
@@ -102,7 +102,7 @@ def preview(dashboard,settings,body):
     if environment:
         try:named(environment,'Environment')
         except ConfigError as error:raise OperationError(str(error)) from error
-    snapshot=configuration_snapshot(settings.path)
+    snapshot=settings.read() if getattr(settings,'documents',None) is not None else configuration_snapshot(settings.path)
     if body.get('revision')!=snapshot['revision']:raise OperationError('Configuration changed. Read the template catalog again before reviewing.',409)
     fragment=expand(template['document'],values)
     if set(fragment.get('targets',{}))!={identifier}:raise OperationError('An integration template must create exactly the requested target ID.')

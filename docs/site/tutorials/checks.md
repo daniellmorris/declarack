@@ -10,7 +10,8 @@ persisted result history. Start with the folder from the
 cp examples/tutorial-api/checks.yaml /tmp/declarack-tutorial-config/20-checks.yaml
 ```
 
-In Declarack Settings, read source files and reload configuration. The fragment is:
+In Declarack Settings, choose **Review import from files**, inspect the diff, and
+select **Import & activate**. Alternatively restart the tutorial with FORCE_LOAD=1. The fragment is:
 
 ```yaml
 checks:

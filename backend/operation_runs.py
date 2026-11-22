@@ -38,7 +38,7 @@ class RunStore:
         self.thread_lock = threading.Lock()
 
     def db(self):
-        return self.storage.engine.begin()
+        return self.storage.transaction()
 
     def file_lock(self, name):
         handle = (self.locks / name).open("a")

@@ -1,7 +1,8 @@
 # How configuration fits together
 
-Declarack has one **system configuration**: a YAML file or a collection of files
-merged into one document. It describes connections, administration views and
+Declarack has one **active system configuration revision in the database**. It
+contains YAML documents merged into one configuration. Files seed an empty
+installation and remain explicit import/export sources. It describes connections, administration views and
 execution. It is broader than a dashboard layout, and it is separate from the
 Compose files used to deploy your applications.
 
@@ -12,12 +13,13 @@ Compose files used to deploy your applications.
 | Layer | What you configure | Where it lives |
 | --- | --- | --- |
 | Deployment / bootstrap | Config source, database connection, mounts, process settings and mounted secrets | Compose or Swarm service specification and environment variables |
-| System configuration | Targets, environments, navigation, pages, features, operations, batches, checks and auth references | One authoritative YAML source |
+| System configuration | Targets, environments, navigation, pages, features, operations, batches, checks and auth references | Active database revision containing logical YAML documents |
 | Adapter definitions | Connection types, executors and bundled features/operations | Trusted adapter folders loaded at startup |
 | Application sources | Compose YAML, Git repository/ref and deployment inputs | External folders/repositories or adapter source records |
 | Runtime state | Check history, tracked runs, saved source metadata and configuration revisions | SQLite by default, or PostgreSQL |
 
-The runtime database does not replace the authoritative YAML source.
+The database owns both active configuration and runtime state. YAML source files
+are no longer required for ordinary restarts after the initial import.
 Browser preferences and transient sessions are separate again. An external database
 does not enable multiple active controllers; one controller remains supported.
 See [deployment](../guides/deployment.md) and [storage](../docs/STORAGE.md).
@@ -168,7 +170,7 @@ for those transport prerequisites and execution limits.
 
 ## The operator workflow
 
-[![Edit a draft, validate the full merge, review source and effective differences, save the source, then reload to update the running system.](../assets/diagrams/configuration-editing.svg)](../assets/diagrams/configuration-editing.svg)
+[![Edit a draft, validate the full merge, review source and effective differences, save a database revision, then activate to update the running system.](../assets/diagrams/configuration-editing.svg)](../assets/diagrams/configuration-editing.svg)
 
 1. **Add connections:** use Settings → Add integration, or configure target YAML.
    Add integration creates a source fragment in an editable configuration folder;
@@ -176,20 +178,18 @@ for those transport prerequisites and execution limits.
 2. **Arrange your workspace:** open Settings → Home & environments. Choose Home,
    select an existing environment, or create one. Assign existing targets,
    dashboards and fleet tools, then arrange navigation labels and groups.
-3. **Review the draft:** Validate & review checks the full proposed configuration.
-   Inspect the generated source YAML, source-file diff and effective merged diff.
-   An existing environment uses its owning file automatically; a new or implicit
-   definition needs a source-file destination.
-4. **Save:** the reviewed digest and source revision must still match. A local
-   save writes the file and records configuration history. It does not apply the
-   changes to the running interface.
-5. **Reload:** apply the saved local source revision. External edits invalidate a
-   stale review/reload; read the source again before proceeding. Reload does not
-   replace bootstrap settings, loaded adapter code or process-level credentials;
-   authentication changes require a restart.
-6. **Recover if needed:** in YAML settings → Revision history, Restore to draft
-   loads an earlier file into the editor. Review, save and reload it like any
-   other draft. Restoration does not immediately write or apply anything.
+3. **Review the draft:** validation covers the full proposed merge. Inspect the
+   generated YAML, document diff and effective merged diff. Existing environments
+   use their owning logical document; new ones need a document destination.
+4. **Save:** a revision/digest-checked save stores a pending database revision and
+   history. It does not change the active configuration or filesystem sources.
+5. **Activate:** apply the saved revision. With `WRITE_BACK=1`, conflict-checked file
+   publication completes first. On restart the active database revision is loaded;
+   pending saved changes remain pending. `FORCE_LOAD=1` instead imports source
+   files on every startup. Both flags default off.
+6. **Recover:** restore history into a draft, review, save and activate. For an
+   interrupted write-back, reconcile conflicts or permissions and retry activation
+   or restart. See [the storage contract](../docs/STORAGE.md#active-system-configuration).
 
 ![The environment form assigns targets, dashboards and fleet tools.](../assets/screenshots/environment-editor.png)
 
@@ -202,11 +202,11 @@ there, and deleting definitions remains a YAML operation. Split-file environment
 definitions must be consolidated first. Form saves normalize YAML formatting and
 remove comments in the affected file; the review exposes that change.
 
-The diagram describes **local file/folder** storage. Git-backed settings publish a
-pull request and take effect through deployment after merge. Swarm-config settings
-create a versioned config and update the controller service. Those providers use
-their own publication workflow rather than the local Reload button. Read-only
-sources permit inspection/review but not saves; see [provider behavior](../docs/CONFIGURATION.md#settings-editing-and-storage).
+The database owns the active revision for all source providers. Git and Swarm
+sources retain explicit publication workflows; publishing does not implicitly
+activate their contents locally. Imports are reviewed before activation. Auth
+changes require a restart/import. [Storage settings](../docs/STORAGE.md#active-system-configuration)
+explain defaults, flags, exports and write-back recovery.
 
 ## Where to go next
 

@@ -36,6 +36,8 @@ class EnvironmentEditor:
         current, files, _, dashboard, owners = self.snapshot()
         return {
             "revision": current["revision"],
+            "managed": current.get("managed",False),
+            "pending_activation": current.get("pending_activation",False),
             "directory": bool(current.get("directory")),
             "editable": bool(current.get("editable") or current.get("writable")),
             "files": [file["path"] for file in files],

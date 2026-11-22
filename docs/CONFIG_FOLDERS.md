@@ -1,5 +1,16 @@
 # Configuration folders and reload
 
+System configuration is now database-managed. A folder is imported once into
+logical database documents; its merge rules remain unchanged. To reimport after
+external edits use Settings → **Review import from files**, or set
+`DECLARACK_CONFIG_FORCE_LOAD=1` for startup imports. GUI edits save database
+revisions and **Activate configuration** applies them. Enable
+`DECLARACK_CONFIG_WRITE_BACK=1` to write files before activation. Source mounts may
+be read-only for DB-only editing. See [authority, flags and recovery](STORAGE.md#active-system-configuration).
+The filesystem mechanics below describe source import/write-back and the original
+file provider, rather than a requirement to maintain live YAML files for DB mode.
+
+
 `DECLARACK_CONFIG` accepts either one YAML file or a directory. A directory is
 simply **one large configuration merge**. Its files are not independent packages
 and their directory names have no special meaning. After merging, Declarack

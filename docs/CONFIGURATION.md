@@ -36,7 +36,7 @@ uses “system configuration” to describe their scope; it does not rename thos
 | Layer | Examples | Where it lives |
 | --- | --- | --- |
 | Deployment/bootstrap | Port mapping, socket/host mounts, config source, process environment, Docker secrets | Docker Compose, Swarm service spec, environment variables |
-| System configuration | Targets, enabled features, custom operations/features, Basic Auth references | YAML selected by `DECLARACK_CONFIG` |
+| System configuration | Targets, environments, views, operations and auth references | Active database revision; `DECLARACK_CONFIG` supplies import/export source documents |
 | Adapter definitions | Connection/executor code, built-in operations and UI definitions | `backend/adapters/*`, optional mounted adapter packages |
 | Application source | An application's Compose YAML, GitHub repository/ref, stack deployment inputs | Saved source records, mounted folders, GitHub |
 | Runtime state | Saved stack metadata/PATs, Compose sources, browser table preferences, terminal sessions | Data directory, browser storage, process memory |
@@ -69,6 +69,18 @@ integration_templates: {} # Optional: trusted setup templates
 Built-in operations and features are loaded from adapters before custom definitions.
 Custom names must be unique: system config adds definitions; it cannot override a
 built-in definition with the same ID. Enable only the desired features per target.
+
+## Database authority and file synchronization
+
+The active system configuration lives in the database. YAML files seed an empty
+installation and remain explicit import/export sources. GUI saves create a saved
+database revision; **Activate configuration** updates the active revision. On
+restart, the active revision is loaded, not pending saved changes or edited files.
+`DECLARACK_CONFIG_FORCE_LOAD=1` imports the configured source on every startup;
+`DECLARACK_CONFIG_WRITE_BACK=1` writes local files before GUI activation. Both
+default to off. GUI editing defaults to enabled; disable it with
+`DECLARACK_CONFIG_EDIT=0`. See [configuration authority and recovery](STORAGE.md#active-system-configuration)
+for exact flag combinations, publication providers and write-back recovery.
 
 ## Loading and validating configuration
 
@@ -869,6 +881,10 @@ Treat the system YAML and Settings editor as administrator interfaces. Credentia
 rotation is not file-watched; restart/redeploy to reload startup credentials.
 
 ## Runtime environment variables
+
+`DECLARACK_CONFIG_FORCE_LOAD` and `DECLARACK_CONFIG_WRITE_BACK` accept `0` or `1`
+and default to `0`; see [database configuration](STORAGE.md#active-system-configuration).
+
 
 These configure the process/deployment, not arbitrary interpolation in system YAML.
 

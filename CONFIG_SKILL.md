@@ -12,6 +12,16 @@ before setting up configuration. It does not require a particular AI product.
 If a skill loader requires a directory entrypoint, copy this file into that
 skill's `SKILL.md`; keep its frontmatter and instructions together.
 
+## Configuration authority
+
+The database holds saved and active configuration revisions. Files seed an empty
+installation; later external edits require explicit import or startup
+`DECLARACK_CONFIG_FORCE_LOAD=1`. GUI save and activation are separate. Optional
+`DECLARACK_CONFIG_WRITE_BACK=1` publishes local files before activation; otherwise
+GUI edits do not change import files. Both flags default to off. Use
+[the current storage contract](https://github.com/daniellmorris/declarack/blob/main/docs/STORAGE.md#active-system-configuration)
+for source imports, publication, recovery and backup requirements.
+
 ## Locate the relevant references
 
 When a checkout is available, use its maintained files and adapter definitions.

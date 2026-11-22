@@ -9,6 +9,18 @@ Use a folder when you want editable source files and guided integration setup.
 It is one system configuration assembled from ordered fragments, not a collection
 of independent plugin installations.
 
+## Current save and activation behavior
+
+The database owns configuration. The file/folder below seeds an empty installation;
+GUI edits save logical documents in the database, then **Activate configuration**
+applies them. Use **Review import from files** after external edits, or set
+`DECLARACK_CONFIG_FORCE_LOAD=1` to import at each startup. Enable
+`DECLARACK_CONFIG_WRITE_BACK=1` for GUI activation to update local files. Both
+flags default off. A writable source mount is only required for write-back, not
+DB-only editing. See [storage and recovery](../docs/STORAGE.md#active-system-configuration).
+The older screenshots show the former source-file Save/Reload labels; the same
+review workflow now saves and activates database revisions.
+
 ## Start from the supplied example
 
 From the repository root:

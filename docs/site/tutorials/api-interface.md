@@ -47,6 +47,7 @@ In the second terminal, from the repository root:
 
 ```sh
 DECLARACK_CONFIG=examples/tutorial-api/declarack.yaml \
+DECLARACK_CONFIG_FORCE_LOAD=1 \
 DECLARACK_DATA=/tmp/declarack-tutorial-data \
 DECLARACK_PASSWORD='choose-a-local-tutorial-password' \
 PORT=9081 .venv/bin/python -m backend.server
@@ -186,7 +187,8 @@ origin, resource paths, response mappings, columns and operation schemas. Use a
 mounted bearer credential reference with HTTPS where required. Do not send actual
 credentials to the unauthenticated training server.
 
-The single-file tutorial can be reloaded after external YAML edits. For GUI file
+After external YAML edits, use Settings → Review import from files → Import & activate,
+or restart this tutorial process (FORCE_LOAD imports files at startup). For GUI file
 creation and integration setup, switch to [folder configuration](../guides/configuration-workflow.md).
 
 **Next:** keep these processes running and build

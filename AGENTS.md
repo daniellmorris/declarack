@@ -42,7 +42,9 @@ product-facing text.
   worker terminal does not make every Docker resource/action cluster-wide.
 - Metrics are on demand unless the user explicitly configures scheduled behavior.
 - Preserve preview/digest/version checks for reviewed writes and deployments.
-  Configuration saves and reloads are separate; restoring history loads a draft.
+  Configuration saves and activation are separate; restoring history loads a draft.
+  The database owns active configuration; files are import/write-back sources.
+  Preserve explicit FORCE_LOAD/WRITE_BACK behavior and recovery journal ordering.
 - Prefer dedicated resource/detail/edit pages. Use confirmation dialogs for
   destructive actions and preserve navigation grouping and visual hierarchy.
 - Keep Git and registry authentication separate. Prefer mounted credential-file

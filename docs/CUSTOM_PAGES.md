@@ -256,6 +256,14 @@ environments, while execution retains target selection and confirmation rules.
 
 ![Fleet metrics scoped to an SSH environment](site/assets/screenshots/environment-fleet.png)
 
+## Database-managed documents
+
+The environment editor now edits database-backed logical YAML documents. Save
+creates a pending revision; **Activate configuration** applies it. Source-file
+ownership and split-document checks operate on those logical documents, even if
+the original filesystem source is unavailable. Files are changed only when
+write-back is enabled. See [storage behavior](STORAGE.md#active-system-configuration).
+
 ## Editing Home and environments in the GUI
 
 Open **Settings → Home & environments**. Select Home or an existing environment,
@@ -272,8 +280,8 @@ or choose **Create environment** and supply a unique ID and display name.
 4. Select **Validate & review changes**. Inspect generated YAML, the source diff,
    and the effective merged diff. Full configuration validation includes target,
    page, batch and navigation references.
-5. **Save file**, then **Reload configuration** to apply local changes. Saving
-   records the same revision history as the YAML editor. Reload checks the exact
+5. **Save configuration**, then **Activate configuration** to apply local changes. Saving
+   records the same revision history as the YAML editor. Activation checks the exact
    saved revision; an intervening external edit must be read and reviewed again.
 
 The form edits YAML, not a separate database model. It normalizes formatting and

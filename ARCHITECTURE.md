@@ -140,7 +140,7 @@ Feature definitions tie operations to routes and shared UI components. For examp
 
 Metrics are **on demand** for every target. Opening a view launches no collector. An explicit request can sample counters briefly and return one snapshot. Keep snapshots in memory with their timestamps. Swarm and SSH can expose the same host metrics page by returning the same fields.
 
-Use one authoritative configuration source per installation. The core exposes the same Settings workflow for all sources:
+The database owns the saved and active system configuration revisions. Files, folders, Git and Swarm configs supply import/publication sources. Sources seed an empty database; subsequent startup loads its active revision unless `DECLARACK_CONFIG_FORCE_LOAD=1`. Local `DECLARACK_CONFIG_WRITE_BACK=1` publishes documents with recovery journaling before activation. See [configuration storage](docs/STORAGE.md#active-system-configuration). Source providers retain these publication mechanisms:
 
 | Storage | Apply behavior |
 | --- | --- |

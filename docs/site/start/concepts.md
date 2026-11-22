@@ -59,12 +59,12 @@ resource-specific component for each external API.
 
 ## State and execution
 
-YAML source files define behavior. The shared database stores saved source records,
+The active database revision defines behavior; its documents retain the YAML schema. The shared database stores saved source records,
 legacy encrypted credentials, check history, operation runs and configuration
 revisions. SQLite under the data directory is the default; PostgreSQL is optional.
 Local checkouts, materialized Compose files and other transient working files
-still use the data directory. A database does not replace the YAML source, and
-only one active controller is supported. Browser preferences
+still use the data directory. YAML files seed or explicitly update database configuration. Only one active
+controller is supported. Browser preferences
 such as density/page size are separate. Charts do not retain time-series samples.
 
 Most reads run on demand or when opening a view. Browser auto-refresh is opt-in;

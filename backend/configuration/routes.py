@@ -4,7 +4,7 @@ from flask import Blueprint
 from backend.api_support import ApiError, json_body
 from backend.configuration.editor import ConfigurationEditor
 from backend.configuration.history import ConfigurationHistory
-from backend.configuration_store import FileSettings, FolderSettings
+from backend.configuration.managed import local_settings
 
 
 def editor_routes(get_settings, get_dashboard, lock, get_data):
@@ -35,12 +35,12 @@ def editor_routes(get_settings, get_dashboard, lock, get_data):
     @app.get('/api/v1/settings/history')
     def revisions():
         service=editor()
-        local=type(service.settings) in (FileSettings,FolderSettings)
+        local=local_settings(service.settings)
         return {'supported':local,'revisions':service.history.list(service.settings) if local else [],'limit':service.history.limit}
 
     @app.post('/api/v1/settings/history/<snapshot_id>/draft')
     def draft(snapshot_id):
         service=editor()
-        if type(service.settings) not in (FileSettings,FolderSettings):raise ApiError('Local history is unavailable for this storage provider.',409)
+        if not local_settings(service.settings):raise ApiError('Local history is unavailable for this storage provider.',409)
         return service.history.draft(service.settings,snapshot_id,json_body().get('path'))
     return app

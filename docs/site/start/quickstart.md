@@ -37,7 +37,7 @@ Keep this installation on loopback or behind your normal authenticated HTTPS acc
 The **Add integration** wizard saves new files, so it needs folder-backed settings.
 Follow [the configuration workflow](../guides/configuration-workflow.md) to mount a
 writable folder. Then open **Targets → Add integration**, choose a template, review
-the generated YAML, test the connection, save, and reload.
+the generated YAML, test the connection, save, and activate configuration.
 
 A target is a connection. An environment is an optional group of targets; adding a
 connection does not require a new environment. [Read the terminology](concepts.md).

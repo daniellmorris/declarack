@@ -112,7 +112,7 @@ class Documents:
         try:
             if connection is not None:
                 return write(connection)
-            with self.storage.engine.begin() as db:
+            with self.storage.transaction() as db:
                 return write(db)
         except IntegrityError as error:
             raise OperationError(
@@ -132,7 +132,7 @@ class Documents:
         return json.loads(bytes(row["content"])) if row else default
 
     def delete(self, name, expected_revision=UNSET):
-        with self.storage.engine.begin() as db:
+        with self.storage.transaction() as db:
             previous = self.get(name, db)
             if (
                 expected_revision is not UNSET

@@ -48,7 +48,7 @@ class ConfigurationEditor:
         content=body.get('yaml')
         path=body.get('path')
         existing=body.get('existing') is True
-        if isinstance(self.settings,FolderSettings):
+        if isinstance(self.settings,FolderSettings) and current.get('directory'):
             path=self.settings.new_path(path, existing=existing).as_posix()
             candidate=self.settings.preview_new(path,content,current['revision'],self.dashboard,existing=existing)
             before=next((f['yaml'] for f in current['files'] if f['path']==path),'')
@@ -73,22 +73,23 @@ class ConfigurationEditor:
                 'effective_diff':difference(yaml.safe_dump(original,sort_keys=False),yaml.safe_dump(merged,sort_keys=False),'Merged configuration'),
                 'merged_yaml':yaml.safe_dump(merged,sort_keys=False),'sections':sections,
                 'warnings':activation(candidate,self.dashboard),'changed':before!=content or not existing,
-                'local':type(self.settings) in (FileSettings,FolderSettings),
-                'save_label':'Save file' if type(self.settings) in (FileSettings,FolderSettings) else current.get('applyLabel','Save settings')}
+                'local':type(self.settings) in (FileSettings,FolderSettings) or getattr(self.settings,'documents',None) is not None,
+                'managed':current.get('managed',False),
+                'save_label':'Save configuration' if current.get('managed') else 'Save file' if type(self.settings) in (FileSettings,FolderSettings) else current.get('applyLabel','Save settings')}
 
     def save(self, body):
         review=self.review(body)
         if body.get('digest')!=review['digest']:raise OperationError('Review this draft again before saving.',409)
         if not review['changed']:raise OperationError('There are no source changes to save.')
-        local=type(self.settings) in (FileSettings,FolderSettings)
+        local=type(self.settings) in (FileSettings,FolderSettings) or getattr(self.settings,'documents',None) is not None
         previous=self.settings.read()
         if local:self.history.record(self.settings,previous,'Before editing '+review['path'])
-        if isinstance(self.settings,FolderSettings):
+        if isinstance(self.settings,FolderSettings) and previous.get('directory'):
             action=self.settings.update if review['existing'] else self.settings.create
             result=action(review['path'],body['yaml'],review['revision'],self.dashboard)
         else:
             _,result=self.settings.write(body['yaml'],review['revision'],self.dashboard)
         if local:
             self.history.record(self.settings,self.settings.read(),'Saved '+review['path'])
-            result={**result,'reloadable':True,'message':'File saved. Reload configuration to apply it.'}
+            result={**result,'reloadable':True,'message':'Configuration saved in the database. Activate configuration to apply it.' if previous.get('managed') else 'File saved. Reload configuration to apply it.'}
         return {'revision':review['revision'],**result,'path':review['path'],'source_path':self.settings.path.name,'local':local,'warnings':review['warnings']}

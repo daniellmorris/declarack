@@ -13,6 +13,7 @@ from backend.adapter_registry import discover
 from backend.adapters.docker import runtime
 from backend.api_support import ApiError, json_body
 from backend.compatibility import LEGACY_ACTION_HEADER, setting
+from backend.configuration.managed import DatabaseSettings, local_settings
 from backend.configuration.routes import editor_routes
 from backend.configuration_loader import configuration_snapshot
 from backend.configuration_store import (
@@ -25,6 +26,7 @@ from backend.configuration_types import read_credential
 from backend.dashboard_core import Dashboard
 from backend.errors import ConfigError, OperationError
 from backend.runtime_settings import data_directory
+from backend.storage import get_storage
 
 DATA = data_directory()
 from backend.ssh_transport import isolated_tunnels
@@ -89,12 +91,12 @@ def dashboard_settings():
     if SETTINGS is None:
         raise ApiError("No configuration file is available.", 404)
     if request.method == "GET":
-        return {**SETTINGS.read(), "source_path": SETTINGS.path.name, "reloadable": type(SETTINGS) in (FileSettings, FolderSettings)}
+        return {**SETTINGS.read(), "source_path": SETTINGS.path.name, "reloadable": local_settings(SETTINGS)}
     body = json_body()
     with CONFIGURATION_RELOAD_LOCK:
         DASHBOARD, result = SETTINGS.write(body.get("yaml"), body.get("revision"), DASHBOARD)
         runtime.lifecycle.ensure_cleanup(DASHBOARD)
-    return {**result, "reloadable": type(SETTINGS) in (FileSettings, FolderSettings)}
+    return {**result, "reloadable": local_settings(SETTINGS)}
 
 
 CONFIGURATION_RELOAD_LOCK = threading.Lock()
@@ -107,12 +109,12 @@ app.register_blueprint(editor_routes(lambda: SETTINGS, lambda: DASHBOARD, CONFIG
 @app.post("/api/v1/settings/reload")
 def reload_settings():
     global DASHBOARD
-    if type(SETTINGS) not in (FileSettings, FolderSettings):
+    if not local_settings(SETTINGS):
         raise ApiError("Reload is available for local file/folder configuration only.", 409)
     body = json_body()
     with CONFIGURATION_RELOAD_LOCK:
         try:
-            snapshot = configuration_snapshot(SETTINGS.path)
+            snapshot = SETTINGS.read() if isinstance(SETTINGS,DatabaseSettings) else configuration_snapshot(SETTINGS.path)
             if body.get("revision") != snapshot["revision"]:
                 raise OperationError("The source configuration changed. Read it again before reloading.", 409)
             candidate = Dashboard(snapshot["config"], DASHBOARD.registry)
@@ -122,13 +124,44 @@ def reload_settings():
             if candidate.legacy_workspace != legacy or (legacy and candidate.targets[legacy][0] != DASHBOARD.targets[legacy][0]):
                 raise OperationError("Legacy workspace changes require restarting Declarack.", 409)
             # Detect an external edit during validation before applying the candidate.
-            if configuration_snapshot(SETTINGS.path)["revision"] != snapshot["revision"]:
+            if (SETTINGS.read() if isinstance(SETTINGS,DatabaseSettings) else configuration_snapshot(SETTINGS.path))["revision"] != snapshot["revision"]:
                 raise OperationError("The source configuration changed during validation. Retry reload.", 409)
         except ConfigError as error:
             raise OperationError(str(error)) from error
+        if isinstance(SETTINGS,DatabaseSettings):SETTINGS.activate(snapshot["revision"])
         DASHBOARD = candidate
         runtime.lifecycle.ensure_cleanup(DASHBOARD)
-        return {"ok": True, "revision": snapshot["revision"], "message": "Configuration reloaded."}
+        return {"ok": True, "revision": snapshot["revision"], "message": "Configuration activated." if isinstance(SETTINGS,DatabaseSettings) else "Configuration reloaded."}
+
+
+@app.post('/api/v1/settings/import/<action>')
+def import_configuration(action):
+    global DASHBOARD
+    if action not in ('review','activate') or not isinstance(SETTINGS,DatabaseSettings):
+        raise ApiError('Configuration import is unavailable.',404)
+    body=json_body()
+    with CONFIGURATION_RELOAD_LOCK:
+        review,candidate=SETTINGS.review_import(body.get('revision'),DASHBOARD)
+        if action=='review':return review
+        if body.get('digest')!=review['digest']:raise OperationError('Review this import again before activation.',409)
+        if review['warnings']:raise OperationError('This import requires a restart. Use DECLARACK_CONFIG_FORCE_LOAD=1.',409)
+        SETTINGS.import_source(expected_revision=body.get('revision'),expected_source_revision=review['source_revision'])
+        DASHBOARD=candidate
+        runtime.lifecycle.ensure_cleanup(DASHBOARD)
+        return {'ok':True,'message':'Configuration imported and activated from files.','revision':SETTINGS.read()['revision']}
+
+
+@app.get('/api/v1/settings/export')
+def export_configuration():
+    if SETTINGS is None:raise ApiError('Configuration is unavailable.',404)
+    value=SETTINGS.read()
+    return {'files':value.get('files') or [{'path':SETTINGS.path.name,'yaml':value['yaml']}], 'revision':value['revision']}
+
+
+@app.post('/api/v1/settings/publish')
+def publish_configuration():
+    if not isinstance(SETTINGS,DatabaseSettings):raise ApiError('Database configuration is unavailable.',409)
+    with CONFIGURATION_RELOAD_LOCK:return SETTINGS.publish(json_body().get('revision'),DASHBOARD)
 
 
 @app.get('/api/v1/settings/integrations')
@@ -355,25 +388,40 @@ def load_dashboard(path=None, adapter_directory=None):
     return Dashboard(runtime.prepare_configuration(config), discover(roots, services))
 
 
+def initialize_configuration(path=None, adapter_directory=None):
+    roots=[Path(__file__).resolve().parent/'adapters',Path(adapter_directory or '/etc/declarack/adapters')]
+    runtime.context.demo=DEMO
+    registry=discover(roots,runtime.execution_services(operation_runs))
+    for name in ('DECLARACK_CONFIG_FORCE_LOAD','DECLARACK_CONFIG_WRITE_BACK','DECLARACK_CONFIG_EDIT'):
+        if setting(name) not in (None,'0','1'):raise ConfigError(name+' must be 0 or 1.')
+    if not path and (setting('DECLARACK_CONFIG_FORCE_LOAD')=='1' or setting('DECLARACK_CONFIG_WRITE_BACK')=='1'):
+        raise ConfigError('Set DECLARACK_CONFIG to an existing file/folder when enabling FORCE_LOAD or WRITE_BACK.')
+    storage=get_storage(DATA)
+    populated=storage.documents('framework.configuration').get('state') is not None
+    seed=runtime.default_configuration() if not populated and not path else None
+    source=setup_settings(path) if path else FileSettings('/etc/declarack/config.yaml',True)
+    settings=DatabaseSettings(source,storage,registry,force=setting('DECLARACK_CONFIG_FORCE_LOAD')=='1',
+        write_back=setting('DECLARACK_CONFIG_WRITE_BACK')=='1',editable=setting('DECLARACK_CONFIG_EDIT','1')=='1',seed=seed)
+    dashboard=Dashboard(settings.active()['config'],registry)
+    return dashboard,settings
+
+
 if __name__ == "__main__":
     config_path = setting("DECLARACK_CONFIG")
-    if config_path:
-        if DEMO:
-            raise SystemExit("Use demo mode or configured targets in separate processes.")
-        try:
-            DASHBOARD = load_dashboard(config_path, setting("DECLARACK_ADAPTER_DIR"))
-            SETTINGS = setup_settings(config_path)
-        except ConfigError as error:
-            raise SystemExit(str(error)) from error
-        PASSWORD = DASHBOARD.password or PASSWORD
-        USERNAME = DASHBOARD.username
-        if DASHBOARD.legacy_workspace:
-            runtime.context.legacy_target = DASHBOARD.targets[DASHBOARD.legacy_workspace][1]
-            target = runtime.context.legacy_target
-            runtime.context.agent_image = target.get("agent_image", "")
-            runtime.context.host_metrics = target.get("host_metrics", False)
-            runtime.context.worker_socket = target.get("worker_socket", runtime.context.worker_socket)
-            runtime.context.metrics_disk_path = target.get("metrics_disk_path", runtime.context.metrics_disk_path)
+    if config_path and DEMO:raise SystemExit("Use demo mode or configured targets in separate processes.")
+    try:
+        DASHBOARD,SETTINGS=initialize_configuration(config_path,setting('DECLARACK_ADAPTER_DIR'))
+    except (ConfigError,OperationError) as error:
+        raise SystemExit(str(error)) from error
+    PASSWORD=DASHBOARD.password or PASSWORD
+    USERNAME=DASHBOARD.username
+    if DASHBOARD.legacy_workspace:
+        runtime.context.legacy_target=DASHBOARD.targets[DASHBOARD.legacy_workspace][1]
+        target=runtime.context.legacy_target
+        runtime.context.agent_image=target.get('agent_image','')
+        runtime.context.host_metrics=target.get('host_metrics',False)
+        runtime.context.worker_socket=target.get('worker_socket',runtime.context.worker_socket)
+        runtime.context.metrics_disk_path=target.get('metrics_disk_path',runtime.context.metrics_disk_path)
     if not DEMO and not PASSWORD:
         raise SystemExit("Set DECLARACK_PASSWORD or run with DECLARACK_MODE=demo.")
     if DASHBOARD is None:

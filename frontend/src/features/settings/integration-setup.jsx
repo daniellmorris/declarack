@@ -344,11 +344,11 @@ export default function IntegrationSetup({ api, reload }) {
                   ? "Integration applied. The target is available under Targets."
                   : "Saved " +
                     saved.created_path +
-                    ". Review the file in Settings or reload to apply the new target."}
+                    ". Review the file in Settings or activate configuration to apply the new target."}
               </p>
               <div className="row-actions">
                 <Button disabled={busy || applied} onClick={apply}>
-                  {applied ? "Configuration applied" : "Reload configuration"}
+                  {applied ? "Configuration applied" : "Activate configuration"}
                 </Button>
                 <Button asChild variant="outline">
                   <a

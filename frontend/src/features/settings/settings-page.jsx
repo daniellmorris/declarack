@@ -1,3 +1,4 @@
+import ConfigurationStorage from "./configuration-storage";
 import ConfigurationSnippets from "./configuration-snippets";
 import ConfigurationReview from "./configuration-review";
 import ConfigurationHistory from "./configuration-history";
@@ -68,7 +69,7 @@ export default function SettingsPage({ api, saved, initialPath }) {
       setSourceFile("");
       setStatus({
         message:
-          "Source configuration read. Use Reload configuration to apply it to the running system.",
+          "Configuration read. Activate saved changes to update the running system.",
       });
     } catch (error) {
       setStatus({ error: error.message });
@@ -85,8 +86,9 @@ export default function SettingsPage({ api, saved, initialPath }) {
       const result = await api("v1/settings/reload", "POST", {
         revision: next.revision,
       });
-      setConfig(next);
-      setContent(next.yaml);
+      const active = await api("v1/settings");
+      setConfig(active);
+      setContent(active.yaml);
       setSourceFile("");
       await saved();
       setStatus({ message: result.message });
@@ -249,7 +251,7 @@ export default function SettingsPage({ api, saved, initialPath }) {
             disabled={busy || dirty || Boolean(review)}
             onClick={readSource}
           >
-            Read source files
+            {config?.managed ? "Read configuration" : "Read source files"}
           </Button>
           {config?.creatable && (
             <Button
@@ -272,14 +274,27 @@ export default function SettingsPage({ api, saved, initialPath }) {
               onClick={reloadSource}
             >
               <RefreshCw aria-hidden="true" />
-              Reload configuration
+              {config?.managed
+                ? "Activate configuration"
+                : "Reload configuration"}
             </Button>
           )}
         </div>
+        {config?.managed && (
+          <ConfigurationStorage
+            key={config.revision}
+            config={config}
+            api={api}
+            disabled={busy || dirty || Boolean(newFile) || Boolean(review)}
+            setBusy={setBusy}
+            changed={readSource}
+            activated={saved}
+          />
+        )}
         {snippetsOpen && <ConfigurationSnippets />}
         {dirty && (
           <Alert>
-            Save or discard your draft before reloading configuration from disk.{" "}
+            Save or discard your draft before activating saved configuration.{" "}
             <Button
               variant="outline"
               disabled={busy || Boolean(review)}
@@ -296,12 +311,12 @@ export default function SettingsPage({ api, saved, initialPath }) {
         {config?.directory && (
           <>
             <Alert>
-              {config.files.length} YAML files merged in filename order.
-              Mappings merge recursively; later scalar/list values replace
-              earlier values. Select a source file to edit it, review and save
-              the file, then Reload configuration. The merged preview is
-              read-only. A writable mount and DECLARACK_CONFIG_EDIT=1 enable
-              editing.
+              {config.files.length} YAML documents merged in filename order.
+              Mappings merge recursively; later lists and scalars replace
+              earlier values.
+              {config.managed
+                ? " Select a document, review and save it to the database, then activate configuration. A writable source mount is needed only when write-back is enabled."
+                : " Select a source file, save it, then reload. A writable mount and DECLARACK_CONFIG_EDIT=1 enable editing."}
             </Alert>
             <label className="grid gap-2 text-sm">
               Configuration source

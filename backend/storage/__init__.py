@@ -3,6 +3,7 @@
 import atexit
 import os
 import threading
+from contextlib import contextmanager
 from pathlib import Path
 
 from alembic import command
@@ -176,6 +177,19 @@ class Storage:
         with self.engine.begin() as connection:
             config.attributes["connection"] = connection
             command.upgrade(config, "head")
+
+    @contextmanager
+    def transaction(self):
+        """Acquire SQLite's writer reservation before reads can become stale."""
+        with self.engine.connect() as connection, connection.begin():
+            if self.url.get_backend_name() == "sqlite":
+                # Python's autocommit=False opens a fresh deferred transaction.
+                # No statements have run on this new connection yet; replace it
+                # with IMMEDIATE so concurrent writers wait rather than fail
+                # while upgrading a read snapshot to a write transaction.
+                connection.exec_driver_sql("ROLLBACK")
+                connection.exec_driver_sql("BEGIN IMMEDIATE")
+            yield connection
 
     def documents(self, namespace, scope="__default__"):
         from backend.storage.documents import Documents

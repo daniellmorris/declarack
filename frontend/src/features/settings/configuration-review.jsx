@@ -6,7 +6,7 @@ import {
   Card,
   Textarea,
 } from "../../components/ui/primitives";
-function Diff({ value }) {
+export function Diff({ value }) {
   return (
     <>
       <pre
@@ -85,7 +85,9 @@ export default function ConfigurationReview({
       </details>
       <p className="text-sm text-muted-foreground">
         {review.local
-          ? "Saving writes the source file. Reload configuration applies it separately."
+          ? review.managed
+            ? "Saving stores a database revision. Activate configuration applies it separately."
+            : "Saving writes the source file. Reload configuration applies it separately."
           : "Saving uses this storage provider’s existing publication workflow."}
       </p>
       <div className="row-actions">

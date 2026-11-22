@@ -31,6 +31,7 @@ Declarack process on port 9081, then restart it with the folder:
 
 ```sh
 DECLARACK_CONFIG=/tmp/declarack-tutorial-config \
+DECLARACK_CONFIG_FORCE_LOAD=1 \
 DECLARACK_CONFIG_EDIT=1 \
 DECLARACK_DATA=/tmp/declarack-tutorial-data \
 DECLARACK_PASSWORD='choose-a-local-tutorial-password' \

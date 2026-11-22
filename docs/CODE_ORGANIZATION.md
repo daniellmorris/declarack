@@ -131,3 +131,8 @@ checks retain monitoring definitions and execution, and batches retain bounded f
 `backend/configuration/environments.py` projects structured environment forms into
 source-file drafts for the shared configuration editor. The dedicated frontend
 settings page is `features/settings/environment-editor.jsx`.
+
+`configuration/managed.py` owns immutable YAML document revisions and saved/active
+database pointers. `configuration/writeback.py` handles journal recovery and local
+file publication. Storage write transactions reserve the SQLite writer before
+reading state; PostgreSQL uses normal transactional locking.

@@ -67,3 +67,12 @@ test('navigation editor exposes assigned links and root-only tools',async()=>{
  const root=renderToString(React.createElement(Navigation,{...props,id:'root'}));
  assert.match(root,/>Settings<\/option>/);
 });
+test('database configuration panel distinguishes saved and active revisions',async()=>{
+ const Storage=(await vite.ssrLoadModule('/src/features/settings/configuration-storage.jsx')).default;
+ const config={revision:'saved-1234567890',active_revision:'active-1234567890',pending_activation:true,write_back:false};
+ const html=renderToString(React.createElement(Storage,{config,api:async()=>({}),setBusy:()=>{},changed:()=>{},activated:()=>{},disabled:false}));
+ assert.match(html,/Saved changes are waiting for activation/);
+ assert.match(html,/GUI edits stay in the database/);
+ assert.match(html,/Review import from files/);
+ assert.match(html,/Export documents/);
+});

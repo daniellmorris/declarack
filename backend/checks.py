@@ -135,7 +135,7 @@ class CheckEngine:
         self.thread = None
 
     def db(self):
-        return self.storage.engine.begin()
+        return self.storage.transaction()
 
     def sync(self, db, definitions):
         db.execute(delete(checks).where(checks.c.id.not_in(list(definitions))))

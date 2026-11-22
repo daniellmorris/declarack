@@ -54,6 +54,8 @@ export default function EnvironmentEditor({ api, saved }) {
   async function read(identifier = id || "root") {
     const data = await api("v1/settings/environments");
     setCatalog(data);
+    if (data.managed)
+      setReloadRevision(data.pending_activation ? data.revision : null);
     select(data, identifier);
     return data;
   }
@@ -102,7 +104,7 @@ export default function EnvironmentEditor({ api, saved }) {
       </div>
       <p className="mb-4 text-muted-foreground">
         Arrange Home and environment navigation. Review the generated source
-        changes, save, then reload to apply.
+        changes, save, then activate to apply.
       </p>
       {error && (
         <Alert variant="destructive" role="alert">
@@ -323,12 +325,15 @@ export default function EnvironmentEditor({ api, saved }) {
                     revision: reloadRevision,
                   });
                   await saved();
+                  await read(id);
                   setMessage(result.message);
                   setReloadRevision(null);
                 })
               }
             >
-              Reload configuration
+              {catalog.managed
+                ? "Activate configuration"
+                : "Reload configuration"}
             </Button>
           )}
         </Card>

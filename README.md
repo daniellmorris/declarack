@@ -1,5 +1,12 @@
 # Declarack
 
+Configuration is database-managed: files seed the first startup, GUI edits are
+reviewed and saved, and **Activate configuration** makes a saved revision active.
+Optional `DECLARACK_CONFIG_FORCE_LOAD=1` imports files at each startup;
+`DECLARACK_CONFIG_WRITE_BACK=1` writes them before GUI activation. Both default to
+off. See [storage and configuration ownership](docs/STORAGE.md#active-system-configuration).
+
+
 **Administration interfaces, defined in configuration.**
 
 Declarack turns connections, operations, and YAML definitions into a working admin
