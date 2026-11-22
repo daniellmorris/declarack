@@ -19,6 +19,19 @@ jobs:
   test:
     name: Application tests
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: declarack_test
+          POSTGRES_PASSWORD: disposable-storage-test
+          POSTGRES_DB: declarack_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U declarack_test -d declarack_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DECLARACK_TEST_POSTGRES_URL: postgresql+psycopg://declarack_test:disposable-storage-test@localhost:5432/declarack_test
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

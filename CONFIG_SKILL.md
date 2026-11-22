@@ -28,6 +28,7 @@ accessed, request the relevant configuration/schema instead of inventing fields.
 | Environments, target grouping and scheduled checks | [docs/ENVIRONMENTS_AND_CHECKS.md](https://github.com/daniellmorris/declarack/blob/main/docs/ENVIRONMENTS_AND_CHECKS.md) |
 | Generic forms, dynamic selectors and workflows | [docs/FRAMEWORK_WORKFLOWS.md](https://github.com/daniellmorris/declarack/blob/main/docs/FRAMEWORK_WORKFLOWS.md) |
 | Git stack sources and registry credentials | [docs/REGISTRIES_AND_GIT_SOURCES.md](https://github.com/daniellmorris/declarack/blob/main/docs/REGISTRIES_AND_GIT_SOURCES.md) |
+| Database setup and storage migration | [docs/STORAGE.md](https://github.com/daniellmorris/declarack/blob/main/docs/STORAGE.md) |
 | Runnable HTTP API tutorial | [examples/tutorial-api](https://github.com/daniellmorris/declarack/tree/main/examples/tutorial-api) |
 | Built-in capabilities and executor contracts | [backend/adapters](https://github.com/daniellmorris/declarack/tree/main/backend/adapters) |
 
@@ -59,7 +60,7 @@ real deployment destinations. Stay within the user's requested setup scope.
 - **Application source:** a managed application's Compose YAML and its saved
   stack/project source. This is different from Declarack's own system config.
 - **Runtime state:** saved application-source metadata, checks, operation history
-  and configuration revisions. Persist the data directory for those features.
+  and configuration revisions. Persist the selected database for those features (SQLite by default, or PostgreSQL).
 
 Prefer a configuration folder for editable installations. `DECLARACK_CONFIG`
 selects one file or a recursively merged folder. Every fragment needs its root

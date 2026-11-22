@@ -45,7 +45,7 @@ class ComposeTests(unittest.TestCase):
         self.save()
         base = Path(self.temp.name) / "targets/local/compose/web"
         self.assertEqual((base / "compose.yaml").read_text(), YAML)
-        self.assertEqual(json.loads((base / "source.json").read_text())["yaml"], YAML)
+        self.assertEqual(self.workflow.source_store(self.target).get_json("web")["yaml"], YAML)
         preview = self.execute("preview", name="web")
         self.assertEqual(preview["yaml"], RESOLVED)
         self.assertIn("full-secret-value", preview["yaml"])
@@ -56,6 +56,8 @@ class ComposeTests(unittest.TestCase):
         legacy = {**self.target, "_storage": None}
         self.assertEqual(self.workflow.storage(legacy), Path(self.temp.name).resolve() / "compose")
         self.assertEqual((base / "compose.yaml").stat().st_mode & 0o777, 0o600)
+        (base / "compose.yaml").unlink()
+        self.assertEqual(self.workflow.location(self.target,"web",self.workflow.source(self.target,"web")).read_text(),YAML)
 
     def test_discovery_all_json_does_not_read_host_config_paths(self):
         self.cli.return_value = json.dumps([{"Name": "web", "Status": "exited(1)", "ConfigFiles": "/host/private/compose.yml"}])
@@ -166,7 +168,7 @@ class ComposeTests(unittest.TestCase):
                 self.assertNotIn("--volumes", command)
                 self.assertNotIn("-v", command)
                 self.assertNotIn("--remove-orphans", command)
-        self.assertTrue((self.workflow.storage(self.target) / "web/source.json").is_file())
+        self.assertTrue(self.workflow.source_store(self.target).get_json("web"))
 
     def test_source_and_environment_changes_reject_stale_preview(self):
         digest = self.review()

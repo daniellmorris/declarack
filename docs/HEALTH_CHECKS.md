@@ -19,8 +19,8 @@ persisted state/history. Outbound notifications are not implemented.
 
 ## Persisted checks
 
-Definitions live in system YAML. `checks.sqlite` under the controller data directory
-stores current state, recent results and operator pauses. The Checks page provides
+Definitions live in system YAML. The [shared database](STORAGE.md) stores current
+state, recent results and operator pauses (SQLite by default, or PostgreSQL). The Checks page provides
 Run now, Pause, Resume and dedicated history pages. A browser does not need to stay
 open for the controller's scheduler to run.
 

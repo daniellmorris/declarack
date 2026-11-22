@@ -109,7 +109,7 @@ before changing your Compose service or data-volume mapping.
    - **Compose editor** stores the YAML in Declarack.
    - **Mounted folder** loads `docker-compose.yml` or `docker-compose.yaml` from a directory relative to the mounted source root. Enter `.` to use the root.
    - **Git repository (HTTPS / SSH)** supports branches, tags and commit IDs across Git providers, with target-scoped credential references. See [registry credentials and Git sources](docs/REGISTRIES_AND_GIT_SOURCES.md).
-   - **GitHub tag** loads the Compose path from an `owner/repository` and tag. For private repositories, enter a username and a PAT with read access to repository contents. Declarack stores the source metadata and encrypted PAT in its SQLite volume. The Source page shows the saved repository, tag, Compose path, token status, and last deployed commit. A blank PAT retains the saved credential for the same repository and username. Clear the username to remove the saved credential.
+   - **GitHub tag** loads the Compose path from an `owner/repository` and tag. For private repositories, enter a username and a PAT with read access to repository contents. Declarack stores the source metadata and encrypted PAT in its configured database. The Source page shows the saved repository, tag, Compose path, token status, and last deployed commit. A blank PAT retains the saved credential for the same repository and username. Clear the username to remove the saved credential.
 2. Save the source and preview it. For GitHub, the preview displays the exact commit. Use **Validate** to run `docker stack config`.
 3. Choose **Deploy** and confirm. Declarack checks the preview against the current Compose file and Git commit, then runs `docker stack deploy`. Check the stack’s service and task views while Swarm converges.
 
@@ -172,7 +172,7 @@ The main YAML is Declarack's **system configuration**: it controls connections, 
 
 The original single-manager setup works without a config file. To use configured targets, start with [dashboard.example.yaml](dashboard.example.yaml), mount it as `/etc/declarack/dashboard.yaml`, and set `DECLARACK_CONFIG=/etc/declarack/dashboard.yaml`. Mount the sockets and credential files referenced by that config. Use `auth.password_file` for a mounted password secret or set `DECLARACK_PASSWORD` for development.
 
-The example enables standalone Docker. Add a Swarm manager, an SSH host, or an upstream HTTP API as another target. Swarm never uses SSH to reach workers. SSH host metrics require `python3` on the remote Linux host and an OpenSSH-format identity readable by the dashboard. Enable `stacks`, `configs`, and `secrets` in each applicable Swarm target. The same YAML renderer serves configured targets and single-manager installs. Use `legacy_workspace: <swarm-target-id>` to associate pre-existing saved stacks and bookmark routes with that target. Other targets keep stack sources in separate subdirectories of the data volume. Declarack creates a target’s SQLite store when a source is first saved.
+The example enables standalone Docker. Add a Swarm manager, an SSH host, or an upstream HTTP API as another target. Swarm never uses SSH to reach workers. SSH host metrics require `python3` on the remote Linux host and an OpenSSH-format identity readable by the dashboard. Enable `stacks`, `configs`, and `secrets` in each applicable Swarm target. The same YAML renderer serves configured targets and single-manager installs. Use `legacy_workspace: <swarm-target-id>` to associate pre-existing saved stacks and bookmark routes with that target. Other targets keep source records in separate logical database scopes. SQLite is the default; PostgreSQL is optional. See [storage and migration](docs/STORAGE.md).
 
 The app discovers built-in adapters in `/app/backend/adapters` and additional packages in `/etc/declarack/adapters` or `DECLARACK_ADAPTER_DIR`. Mount additional adapters read-only and restart to load them. An adapter can register a connection, operation executor, and optional YAML files with operations and features. See the [architecture writeup](ARCHITECTURE.md) for the boundaries and the existing `backend/adapters/` packages for the actual config schema.
 
@@ -321,3 +321,7 @@ See [configuration editing and recovery](docs/CONFIG_FOLDERS.md#reviewed-edits-a
 For AI-assisted setup, load [CONFIG_SKILL.md](CONFIG_SKILL.md): a portable guide
 for creating, validating and applying Declarack configuration. Contributors and
 coding agents should start with [AGENTS.md](AGENTS.md).
+
+Persistence defaults to a local SQLite database. PostgreSQL is available through
+a database URL or mounted URL secret. Existing installations need an explicit
+[storage import](docs/STORAGE.md); both backends currently support one active controller.

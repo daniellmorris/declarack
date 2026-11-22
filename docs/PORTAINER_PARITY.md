@@ -133,7 +133,7 @@ Portainer reference: [stack sources, deployment options and GitOps](https://docs
 | Capability | Declarack | Actual scope / remaining gap |
 | --- | --- | --- |
 | Inline YAML, mounted folder, GitHub source | Covered | Stack workflow separates source settings from deployment. |
-| Private GitHub username/PAT | Covered | Source metadata and encrypted token are persisted in the target's SQLite store; redeploy retrieves the saved source and credential. Persistence requires the data directory and encryption key. |
+| Private GitHub username/PAT | Covered | Source metadata and encrypted token/key are target-scoped records in the shared SQLite/PostgreSQL database; redeploy retrieves the saved source and credential. See storage migration guidance. |
 | Arbitrary Git ref/branch/provider support | Partial | Current checkout resolves tags (`refs/tags/<tag>`); do not advertise general ref support. |
 | Deploy/update/remove/replace, selected volume cleanup, orphan cleanup | Covered | Reviewed source digest, deployment and cleanup workflow. |
 | Stack services/tasks/networks/configs/secrets/volume references | Covered | Related-resource views distinguish ownership/references; declared volume references are not physical node inventory. |

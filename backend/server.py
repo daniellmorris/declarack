@@ -6,6 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from flask import Flask, jsonify, request, send_from_directory
+from sqlalchemy.exc import SQLAlchemyError
 from waitress import serve
 
 from backend.adapter_registry import discover
@@ -23,8 +24,9 @@ from backend.configuration_store import (
 from backend.configuration_types import read_credential
 from backend.dashboard_core import Dashboard
 from backend.errors import ConfigError, OperationError
+from backend.runtime_settings import data_directory
 
-DATA = runtime.context.data
+DATA = data_directory()
 from backend.ssh_transport import isolated_tunnels
 
 DEMO = setting("DECLARACK_MODE") == "demo"
@@ -68,6 +70,12 @@ def handle_api_error(error):
 @app.errorhandler(OperationError)
 def handle_operation_error(error):
     return jsonify(error=str(error)), error.status
+
+
+@app.errorhandler(SQLAlchemyError)
+def database_unavailable(error):
+    app.logger.error('Database storage error: %s',type(error).__name__)
+    return jsonify(error='Database operation failed. Check storage connectivity and server logs.'),503
 
 
 @app.get("/api/v1/targets")
@@ -369,11 +377,8 @@ if __name__ == "__main__":
     if not DEMO and not PASSWORD:
         raise SystemExit("Set DECLARACK_PASSWORD or run with DECLARACK_MODE=demo.")
     if DASHBOARD is None:
-        runtime.stacks.cipher = runtime.stacks.init()
         DASHBOARD = load_dashboard()
         runtime.context.legacy_target = DASHBOARD.targets["local"][1]
-    elif DASHBOARD.legacy_workspace:
-        runtime.stacks.cipher = runtime.stacks.init()
     runtime.lifecycle.ensure_cleanup(DASHBOARD)
     check_engine().start()
     serve(app, host=os.environ.get("HOST", "127.0.0.1"), port=int(os.environ.get("PORT", "8080")),

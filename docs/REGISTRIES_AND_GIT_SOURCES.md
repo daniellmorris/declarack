@@ -100,15 +100,15 @@ not an automatic GitOps reconciler or webhook integration.
 ## Persistence and redeploy
 
 The saved Swarm source record stores `git_url`, `ref`, `git_path` and the
-`credential` profile ID in the target-scoped SQLite stack store under the data
-directory. It stores the last deployed commit too. New general Git sources do
+`credential` profile ID in target-scoped documents in the [shared database](STORAGE.md). It stores the last deployed commit too. New general Git sources do
 not copy the referenced token/key into that database. Redeploy reads the saved
 metadata, resolves that target's current profile and reads its mounted files.
-Persist the data directory to retain saved source records; keep configuration
+Persist the configured database to retain saved source records; keep configuration
 and secret mounts available after container replacement.
 
 The older **GitHub tag** source remains supported. Its username/PAT storage still
-uses the existing encrypted per-stack token and target encryption key. New Git
+uses an encrypted per-stack token and target encryption key, both retained in
+the configured database (and copied by legacy import). New Git
 sources use reusable file-backed references instead.
 
 General Git sources are currently offered for **Swarm stacks**. Standalone

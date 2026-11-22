@@ -138,5 +138,5 @@ targets:
                 self.assertEqual(source["tag"], target)
                 self.assertTrue(source["hasToken"])
                 self.assertNotIn("token", source)
-            self.assertTrue((Path(directory) / "declarack.sqlite").is_file())
-            self.assertTrue((Path(directory) / "targets" / "staging" / "declarack.sqlite").is_file())
+            self.assertTrue((Path(directory) / "state.sqlite").is_file())
+            self.assertFalse((Path(directory) / "targets" / "staging" / "declarack.sqlite").exists())

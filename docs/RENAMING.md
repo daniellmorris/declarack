@@ -14,7 +14,7 @@ separate framework package to install.
 | Runtime variable prefix | `DECLARACK_` |
 | Default config/adapter/CLI credential directory | `/etc/declarack` |
 | Compose service / logical data volume | `declarack` / `declarack-data` |
-| New stack database | `declarack.sqlite` |
+| Current database | `state.sqlite` by default, or PostgreSQL; legacy stack databases require import |
 | Action request header | `X-Declarack-Action: 1` |
 | New job labels / names | `io.declarack.worker-job`, `declarack-*` |
 
@@ -29,12 +29,12 @@ are present, the explicit `DECLARACK_*` value wins, including an empty value.
 New deployment templates use only the new names. Docker Compose's own substitution
 now expects the new names; backend fallbacks do not rewrite your Compose `.env` file.
 
-Within a reused data directory, Declarack opens an existing `swarmdeck.sqlite` when
-`declarack.sqlite` does not exist. It does not copy, rename, or merge active SQLite
-files. New data directories create `declarack.sqlite`. Preserve `credential.key`
-alongside the database to retain access to saved encrypted GitHub PATs. If both
-database names exist, the current name wins; investigate before combining data.
-Compose source folders retain their layout and existing target IDs.
+Current releases use the [shared storage service](STORAGE.md), defaulting to
+`state.sqlite`. Stop the controller and explicitly import an old data directory
+before using it. Legacy import reads `swarmdeck.sqlite` when `declarack.sqlite`
+does not exist, copies encrypted PATs and `credential.key` into database documents,
+and preserves the original files. If both old names exist, `declarack.sqlite` wins;
+investigate before combining data. Target IDs continue to determine source scopes.
 
 Browser preferences are copied from old keys when a matching new key is absent.
 The legacy action header remains accepted during upgrades; new clients send the

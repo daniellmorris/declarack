@@ -76,6 +76,7 @@ nav:
       - System configuration: docs/CONFIGURATION.md
       - Configuration folders: docs/CONFIG_FOLDERS.md
       - Registry credentials and Git sources: docs/REGISTRIES_AND_GIT_SOURCES.md
+      - Database storage and migration: docs/STORAGE.md
       - Targets, environments and checks: docs/ENVIRONMENTS_AND_CHECKS.md
       - Custom pages: docs/CUSTOM_PAGES.md
       - Tables, bulk actions and charts: docs/TABLES_BULK_AND_CHARTS.md

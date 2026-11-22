@@ -5,13 +5,11 @@ import io
 import json
 import os
 import re
-import sqlite3
 import subprocess
 import tarfile
 import tempfile
 import threading
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import closing
 from contextvars import copy_context
 from pathlib import Path
 from urllib.error import HTTPError, URLError
@@ -19,7 +17,7 @@ from urllib.parse import quote, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 import yaml
-from cryptography.fernet import Fernet, InvalidToken
+from cryptography.fernet import InvalidToken
 
 from backend.adapters.docker.credentials import docker_config
 from backend.adapters.docker.validation import (
@@ -30,12 +28,13 @@ from backend.adapters.docker.validation import (
     valid_name,
     within,
 )
+from backend.adapters.swarm.source_store import StackSources
 from backend.api_support import ApiError
-from backend.compatibility import database_path
 from backend.configuration_types import UniqueKeys
 from backend.errors import ConfigError
 from backend.sources.git import checkout as checkout_git
 from backend.sources.git import definition as git_definition
+from backend.storage import get_storage
 
 
 class GitHubRedirect(HTTPRedirectHandler):
@@ -49,24 +48,18 @@ class GitHubRedirect(HTTPRedirectHandler):
 
 
 class StackService:
-    def __init__(self, context, client, jobs):
+    def __init__(self, context, client, jobs, storage=None):
         self.context, self.client, self.jobs = context, client, jobs
+        self.storage=storage or (lambda:get_storage(self.context.data))
         self.lock = threading.Lock()
         self.deploy_lock = threading.Lock()
         self.deploy_locks = {}
-        self.cipher = None
 
-    def storage_path(self):
-        target = self.context.current_target.get()
-        return (
-            self.context.data / "targets" / target["_storage"]
-            if target and target.get("_storage")
-            else self.context.data
-        )
+    def source_store(self,directory=None):
+        return StackSources(get_storage(directory) if directory is not None else self.storage(),self.context.current_target.get())
 
     def feature_cipher(self):
-        with self.lock:
-            return self.init(self.storage_path())
+        with self.lock:return self.source_store().cipher()
 
     def stack_lock(self):
         target = self.context.current_target.get()
@@ -76,38 +69,11 @@ class StackService:
         with self.lock:
             return self.deploy_locks.setdefault(key, threading.Lock())
 
-    def init(self, directory=None):
-        directory = directory or self.context.data
-        directory.mkdir(mode=0o700, parents=True, exist_ok=True)
-        with closing(sqlite3.connect(database_path(directory))) as db, db:
-            db.execute("""CREATE TABLE IF NOT EXISTS stacks (
-                name TEXT PRIMARY KEY, source TEXT NOT NULL, token BLOB,
-                deployed TEXT, commit_sha TEXT
-            )""")
-        keyfile = directory / "credential.key"
-        try:
-            with open(
-                keyfile, "xb", opener=lambda path, flags: os.open(path, flags, 0o600)
-            ) as key:
-                key.write(Fernet.generate_key())
-        except FileExistsError:
-            pass
-        return Fernet(keyfile.read_bytes())
+    def init(self,directory=None):
+        return self.source_store(directory).cipher()
 
-    def records(self, name=None):
-        if (
-            self.context.current_target.get()
-            and not database_path(self.storage_path()).exists()
-        ):
-            return [] if name is None else None
-        with closing(sqlite3.connect(database_path(self.storage_path()))) as db, db:
-            if name is None:
-                return db.execute(
-                    "SELECT name,source,deployed,commit_sha,token IS NOT NULL FROM stacks ORDER BY name"
-                ).fetchall()
-            return db.execute(
-                "SELECT source,token FROM stacks WHERE name=?", (name,)
-            ).fetchone()
+    def records(self,name=None):
+        return self.source_store().records(name)
 
     def stack_sources(self):
         return {
@@ -127,9 +93,6 @@ class StackService:
         self.client.manager()
         valid_name(name)
         body = body or {}
-        cipher = (
-            self.feature_cipher() if self.context.current_target.get() else self.cipher
-        )
         mode = body.get("type")
         saved_token = None
         if mode == "editor":
@@ -174,19 +137,14 @@ class StackService:
             if token and not user:
                 raise ApiError("Enter a GitHub username with the PAT.")
             if token:
-                saved_token = cipher.encrypt(token.encode())
+                saved_token = self.feature_cipher().encrypt(token.encode())
             elif user and current:
                 old = json.loads(current[0])
                 if old.get("repo") == repo and old.get("user") == user:
                     saved_token = current[1]
         else:
             raise ApiError("Choose a stack source.")
-        with closing(sqlite3.connect(database_path(self.storage_path()))) as db, db:
-            db.execute(
-                """INSERT INTO stacks (name,source,token) VALUES (?,?,?)
-                          ON CONFLICT(name) DO UPDATE SET source=excluded.source, token=excluded.token""",
-                (name, json.dumps(source), saved_token),
-            )
+        self.source_store().save(name,source,saved_token)
         return {"ok": True}
 
     def github_get(self, url, token, limit):
@@ -216,8 +174,6 @@ class StackService:
             token = (
                 (
                     self.feature_cipher()
-                    if self.context.current_target.get()
-                    else self.cipher
                 )
                 .decrypt(encrypted)
                 .decode()
@@ -570,14 +526,7 @@ class StackService:
                         "commit": sha,
                     }
                 output = self.deploy_stack(name, mode, compose.parent, content, clear)
-                with (
-                    closing(sqlite3.connect(database_path(self.storage_path()))) as db,
-                    db,
-                ):
-                    db.execute(
-                        "UPDATE stacks SET deployed=strftime('%Y-%m-%dT%H:%M:%SZ','now'), commit_sha=? WHERE name=?",
-                        (sha, name),
-                    )
+                self.source_store().deployed(name,sha)
                 return {
                     "output": output or "Docker accepted the deployment.",
                     "commit": sha,

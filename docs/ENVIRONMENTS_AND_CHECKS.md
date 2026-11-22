@@ -64,12 +64,11 @@ create/edit check fragments in Settings, save them, then reload configuration.
 They are backed up and deployed using the same workflow as the rest of the config.
 There is no separate database copy of check definitions or check builder UI.
 
-**Runtime monitoring state lives in `checks.sqlite` under `DECLARACK_DATA`**
-(`/data` in the standard container deployment). Mount this directory on a persistent
-volume. SQLite stores current state, consecutive result counters, last collection,
-last successful collection, next due time, operator pauses, and recent results.
-Restarting with the same configuration and data volume preserves this information.
-A lost volume loses history and runtime pauses, not YAML definitions.
+**Runtime monitoring state lives in the shared database**: `/data/state.sqlite`
+by default, or configured PostgreSQL. It stores current state, consecutive result
+counters, last collection/success, next due time, operator pauses and recent results.
+Persist the database to retain this information; YAML definitions remain separate.
+See [storage setup and legacy import](STORAGE.md).
 
 The scheduler runs in the backend, even when no browser is open. Each check is
 scheduled again from completion time. A missed interval during downtime is not

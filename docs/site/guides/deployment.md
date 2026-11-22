@@ -28,17 +28,17 @@ Metrics remain on demand by default. Worker SSH is not part of Swarm collection.
 
 | State | Location / requirement |
 | --- | --- |
-| System configuration | Mounted file/folder or the chosen deployment-managed source |
-| Stack/Compose source metadata and credentials | Controller data directory, including per-target subdirectories |
-| Credential encryption key | `credential.key` alongside source databases |
-| Check state/history and operator pauses | `checks.sqlite` under the data directory |
-| Operation records | `operation-runs.sqlite` and associated local lock directory |
+| System configuration | Mounted file/folder or chosen deployment-managed source |
+| Stack/Compose sources, checks, operations and configuration revisions | Shared database: SQLite `/data/state.sqlite` by default, or configured PostgreSQL |
+| Git/registry and installation credential references | Mounted files or Docker secrets |
 | Table preferences | Browser storage; separate from server backups |
 
-Preserve target IDs when moving saved source metadata. Back up the full data
-volume and configuration together. Stop the controller or use a consistent SQLite
-backup method rather than copying active database files independently. Retain the
-credential key with encrypted records; the database alone cannot recover saved PATs.
+[Database setup, legacy import and backend transfer](../docs/STORAGE.md) explains
+what is stored, how to upgrade previous installations, and what remains external.
+Back up the database, system configuration and operator-managed mounts together.
+Stop SQLite writers or use a consistent SQLite backup method; use PostgreSQL
+backup tools for PostgreSQL. The legacy encryption keys are included in the new
+database, alongside the encrypted source credentials.
 
 ## Configuration storage choices
 
@@ -51,7 +51,7 @@ it. Their bootstrap requirements and edit restrictions are in the
 
 ## One controller for local persisted services
 
-Checks and operation plans are process-owned with local SQLite state. Do not treat
+Checks and operation plans are process-owned, with SQLite or PostgreSQL storage. Do not treat
 multiple controllers sharing a data volume as a distributed scheduler or queue.
 A backend restart marks abandoned plans interrupted when inspected; it does not
 resume them automatically. Inspect resources and run metadata before retrying.

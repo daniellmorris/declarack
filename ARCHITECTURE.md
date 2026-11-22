@@ -148,7 +148,7 @@ Use one authoritative configuration source per installation. The core exposes th
 | Git | Open a pull request and apply the merged revision through deployment |
 | Swarm config | Create a versioned config and update the dashboard service to mount it at the same path |
 
-Validate the expected revision before saving. Credentials stay in mounted secrets. A Swarm config can reference an already mounted secret for authentication. Swarm config storage manages the system configuration, not all application state. Current GUI-managed stack sources and encrypted PATs still use SQLite plus a local credential key; saved Compose sources also use the data directory. Persist that directory when using these workflows. A fully stateless source-management mode remains an architectural goal.
+Validate the expected revision before saving. Credentials stay in mounted secrets. A Swarm config can reference an already mounted secret for authentication. Swarm config storage manages the system configuration, not all application state. GUI-managed sources, legacy encrypted PATs/keys, checks and history use the shared SQLAlchemy persistence service: SQLite by default or PostgreSQL. Adapters use namespaced documents; Compose inline files are reconstructed locally. Persist the selected database. See [storage](docs/STORAGE.md) for explicit upgrade/import and execution boundaries. A fully stateless source-management mode remains an architectural goal.
 
 ## Adoption
 

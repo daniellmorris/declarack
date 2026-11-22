@@ -1,0 +1,79 @@
+"""Current framework tables. Migration revisions retain their own schema snapshots."""
+
+from sqlalchemy import (
+    Column,
+    Float,
+    Index,
+    Integer,
+    LargeBinary,
+    MetaData,
+    String,
+    Table,
+    Text,
+)
+
+metadata = MetaData()
+documents = Table(
+    "documents",
+    metadata,
+    Column("namespace", String(128), primary_key=True),
+    Column("scope", String(128), primary_key=True),
+    Column("name", String(512), primary_key=True),
+    Column("content", LargeBinary, nullable=False),
+    Column("media_type", String(128), nullable=False),
+    Column("revision", String(64), nullable=False),
+    Column("updated", Float, nullable=False),
+)
+snapshots = Table(
+    "configuration_snapshots",
+    metadata,
+    Column("id", String(32), primary_key=True),
+    Column("source", String(64), nullable=False),
+    Column("revision", String(128)),
+    Column("created", Float),
+    Column("reason", Text),
+    Column("files", Text),
+)
+Index("configuration_snapshots_source_created", snapshots.c.source, snapshots.c.created)
+checks = Table(
+    "checks",
+    metadata,
+    Column("id", String(128), primary_key=True),
+    Column("revision", String(64)),
+    Column("state", String(32)),
+    Column("paused", Integer, nullable=False, server_default="0"),
+    Column("failures", Integer, nullable=False, server_default="0"),
+    Column("successes", Integer, nullable=False, server_default="0"),
+    Column("checked", Float),
+    Column("last_success", Float),
+    Column("next_run", Float, nullable=False, server_default="0"),
+    Column("message", Text),
+)
+check_history = Table(
+    "check_history",
+    metadata,
+    Column("sequence", Integer, primary_key=True, autoincrement=True),
+    Column("id", String(128)),
+    Column("checked", Float),
+    Column("ok", Integer),
+    Column("state", String(32)),
+    Column("transition", Integer),
+    Column("message", Text),
+    Column("duration_ms", Integer),
+)
+Index("check_history_id", check_history.c.id, check_history.c.sequence)
+runs = Table(
+    "operation_runs",
+    metadata,
+    Column("id", String(32), primary_key=True),
+    Column("target", String(128)),
+    Column("resource", Text),
+    Column("status", String(32)),
+    Column("started", Float),
+    Column("finished", Float),
+    Column("metadata", Text),
+    Column("steps", Text),
+    Column("recovery", Text),
+    Column("result", Text),
+    Column("error", Text),
+)

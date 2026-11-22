@@ -50,7 +50,7 @@ history and last-success information appear on the detail page.
 </figure>
 
 Definitions live in YAML. Runtime results, current state and operator pauses live
-in `checks.sqlite` under the data directory. The tutorial's `/tmp` data path is for
+in the shared database (`state.sqlite` under the data directory by default). The tutorial's `/tmp` data path is for
 local training; use a persistent deployment volume for production.
 
 ## 3. Trigger and recover from failure

@@ -53,6 +53,9 @@ product-facing text.
 
 ## Verification and documentation
 
+Storage changes must pass the shared SQLite/PostgreSQL contracts using a disposable
+database; see [storage verification](docs/STORAGE.md#storage-verification).
+
 Run checks appropriate to the change; install development dependencies only when
 needed. The complete application checks, from the repository root, are:
 

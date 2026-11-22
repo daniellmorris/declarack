@@ -26,10 +26,14 @@ class RenameCompatibility(unittest.TestCase):
             with closing(sqlite3.connect(previous)) as db, db:
                 db.execute('CREATE TABLE stacks (name TEXT PRIMARY KEY, source TEXT NOT NULL, token BLOB, deployed TEXT, commit_sha TEXT)')
                 db.execute('INSERT INTO stacks(name,source) VALUES (?,?)',('web','{"type":"editor","yaml":"services: {}"}'))
-            cipher=server.runtime.stacks.init(root)
-            key=(root/'credential.key').read_bytes()
-            encrypted=cipher.encrypt(b'test-credential')
+            from cryptography.fernet import Fernet
+
+            from backend.storage import Storage
+            from backend.storage.transfer import import_legacy
+            key=Fernet.generate_key();(root/'credential.key').write_bytes(key)
+            encrypted=Fernet(key).encrypt(b'test-credential')
             with closing(sqlite3.connect(previous)) as db, db: db.execute('UPDATE stacks SET token=? WHERE name=?',(encrypted,'web'))
+            storage=Storage(root,allow_legacy=True);import_legacy(storage,root);storage.engine.dispose()
             with patch.object(server.runtime.context,'data',root):
                 self.assertEqual(server.runtime.stacks.records()[0][0],'web')
                 self.assertEqual(server.runtime.stacks.init(root).decrypt(server.runtime.stacks.records('web')[1]),b'test-credential')

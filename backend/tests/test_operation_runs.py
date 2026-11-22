@@ -4,8 +4,11 @@ import time
 import unittest
 from tempfile import TemporaryDirectory
 
+from sqlalchemy import insert
+
 from backend.errors import OperationError
 from backend.operation_runs import RunStore, Step
+from backend.storage.schema import runs
 
 
 def wait(store,id):
@@ -47,7 +50,7 @@ class OperationRuns(unittest.TestCase):
     def test_orphaned_execution_is_interrupted_not_retried(self):
         id='a'*32
         with self.store.db() as db:
-            db.execute('INSERT INTO runs VALUES(?,?,?,?,?,?,?,?,?,?,?)',(id,'host','source','running',1,None,json.dumps({'backup_name':'retained-backup'}),json.dumps([{'id':'stop','status':'running'}]),'[]','null',None))
+            db.execute(insert(runs).values(id=id,target='host',resource='source',status='running',started=1,metadata=json.dumps({'backup_name':'retained-backup'}),steps=json.dumps([{'id':'stop','status':'running'}]),recovery='[]',result='null'))
         result=self.store.get(id)
         self.assertEqual(result['status'],'interrupted');self.assertEqual(result['steps'][0]['status'],'interrupted')
         self.assertEqual(RunStore(self.directory.name).get(id)['status'],'interrupted')

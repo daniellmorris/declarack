@@ -865,7 +865,9 @@ These configure the process/deployment, not arbitrary interpolation in system YA
 | `HOST` | Python default `127.0.0.1`; runtime image sets `0.0.0.0` |
 | `PORT` | `8080` |
 | `DOCKER_SOCKET` | `/var/run/docker.sock`; generated target and settings-socket fallback |
-| `DECLARACK_DATA` | `/data`; persistent application source/credential state |
+| `DECLARACK_DATA` | `/data`; default SQLite database and local working files/locks |
+| `DECLARACK_DATABASE_URL` | Optional SQLite or PostgreSQL connection URL |
+| `DECLARACK_DATABASE_URL_FILE` | Mounted single-line URL file; mutually exclusive with the URL variable |
 | `DECLARACK_STACK_ROOT` | `/stacks`; mounted application source-folder root |
 | `DECLARACK_COMPOSE_HOST_ROOT` | Unset; opt-in mapping for viewing reported host Compose files |
 | `DECLARACK_AGENT_IMAGE` | Empty; fallback image for Swarm jobs |
@@ -908,28 +910,28 @@ are separate. Keep the data volume when you rely on GUI-managed sources.
 
 | State | Current storage |
 | --- | --- |
-| Swarm stack source metadata, last deployment/commit | `declarack.sqlite` under the target's data directory |
-| GitHub stack PAT | Encrypted token column in that SQLite database |
-| PAT encryption key | `credential.key` alongside the database |
-| Standalone Compose source definition | `compose/<project>/source.json` under target data directory |
-| Saved inline Compose YAML | Managed project directory under the same Compose source store |
-| Mounted-folder source files | Configured/mounted `stack_root`; not copied into system YAML |
+| Stack source metadata, last deployment/commit and legacy encrypted PATs | Target-scoped documents in the shared database |
+| Legacy PAT encryption key | Binary document in the same database |
+| Saved Compose source definitions and inline YAML | Target-scoped database documents; working YAML materialized locally |
+| Checks, operation records and configuration revisions | Framework database tables |
+| Mounted-folder source files | Configured/mounted `stack_root`; external to the database |
 | Table density, columns, main page size | Browser local storage |
-| Terminal sessions and inventory snapshots | In-memory/session state, not durable history |
+| Terminal sessions and inventory snapshots | In-memory/session state |
 
-Configured Docker targets normally use `DECLARACK_DATA/targets/<target-id>`.
-`legacy_workspace` keeps that target's existing state at the data root and bridges
-old bookmarks; it must name a configured Swarm target. Startup also enables
-`overview`, `stacks`, `configs`, and `secrets` on that legacy target. Renaming a target
-changes its normal storage namespace; it is not an automatic data migration.
+SQLite defaults to `/data/state.sqlite`; PostgreSQL can be selected through
+`DECLARACK_DATABASE_URL` or `DECLARACK_DATABASE_URL_FILE`. See
+[database storage and migration](STORAGE.md) before upgrading an existing data
+volume. The import preserves historical source records and credential keys.
 
-Swarm stack sources support inline YAML, mounted folders, and GitHub source
-metadata. GitHub metadata includes repository, `tag`, username, and Compose path;
-redeploy retrieves the saved encrypted PAT and fetches GitHub again. The current
-checkout resolves `refs/tags/<tag>`: arbitrary branch/ref support should not be
-assumed from a generic “ref” description. The PAT is stored in the source database,
-not as a Docker-secret reference, and the encryption key is stored alongside it.
-Back up the database and key together if keeping those sources.
+Named targets normally have separate logical database scopes. `legacy_workspace`
+uses the default legacy scope and bridges old bookmarks; it must name a configured
+Swarm target. Renaming target IDs does not automatically move stored records.
+
+Swarm sources support inline YAML, mounted folders, general HTTPS/SSH Git sources
+with branch/tag/commit refs, and legacy GitHub-tag sources. General Git stores
+credential references; legacy PAT records remain encrypted in database documents.
+See [source retrieval and credentials](REGISTRIES_AND_GIT_SOURCES.md) for exact
+storage, authentication and deployment behavior.
 
 Standalone Compose currently supports saved inline and mounted-folder sources;
 it does not have the GitHub-backed stack source workflow. Reported Docker Compose
@@ -937,8 +939,8 @@ file paths are discovery metadata until explicitly viewed through `host_root` or
 saved as a source. Lifecycle actions require saved sources and fresh preview digests.
 
 Swarm config-backed **system settings** do not make all Declarack application state
-stateless. GUI-managed stack sources/PATs and saved Compose sources still need their
-data directory. External source management can reduce that state, but the current
+stateless. GUI-managed stack sources/PATs and saved Compose sources still need a persisted
+database. External source management can reduce that state, but the current
 implementation does not reconstruct all saved source metadata from Swarm configs.
 
 ## Adapter packages and extension boundaries

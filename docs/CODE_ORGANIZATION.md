@@ -118,3 +118,9 @@ and revision-history components.
 extraction from the Swarm adapter. Docker deployment credential profiles live in
 `backend/adapters/docker/credentials.py`, shared by image pulls, Compose CLI
 commands, Swarm deploys and service edits. UI fields remain adapter YAML.
+
+`backend/storage/` owns SQLAlchemy Core connections, Alembic migrations, versioned
+documents, and explicit legacy-import/backend-transfer commands. Framework stores
+and adapter source repositories use it; adapters receive `services["storage"]`.
+`runtime_settings.py` owns the data-directory setting independently of Docker.
+See [storage setup and boundaries](STORAGE.md) for SQLite/PostgreSQL behavior.

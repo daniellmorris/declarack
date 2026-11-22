@@ -19,6 +19,8 @@ from backend.adapters_support import MAX_OUTPUT
 from backend.compatibility import setting
 from backend.errors import ConfigError, OperationError
 from backend.ssh_transport import docker_socket
+from backend.storage import get_storage
+from backend.storage.documents import scope_key
 
 PROJECT = "com.docker.compose.project"
 ACTIONS = {"list", "inspect", "resources", "host_source", "save", "preview", "validate", "up", "stop", "start", "restart", "down"}
@@ -93,11 +95,12 @@ class Compose:
     def command(self, target):
         return ["docker", "--host", "unix://" + docker_socket(target), "compose"]
 
-    def sources(self, target):
-        root = self.storage(target)
-        if not root.exists():
-            return {}
-        return {path.parent.name: json.loads(path.read_text()) for path in root.glob("*/source.json")}
+    def source_store(self,target):
+        storage=self.services['storage']() if 'storage' in self.services else get_storage(Path(setting('DECLARACK_DATA','/data')))
+        return storage.documents('docker.compose',scope_key(target))
+
+    def sources(self,target):
+        return {row['name']:json.loads(bytes(row['content'])) for row in self.source_store(target).list()}
 
     def source(self, target, name):
         source = self.sources(target).get(name)
@@ -107,7 +110,9 @@ class Compose:
 
     def location(self, target, name, source):
         if source["type"] == "inline":
-            return self.storage(target) / name / "compose.yaml"
+            path=self.storage(target)/name/'compose.yaml'
+            atomic_write(path,source['yaml'])
+            return path
         root = Path(target.get("stack_root", setting("DECLARACK_STACK_ROOT", "/stacks"))).resolve()
         folder = within(root, source["folder"])
         return within(folder, source.get("path") or "compose.yaml")
@@ -302,7 +307,7 @@ class Compose:
                         raise OperationError("Mounted Compose file is inaccessible in the dashboard filesystem.", 409)
                 else:
                     raise OperationError("Choose inline or mountedfolder source.")
-                atomic_write(self.storage(target) / name / "source.json", json.dumps(source))
+                self.source_store(target).put_json(name,source)
                 return {"name": name, "saved": True, **source}
             if action == "inspect":
                 entry = next((row for row in self.inventory(target)["items"] if row["name"] == name), {"name": name, "saved": False})

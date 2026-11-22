@@ -91,8 +91,8 @@ server. The global **Operations** page lists recent runs and displays step resul
 recovery failures and metadata. APIs are `GET /api/v1/runs` and
 `GET /api/v1/runs/<id>` under the existing application authentication.
 
-Records live in `DATA/operation-runs.sqlite` alongside resource/run lock files.
-Persist the configured data directory to retain them. The latest 1,000 terminal
+Records live in the [shared database](STORAGE.md). Resource/run lock files remain
+local to the runtime data directory. Persist the database to retain records. The latest 1,000 terminal
 records are retained, and the list returns the latest 100. Step results are bounded
 at 128 KiB. A resource lock serializes plans against the same daemon/container,
 including aliases targeting the same engine; it does not lock external Docker CLI

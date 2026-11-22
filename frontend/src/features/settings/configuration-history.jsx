@@ -59,9 +59,9 @@ export default function ConfigurationHistory({
       ) : (
         <>
           <p className="text-sm text-muted-foreground">
-            Keeps up to {history?.limit || 20} local source snapshots in the
-            data directory. Restore loads one file into a draft; review and save
-            it before reloading.
+            Keeps up to {history?.limit || 20} source snapshots in the
+            configured database. Restore loads one file into a draft; review and
+            save it before reloading.
           </p>
           {!path ? (
             <p>Select a source file to view its revisions.</p>

@@ -1,12 +1,12 @@
 """Deployment settings and request-local target context for Docker integrations."""
 
 import os
-import tempfile
 from contextlib import contextmanager
 from contextvars import ContextVar
 from pathlib import Path
 
 from backend.compatibility import setting
+from backend.runtime_settings import data_directory
 
 
 class DockerContext:
@@ -15,12 +15,7 @@ class DockerContext:
         self.socket = os.environ.get("DOCKER_SOCKET", "/var/run/docker.sock")
         self.legacy_target = None
         self.stack_root = Path(setting("DECLARACK_STACK_ROOT", "/stacks")).resolve()
-        self.demo_directory = tempfile.TemporaryDirectory() if self.demo else None
-        self.data = Path(
-            self.demo_directory.name
-            if self.demo
-            else setting("DECLARACK_DATA", "/data")
-        )
+        self.data = data_directory()
         self.agent_image = setting("DECLARACK_AGENT_IMAGE", "")
         self.host_metrics = setting("DECLARACK_HOST_METRICS") == "1"
         self.metrics_disk_path = setting("DECLARACK_HOST_DISK_PATH", "/etc")

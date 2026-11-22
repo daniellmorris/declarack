@@ -217,8 +217,8 @@ Saving writes the file; **Reload configuration** applies it separately.
 Authentication and legacy-workspace changes can require a restart.
 
 **Revision history** keeps up to 20 source snapshots per local configuration
-source in `configuration-history.sqlite` under `DECLARACK_DATA` (default
-`/data`). Persist that directory to retain history across container replacement.
+source in the shared database (`/data/state.sqlite` by default, or PostgreSQL). Persist
+that database to retain history across container replacement; see [storage](STORAGE.md).
 History begins with the first save through the reviewed editor, including the
 pre-edit content. External edits and integration-wizard writes are not independently
 recorded. Source snapshots include all current YAML files, but restore operates

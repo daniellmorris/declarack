@@ -12,12 +12,13 @@ from backend.adapters.swarm.workflows import SwarmWorkflows
 from backend.api_support import ApiError
 from backend.demo_data import demo_docker
 from backend.errors import ConfigError
+from backend.storage import get_storage
 
 context = DockerContext()
 client = DockerClient(context)
 jobs = NodeJobs(context, client)
 resources = DockerResources(context, client)
-stacks = StackService(context, client, jobs)
+stacks = StackService(context, client, jobs, storage=lambda: get_storage(context.data))
 workflows = SwarmWorkflows(context, client, resources, stacks)
 lifecycle = IntegrationLifecycle(context, jobs)
 app = legacy_routes(resources, stacks, jobs)
@@ -84,6 +85,7 @@ def execution_services(operation_runs):
         "agent_run": node_agent.run,
         "swarm_exec": jobs.configured_worker,
         "operation_runs": operation_runs,
+        "storage": lambda: get_storage(context.data),
         "docker_log_text": client.log_text,
     }
     if context.demo:
