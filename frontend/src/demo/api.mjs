@@ -1,0 +1,282 @@
+import {
+  clone,
+  configuration,
+  fail,
+  initialState,
+  parse,
+  publicConfig,
+  stringify,
+} from "./state.mjs";
+import { operation } from "./operations.mjs";
+
+const revision = (state) => `demo-${state.revision}`;
+const activeRevision = (state) => `demo-${state.activeRevision}`;
+const sameRevision = (state, body) => {
+  if (body.revision !== revision(state))
+    fail("Configuration changed. Read configuration again.", 409);
+};
+function settings(state) {
+  return {
+    config: configuration(state.files),
+    yaml: stringify(configuration(state.files)),
+    files: clone(state.files),
+    revision: revision(state),
+    active_revision: activeRevision(state),
+    managed: true,
+    local: true,
+    editable: true,
+    writable: true,
+    reloadable: true,
+    directory: true,
+    pending_activation: state.revision !== state.activeRevision,
+    source_path: "Browser demo (local only)",
+    path: "Browser demo",
+    provider: "demo",
+    write_back: false,
+    publishable: false,
+  };
+}
+function draftFiles(state, body) {
+  if (body.path) {
+    if (!/^[a-zA-Z0-9][a-zA-Z0-9_.-]*\.ya?ml$/.test(body.path))
+      fail("Use a YAML filename without directories.");
+    const exists = state.files.some((f) => f.path === body.path);
+    if (Boolean(body.existing) !== exists)
+      fail("Configuration document changed.", 409);
+    return exists
+      ? state.files.map((f) =>
+          f.path === body.path ? { path: f.path, yaml: body.yaml } : clone(f),
+        )
+      : [...clone(state.files), { path: body.path, yaml: body.yaml }];
+  }
+  return [{ path: "dashboard.yaml", yaml: body.yaml }];
+}
+async function digest(value) {
+  const bytes = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(JSON.stringify(value)),
+  );
+  return [...new Uint8Array(bytes)]
+    .map((x) => x.toString(16).padStart(2, "0"))
+    .join("");
+}
+async function review(state, body) {
+  sameRevision(state, body);
+  const files = draftFiles(state, body),
+    config = configuration(files);
+  publicConfig(config);
+  const old = configuration(state.files);
+  const sections = [
+    "targets",
+    "features",
+    "operations",
+    "pages",
+    "environments",
+    "credentials",
+  ].map((section) => ({
+    section,
+    added: Object.keys(config[section] || {}).filter(
+      (k) => !Object.hasOwn(old[section] || {}, k),
+    ),
+    removed: Object.keys(old[section] || {}).filter(
+      (k) => !Object.hasOwn(config[section] || {}, k),
+    ),
+    changed: Object.keys(config[section] || {}).filter(
+      (k) =>
+        Object.hasOwn(old[section] || {}, k) &&
+        JSON.stringify(config[section][k]) !== JSON.stringify(old[section][k]),
+    ),
+  }));
+  const text =
+    "--- saved\n+++ draft\n" +
+    (state.files.find((f) => f.path === body.path)?.yaml || "")
+      .split("\n")
+      .map((l) => "-" + l)
+      .join("\n") +
+    "\n" +
+    body.yaml
+      .split("\n")
+      .map((l) => "+" + l)
+      .join("\n");
+  return {
+    revision: revision(state),
+    digest: await digest({ revision: revision(state), files }),
+    path: body.path || "dashboard.yaml",
+    existing: body.existing !== false,
+    changed: JSON.stringify(files) !== JSON.stringify(state.files),
+    warnings: [
+      "Browser simulation: validation is limited to the demo schema. No Python adapters, commands or connections are executed. Do not enter real credentials.",
+    ],
+    sections,
+    source_diff: { text },
+    effective_diff: { text },
+    merged_yaml: stringify(config),
+    local: true,
+    managed: true,
+    save_label: "Save configuration",
+  };
+}
+function references(config, id) {
+  const refs = [];
+  for (const [key, t] of Object.entries(config.targets || {})) {
+    if (t.credential === id) refs.push("Target " + key);
+    if (t.ssh_tunnel?.credential === id) refs.push("Tunnel " + key);
+    if (t.git_credentials?.includes(id)) refs.push("Git " + key);
+    if (Object.values(t.registry_credentials || {}).includes(id))
+      refs.push("Registry " + key);
+  }
+  if (config.auth?.credential === id) refs.push("Login authentication");
+  return refs;
+}
+export async function handle(state, path, method = "GET", body = {}) {
+  if (path === "v1/demo/reset" && method === "POST") {
+    Object.assign(state, initialState());
+    return { ok: true };
+  }
+  if (path === "v1/targets" && method === "GET")
+    return publicConfig(state.active);
+  if (path === "v1/settings" && method === "GET") return settings(state);
+  if (path === "v1/settings/review" && method === "POST")
+    return review(state, body);
+  if (path === "v1/settings/changes/save" && method === "POST") {
+    const checked = await review(state, body);
+    if (body.digest !== checked.digest)
+      fail("The reviewed draft changed. Review it again.", 409);
+    state.history.unshift({
+      id: revision(state),
+      created: Date.now() / 1000,
+      reason: "Browser demo save",
+      paths: state.files.map((f) => f.path),
+      files: clone(state.files),
+    });
+    state.history = state.history.slice(0, 20);
+    state.files = draftFiles(state, body);
+    state.revision++;
+    return {
+      ...settings(state),
+      path: body.path || "dashboard.yaml",
+      ok: true,
+      message: "Saved in this browser only.",
+    };
+  }
+  if (path === "v1/settings/reload" && method === "POST") {
+    sameRevision(state, body);
+    const config = configuration(state.files);
+    publicConfig(config);
+    state.active = config;
+    state.activeRevision = state.revision;
+    return { ok: true, ...settings(state) };
+  }
+  if (path === "v1/settings/files/validate" && method === "POST") {
+    await review(state, body);
+    return { ok: true };
+  }
+  if (path === "v1/settings/validate" && method === "POST") {
+    publicConfig(parse(body.yaml));
+    return { ok: true };
+  }
+  if (path === "v1/settings/test" && method === "POST")
+    fail(
+      "Connection tests require a real Declarack backend. This demo never connects to targets.",
+      409,
+    );
+  if (path === "v1/settings/export" && method === "GET")
+    return {
+      files: clone(state.files),
+      yaml: stringify(configuration(state.files)),
+      revision: revision(state),
+    };
+  if (path === "v1/settings/history" && method === "GET")
+    return {
+      supported: true,
+      revisions: state.history.map(({ files: _files, ...rest }) => rest),
+      limit: 20,
+    };
+  const history = path.match(/^v1\/settings\/history\/([^/]+)\/draft$/);
+  if (history && method === "POST") {
+    const entry = state.history.find((h) => h.id === history[1]);
+    const file = entry?.files.find((f) => f.path === body.path);
+    if (!file) fail("Snapshot unavailable.", 404);
+    return {
+      ...file,
+      existing: state.files.some((f) => f.path === file.path),
+      revision: revision(state),
+    };
+  }
+  if (path === "v1/settings/credentials" && method === "GET") {
+    const config = configuration(state.files);
+    return {
+      ...settings(state),
+      files: state.files.map((f) => f.path),
+      credentials: Object.entries(config.credentials || {}).map(
+        ([id, profile]) => ({
+          id,
+          profile,
+          owners: state.files
+            .filter((f) => Object.hasOwn(parse(f.yaml).credentials || {}, id))
+            .map((f) => f.path),
+          references: references(config, id),
+        }),
+      ),
+    };
+  }
+  if (path === "v1/settings/credentials/review" && method === "POST") {
+    sameRevision(state, body);
+    const config = configuration(state.files),
+      exists = Object.hasOwn(config.credentials || {}, body.id);
+    if (!/^[a-zA-Z0-9_-]+$/.test(body.id)) fail("Use a stable credential ID.");
+    if (Boolean(body.create) === exists)
+      fail("Credential changed. Read credentials again.", 409);
+    if (body.remove && references(config, body.id).length)
+      fail("Remove credential references first.", 409);
+    const owners = state.files.filter((f) =>
+      Object.hasOwn(parse(f.yaml).credentials || {}, body.id),
+    );
+    if (owners.length > 1)
+      fail("Consolidate this credential into one document.", 409);
+    const path = owners[0]?.path || body.path || "15-credentials.yaml",
+      source = state.files.find((f) => f.path === path);
+    const document = source ? parse(source.yaml) : {};
+    document.credentials ||= {};
+    if (body.remove) delete document.credentials[body.id];
+    else {
+      if (!["ssh", "basic", "token"].includes(body.profile?.type))
+        fail("Choose a credential type.");
+      document.credentials[body.id] = clone(body.profile);
+    }
+    const draft = {
+      revision: revision(state),
+      path,
+      existing: Boolean(source),
+      yaml: stringify(document),
+    };
+    return {
+      draft,
+      review: await review(state, draft),
+      remove: Boolean(body.remove),
+    };
+  }
+  if (path === "v1/runs" && method === "GET")
+    return { runs: clone(state.runs), limit: 100 };
+  if (path === "v1/checks" && method === "GET")
+    return { checks: [], enabled: false };
+  const match = path.match(/^v1\/targets\/([^/]+)\/operations\/([^/]+)\/run$/);
+  if (match && method === "POST") {
+    const result = operation(
+      state,
+      decodeURIComponent(match[1]),
+      decodeURIComponent(match[2]),
+      body,
+    );
+    return { result };
+  }
+  if (path === "v1/settings/integrations" && method === "GET")
+    fail(
+      "Adding connections requires the real backend. You can customize simulated targets in configuration.",
+      501,
+    );
+  fail(
+    "This API workflow is unavailable in the browser demo. No server was contacted.",
+    501,
+  );
+}

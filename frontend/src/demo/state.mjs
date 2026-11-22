@@ -1,0 +1,283 @@
+import seed from "./seed.json" with { type: "json" };
+import { parseDocument, stringify } from "yaml";
+
+export const clone = (value) => structuredClone(value);
+export function fail(message, status = 400) {
+  throw Object.assign(new Error(message), { status });
+}
+export function parse(text) {
+  if (typeof text !== "string" || text.length > 500000)
+    fail("Provide a YAML document under 500 KB.");
+  const document = parseDocument(text, { uniqueKeys: true });
+  if (document.errors.length) fail(document.errors[0].message);
+  const value = document.toJS({ maxAliasCount: 100 });
+  if (!value || typeof value !== "object" || Array.isArray(value))
+    fail("Configuration must be a mapping.");
+  return value;
+}
+export function merge(left, right) {
+  for (const [key, value] of Object.entries(right)) {
+    if (["__proto__", "prototype", "constructor"].includes(key))
+      fail("Unsupported configuration key.");
+    left[key] =
+      value && typeof value === "object" && !Array.isArray(value)
+        ? merge(
+            left[key] &&
+              typeof left[key] === "object" &&
+              !Array.isArray(left[key])
+              ? left[key]
+              : {},
+            value,
+          )
+        : clone(value);
+  }
+  return left;
+}
+export function configuration(files) {
+  return [...files]
+    .sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
+    .reduce((result, file) => merge(result, parse(file.yaml)), {});
+}
+export function publicConfig(config) {
+  for (const target of Object.values(config.targets || {})) {
+    if (!["docker_socket", "ssh", "http"].includes(target.connection))
+      fail("Unsupported demo connection type.");
+    if (target.credential && !config.credentials?.[target.credential])
+      fail("Unknown credential profile.");
+  }
+  const operations = { ...seed.operations, ...config.operations };
+  const definitions = { ...seed.features, ...config.features };
+  const targets = Object.entries(config.targets || {}).map(([id, target]) => {
+    const provider =
+      target.connection === "docker_socket"
+        ? target.swarm
+          ? "docker_swarm"
+          : "docker_standalone"
+        : target.connection === "ssh"
+          ? "ssh"
+          : "http";
+    const features = (target.features || []).map((key) => {
+      const info = definitions[key];
+      if (!info) fail(`Unknown feature: ${key}`);
+      const inputs = (name) => {
+        const binding = operations[name]?.bindings?.[provider];
+        if (!binding) fail(`Operation ${name} is unavailable for ${provider}.`);
+        return binding.inputs || {};
+      };
+      const feature = {
+        ...clone(info),
+        id: key,
+        inputs: inputs(info.operation),
+        workflow: clone(info.workflow_by_provider?.[provider] || info.workflow),
+        group: info.group_by_provider?.[provider] || info.group,
+        manual: Boolean(info.manual || operations[info.operation]?.on_demand),
+        actions: (info.actions || [])
+          .filter((a) => operations[a.operation]?.bindings?.[provider])
+          .map((a) => ({ ...clone(a), inputs: inputs(a.operation) })),
+      };
+      if (!operations[info.selector?.operation]?.bindings?.[provider])
+        delete feature.selector;
+      return feature;
+    });
+    return { id, label: target.label || id, provider, features };
+  });
+  if (!targets.length) fail("Keep at least one demo target configured.");
+  const pages = Object.entries(config.pages || {}).map(([id, page]) => {
+    const sources = Object.fromEntries(
+      Object.entries(page.sources || {}).map(([key, source]) => {
+        if (!config.targets[source.target])
+          fail(`Unknown page target: ${source.target}`);
+        return [
+          key,
+          {
+            ...clone(source),
+            inputs: source.inputs || {},
+            manual: Boolean(
+              source.manual || operations[source.operation]?.on_demand,
+            ),
+          },
+        ];
+      }),
+    );
+    const defaults = Object.keys(sources);
+    const dependencies = (item) => {
+      const names = item.sources || defaults;
+      if (!names.length || names.some((key) => !sources[key]))
+        fail("Page references an unknown source.");
+      return names;
+    };
+    return {
+      id,
+      title: page.title,
+      description: page.description || "",
+      sources,
+      cards: (page.cards || []).map((card) => ({
+        ...clone(card),
+        sources: dependencies(card),
+      })),
+      panels: (page.panels || []).map((panel) => ({
+        ...clone(panel),
+        sources: dependencies(panel),
+        limit: panel.limit || 8,
+      })),
+      charts: (page.charts || []).map((chart) => ({
+        ...clone(chart),
+        sources: dependencies(chart),
+        limit: chart.limit || 100,
+      })),
+      refresh_interval: page.refresh_interval || 0,
+    };
+  });
+  const environments = Object.entries({ root: {}, ...config.environments }).map(
+    ([id, value]) => {
+      const pagesHere =
+        value.pages || (id === "root" ? pages.map((p) => p.id) : []);
+      const targetIds = value.targets || [];
+      if (targetIds.some((key) => !config.targets[key]))
+        fail("Environment references an unknown target.");
+      if (pagesHere.some((key) => !config.pages?.[key]))
+        fail("Environment references an unknown page.");
+      return {
+        id,
+        label: value.label || (id === "root" ? "Home" : id),
+        targets: targetIds,
+        pages: pagesHere,
+        batches: [],
+        navigation: value.navigation || [
+          ...(id === "root"
+            ? ["environments", "targets", "checks", "operations"].map(
+                (item) => ({ item }),
+              )
+            : []),
+          ...pagesHere.map((page) => ({ page })),
+          ...(id === "root" ? [{ item: "settings" }] : []),
+        ],
+      };
+    },
+  );
+  return {
+    targets,
+    pages,
+    environments,
+    batches: [],
+    settings: true,
+    legacy_workspace: null,
+  };
+}
+export function initialState() {
+  return {
+    version: 1,
+    files: [{ path: "dashboard.yaml", yaml: stringify(seed.config) }],
+    active: clone(seed.config),
+    revision: 1,
+    activeRevision: 1,
+    history: [],
+    runs: [],
+    resources: Object.fromEntries(
+      Object.keys(seed.config.targets).map((id) => [id, resourceSeed(id)]),
+    ),
+  };
+}
+export function resourceSeed(id) {
+  const resources = clone(seed.resources);
+  resources.containers = [
+    ...resources.containers,
+    {
+      Id: "a".repeat(64),
+      Names: ["/inventory-api"],
+      Image: "example/api:2.8.1",
+      State: "running",
+      Status: "Up 2 hours (healthy)",
+      SizeRw: 12582912,
+      Ports: [],
+    },
+    {
+      Id: "b".repeat(64),
+      Names: ["/nightly-backup"],
+      Image: "alpine:3.21",
+      State: "exited",
+      Status: "Exited (0) 4 hours ago",
+      SizeRw: 1048576,
+      Ports: [],
+    },
+  ];
+  resources.images = [
+    {
+      Id: "sha256:" + "c".repeat(64),
+      RepoTags: ["alpine:3.21"],
+      Size: 8388608,
+      Created: 1735689600,
+      Containers: 1,
+    },
+    {
+      Id: "sha256:" + "d".repeat(64),
+      RepoTags: ["example/api:2.8.1"],
+      Size: 157286400,
+      Created: 1735689600,
+      Containers: 1,
+    },
+  ];
+  resources.volumes = [
+    {
+      Name: "app-data",
+      Driver: "local",
+      Mountpoint: "/var/lib/docker/volumes/app-data/_data",
+      Labels: {},
+      Scope: "local",
+      size_bytes: 268435456,
+    },
+    {
+      Name: "backups",
+      Driver: "local",
+      Mountpoint: "/var/lib/docker/volumes/backups/_data",
+      Labels: {},
+      Scope: "local",
+      size_bytes: 1610612736,
+    },
+  ];
+  resources.configs = [
+    {
+      ID: "e".repeat(25),
+      Spec: { Name: "nginx.conf", Data: btoa("server { listen 80; }") },
+      CreatedAt: "2026-01-01T00:00:00Z",
+    },
+  ];
+  resources.secrets = [
+    {
+      ID: "f".repeat(25),
+      Spec: { Name: "database-password" },
+      CreatedAt: "2026-01-01T00:00:00Z",
+    },
+  ];
+  resources.nodes = resources.nodes.slice(0, 2);
+  resources.tasks = resources.services.flatMap((service, index) =>
+    Array.from({ length: service.ServiceStatus.DesiredTasks }, (_, slot) => ({
+      ID: String(100 + index * 100 + slot).padStart(25, "0"),
+      ServiceID: service.ID,
+      NodeID: resources.nodes[slot % 2].ID,
+      Slot: slot + 1,
+      Status: {
+        State:
+          slot < service.ServiceStatus.RunningTasks ? "running" : "preparing",
+        ContainerStatus:
+          slot < service.ServiceStatus.RunningTasks
+            ? {
+                ContainerID: String(1000 + index * 100 + slot).padStart(
+                  64,
+                  "0",
+                ),
+              }
+            : {},
+      },
+      DesiredState: "running",
+    })),
+  );
+  resources.nodes.forEach((n, i) => {
+    n.Description.Hostname = `${id}-${i ? "worker" : "manager"}`;
+    n.Description.Engine = { EngineVersion: "27.5.1" };
+    n.Description.Resources = { NanoCPUs: 4000000000, MemoryBytes: 8589934592 };
+  });
+  return resources;
+}
+export const definitions = seed;
+export { stringify };

@@ -1,0 +1,200 @@
+# Synthetic browser playground. No real connections are made.
+targets:
+  swarm_a:
+    connection: docker_socket
+    socket: /var/run/docker.sock
+    swarm: true
+    label: Production Swarm A
+    features:
+      - overview
+      - services
+      - nodes
+      - stacks
+      - tasks
+      - networks
+      - containers
+      - volumes
+      - configs
+      - secrets
+      - host_metrics
+  swarm_b:
+    connection: docker_socket
+    socket: /var/run/docker.sock
+    swarm: true
+    label: Production Swarm B
+    features:
+      - overview
+      - services
+      - nodes
+      - stacks
+      - tasks
+      - networks
+      - containers
+      - volumes
+      - configs
+      - secrets
+      - host_metrics
+  docker:
+    connection: docker_socket
+    socket: /var/run/docker.sock
+    swarm: false
+    label: Standalone Docker
+    features:
+      - containers
+      - networks
+      - volumes
+      - images
+      - disk_usage
+  ssh_host:
+    connection: ssh
+    host: demo.invalid
+    credential: demo_ssh
+    label: Example SSH host
+    features:
+      - host_metrics
+      - ssh_commands
+  prometheus:
+    connection: http
+    base_url: https://prometheus.example.invalid
+    label: Prometheus
+    features:
+      - prometheus.targets
+  grafana:
+    connection: http
+    base_url: https://grafana.example.invalid
+    label: Grafana
+    features:
+      - grafana.dashboards
+environments:
+  root:
+    label: Demo playground
+    pages:
+      - fleet
+  production:
+    label: Production
+    targets:
+      - swarm_a
+      - swarm_b
+  development:
+    label: Development
+    targets:
+      - docker
+      - ssh_host
+  monitoring:
+    label: Monitoring
+    targets:
+      - prometheus
+      - grafana
+pages:
+  fleet:
+    title: Fleet dashboard
+    description:
+      Interactive browser simulation. Changes stay in this browser; no
+      real infrastructure is connected.
+    sources:
+      a:
+        target: swarm_a
+        operation: swarm.services.list
+      b:
+        target: swarm_b
+        operation: swarm.services.list
+      docker:
+        target: docker
+        operation: containers.list
+    cards:
+      - label: Services across Swarms
+        value: $count(data.a) + $count(data.b)
+      - label: Running containers
+        value: $count(data.docker[State = "running"])
+    panels:
+      - title: Swarm A services
+        sources:
+          - a
+        rows: data.a
+        columns:
+          - label: Service
+            value: Spec.Name
+          - label: Replicas
+            value: $string(ServiceStatus.RunningTasks) & " / " & $string(ServiceStatus.DesiredTasks)
+credentials:
+  demo_ssh:
+    type: ssh
+    label: Example SSH profile (synthetic)
+    username: demo
+    private_key:
+      value: DEMO ONLY - not a usable SSH key
+    known_hosts:
+      value: demo.invalid ssh-ed25519 DEMO-ONLY
+operations:
+  prometheus.targets.read:
+    bindings:
+      http:
+        executor: http.request
+        path: /api/v1/targets
+        query:
+          state: active
+  grafana.dashboards.read:
+    bindings:
+      http:
+        executor: http.request
+        path: /api/search
+        query:
+          type: dash-db
+          limit: 1000
+          page: 1
+features:
+  prometheus.targets:
+    title: Scrape targets
+    group: Monitoring
+    operation: prometheus.targets.read
+    rows: data.activeTargets
+    columns:
+      - label: Job
+        value: labels.job
+      - label: Instance
+        value: labels.instance
+      - label: Health
+        value: health
+        badges:
+          up: active
+          down: destructive
+          unknown: muted
+      - label: Endpoint
+        value: scrapeUrl
+        truncate: true
+      - label: Last scrape
+        value: lastScrape
+      - label: Last error
+        value: lastError
+        truncate: true
+    environment:
+      cards:
+        - label: Targets
+          value: $count(data.activeTargets)
+        - label: Up
+          value: $count(data.activeTargets[health = "up"])
+        - label: Not up
+          value: $count(data.activeTargets[health != "up"])
+          tone: '$count(data.activeTargets[health != "up"]) > 0 ? "destructive" : null'
+  grafana.dashboards:
+    title: Dashboards
+    group: Monitoring
+    operation: grafana.dashboards.read
+    rows: $
+    columns:
+      - label: Title
+        value: title
+      - label: Folder
+        value: folderTitle
+      - label: UID
+        value: uid
+      - label: Tags
+        value: $join(tags, ", ")
+      - label: Grafana path
+        value: url
+        truncate: true
+    environment:
+      cards:
+        - label: Dashboards returned
+          value: $count($)
+          caption: '"First page, up to 1000 visible dashboards"'

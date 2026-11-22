@@ -67,6 +67,7 @@ nav:
       - Deployment and persistence: guides/deployment.md
       - Troubleshooting: guides/troubleshooting.md
       - Credential management: docs/CREDENTIALS.md
+      - Browser playground: docs/BROWSER_DEMO.md
       - Integration setup: docs/TEMPLATES_AND_DYNAMIC_FORMS.md
       - Volume browsing and SSH fleets: docs/VOLUME_BROWSER_AND_BATCHES.md
   - Tutorials:

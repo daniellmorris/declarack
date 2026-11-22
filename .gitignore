@@ -6,3 +6,5 @@ __pycache__/
 examples/multi-environment/runtime/
 .venv-docs/
 .docs-build/
+
+frontend/dist-demo/

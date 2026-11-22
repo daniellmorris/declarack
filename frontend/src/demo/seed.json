@@ -1,0 +1,6920 @@
+{
+  "config": {
+    "targets": {
+      "swarm_a": {
+        "connection": "docker_socket",
+        "socket": "/var/run/docker.sock",
+        "swarm": true,
+        "label": "Production Swarm A",
+        "features": [
+          "overview",
+          "services",
+          "nodes",
+          "stacks",
+          "tasks",
+          "networks",
+          "containers",
+          "volumes",
+          "configs",
+          "secrets",
+          "host_metrics"
+        ]
+      },
+      "swarm_b": {
+        "connection": "docker_socket",
+        "socket": "/var/run/docker.sock",
+        "swarm": true,
+        "label": "Production Swarm B",
+        "features": [
+          "overview",
+          "services",
+          "nodes",
+          "stacks",
+          "tasks",
+          "networks",
+          "containers",
+          "volumes",
+          "configs",
+          "secrets",
+          "host_metrics"
+        ]
+      },
+      "docker": {
+        "connection": "docker_socket",
+        "socket": "/var/run/docker.sock",
+        "swarm": false,
+        "label": "Standalone Docker",
+        "features": [
+          "containers",
+          "networks",
+          "volumes",
+          "images",
+          "disk_usage"
+        ]
+      },
+      "ssh_host": {
+        "connection": "ssh",
+        "host": "demo.invalid",
+        "credential": "demo_ssh",
+        "label": "Example SSH host",
+        "features": [
+          "host_metrics",
+          "ssh_commands"
+        ]
+      },
+      "prometheus": {
+        "connection": "http",
+        "base_url": "https://prometheus.example.invalid",
+        "label": "Prometheus",
+        "features": [
+          "prometheus.targets"
+        ]
+      },
+      "grafana": {
+        "connection": "http",
+        "base_url": "https://grafana.example.invalid",
+        "label": "Grafana",
+        "features": [
+          "grafana.dashboards"
+        ]
+      }
+    },
+    "environments": {
+      "root": {
+        "label": "Demo playground",
+        "pages": [
+          "fleet"
+        ]
+      },
+      "production": {
+        "label": "Production",
+        "targets": [
+          "swarm_a",
+          "swarm_b"
+        ]
+      },
+      "development": {
+        "label": "Development",
+        "targets": [
+          "docker",
+          "ssh_host"
+        ]
+      },
+      "monitoring": {
+        "label": "Monitoring",
+        "targets": [
+          "prometheus",
+          "grafana"
+        ]
+      }
+    },
+    "pages": {
+      "fleet": {
+        "title": "Fleet dashboard",
+        "description": "Interactive browser simulation. Changes stay in this browser; no real infrastructure is connected.",
+        "sources": {
+          "a": {
+            "target": "swarm_a",
+            "operation": "swarm.services.list"
+          },
+          "b": {
+            "target": "swarm_b",
+            "operation": "swarm.services.list"
+          },
+          "docker": {
+            "target": "docker",
+            "operation": "containers.list"
+          }
+        },
+        "cards": [
+          {
+            "label": "Services across Swarms",
+            "value": "$count(data.a) + $count(data.b)"
+          },
+          {
+            "label": "Running containers",
+            "value": "$count(data.docker[State = \"running\"])"
+          }
+        ],
+        "panels": [
+          {
+            "title": "Swarm A services",
+            "sources": [
+              "a"
+            ],
+            "rows": "data.a",
+            "columns": [
+              {
+                "label": "Service",
+                "value": "Spec.Name"
+              },
+              {
+                "label": "Replicas",
+                "value": "$string(ServiceStatus.RunningTasks) & \" / \" & $string(ServiceStatus.DesiredTasks)"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "credentials": {
+      "demo_ssh": {
+        "type": "ssh",
+        "label": "Example SSH profile (synthetic)",
+        "username": "demo",
+        "private_key": {
+          "value": "DEMO ONLY - not a usable SSH key"
+        },
+        "known_hosts": {
+          "value": "demo.invalid ssh-ed25519 DEMO-ONLY"
+        }
+      }
+    },
+    "operations": {
+      "prometheus.targets.read": {
+        "bindings": {
+          "http": {
+            "executor": "http.request",
+            "path": "/api/v1/targets",
+            "query": {
+              "state": "active"
+            }
+          }
+        }
+      },
+      "grafana.dashboards.read": {
+        "bindings": {
+          "http": {
+            "executor": "http.request",
+            "path": "/api/search",
+            "query": {
+              "type": "dash-db",
+              "limit": 1000,
+              "page": 1
+            }
+          }
+        }
+      }
+    },
+    "features": {
+      "prometheus.targets": {
+        "title": "Scrape targets",
+        "group": "Monitoring",
+        "operation": "prometheus.targets.read",
+        "rows": "data.activeTargets",
+        "columns": [
+          {
+            "label": "Job",
+            "value": "labels.job"
+          },
+          {
+            "label": "Instance",
+            "value": "labels.instance"
+          },
+          {
+            "label": "Health",
+            "value": "health",
+            "badges": {
+              "up": "active",
+              "down": "destructive",
+              "unknown": "muted"
+            }
+          },
+          {
+            "label": "Endpoint",
+            "value": "scrapeUrl",
+            "truncate": true
+          },
+          {
+            "label": "Last scrape",
+            "value": "lastScrape"
+          },
+          {
+            "label": "Last error",
+            "value": "lastError",
+            "truncate": true
+          }
+        ],
+        "environment": {
+          "cards": [
+            {
+              "label": "Targets",
+              "value": "$count(data.activeTargets)"
+            },
+            {
+              "label": "Up",
+              "value": "$count(data.activeTargets[health = \"up\"])"
+            },
+            {
+              "label": "Not up",
+              "value": "$count(data.activeTargets[health != \"up\"])",
+              "tone": "$count(data.activeTargets[health != \"up\"]) > 0 ? \"destructive\" : null"
+            }
+          ]
+        }
+      },
+      "grafana.dashboards": {
+        "title": "Dashboards",
+        "group": "Monitoring",
+        "operation": "grafana.dashboards.read",
+        "rows": "$",
+        "columns": [
+          {
+            "label": "Title",
+            "value": "title"
+          },
+          {
+            "label": "Folder",
+            "value": "folderTitle"
+          },
+          {
+            "label": "UID",
+            "value": "uid"
+          },
+          {
+            "label": "Tags",
+            "value": "$join(tags, \", \")"
+          },
+          {
+            "label": "Grafana path",
+            "value": "url",
+            "truncate": true
+          }
+        ],
+        "environment": {
+          "cards": [
+            {
+              "label": "Dashboards returned",
+              "value": "$count($)",
+              "caption": "\"First page, up to 1000 visible dashboards\""
+            }
+          ]
+        }
+      }
+    }
+  },
+  "features": {
+    "networks": {
+      "icon": "network",
+      "title": "Networks",
+      "operation": "networks.list",
+      "rows": "$",
+      "columns": [
+        {
+          "label": "Name",
+          "value": "Name",
+          "truncate": true
+        },
+        {
+          "label": "Driver",
+          "value": "Driver"
+        },
+        {
+          "label": "Scope",
+          "value": "Scope"
+        }
+      ],
+      "details": {
+        "title": "Name",
+        "operation": "networks.inspect",
+        "row_id": "Id",
+        "input": "id",
+        "fields": [
+          {
+            "label": "Name",
+            "value": "Name"
+          },
+          {
+            "label": "Driver",
+            "value": "Driver"
+          },
+          {
+            "label": "IPAM driver",
+            "value": "ipamDriver ? ipamDriver : IPAM.Driver"
+          },
+          {
+            "label": "Subnets",
+            "value": "subnets ? subnets : IPAM.Config"
+          },
+          {
+            "label": "Swarm services",
+            "value": "$join(services.name, \", \")"
+          },
+          {
+            "label": "Local endpoints",
+            "value": "containers ? containers : Containers"
+          }
+        ]
+      },
+      "group": "Swarm",
+      "actions": [
+        {
+          "label": "Remove network",
+          "operation": "networks.remove",
+          "row": {
+            "id": "Id"
+          },
+          "confirmation": "Remove this network? Docker will reject removal if endpoints are attached.",
+          "icon": "trash",
+          "help": "Remove this network? Docker will reject removal if endpoints are attached.",
+          "variant": "destructive",
+          "bulk": true
+        },
+        {
+          "label": "Connect container",
+          "operation": "networks.connect",
+          "icon": "network",
+          "help": "Connect a container using its full Docker ID.",
+          "row": {
+            "id": "Id"
+          },
+          "confirmation": "Change this container network attachment?"
+        },
+        {
+          "label": "Disconnect container",
+          "operation": "networks.disconnect",
+          "icon": "network",
+          "help": "Disconnect a container using its full Docker ID.",
+          "row": {
+            "id": "Id"
+          },
+          "confirmation": "Change this container network attachment?"
+        },
+        {
+          "label": "Inspect JSON",
+          "operation": "networks.raw",
+          "icon": "json",
+          "help": "Show the complete, unmasked Docker inspect response.",
+          "immediate": true,
+          "output": "json",
+          "row": {
+            "id": "Id"
+          }
+        },
+        {
+          "label": "Inspect JSON",
+          "operation": "networks.raw",
+          "icon": "json",
+          "help": "Show the complete, unmasked Docker inspect response.",
+          "immediate": true,
+          "output": "json",
+          "row": {
+            "id": "Id"
+          },
+          "detail": true
+        }
+      ],
+      "workflow": {
+        "create_only": true,
+        "create_label": "Create network",
+        "defaults": {
+          "internal": false,
+          "driver": "bridge",
+          "attachable": false,
+          "options": {}
+        },
+        "fields": [
+          {
+            "key": "name",
+            "label": "Network name",
+            "required": true
+          },
+          {
+            "key": "internal",
+            "label": "Internal network (no external connectivity)",
+            "type": "checkbox"
+          },
+          {
+            "key": "driver",
+            "label": "Network driver",
+            "required": true
+          },
+          {
+            "key": "attachable",
+            "label": "Allow standalone container attachments",
+            "type": "checkbox"
+          },
+          {
+            "key": "options",
+            "label": "Advanced network options (Docker create JSON)",
+            "type": "json",
+            "rows": 10,
+            "description": "Set IPAM (subnets/gateways), Labels, Options, or EnableIPv6. Name, Driver, Internal and Attachable are supplied by the fields above."
+          }
+        ],
+        "actions": [
+          {
+            "label": "Create network",
+            "operation": "networks.create",
+            "bind": {
+              "name": "form.name",
+              "internal": "form.internal",
+              "driver": "form.driver",
+              "attachable": "form.attachable",
+              "options": "form.options"
+            },
+            "validate": true,
+            "primary": true,
+            "back": true,
+            "icon": "plus",
+            "help": "Create network"
+          }
+        ],
+        "defaults_by_provider": {
+          "docker_swarm": {
+            "driver": "overlay"
+          }
+        }
+      },
+      "group_by_provider": {
+        "docker_standalone": "Engine",
+        "docker_swarm": "Swarm"
+      },
+      "filters": [
+        {
+          "key": "driver",
+          "label": "Driver",
+          "value": "Driver",
+          "choices": {
+            "bridge": "Bridge",
+            "overlay": "Overlay",
+            "host": "Host",
+            "null": "None"
+          }
+        }
+      ]
+    },
+    "containers": {
+      "icon": "box",
+      "title": "Local containers",
+      "operation": "containers.list",
+      "environment": {
+        "cards": [
+          {
+            "label": "Containers",
+            "value": "$count($)"
+          },
+          {
+            "label": "Running",
+            "value": "$count($[State = \"running\"])"
+          },
+          {
+            "label": "Not running",
+            "value": "$count($[State != \"running\"])"
+          }
+        ]
+      },
+      "rows": "$",
+      "columns": [
+        {
+          "label": "Name",
+          "value": "$join(Names, \", \")",
+          "truncate": true
+        },
+        {
+          "label": "Image",
+          "value": "Image",
+          "truncate": true
+        },
+        {
+          "label": "State",
+          "value": "State",
+          "badges": {
+            "ready": "active",
+            "running": "active",
+            "active": "active",
+            "complete": "active",
+            "failed": "destructive",
+            "rejected": "destructive",
+            "down": "destructive",
+            "dead": "destructive",
+            "exited": "muted",
+            "preparing": "muted"
+          }
+        },
+        {
+          "label": "Status",
+          "value": "Status"
+        },
+        {
+          "label": "Ports",
+          "value": "$join(Ports[PrivatePort].($string(PublicPort ? PublicPort : PrivatePort) & \"/\" & Type), \", \")",
+          "truncate": true
+        },
+        {
+          "label": "Created",
+          "value": "$fromMillis(Created * 1000)",
+          "optional": true,
+          "sort_value": "Created"
+        },
+        {
+          "label": "Mounts",
+          "value": "$count(Mounts)",
+          "optional": true
+        },
+        {
+          "label": "ID",
+          "value": "Id",
+          "truncate": true,
+          "optional": true
+        }
+      ],
+      "details": {
+        "title": "Name",
+        "operation": "containers.inspect",
+        "row_id": "Id",
+        "input": "id",
+        "fields": [
+          {
+            "label": "State",
+            "value": "State.Status"
+          },
+          {
+            "label": "Image ID",
+            "value": "Image"
+          },
+          {
+            "label": "Created",
+            "value": "Created"
+          },
+          {
+            "label": "Command",
+            "value": "$join($append([Path], Args), \" \")"
+          },
+          {
+            "label": "Restarts",
+            "value": "RestartCount"
+          },
+          {
+            "label": "Health",
+            "value": "State.Health.Status"
+          },
+          {
+            "label": "Exit code",
+            "value": "State.ExitCode"
+          },
+          {
+            "label": "Networks",
+            "value": "NetworkSettings.Networks"
+          },
+          {
+            "label": "Mounts",
+            "value": "Mounts"
+          },
+          {
+            "label": "Resource limits",
+            "value": "{\"Memory\": HostConfig.Memory, \"NanoCpus\": HostConfig.NanoCpus, \"CpuShares\": HostConfig.CpuShares, \"RestartPolicy\": HostConfig.RestartPolicy}"
+          }
+        ]
+      },
+      "actions": [
+        {
+          "label": "Load logs",
+          "operation": "containers.logs",
+          "detail": true,
+          "row": {
+            "id": "Id"
+          },
+          "output": "logs",
+          "icon": "logs",
+          "help": "Load logs"
+        },
+        {
+          "label": "Start container",
+          "operation": "containers.start",
+          "row": {
+            "id": "Id"
+          },
+          "confirmation": "Start this container?",
+          "icon": "play",
+          "help": "Start this container?",
+          "enabled_when": "State = \"exited\" or State = \"created\"",
+          "bulk": true
+        },
+        {
+          "label": "Stop container",
+          "operation": "containers.stop",
+          "row": {
+            "id": "Id"
+          },
+          "confirmation": "Stop this container? Applications may become unavailable.",
+          "icon": "stop",
+          "help": "Stop this container? Applications may become unavailable.",
+          "enabled_when": "State = \"running\"",
+          "bulk": true
+        },
+        {
+          "label": "Restart container",
+          "operation": "containers.restart",
+          "row": {
+            "id": "Id"
+          },
+          "confirmation": "Restart this container? Applications will be briefly interrupted.",
+          "icon": "restart",
+          "help": "Restart this container? Applications will be briefly interrupted.",
+          "enabled_when": "State = \"running\"",
+          "bulk": true
+        },
+        {
+          "label": "Remove container",
+          "operation": "containers.remove",
+          "row": {
+            "id": "Id"
+          },
+          "confirmation": "Remove this stopped container? Its writable layer will be deleted; volumes are retained.",
+          "icon": "trash",
+          "help": "Remove this stopped container? Its writable layer will be deleted; volumes are retained.",
+          "variant": "destructive",
+          "enabled_when": "State != \"running\" and State != \"paused\"",
+          "bulk": true
+        },
+        {
+          "label": "Pause container",
+          "operation": "containers.pause",
+          "icon": "pause",
+          "help": "Suspend all container processes without stopping them.",
+          "row": {
+            "id": "Id"
+          },
+          "confirmation": "Suspend all container processes without stopping them.",
+          "enabled_when": "State = \"running\"",
+          "bulk": true
+        },
+        {
+          "label": "Resume container",
+          "operation": "containers.unpause",
+          "icon": "play",
+          "help": "Resume a paused container.",
+          "row": {
+            "id": "Id"
+          },
+          "confirmation": "Resume a paused container.",
+          "enabled_when": "State = \"paused\"",
+          "bulk": true
+        },
+        {
+          "label": "Rename container",
+          "operation": "containers.rename",
+          "icon": "edit",
+          "help": "Change the Docker container name.",
+          "row": {
+            "id": "Id"
+          },
+          "confirmation": "Change the Docker container name."
+        },
+        {
+          "label": "Container stats",
+          "operation": "containers.stats",
+          "icon": "activity",
+          "help": "Collect one CPU, memory, network and process snapshot.",
+          "row": {
+            "id": "Id"
+          },
+          "output": "$"
+        },
+        {
+          "label": "Open terminal",
+          "operation": "containers.terminal.open",
+          "icon": "terminal",
+          "help": "Open an interactive shell in this engine-local container. The shell must exist in its image.",
+          "row": {
+            "id": "Id"
+          },
+          "terminal": {
+            "description": "Choose a shell installed in the container. Leave user blank to use its configured user.",
+            "read": "containers.terminal.read",
+            "write": "containers.terminal.write",
+            "resize": "containers.terminal.resize",
+            "close": "containers.terminal.close"
+          },
+          "enabled_when": "State = \"running\""
+        },
+        {
+          "label": "Terminal read",
+          "operation": "containers.terminal.read",
+          "icon": "terminal",
+          "help": "Terminal session transport.",
+          "hidden": true
+        },
+        {
+          "label": "Terminal write",
+          "operation": "containers.terminal.write",
+          "icon": "terminal",
+          "help": "Terminal session transport.",
+          "hidden": true
+        },
+        {
+          "label": "Terminal resize",
+          "operation": "containers.terminal.resize",
+          "icon": "terminal",
+          "help": "Terminal session transport.",
+          "hidden": true
+        },
+        {
+          "label": "Terminal close",
+          "operation": "containers.terminal.close",
+          "icon": "terminal",
+          "help": "Terminal session transport.",
+          "hidden": true
+        },
+        {
+          "label": "Inspect JSON",
+          "operation": "containers.raw",
+          "icon": "json",
+          "help": "Show the complete, unmasked Docker inspect response.",
+          "immediate": true,
+          "output": "json",
+          "row": {
+            "id": "Id"
+          }
+        },
+        {
+          "label": "Inspect JSON",
+          "operation": "containers.raw",
+          "icon": "json",
+          "help": "Show the complete, unmasked Docker inspect response.",
+          "immediate": true,
+          "output": "json",
+          "row": {
+            "id": "Id"
+          },
+          "detail": true
+        }
+      ],
+      "group": "Engine",
+      "workflow": {
+        "create_only": true,
+        "create_label": "Create container",
+        "fields": [
+          {
+            "key": "name",
+            "label": "Container name",
+            "required": true
+          },
+          {
+            "key": "image",
+            "label": "Local image reference",
+            "required": true,
+            "description": "Pull the image first. The container is created stopped; advanced options can override image defaults."
+          },
+          {
+            "key": "options",
+            "label": "Advanced container options (Docker create JSON)",
+            "type": "json",
+            "rows": 14,
+            "description": "Set Env, Cmd, Entrypoint, Labels, ExposedPorts, Healthcheck, HostConfig (binds, ports, restart policy and limits), or NetworkingConfig. Image is supplied above."
+          }
+        ],
+        "actions": [
+          {
+            "label": "Create container",
+            "operation": "containers.create",
+            "icon": "plus",
+            "help": "Create a stopped container using an existing image.",
+            "bind": {
+              "name": "form.name",
+              "image": "form.image",
+              "options": "form.options"
+            },
+            "validate": true,
+            "primary": true,
+            "back": true
+          }
+        ],
+        "defaults": {
+          "options": {}
+        }
+      },
+      "workflow_by_provider": {
+        "docker_standalone": {
+          "embedded": true,
+          "create_label": "Create container",
+          "seed": {
+            "expression": "{}"
+          },
+          "defaults": {
+            "mode": "replace",
+            "start": false,
+            "share_mounts": false,
+            "keep_ports": false,
+            "verify_timeout": 30,
+            "env": [],
+            "labels": {},
+            "command": [],
+            "config": {},
+            "host_config": {},
+            "networking_config": {
+              "EndpointsConfig": {}
+            },
+            "options": {},
+            "ports": [],
+            "network_id": ""
+          },
+          "initial": {
+            "name": "editor.name",
+            "image": "editor.config.Image",
+            "env": "editor.config.Env",
+            "labels": "editor.config.Labels",
+            "command": "editor.config.Cmd",
+            "config": "editor.config",
+            "host_config": "editor.host_config",
+            "networking_config": "editor.networking_config",
+            "start": "editor.running",
+            "ports": "editor.ports"
+          },
+          "summary": [
+            {
+              "label": "Recreation unavailable",
+              "value": "editor.error"
+            }
+          ],
+          "sections": [
+            {
+              "id": "basic",
+              "title": "Container settings"
+            },
+            {
+              "id": "data",
+              "title": "Environment and labels",
+              "collapsible": true
+            },
+            {
+              "id": "advanced",
+              "title": "Advanced configuration",
+              "collapsible": true,
+              "collapsed": true
+            },
+            {
+              "id": "review",
+              "title": "Review and execute"
+            }
+          ],
+          "fields": [
+            {
+              "key": "name",
+              "label": "Container name",
+              "required": true,
+              "section": "basic",
+              "changes_source": true
+            },
+            {
+              "key": "image",
+              "label": "Local image reference",
+              "required": true,
+              "description": "Pull the image first. The container is created stopped; advanced options can override image defaults.",
+              "section": "basic",
+              "changes_source": true,
+              "type": "select",
+              "allow_custom": true,
+              "options_from": {
+                "operation": "images.list",
+                "rows": "$distinct(RepoTags[$ != \"<none>:<none>\"])",
+                "value": "$",
+                "label": "$"
+              }
+            },
+            {
+              "key": "network_id",
+              "label": "Primary network (optional)",
+              "type": "select",
+              "section": "basic",
+              "when": {
+                "creating": true
+              },
+              "description": "Leave blank to use Docker defaults or the advanced create options.",
+              "options_from": {
+                "operation": "networks.list",
+                "rows": "$",
+                "value": "Id",
+                "label": "Name"
+              },
+              "changes_source": true
+            },
+            {
+              "key": "options",
+              "label": "Advanced container options (Docker create JSON)",
+              "type": "json",
+              "rows": 14,
+              "description": "Set Env, Cmd, Entrypoint, Labels, ExposedPorts, Healthcheck, HostConfig (binds, ports, restart policy and limits), or NetworkingConfig. Image is supplied above.",
+              "section": "advanced",
+              "when": {
+                "creating": true
+              },
+              "changes_source": true
+            },
+            {
+              "key": "mode",
+              "label": "Operation",
+              "type": "select",
+              "choices": {
+                "replace": "Edit / replace",
+                "duplicate": "Duplicate"
+              },
+              "section": "basic",
+              "reset_map": {
+                "name": "form.mode = \"duplicate\" ? entry.editor.copy_name : entry.editor.name",
+                "start": "form.mode = \"replace\" and entry.editor.running",
+                "share_mounts": "false",
+                "keep_ports": "false"
+              },
+              "when": {
+                "creating": false
+              },
+              "locked": {
+                "entry.editor.supported": false
+              },
+              "changes_source": true
+            },
+            {
+              "key": "start",
+              "label": "Start and verify the new container",
+              "type": "checkbox",
+              "section": "basic",
+              "when": {
+                "creating": false
+              },
+              "locked": {
+                "entry.editor.supported": false
+              },
+              "changes_source": true
+            },
+            {
+              "key": "share_mounts",
+              "label": "Reuse source mounts (shared data)",
+              "type": "checkbox",
+              "section": "basic",
+              "when": {
+                "creating": false,
+                "form.mode": "duplicate"
+              },
+              "locked": {
+                "entry.editor.supported": false
+              },
+              "changes_source": true
+            },
+            {
+              "key": "keep_ports",
+              "label": "Publish the port rows below (may conflict)",
+              "type": "checkbox",
+              "section": "basic",
+              "when": {
+                "creating": false,
+                "form.mode": "duplicate"
+              },
+              "locked": {
+                "entry.editor.supported": false
+              },
+              "changes_source": true
+            },
+            {
+              "key": "env",
+              "label": "Environment variables (NAME=value)",
+              "type": "string-list",
+              "section": "data",
+              "when": {
+                "creating": false
+              },
+              "locked": {
+                "entry.editor.supported": false
+              },
+              "changes_source": true
+            },
+            {
+              "key": "labels",
+              "label": "Container labels",
+              "type": "key-value",
+              "section": "data",
+              "when": {
+                "creating": false
+              },
+              "locked": {
+                "entry.editor.supported": false
+              },
+              "changes_source": true
+            },
+            {
+              "key": "command",
+              "label": "Command arguments",
+              "type": "string-list",
+              "section": "data",
+              "when": {
+                "creating": false
+              },
+              "locked": {
+                "entry.editor.supported": false
+              },
+              "changes_source": true
+            },
+            {
+              "key": "config",
+              "label": "Docker Config (advanced)",
+              "type": "json",
+              "section": "advanced",
+              "rows": 12,
+              "description": "Image, Env, Labels and Cmd are controlled by the fields above. Other config fields are preserved.",
+              "when": {
+                "creating": false
+              },
+              "locked": {
+                "entry.editor.supported": false
+              },
+              "changes_source": true
+            },
+            {
+              "key": "host_config",
+              "label": "Docker HostConfig",
+              "type": "json",
+              "section": "advanced",
+              "rows": 12,
+              "description": "Normalized explicit Mounts, resource limits and ports. Use Mounts rather than Binds/VolumesFrom. PortBindings are controlled by the published-port rows.",
+              "when": {
+                "creating": false
+              },
+              "locked": {
+                "entry.editor.supported": false
+              },
+              "changes_source": true
+            },
+            {
+              "key": "networking_config",
+              "label": "Docker NetworkingConfig",
+              "type": "json",
+              "section": "advanced",
+              "rows": 10,
+              "description": "Endpoint settings for existing networks. Duplicate drops copied static addresses and aliases by default.",
+              "when": {
+                "creating": false
+              },
+              "locked": {
+                "entry.editor.supported": false
+              },
+              "changes_source": true
+            },
+            {
+              "key": "verify_timeout",
+              "label": "Health verification timeout (seconds)",
+              "type": "number",
+              "section": "advanced",
+              "when": {
+                "creating": false
+              },
+              "locked": {
+                "entry.editor.supported": false
+              },
+              "changes_source": true
+            },
+            {
+              "key": "ports",
+              "label": "Published ports",
+              "type": "collection",
+              "section": "data",
+              "when": {
+                "creating": false
+              },
+              "changes_source": true,
+              "item_fields": [
+                {
+                  "key": "port",
+                  "label": "Container port",
+                  "type": "number",
+                  "min": 1,
+                  "max": 65535,
+                  "integer": true,
+                  "required": true
+                },
+                {
+                  "key": "protocol",
+                  "label": "Protocol",
+                  "type": "select",
+                  "choices": {
+                    "tcp": "TCP",
+                    "udp": "UDP",
+                    "sctp": "SCTP"
+                  },
+                  "default": "tcp",
+                  "required": true
+                },
+                {
+                  "key": "host_ip",
+                  "label": "Host IP",
+                  "default": "127.0.0.1"
+                },
+                {
+                  "key": "host_port",
+                  "label": "Host port (blank = dynamic)",
+                  "type": "number",
+                  "min": 0,
+                  "max": 65535,
+                  "integer": true
+                }
+              ]
+            }
+          ],
+          "review": "results.preview",
+          "actions": [
+            {
+              "label": "Create container",
+              "operation": "containers.create",
+              "icon": "plus",
+              "help": "Create a stopped container using an existing image.",
+              "bind": {
+                "name": "form.name",
+                "image": "form.image"
+              },
+              "validate": true,
+              "primary": true,
+              "back": true,
+              "when": {
+                "creating": true
+              },
+              "section": "review",
+              "map": {
+                "options": "$merge([form.options,form.network_id != \"\" and $exists(form.network_id) ? {\"HostConfig\":$merge([form.options.HostConfig ? form.options.HostConfig : {},{\"NetworkMode\":form.network_id}])} : {}])"
+              }
+            },
+            {
+              "label": "Preview clone / replacement",
+              "operation": "containers.recreate.preview",
+              "map": {
+                "request": "{\"id\":entry.Id,\"fingerprint\":entry.editor.fingerprint,\"mode\":form.mode,\"name\":form.name,\"start\":form.start,\"share_mounts\":form.share_mounts,\"keep_ports\":form.keep_ports,\"verify_timeout\":$number(form.verify_timeout),\"config\":$merge([form.config,{\"Image\":form.image,\"Env\":form.env,\"Labels\":form.labels,\"Cmd\":form.command,\"ExposedPorts\":$merge([form.config.ExposedPorts?form.config.ExposedPorts:{},$reduce(form.ports,function($a,$p){($key:=$string($p.port)&\"/\"&$p.protocol;$merge([$a,{$key:{}}]))},{})])}]),\"host_config\":$merge([form.host_config,{\"PortBindings\":$reduce(form.ports,function($a,$p){($key:=$string($p.port)&\"/\"&$p.protocol;$value:=$merge([$p._binding?$p._binding:{},{\"HostIp\":$exists($p.host_ip)?$p.host_ip:\"\",\"HostPort\":$exists($p.host_port) and $p.host_port!=\"\"?$string($p.host_port):\"\"}]);$merge([$a,{$key:$append($lookup($a,$key)?$lookup($a,$key):[],[$value])}]))},{})}]),\"networking_config\":form.networking_config}"
+              },
+              "store": "preview",
+              "validate": true,
+              "when": {
+                "creating": false
+              },
+              "section": "review",
+              "disabled": "entry.editor.error",
+              "icon": "json"
+            },
+            {
+              "label": "Execute reviewed plan",
+              "operation": "containers.recreate.apply",
+              "bind": {
+                "request": "results.preview.request",
+                "digest": "results.preview.digest"
+              },
+              "needs": "results.preview",
+              "clean": true,
+              "confirmation": "Execute this reviewed container plan? Replacement stops the original and keeps it as a backup. Shared storage changes cannot be undone.",
+              "await_run": true,
+              "open_result": "container_id",
+              "when": {
+                "creating": false
+              },
+              "section": "review",
+              "primary": true,
+              "icon": "edit"
+            }
+          ]
+        }
+      },
+      "filters": [
+        {
+          "key": "state",
+          "label": "State",
+          "value": "State",
+          "choices": {
+            "running": "Running",
+            "exited": "Stopped",
+            "created": "Created",
+            "paused": "Paused",
+            "restarting": "Restarting"
+          }
+        }
+      ]
+    },
+    "images": {
+      "icon": "layers",
+      "title": "Images",
+      "operation": "images.list",
+      "environment": {
+        "cards": [
+          {
+            "label": "Images",
+            "value": "$count($)"
+          }
+        ]
+      },
+      "rows": "$",
+      "columns": [
+        {
+          "label": "Tags",
+          "value": "$join(RepoTags, \", \")",
+          "truncate": true
+        },
+        {
+          "label": "ID",
+          "value": "Id",
+          "truncate": true
+        },
+        {
+          "label": "Local size",
+          "value": "($exists(Size) ? ($string($round(Size / (Size >= 1000000000 ? 1000000000 : 1000000), 2)) & (Size >= 1000000000 ? \" GB\" : \" MB\")) : \"\u2014\")",
+          "sort_value": "Size"
+        },
+        {
+          "label": "Created",
+          "value": "$fromMillis(Created * 1000)",
+          "optional": true,
+          "sort_value": "Created"
+        }
+      ],
+      "group": "Engine",
+      "actions": [
+        {
+          "label": "Remove image",
+          "operation": "images.remove",
+          "row": {
+            "id": "Id"
+          },
+          "confirmation": "Remove this local image? Docker will reject removal if it is still in use.",
+          "icon": "trash",
+          "help": "Remove this local image? Docker will reject removal if it is still in use.",
+          "variant": "destructive",
+          "bulk": true
+        },
+        {
+          "label": "Tag image",
+          "operation": "images.tag",
+          "icon": "tag",
+          "help": "Add a local repository and tag alias. This does not push the image.",
+          "row": {
+            "id": "Id"
+          }
+        },
+        {
+          "label": "Inspect JSON",
+          "operation": "images.raw",
+          "icon": "json",
+          "help": "Show the complete, unmasked Docker inspect response.",
+          "immediate": true,
+          "output": "json",
+          "row": {
+            "id": "Id"
+          }
+        },
+        {
+          "label": "Inspect JSON",
+          "operation": "images.raw",
+          "icon": "json",
+          "help": "Show the complete, unmasked Docker inspect response.",
+          "immediate": true,
+          "output": "json",
+          "row": {
+            "id": "Id"
+          },
+          "detail": true
+        }
+      ],
+      "details": {
+        "title": "Id",
+        "operation": "images.inspect",
+        "row_id": "Id",
+        "input": "id",
+        "fields": [
+          {
+            "label": "Tags",
+            "value": "$join(RepoTags, \", \")"
+          },
+          {
+            "label": "Digests",
+            "value": "$join(RepoDigests, \", \")"
+          },
+          {
+            "label": "Architecture",
+            "value": "Architecture"
+          },
+          {
+            "label": "OS",
+            "value": "Os"
+          },
+          {
+            "label": "Created",
+            "value": "Created"
+          },
+          {
+            "label": "Local size",
+            "value": "$string($round(Size / 1000000, 2)) & \" MB\""
+          }
+        ]
+      },
+      "workflow": {
+        "create_only": true,
+        "create_label": "Pull image",
+        "fields": [
+          {
+            "key": "reference",
+            "label": "Image reference",
+            "required": true,
+            "description": "Repository with tag or digest, for example alpine:3.22. Uses the dashboard Docker CLI registry credentials."
+          }
+        ],
+        "actions": [
+          {
+            "label": "Pull image",
+            "operation": "images.pull",
+            "bind": {
+              "reference": "form.reference"
+            },
+            "validate": true,
+            "primary": true,
+            "back": true,
+            "icon": "plus",
+            "help": "Pull image"
+          }
+        ]
+      }
+    },
+    "disk_usage": {
+      "icon": "gauge",
+      "title": "Docker disk usage",
+      "operation": "docker.disk_usage",
+      "rows": "[$]",
+      "columns": [
+        {
+          "label": "Local image layers",
+          "value": "($exists(LayersSize) ? ($string($round(LayersSize / (LayersSize >= 1000000000 ? 1000000000 : 1000000), 2)) & (LayersSize >= 1000000000 ? \" GB\" : \" MB\")) : \"\u2014\")",
+          "sort_value": "LayersSize"
+        },
+        {
+          "label": "Images",
+          "value": "$count(Images)"
+        },
+        {
+          "label": "Containers",
+          "value": "$count(Containers)"
+        },
+        {
+          "label": "Volumes",
+          "value": "$count(Volumes)"
+        }
+      ],
+      "manual": true,
+      "group": "Engine"
+    },
+    "volumes": {
+      "icon": "drive",
+      "title": "Volumes",
+      "operation": "volumes.list",
+      "rows": "($items := nodes ? [nodes.result.items] : items; $items.($merge([$,{\"_selection_key\":node_id & \":\" & name}])))",
+      "columns": [
+        {
+          "label": "Name",
+          "value": "name",
+          "truncate": true
+        },
+        {
+          "label": "Size",
+          "value": "size_status = \"available\" ? (size_bytes > 0 and size_bytes < 10000 ? \"<0.01 MB\" : ($string($round(size_bytes / (size_bytes >= 1000000000 ? 1000000000 : 1000000), 2)) & (size_bytes >= 1000000000 ? \" GB\" : \" MB\"))) : (size_status = \"unavailable\" ? \"Unavailable\" : \"Not collected\")",
+          "sort_value": "size_bytes"
+        },
+        {
+          "label": "Node",
+          "value": "node_name",
+          "optional_by_provider": {
+            "docker_standalone": true,
+            "docker_swarm": false
+          }
+        },
+        {
+          "label": "Driver",
+          "value": "driver"
+        },
+        {
+          "label": "Attached containers",
+          "value": "$join(containers, \", \")",
+          "sort_value": "$count(containers)"
+        },
+        {
+          "label": "Size collected at",
+          "value": "sampled_at",
+          "optional": true
+        }
+      ],
+      "collection_status": {
+        "rows": "nodes",
+        "label": "node_name",
+        "error": "error",
+        "title": "nodes"
+      },
+      "selector": {
+        "operation": "swarm.nodes.list",
+        "input": "node_id",
+        "label": "Node",
+        "rows": "$",
+        "value": "ID",
+        "text": "Description.Hostname ? Description.Hostname : ID",
+        "all": {
+          "value": "all",
+          "label": "All nodes"
+        }
+      },
+      "manual": true,
+      "actions": [
+        {
+          "label": "Browse files",
+          "operation": "volumes.files.list",
+          "icon": "folder",
+          "help": "Browse this volume read-only on its node.",
+          "row": {
+            "name": "name",
+            "node_id": "node_id"
+          },
+          "file_browser": {
+            "read": "volumes.files.read"
+          }
+        },
+        {
+          "label": "Collect volume sizes",
+          "operation": "volumes.sizes",
+          "icon": "activity",
+          "help": "Measure volume disk usage on the selected node or all nodes. This can take longer than inventory collection.",
+          "immediate": true,
+          "result": "replace"
+        },
+        {
+          "label": "Remove volume",
+          "operation": "volumes.remove",
+          "row": {
+            "name": "name",
+            "node_id": "node_id"
+          },
+          "confirmation": "Remove this volume and its data?",
+          "disabled": "containers",
+          "icon": "trash",
+          "help": "Remove this volume and its data?",
+          "variant": "destructive",
+          "bulk": true
+        },
+        {
+          "label": "Inspect JSON",
+          "operation": "volumes.raw",
+          "icon": "json",
+          "help": "Inspect this volume on its node, including driver options and labels.",
+          "row": {
+            "name": "name",
+            "node_id": "node_id"
+          },
+          "immediate": true,
+          "output": "json"
+        },
+        {
+          "label": "Read volume file",
+          "operation": "volumes.files.read",
+          "hidden": true
+        }
+      ],
+      "workflow": {
+        "create_label": "Create volume",
+        "fields": [
+          {
+            "key": "name",
+            "label": "Volume name",
+            "required": true
+          },
+          {
+            "key": "node_id",
+            "label": "Node",
+            "type": "select",
+            "options_from": {
+              "operation": "swarm.nodes.list",
+              "rows": "$",
+              "value": "ID",
+              "label": "Description.Hostname ? Description.Hostname : ID"
+            },
+            "required": true,
+            "when": {
+              "provider": "docker_swarm"
+            }
+          }
+        ],
+        "actions": [
+          {
+            "label": "Create volume",
+            "operation": "volumes.create",
+            "bind": {
+              "name": "form.name",
+              "node_id": "form.node_id"
+            },
+            "validate": true,
+            "primary": true,
+            "back": true,
+            "icon": "plus",
+            "help": "Create volume"
+          }
+        ]
+      },
+      "group": "Swarm",
+      "group_by_provider": {
+        "docker_standalone": "Engine",
+        "docker_swarm": "Swarm"
+      },
+      "selection_key": "_selection_key"
+    },
+    "compose": {
+      "icon": "layers",
+      "title": "Compose projects",
+      "group": "Workspace",
+      "operation": "compose.list",
+      "environment": {
+        "cards": [
+          {
+            "label": "Compose projects",
+            "value": "$count(items)"
+          }
+        ]
+      },
+      "rows": "items",
+      "columns": [
+        {
+          "label": "Project",
+          "value": "name",
+          "truncate": true
+        },
+        {
+          "label": "Status",
+          "value": "status"
+        },
+        {
+          "label": "Source",
+          "value": "type"
+        },
+        {
+          "label": "Source availability",
+          "value": "sourceAvailability",
+          "truncate": true
+        },
+        {
+          "label": "Reported host config paths",
+          "value": "configFiles",
+          "truncate": true,
+          "optional": true
+        }
+      ],
+      "details": {
+        "title": "name",
+        "operation": "compose.inspect",
+        "row_id": "name",
+        "input": "name",
+        "fields": []
+      },
+      "workflow": {
+        "create_label": "New Compose project",
+        "defaults": {
+          "type": "inline",
+          "path": "compose.yaml",
+          "remove_orphans": false
+        },
+        "summary": [
+          {
+            "label": "Source availability",
+            "value": "sourceAvailability"
+          },
+          {
+            "label": "Reported host config paths (metadata only)",
+            "value": "configFiles"
+          },
+          {
+            "label": "Host file availability",
+            "value": "hostSourceAvailability"
+          }
+        ],
+        "fields": [
+          {
+            "key": "name",
+            "label": "Project name",
+            "required": true,
+            "locked": {
+              "creating": false
+            },
+            "changes_source": true,
+            "section": "source"
+          },
+          {
+            "key": "type",
+            "label": "Compose source",
+            "type": "select",
+            "choices": {
+              "inline": "Inline YAML",
+              "mountedfolder": "Mounted folder"
+            },
+            "changes_source": true,
+            "section": "source"
+          },
+          {
+            "key": "yaml",
+            "label": "Compose YAML",
+            "type": "textarea",
+            "rows": 14,
+            "when": {
+              "form.type": "inline"
+            },
+            "changes_source": true,
+            "section": "source"
+          },
+          {
+            "key": "folder",
+            "label": "Folder relative to configured stack_root",
+            "required": true,
+            "when": {
+              "form.type": "mountedfolder"
+            },
+            "changes_source": true,
+            "section": "source",
+            "description": "This folder must be mounted into the dashboard. Docker-reported host paths are never imported automatically. Use . for the mount root."
+          },
+          {
+            "key": "path",
+            "label": "Compose file relative to folder",
+            "required": true,
+            "when": {
+              "form.type": "mountedfolder"
+            },
+            "changes_source": true,
+            "section": "source",
+            "description": "For example compose.yaml or docker-compose.yml. Relative env files and .env resolve from this file's directory."
+          },
+          {
+            "key": "remove_orphans",
+            "label": "Remove orphaned project containers during up or down",
+            "type": "checkbox",
+            "section": "deployment"
+          }
+        ],
+        "actions": [
+          {
+            "label": "View host Compose files",
+            "operation": "compose.host_source",
+            "bind": {
+              "name": "form.name"
+            },
+            "when": {
+              "entry.hostFilesConfigured": true
+            },
+            "output": "yaml",
+            "section": "source",
+            "icon": "logs"
+          },
+          {
+            "label": "Save source",
+            "operation": "compose.save",
+            "bind": {
+              "name": "form.name",
+              "type": "form.type",
+              "yaml": "form.yaml",
+              "folder": "form.folder",
+              "path": "form.path"
+            },
+            "validate": true,
+            "reload": true,
+            "open": "name",
+            "success": "Compose source saved.",
+            "primary": true,
+            "section": "source",
+            "icon": "edit"
+          },
+          {
+            "label": "Preview",
+            "operation": "compose.preview",
+            "bind": {
+              "name": "form.name"
+            },
+            "when": {
+              "entry.saved": true
+            },
+            "clean": true,
+            "store": "preview",
+            "output": "yaml",
+            "section": "source",
+            "icon": "json"
+          },
+          {
+            "label": "Validate",
+            "operation": "compose.validate",
+            "bind": {
+              "name": "form.name"
+            },
+            "when": {
+              "entry.saved": true
+            },
+            "clean": true,
+            "output": "output",
+            "section": "source",
+            "icon": "settings"
+          },
+          {
+            "label": "Up / update project",
+            "operation": "compose.up",
+            "bind": {
+              "name": "form.name",
+              "digest": "results.preview.digest",
+              "remove_orphans": "form.remove_orphans"
+            },
+            "when": {
+              "entry.saved": true
+            },
+            "needs": "results.preview.digest",
+            "clean": true,
+            "confirmation_by": {
+              "field": "form.remove_orphans",
+              "choices": {
+                "false": "Create or update the reviewed project? Containers may be recreated. Volumes are retained.",
+                "true": "Create or update the reviewed project and remove orphaned project containers? Volumes are retained."
+              }
+            },
+            "output": "output",
+            "reload": true,
+            "primary": true,
+            "section": "deployment",
+            "icon": "play"
+          },
+          {
+            "label": "Stop project",
+            "operation": "compose.stop",
+            "bind": {
+              "name": "form.name",
+              "digest": "results.preview.digest"
+            },
+            "when": {
+              "entry.saved": true
+            },
+            "needs": "results.preview.digest",
+            "clean": true,
+            "confirmation": "Stop the reviewed project's containers? Applications will become unavailable. Volumes are retained.",
+            "output": "output",
+            "reload": true,
+            "section": "deployment",
+            "icon": "stop"
+          },
+          {
+            "label": "Start project",
+            "operation": "compose.start",
+            "bind": {
+              "name": "form.name",
+              "digest": "results.preview.digest"
+            },
+            "when": {
+              "entry.saved": true
+            },
+            "needs": "results.preview.digest",
+            "clean": true,
+            "confirmation": "Start the reviewed project's existing containers?",
+            "output": "output",
+            "reload": true,
+            "section": "deployment",
+            "icon": "play"
+          },
+          {
+            "label": "Restart project",
+            "operation": "compose.restart",
+            "bind": {
+              "name": "form.name",
+              "digest": "results.preview.digest"
+            },
+            "when": {
+              "entry.saved": true
+            },
+            "needs": "results.preview.digest",
+            "clean": true,
+            "confirmation": "Restart the reviewed project's containers? Expect downtime.",
+            "output": "output",
+            "reload": true,
+            "section": "deployment",
+            "icon": "restart"
+          },
+          {
+            "label": "Down project",
+            "operation": "compose.down",
+            "bind": {
+              "name": "form.name",
+              "digest": "results.preview.digest",
+              "remove_orphans": "form.remove_orphans"
+            },
+            "when": {
+              "entry.saved": true
+            },
+            "needs": "results.preview.digest",
+            "clean": true,
+            "confirmation_by": {
+              "field": "form.remove_orphans",
+              "choices": {
+                "false": "Remove the reviewed project's containers and non-external networks? Volumes and saved source are retained.",
+                "true": "Remove the reviewed project's containers, orphaned project containers and non-external networks? Volumes and saved source are retained."
+              }
+            },
+            "output": "output",
+            "reload": true,
+            "section": "deployment",
+            "icon": "trash",
+            "variant": "destructive"
+          }
+        ],
+        "sections": [
+          {
+            "id": "source",
+            "title": "Project source"
+          },
+          {
+            "id": "deployment",
+            "title": "Project lifecycle"
+          }
+        ]
+      },
+      "related": {
+        "title": "Project resources",
+        "operation": "compose.resources",
+        "inputs": {
+          "name": "name"
+        },
+        "description": "Resources carrying this Compose project label, including stopped containers. External resources without the project label are not included.",
+        "sections": [
+          {
+            "title": "Containers",
+            "rows": "containers",
+            "row_id": "Id",
+            "columns": [
+              {
+                "label": "Name",
+                "value": "$join(Names, \", \")",
+                "feature": "containers",
+                "row_id": "Id"
+              },
+              {
+                "label": "Service",
+                "value": "Labels.\"com.docker.compose.service\""
+              },
+              {
+                "label": "State",
+                "value": "State"
+              },
+              {
+                "label": "Image",
+                "value": "Image"
+              }
+            ],
+            "open": true
+          },
+          {
+            "title": "Networks",
+            "rows": "networks",
+            "row_id": "Id",
+            "columns": [
+              {
+                "label": "Name",
+                "value": "Name",
+                "feature": "networks",
+                "row_id": "Id"
+              },
+              {
+                "label": "Driver",
+                "value": "Driver"
+              }
+            ],
+            "open": false
+          },
+          {
+            "title": "Volumes",
+            "rows": "volumes",
+            "row_id": "Name",
+            "columns": [
+              {
+                "label": "Name",
+                "value": "Name"
+              },
+              {
+                "label": "Driver",
+                "value": "Driver"
+              }
+            ],
+            "open": false
+          }
+        ]
+      }
+    },
+    "ssh_commands": {
+      "icon": "server",
+      "title": "Commands",
+      "group": "Host",
+      "operation": "ssh.info",
+      "manual": true,
+      "rows": "[$]",
+      "columns": [
+        {
+          "label": "Output",
+          "value": "text"
+        }
+      ],
+      "actions": [
+        {
+          "label": "Run command",
+          "operation": "ssh.command",
+          "output": "text",
+          "icon": "terminal",
+          "confirmation": "Run this command on the selected SSH host?",
+          "help": "Run a shell command as the configured SSH user."
+        },
+        {
+          "label": "Open terminal",
+          "operation": "ssh.terminal.open",
+          "icon": "terminal",
+          "terminal": {
+            "title": "SSH terminal",
+            "description": "Open an interactive session as the configured SSH user.",
+            "read": "ssh.terminal.read",
+            "write": "ssh.terminal.write",
+            "resize": "ssh.terminal.resize",
+            "close": "ssh.terminal.close"
+          }
+        },
+        {
+          "label": "Terminal read",
+          "operation": "ssh.terminal.read",
+          "hidden": true
+        },
+        {
+          "label": "Terminal write",
+          "operation": "ssh.terminal.write",
+          "hidden": true
+        },
+        {
+          "label": "Terminal resize",
+          "operation": "ssh.terminal.resize",
+          "hidden": true
+        },
+        {
+          "label": "Terminal close",
+          "operation": "ssh.terminal.close",
+          "hidden": true
+        }
+      ]
+    },
+    "services": {
+      "icon": "layers",
+      "title": "Services",
+      "operation": "swarm.services.list",
+      "rows": "$",
+      "columns": [
+        {
+          "label": "Service",
+          "value": "Spec.Name",
+          "truncate": true
+        },
+        {
+          "label": "Image",
+          "value": "Spec.TaskTemplate.ContainerSpec.Image",
+          "truncate": true
+        },
+        {
+          "label": "Running",
+          "value": "ServiceStatus.RunningTasks"
+        },
+        {
+          "label": "Desired",
+          "value": "ServiceStatus.DesiredTasks"
+        }
+      ],
+      "details": {
+        "title": "Spec.Name",
+        "operation": "swarm.services.edit_info",
+        "row_id": "ID",
+        "input": "id",
+        "fields": [
+          {
+            "label": "Service",
+            "value": "Spec.Name"
+          },
+          {
+            "label": "Mode",
+            "value": "Spec.Mode"
+          },
+          {
+            "label": "Published ports",
+            "value": "Spec.EndpointSpec.Ports"
+          },
+          {
+            "label": "Placement",
+            "value": "Spec.TaskTemplate.Placement"
+          },
+          {
+            "label": "Resources",
+            "value": "Spec.TaskTemplate.Resources"
+          }
+        ]
+      },
+      "actions": [
+        {
+          "label": "Scale service",
+          "operation": "swarm.services.scale",
+          "detail": true,
+          "row": {
+            "id": "ID"
+          },
+          "confirmation": "Apply the selected replica count?",
+          "requires": "Spec.Mode.Replicated",
+          "help": "Apply the selected replica count?",
+          "icon": "settings"
+        },
+        {
+          "label": "Load logs",
+          "operation": "swarm.services.logs",
+          "detail": true,
+          "row": {
+            "id": "ID"
+          },
+          "output": "logs",
+          "help": "Load logs",
+          "icon": "logs"
+        },
+        {
+          "label": "Restart service",
+          "operation": "swarm.services.restart",
+          "detail": true,
+          "row": {
+            "id": "ID"
+          },
+          "icon": "restart",
+          "help": "Force a rolling replacement of service tasks using its current update policy.",
+          "confirmation": "Restart all tasks in this service using a rolling update?",
+          "bulk": true
+        },
+        {
+          "label": "Remove service",
+          "operation": "swarm.services.remove",
+          "detail": true,
+          "row": {
+            "id": "ID"
+          },
+          "icon": "trash",
+          "variant": "destructive",
+          "help": "Delete the service and its tasks. Volumes are retained. For stack-managed services, update the stack source too.",
+          "confirmation": "Remove this service and stop all its tasks?",
+          "back": true,
+          "bulk": true
+        },
+        {
+          "label": "Inspect JSON",
+          "operation": "swarm.services.raw",
+          "icon": "json",
+          "help": "Show the complete, unmasked Docker inspect response.",
+          "row": {
+            "id": "ID"
+          },
+          "detail": false,
+          "immediate": true,
+          "output": "json"
+        },
+        {
+          "label": "Inspect JSON",
+          "operation": "swarm.services.raw",
+          "icon": "json",
+          "help": "Show the complete, unmasked Docker inspect response.",
+          "row": {
+            "id": "ID"
+          },
+          "detail": true,
+          "immediate": true,
+          "output": "json"
+        },
+        {
+          "label": "Roll back service",
+          "operation": "swarm.services.rollback",
+          "detail": true,
+          "requires": "PreviousSpec",
+          "row": {
+            "id": "ID",
+            "version": "Version.Index"
+          },
+          "confirmation": "Roll back this service to its previous specification? This may replace running tasks.",
+          "icon": "restart",
+          "help": "Restore the previous Docker service specification using its current version."
+        }
+      ],
+      "group": "Swarm",
+      "children": {
+        "expand_label": "Show containers",
+        "identity": "Spec.Name",
+        "title": "Containers / tasks",
+        "operation": "swarm.services.containers",
+        "inputs": {
+          "id": "ID"
+        },
+        "row_id": "task_id",
+        "rows": "items",
+        "description": "Container identity and placement come from Swarm tasks. Pending tasks may not have a container yet. Historical tasks are included; worker-container inspection is not proxied through the manager.",
+        "columns": [
+          {
+            "label": "Container",
+            "value": "container_id ? $substring(container_id,0,12) : \"Not created\"",
+            "feature": "tasks",
+            "row_id": "task_id"
+          },
+          {
+            "label": "Node",
+            "value": "node"
+          },
+          {
+            "label": "Slot",
+            "value": "slot"
+          },
+          {
+            "label": "State",
+            "value": "state"
+          },
+          {
+            "label": "Desired",
+            "value": "desired"
+          },
+          {
+            "label": "Error",
+            "value": "error",
+            "truncate": true
+          },
+          {
+            "label": "Terminal",
+            "value": "state = \"running\" and $exists(container_id) ? \"Open terminal\" : \"Unavailable\"",
+            "feature": "tasks",
+            "row_id": "task_id",
+            "route_prefix": "~terminal:",
+            "link_when": "state = \"running\" and $exists(container_id)"
+          }
+        ]
+      },
+      "workflow": {
+        "embedded": true,
+        "defaults": {
+          "env": [],
+          "labels": {},
+          "container_labels": {},
+          "mounts": [],
+          "ports": [],
+          "networks": [],
+          "placement": {},
+          "resources": {},
+          "restart_policy": {},
+          "update_config": {},
+          "configs": [],
+          "secrets": [],
+          "command": [],
+          "args": [],
+          "healthcheck": {},
+          "log_driver": {}
+        },
+        "initial": {
+          "image": "Spec.TaskTemplate.ContainerSpec.Image",
+          "env": "Spec.TaskTemplate.ContainerSpec.Env",
+          "labels": "Spec.Labels",
+          "container_labels": "Spec.TaskTemplate.ContainerSpec.Labels",
+          "mounts": "Spec.TaskTemplate.ContainerSpec.Mounts",
+          "ports": "Spec.EndpointSpec.Ports",
+          "networks": "Spec.TaskTemplate.Networks",
+          "placement": "Spec.TaskTemplate.Placement",
+          "resources": "Spec.TaskTemplate.Resources",
+          "restart_policy": "Spec.TaskTemplate.RestartPolicy",
+          "update_config": "Spec.UpdateConfig",
+          "configs": "Spec.TaskTemplate.ContainerSpec.Configs",
+          "secrets": "Spec.TaskTemplate.ContainerSpec.Secrets",
+          "command": "Spec.TaskTemplate.ContainerSpec.Command",
+          "args": "Spec.TaskTemplate.ContainerSpec.Args",
+          "healthcheck": "Spec.TaskTemplate.ContainerSpec.Healthcheck",
+          "log_driver": "Spec.TaskTemplate.LogDriver"
+        },
+        "fields": [
+          {
+            "key": "image",
+            "label": "Image",
+            "changes_source": true,
+            "required": true,
+            "section": "general"
+          },
+          {
+            "key": "env",
+            "label": "Environment variables (JSON array)",
+            "changes_source": true,
+            "type": "string-list",
+            "rows": 4,
+            "section": "general"
+          },
+          {
+            "key": "labels",
+            "label": "Service labels",
+            "changes_source": true,
+            "type": "key-value",
+            "rows": 4,
+            "section": "general"
+          },
+          {
+            "key": "container_labels",
+            "label": "Container labels",
+            "changes_source": true,
+            "type": "key-value",
+            "rows": 4,
+            "section": "general"
+          },
+          {
+            "key": "mounts",
+            "label": "Mounts",
+            "changes_source": true,
+            "type": "json",
+            "json_type": "array",
+            "rows": 4,
+            "section": "storage"
+          },
+          {
+            "key": "ports",
+            "label": "Ports",
+            "changes_source": true,
+            "type": "collection",
+            "rows": 4,
+            "section": "network",
+            "item_fields": [
+              {
+                "key": "TargetPort",
+                "label": "Target port",
+                "type": "number",
+                "min": 1,
+                "max": 65535,
+                "integer": true,
+                "required": true
+              },
+              {
+                "key": "PublishedPort",
+                "label": "Published port",
+                "type": "number",
+                "min": 0,
+                "max": 65535,
+                "integer": true,
+                "default": 0
+              },
+              {
+                "key": "Protocol",
+                "label": "Protocol",
+                "type": "select",
+                "choices": {
+                  "tcp": "TCP",
+                  "udp": "UDP",
+                  "sctp": "SCTP"
+                },
+                "default": "tcp"
+              },
+              {
+                "key": "PublishMode",
+                "label": "Publish mode",
+                "type": "select",
+                "choices": {
+                  "ingress": "Ingress",
+                  "host": "Host"
+                },
+                "default": "ingress"
+              }
+            ]
+          },
+          {
+            "key": "networks",
+            "label": "Networks",
+            "changes_source": true,
+            "type": "json",
+            "json_type": "array",
+            "rows": 4,
+            "section": "network"
+          },
+          {
+            "key": "placement",
+            "label": "Placement",
+            "changes_source": true,
+            "type": "json",
+            "json_type": "object",
+            "rows": 4,
+            "section": "policies"
+          },
+          {
+            "key": "resources",
+            "label": "Resources",
+            "changes_source": true,
+            "type": "json",
+            "json_type": "object",
+            "rows": 4,
+            "section": "policies"
+          },
+          {
+            "key": "restart_policy",
+            "label": "Restart policy",
+            "changes_source": true,
+            "type": "json",
+            "json_type": "object",
+            "rows": 4,
+            "section": "policies"
+          },
+          {
+            "key": "update_config",
+            "label": "Update config",
+            "changes_source": true,
+            "type": "json",
+            "json_type": "object",
+            "rows": 4,
+            "section": "policies"
+          },
+          {
+            "key": "configs",
+            "label": "Configs",
+            "changes_source": true,
+            "type": "json",
+            "json_type": "array",
+            "rows": 4,
+            "section": "storage",
+            "description": "Docker reference objects using existing resource IDs; this does not create new resources."
+          },
+          {
+            "key": "secrets",
+            "label": "Secrets",
+            "changes_source": true,
+            "type": "json",
+            "json_type": "array",
+            "rows": 4,
+            "section": "storage",
+            "description": "Docker reference objects using existing resource IDs; this does not create new resources."
+          },
+          {
+            "key": "command",
+            "label": "Entrypoint / command (JSON array)",
+            "type": "string-list",
+            "rows": 4,
+            "section": "runtime",
+            "changes_source": true
+          },
+          {
+            "key": "args",
+            "label": "Command arguments (JSON array)",
+            "type": "string-list",
+            "rows": 4,
+            "section": "runtime",
+            "changes_source": true
+          },
+          {
+            "key": "healthcheck",
+            "label": "Health-check configuration",
+            "type": "json",
+            "json_type": "object",
+            "rows": 4,
+            "section": "runtime",
+            "changes_source": true
+          },
+          {
+            "key": "log_driver",
+            "label": "Logging driver and options",
+            "type": "json",
+            "json_type": "object",
+            "rows": 4,
+            "section": "policies",
+            "changes_source": true
+          }
+        ],
+        "review": "results.preview",
+        "actions": [
+          {
+            "label": "Preview changes",
+            "icon": "json",
+            "operation": "swarm.services.preview",
+            "bind": {
+              "id": "entry.ID",
+              "version": "entry.Version.Index"
+            },
+            "map": {
+              "changes": "{\"image\":form.image,\"env\":form.env,\"labels\":form.labels,\"container_labels\":form.container_labels,\"mounts\":form.mounts,\"ports\":form.ports,\"networks\":form.networks,\"placement\":form.placement,\"resources\":form.resources,\"restart_policy\":form.restart_policy,\"update_config\":form.update_config,\"configs\":form.configs,\"secrets\":form.secrets,\"command\":form.command,\"args\":form.args,\"healthcheck\":form.healthcheck,\"log_driver\":form.log_driver}"
+            },
+            "store": "preview",
+            "validate": true,
+            "section": "apply"
+          },
+          {
+            "label": "Apply changes",
+            "icon": "edit",
+            "operation": "swarm.services.apply",
+            "bind": {
+              "id": "entry.ID",
+              "version": "results.preview.version",
+              "changes": "results.preview.changes",
+              "digest": "results.preview.digest"
+            },
+            "needs": "results.preview",
+            "clean": true,
+            "primary": true,
+            "confirmation": "Apply these reviewed changes? This may reschedule workloads or affect the cluster.",
+            "reload": true,
+            "disabled": "results.preview.unchanged",
+            "section": "apply",
+            "reload_on_error": false
+          }
+        ],
+        "sections": [
+          {
+            "id": "general",
+            "title": "Image and metadata",
+            "collapsible": true
+          },
+          {
+            "id": "runtime",
+            "title": "Command and health",
+            "collapsible": true,
+            "collapsed": true
+          },
+          {
+            "id": "storage",
+            "title": "Storage, configs and secrets",
+            "collapsible": true,
+            "collapsed": true
+          },
+          {
+            "id": "network",
+            "title": "Ports and networks",
+            "collapsible": true,
+            "collapsed": true
+          },
+          {
+            "id": "policies",
+            "title": "Placement, resources and update policies",
+            "collapsible": true,
+            "collapsed": true
+          },
+          {
+            "id": "apply",
+            "title": "Review and apply"
+          }
+        ]
+      }
+    },
+    "nodes": {
+      "icon": "server",
+      "title": "Nodes",
+      "operation": "swarm.nodes.list",
+      "rows": "$",
+      "columns": [
+        {
+          "label": "Hostname",
+          "value": "Description.Hostname"
+        },
+        {
+          "label": "Role",
+          "value": "Spec.Role"
+        },
+        {
+          "label": "State",
+          "value": "Status.State",
+          "badges": {
+            "ready": "active",
+            "running": "active",
+            "active": "active",
+            "complete": "active",
+            "failed": "destructive",
+            "rejected": "destructive",
+            "down": "destructive",
+            "dead": "destructive",
+            "exited": "muted",
+            "preparing": "muted"
+          }
+        },
+        {
+          "label": "Availability",
+          "value": "Spec.Availability",
+          "badges": {
+            "ready": "active",
+            "running": "active",
+            "active": "active",
+            "complete": "active",
+            "failed": "destructive",
+            "rejected": "destructive",
+            "down": "destructive",
+            "dead": "destructive",
+            "exited": "muted",
+            "preparing": "muted"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "label": "Change availability",
+          "operation": "swarm.nodes.availability",
+          "row": {
+            "id": "ID"
+          },
+          "confirmation": "Changing availability may reschedule running tasks.",
+          "detail": true,
+          "help": "Changing availability may reschedule running tasks.",
+          "icon": "settings"
+        },
+        {
+          "label": "Inspect JSON",
+          "operation": "swarm.nodes.raw",
+          "icon": "json",
+          "help": "Show the complete, unmasked Docker inspect response.",
+          "row": {
+            "id": "ID"
+          },
+          "detail": false,
+          "immediate": true,
+          "output": "json"
+        },
+        {
+          "label": "Inspect JSON",
+          "operation": "swarm.nodes.raw",
+          "icon": "json",
+          "help": "Show the complete, unmasked Docker inspect response.",
+          "row": {
+            "id": "ID"
+          },
+          "detail": true,
+          "immediate": true,
+          "output": "json"
+        }
+      ],
+      "details": {
+        "operation": "swarm.nodes.edit_info",
+        "row_id": "ID",
+        "input": "id",
+        "title": "Description.Hostname",
+        "fields": [
+          {
+            "label": "Hostname",
+            "value": "Description.Hostname"
+          },
+          {
+            "label": "Role",
+            "value": "Spec.Role"
+          },
+          {
+            "label": "State",
+            "value": "Status.State",
+            "badges": {
+              "ready": "active",
+              "running": "active",
+              "active": "active",
+              "complete": "active",
+              "failed": "destructive",
+              "rejected": "destructive",
+              "down": "destructive",
+              "dead": "destructive",
+              "exited": "muted",
+              "preparing": "muted"
+            }
+          },
+          {
+            "label": "Availability",
+            "value": "Spec.Availability",
+            "badges": {
+              "ready": "active",
+              "running": "active",
+              "active": "active",
+              "complete": "active",
+              "failed": "destructive",
+              "rejected": "destructive",
+              "down": "destructive",
+              "dead": "destructive",
+              "exited": "muted",
+              "preparing": "muted"
+            }
+          },
+          {
+            "label": "Address",
+            "value": "Status.Addr"
+          }
+        ]
+      },
+      "group": "Swarm",
+      "workflow": {
+        "embedded": true,
+        "defaults": {
+          "labels": {}
+        },
+        "initial": {
+          "role": "Spec.Role",
+          "availability": "Spec.Availability",
+          "labels": "Spec.Labels"
+        },
+        "fields": [
+          {
+            "key": "role",
+            "label": "Role",
+            "changes_source": true,
+            "type": "select",
+            "choices": {
+              "manager": "Manager",
+              "worker": "Worker"
+            },
+            "section": "edit"
+          },
+          {
+            "key": "availability",
+            "label": "Availability",
+            "changes_source": true,
+            "type": "select",
+            "choices": {
+              "active": "Active",
+              "pause": "Pause",
+              "drain": "Drain"
+            },
+            "section": "edit"
+          },
+          {
+            "key": "labels",
+            "label": "Labels",
+            "changes_source": true,
+            "type": "key-value",
+            "rows": 4,
+            "section": "edit"
+          }
+        ],
+        "review": "results.preview",
+        "actions": [
+          {
+            "label": "Preview changes",
+            "icon": "json",
+            "operation": "swarm.nodes.preview",
+            "bind": {
+              "id": "entry.ID",
+              "version": "entry.Version.Index"
+            },
+            "map": {
+              "changes": "{\"role\":form.role,\"availability\":form.availability,\"labels\":form.labels}"
+            },
+            "store": "preview",
+            "validate": true,
+            "section": "edit"
+          },
+          {
+            "label": "Apply changes",
+            "icon": "edit",
+            "operation": "swarm.nodes.apply",
+            "bind": {
+              "id": "entry.ID",
+              "version": "results.preview.version",
+              "changes": "results.preview.changes",
+              "digest": "results.preview.digest"
+            },
+            "needs": "results.preview",
+            "clean": true,
+            "primary": true,
+            "confirmation": "Apply these reviewed changes? This may reschedule workloads or affect the cluster.",
+            "reload": true,
+            "disabled": "results.preview.unchanged",
+            "section": "edit",
+            "reload_on_error": false
+          }
+        ],
+        "sections": [
+          {
+            "id": "edit",
+            "title": "Edit node"
+          }
+        ]
+      },
+      "filters": [
+        {
+          "key": "role",
+          "label": "Role",
+          "value": "Spec.Role",
+          "choices": {
+            "manager": "Manager",
+            "worker": "Worker"
+          }
+        },
+        {
+          "key": "availability",
+          "label": "Availability",
+          "value": "Spec.Availability",
+          "choices": {
+            "active": "Active",
+            "pause": "Pause",
+            "drain": "Drain"
+          }
+        }
+      ]
+    },
+    "tasks": {
+      "icon": "checklist",
+      "title": "Tasks",
+      "operation": "swarm.tasks.list",
+      "rows": "$",
+      "columns": [
+        {
+          "label": "Task",
+          "value": "ID",
+          "truncate": true
+        },
+        {
+          "label": "Service",
+          "value": "ServiceID",
+          "truncate": true
+        },
+        {
+          "label": "Node",
+          "value": "NodeID",
+          "truncate": true
+        },
+        {
+          "label": "State",
+          "value": "Status.State",
+          "badges": {
+            "ready": "active",
+            "running": "active",
+            "active": "active",
+            "complete": "active",
+            "failed": "destructive",
+            "rejected": "destructive",
+            "down": "destructive",
+            "dead": "destructive",
+            "exited": "muted",
+            "preparing": "muted"
+          }
+        },
+        {
+          "label": "Desired",
+          "value": "DesiredState",
+          "badges": {
+            "ready": "active",
+            "running": "active",
+            "active": "active",
+            "complete": "active",
+            "failed": "destructive",
+            "rejected": "destructive",
+            "down": "destructive",
+            "dead": "destructive",
+            "exited": "muted",
+            "preparing": "muted"
+          }
+        }
+      ],
+      "details": {
+        "operation": "swarm.tasks.inspect",
+        "row_id": "ID",
+        "input": "id",
+        "title": "ID",
+        "fields": [
+          {
+            "label": "Task",
+            "value": "ID",
+            "truncate": true
+          },
+          {
+            "label": "Service",
+            "value": "ServiceID",
+            "truncate": true
+          },
+          {
+            "label": "Node",
+            "value": "NodeID",
+            "truncate": true
+          },
+          {
+            "label": "State",
+            "value": "Status.State",
+            "badges": {
+              "ready": "active",
+              "running": "active",
+              "active": "active",
+              "complete": "active",
+              "failed": "destructive",
+              "rejected": "destructive",
+              "down": "destructive",
+              "dead": "destructive",
+              "exited": "muted",
+              "preparing": "muted"
+            }
+          },
+          {
+            "label": "Desired",
+            "value": "DesiredState",
+            "badges": {
+              "ready": "active",
+              "running": "active",
+              "active": "active",
+              "complete": "active",
+              "failed": "destructive",
+              "rejected": "destructive",
+              "down": "destructive",
+              "dead": "destructive",
+              "exited": "muted",
+              "preparing": "muted"
+            }
+          },
+          {
+            "label": "Details",
+            "value": "Status.Err"
+          }
+        ]
+      },
+      "group": "Swarm",
+      "actions": [
+        {
+          "label": "Inspect JSON",
+          "operation": "swarm.tasks.raw",
+          "icon": "json",
+          "help": "Show the complete, unmasked Docker inspect response.",
+          "row": {
+            "id": "ID"
+          },
+          "detail": false,
+          "immediate": true,
+          "output": "json"
+        },
+        {
+          "label": "Inspect JSON",
+          "operation": "swarm.tasks.raw",
+          "icon": "json",
+          "help": "Show the complete, unmasked Docker inspect response.",
+          "row": {
+            "id": "ID"
+          },
+          "detail": true,
+          "immediate": true,
+          "output": "json"
+        },
+        {
+          "label": "Open node terminal",
+          "operation": "swarm.tasks.terminal.open",
+          "icon": "terminal",
+          "help": "Open a shell in this task container using a temporary node relay.",
+          "row": {
+            "task_id": "ID"
+          },
+          "terminal": {
+            "description": "Choose a shell installed in the container. Leave user blank to use its configured user.",
+            "identity": "task_id",
+            "title": "Node container terminal",
+            "read": "swarm.tasks.terminal.read",
+            "write": "swarm.tasks.terminal.write",
+            "resize": "swarm.tasks.terminal.resize",
+            "close": "swarm.tasks.terminal.close",
+            "limits": "five-minute idle timeout; fifteen-minute maximum session."
+          },
+          "enabled_when": "Status.State = \"running\" and $exists(Status.ContainerStatus.ContainerID)"
+        },
+        {
+          "label": "Terminal read",
+          "operation": "swarm.tasks.terminal.read",
+          "hidden": true
+        },
+        {
+          "label": "Terminal write",
+          "operation": "swarm.tasks.terminal.write",
+          "hidden": true
+        },
+        {
+          "label": "Terminal resize",
+          "operation": "swarm.tasks.terminal.resize",
+          "hidden": true
+        },
+        {
+          "label": "Terminal close",
+          "operation": "swarm.tasks.terminal.close",
+          "hidden": true
+        },
+        {
+          "label": "Open node terminal",
+          "operation": "swarm.tasks.terminal.open",
+          "icon": "terminal",
+          "help": "Open a shell in this task container using a temporary node relay.",
+          "row": {
+            "task_id": "ID"
+          },
+          "terminal": {
+            "description": "Choose a shell installed in the container. Leave user blank to use its configured user.",
+            "identity": "task_id",
+            "title": "Node container terminal",
+            "read": "swarm.tasks.terminal.read",
+            "write": "swarm.tasks.terminal.write",
+            "resize": "swarm.tasks.terminal.resize",
+            "close": "swarm.tasks.terminal.close",
+            "limits": "five-minute idle timeout; fifteen-minute maximum session."
+          },
+          "enabled_when": "Status.State = \"running\" and $exists(Status.ContainerStatus.ContainerID)",
+          "detail": true,
+          "requires": "Status.ContainerStatus.ContainerID"
+        }
+      ],
+      "filters": [
+        {
+          "key": "state",
+          "label": "State",
+          "value": "Status.State",
+          "choices": {
+            "running": "Running",
+            "pending": "Pending",
+            "failed": "Failed",
+            "shutdown": "Shutdown",
+            "complete": "Complete"
+          }
+        }
+      ]
+    },
+    "host_metrics": {
+      "icon": "activity",
+      "title": "Host metrics",
+      "operation": "host.metrics",
+      "rows": "nodes ? [nodes.result] : [$]",
+      "columns": [
+        {
+          "label": "Node",
+          "value": "node_name"
+        },
+        {
+          "label": "Sampled",
+          "value": "sampledAt"
+        },
+        {
+          "label": "CPU %",
+          "value": "cpu"
+        },
+        {
+          "label": "Memory available (bytes)",
+          "value": "memory.MemAvailable"
+        },
+        {
+          "label": "Disk available (bytes)",
+          "value": "disk.available"
+        },
+        {
+          "label": "Uptime (seconds)",
+          "value": "uptime"
+        }
+      ],
+      "collection_status": {
+        "rows": "nodes",
+        "label": "node_name",
+        "error": "error",
+        "title": "nodes"
+      },
+      "selector": {
+        "operation": "swarm.nodes.list",
+        "input": "node_id",
+        "label": "Node",
+        "rows": "$",
+        "value": "ID",
+        "text": "Description.Hostname ? Description.Hostname : ID",
+        "all": {
+          "value": "all",
+          "label": "All nodes"
+        }
+      },
+      "manual": true,
+      "group": "Swarm"
+    },
+    "overview": {
+      "icon": "dashboard",
+      "title": "Cluster overview",
+      "operation": "overview.read",
+      "environment": {
+        "cards": [
+          {
+            "label": "Services",
+            "value": "services",
+            "feature": "services"
+          },
+          {
+            "label": "Nodes ready",
+            "value": "ready",
+            "feature": "nodes",
+            "caption": "$string(nodes) & \" total nodes\""
+          },
+          {
+            "label": "Stacks",
+            "value": "stacks",
+            "feature": "stacks"
+          },
+          {
+            "label": "Below desired replicas",
+            "value": "behind",
+            "feature": "services",
+            "tone": "behind > 0 ? \"destructive\" : null"
+          }
+        ]
+      },
+      "cards": [
+        {
+          "label": "Services",
+          "value": "services",
+          "feature": "services",
+          "caption": "$string(behind) & \" below desired replicas\"",
+          "tone": "mint"
+        },
+        {
+          "label": "Nodes",
+          "value": "nodes",
+          "feature": "nodes",
+          "caption": "$string(ready) & \" ready\"",
+          "tone": "blue"
+        },
+        {
+          "label": "Stacks",
+          "value": "stacks",
+          "feature": "stacks",
+          "tone": "purple"
+        },
+        {
+          "label": "Running tasks",
+          "value": "running",
+          "feature": "tasks",
+          "tone": "amber"
+        }
+      ],
+      "panels": [
+        {
+          "title": "Services",
+          "feature": "services",
+          "rows": "workloads",
+          "row_id": "id",
+          "columns": [
+            {
+              "label": "Service",
+              "value": "name"
+            },
+            {
+              "label": "Replicas",
+              "value": "$exists(running) and $exists(desired) ? $string(running) & \" / \" & $string(desired) : null",
+              "tone": "running < desired ? \"destructive\" : null"
+            }
+          ]
+        },
+        {
+          "title": "Nodes",
+          "feature": "nodes",
+          "rows": "members",
+          "row_id": "id",
+          "columns": [
+            {
+              "label": "Node",
+              "value": "name"
+            },
+            {
+              "label": "Role",
+              "value": "role"
+            },
+            {
+              "label": "State",
+              "value": "state",
+              "badges": {
+                "ready": "active",
+                "down": "muted"
+              }
+            }
+          ]
+        },
+        {
+          "title": "Recent tasks",
+          "feature": "tasks",
+          "rows": "recent_tasks",
+          "row_id": "id",
+          "wide": true,
+          "columns": [
+            {
+              "label": "Service",
+              "value": "service"
+            },
+            {
+              "label": "Node",
+              "value": "node"
+            },
+            {
+              "label": "State",
+              "value": "state",
+              "badges": {
+                "running": "active",
+                "failed": "destructive",
+                "preparing": "muted"
+              }
+            },
+            {
+              "label": "Desired state",
+              "value": "desired"
+            }
+          ]
+        }
+      ],
+      "group": "Workspace"
+    },
+    "stacks": {
+      "icon": "box",
+      "title": "Stacks",
+      "operation": "stacks.list",
+      "rows": "items",
+      "columns": [
+        {
+          "label": "Stack",
+          "value": "name"
+        },
+        {
+          "label": "Source",
+          "value": "type"
+        },
+        {
+          "label": "Repository or folder",
+          "value": "git_url ? git_url & \" @ \" & ref : (repo ? repo & \" @ \" & tag : folder)"
+        },
+        {
+          "label": "Deployed",
+          "value": "running ? \"Yes\" : \"No\""
+        },
+        {
+          "label": "Last deployed commit",
+          "value": "commit"
+        }
+      ],
+      "details": {
+        "title": "name",
+        "operation": "stacks.inspect",
+        "row_id": "name",
+        "input": "name",
+        "fields": []
+      },
+      "workflow": {
+        "create_label": "New stack",
+        "defaults": {
+          "type": "editor",
+          "mode": "update",
+          "selected": [],
+          "clear": false,
+          "ref": "HEAD",
+          "git_path": "compose.yaml"
+        },
+        "summary": [
+          {
+            "label": "Last deployed commit",
+            "value": "commit"
+          },
+          {
+            "label": "Git repository",
+            "value": "git_url"
+          },
+          {
+            "label": "Git ref",
+            "value": "ref"
+          },
+          {
+            "label": "Git credential reference",
+            "value": "credential"
+          },
+          {
+            "label": "Registry authentication (automatic by image hostname)",
+            "value": "$join(registryCredentials, \", \")"
+          }
+        ],
+        "fields": [
+          {
+            "key": "name",
+            "label": "Stack name",
+            "required": true,
+            "locked": {
+              "creating": false
+            },
+            "changes_source": true,
+            "section": "source"
+          },
+          {
+            "key": "type",
+            "label": "Compose source",
+            "type": "select",
+            "choices": {
+              "editor": "Compose editor",
+              "folder": "Mounted folder",
+              "git": "Git repository (HTTPS / SSH)"
+            },
+            "changes_source": true,
+            "section": "source"
+          },
+          {
+            "key": "yaml",
+            "label": "docker-compose.yml",
+            "type": "textarea",
+            "rows": 12,
+            "when": {
+              "form.type": "editor"
+            },
+            "changes_source": true,
+            "section": "source"
+          },
+          {
+            "key": "folder",
+            "label": "Folder relative to source mount",
+            "when": {
+              "form.type": "folder"
+            },
+            "required": true,
+            "changes_source": true,
+            "section": "source"
+          },
+          {
+            "key": "git_url",
+            "label": "Git repository URL",
+            "when": {
+              "form.type": "git"
+            },
+            "changes_source": true,
+            "section": "source",
+            "description": "HTTPS or ssh:// URL. GitHub, GitLab, Gitea, Forgejo and other Git servers are supported.",
+            "required": true
+          },
+          {
+            "key": "ref",
+            "label": "Git branch, tag or commit",
+            "when": {
+              "form.type": "git"
+            },
+            "changes_source": true,
+            "section": "source",
+            "description": "Defaults to HEAD. Use refs/heads/main or refs/tags/v1.0 to disambiguate names."
+          },
+          {
+            "key": "git_path",
+            "label": "Compose path in repository",
+            "when": {
+              "form.type": "git"
+            },
+            "changes_source": true,
+            "section": "source",
+            "description": "Relative path; defaults to compose.yaml. Submodules, LFS and symlinks are unsupported."
+          },
+          {
+            "key": "credential",
+            "label": "Git credential ID",
+            "when": {
+              "form.type": "git"
+            },
+            "changes_source": true,
+            "section": "source",
+            "description": "Select an allowed named profile from Settings \u2192 Credentials. Public HTTPS repositories can leave this empty.",
+            "type": "select",
+            "options_from": {
+              "operation": "stacks.credentials",
+              "rows": "items",
+              "value": "id",
+              "label": "label"
+            }
+          },
+          {
+            "key": "mode",
+            "label": "Update mode",
+            "type": "select",
+            "when": {
+              "entry.running": true
+            },
+            "choices": {
+              "update": "Update in place",
+              "prune": "Update and remove orphaned services",
+              "replace": "Replace stack"
+            },
+            "reset": {
+              "clear": false,
+              "selected": []
+            },
+            "reset_results": [
+              "volumes"
+            ],
+            "section": "deployment"
+          },
+          {
+            "key": "clear",
+            "label": "Clear selected volumes during replacement",
+            "type": "checkbox",
+            "when": {
+              "entry.running": true,
+              "form.mode": "replace"
+            },
+            "reset": {
+              "selected": []
+            },
+            "reset_results": [
+              "volumes"
+            ],
+            "section": "deployment"
+          },
+          {
+            "key": "selected",
+            "label": "Volumes to delete",
+            "type": "selection",
+            "source": "results.volumes.items",
+            "label_fields": [
+              "name",
+              "nodeName"
+            ],
+            "warnings": "results.volumes.warnings",
+            "when": {
+              "form.clear": true,
+              "form.mode": "replace",
+              "entry.running": true
+            },
+            "limit": 20,
+            "description": "Selected volume data is permanently deleted. Preview the source and review eligible volumes by node.",
+            "section": "deployment"
+          }
+        ],
+        "actions": [
+          {
+            "label": "Save source",
+            "operation": "stacks.save",
+            "bind": {
+              "name": "form.name",
+              "type": "form.type",
+              "yaml": "form.yaml",
+              "folder": "form.folder",
+              "git_url": "form.git_url",
+              "ref": "form.ref",
+              "git_path": "form.git_path",
+              "credential": "form.credential"
+            },
+            "validate": true,
+            "reload": true,
+            "reset": [],
+            "open": "name",
+            "success": "Source saved.",
+            "primary": true,
+            "section": "source"
+          },
+          {
+            "label": "Preview",
+            "operation": "stacks.preview",
+            "bind": {
+              "name": "form.name"
+            },
+            "when": {
+              "entry.saved": true
+            },
+            "clean": true,
+            "store": "preview",
+            "output": "yaml",
+            "section": "source"
+          },
+          {
+            "label": "Validate",
+            "operation": "stacks.validate",
+            "bind": {
+              "name": "form.name"
+            },
+            "when": {
+              "entry.saved": true
+            },
+            "clean": true,
+            "output": "output",
+            "section": "source"
+          },
+          {
+            "label": "Review volumes",
+            "operation": "stacks.volumes",
+            "bind": {
+              "name": "form.name",
+              "digest": "results.preview.digest",
+              "commit": "results.preview.commit"
+            },
+            "when": {
+              "form.clear": true,
+              "form.mode": "replace",
+              "entry.running": true
+            },
+            "needs": "results.preview.digest",
+            "clean": true,
+            "store": "volumes",
+            "reset": [
+              "selected"
+            ],
+            "section": "deployment"
+          },
+          {
+            "label": "Deploy stack",
+            "operation": "stacks.deploy",
+            "bind": {
+              "name": "form.name",
+              "digest": "results.preview.digest",
+              "commit": "results.preview.commit"
+            },
+            "values": {
+              "mode": "update"
+            },
+            "when": {
+              "entry.running": false
+            },
+            "needs": "results.preview.digest",
+            "clean": true,
+            "confirmation": "Deploy the reviewed Compose source?",
+            "output": "output",
+            "reload": true,
+            "primary": true,
+            "section": "deployment"
+          },
+          {
+            "label": "Update stack",
+            "operation": "stacks.deploy",
+            "bind": {
+              "name": "form.name",
+              "digest": "results.preview.digest",
+              "commit": "results.preview.commit",
+              "mode": "form.mode"
+            },
+            "when": {
+              "entry.running": true,
+              "form.clear": false
+            },
+            "needs": "results.preview.digest",
+            "clean": true,
+            "confirmation_by": {
+              "field": "form.mode",
+              "choices": {
+                "update": "Update this stack in place?",
+                "prune": "Remove services absent from the reviewed Compose file?",
+                "replace": "Remove and redeploy this stack? Expect downtime. Volumes are retained."
+              }
+            },
+            "output": "output",
+            "reload": true,
+            "primary": true,
+            "section": "deployment"
+          },
+          {
+            "label": "Update stack",
+            "operation": "stacks.deploy",
+            "bind": {
+              "name": "form.name",
+              "digest": "results.preview.digest",
+              "commit": "results.preview.commit",
+              "mode": "form.mode",
+              "clear_volumes": "form.selected"
+            },
+            "when": {
+              "entry.running": true,
+              "form.clear": true,
+              "form.mode": "replace"
+            },
+            "needs": "form.selected",
+            "clean": true,
+            "confirmation": "Replace this stack and permanently delete the selected volumes? Expect downtime.",
+            "output": "output",
+            "reload": true,
+            "primary": true,
+            "section": "deployment"
+          },
+          {
+            "label": "Remove deployed stack",
+            "operation": "stacks.remove",
+            "bind": {
+              "name": "entry.name"
+            },
+            "when": {
+              "entry.running": true
+            },
+            "confirmation": "Remove this deployed stack? Its saved source and volumes are retained.",
+            "output": "output",
+            "reload": true,
+            "section": "deployment"
+          }
+        ],
+        "sections": [
+          {
+            "id": "source",
+            "title": "Stack source"
+          },
+          {
+            "id": "deployment",
+            "title": "Deployment"
+          }
+        ]
+      },
+      "group": "Swarm",
+      "related": {
+        "title": "Stack resources",
+        "operation": "stacks.resources",
+        "inputs": {
+          "name": "name"
+        },
+        "description": "Volume entries are declarations from deployed service specs, not confirmation that a volume exists on every node. Use Volumes for node inventory.",
+        "sections": [
+          {
+            "title": "Services",
+            "rows": "services",
+            "row_id": "ID",
+            "columns": [
+              {
+                "label": "Service",
+                "value": "Spec.Name",
+                "feature": "services",
+                "row_id": "ID"
+              },
+              {
+                "label": "Running",
+                "value": "ServiceStatus.RunningTasks"
+              },
+              {
+                "label": "Desired",
+                "value": "ServiceStatus.DesiredTasks"
+              },
+              {
+                "label": "Image",
+                "value": "Spec.TaskTemplate.ContainerSpec.Image",
+                "truncate": true
+              }
+            ],
+            "children": {
+              "title": "Containers / tasks",
+              "operation": "swarm.services.containers",
+              "inputs": {
+                "id": "ID"
+              },
+              "row_id": "task_id",
+              "rows": "items",
+              "description": "Container identity and placement come from Swarm tasks. Pending tasks may not have a container yet. Historical tasks are included; worker-container inspection is not proxied through the manager.",
+              "columns": [
+                {
+                  "label": "Container",
+                  "value": "container_id ? $substring(container_id,0,12) : \"Not created\"",
+                  "feature": "tasks",
+                  "row_id": "task_id"
+                },
+                {
+                  "label": "Node",
+                  "value": "node"
+                },
+                {
+                  "label": "Slot",
+                  "value": "slot"
+                },
+                {
+                  "label": "State",
+                  "value": "state"
+                },
+                {
+                  "label": "Desired",
+                  "value": "desired"
+                },
+                {
+                  "label": "Error",
+                  "value": "error",
+                  "truncate": true
+                },
+                {
+                  "label": "Terminal",
+                  "value": "state = \"running\" and $exists(container_id) ? \"Open terminal\" : \"Unavailable\"",
+                  "feature": "tasks",
+                  "row_id": "task_id",
+                  "route_prefix": "~terminal:",
+                  "link_when": "state = \"running\" and $exists(container_id)"
+                }
+              ]
+            },
+            "open": true
+          },
+          {
+            "title": "Tasks / containers",
+            "rows": "tasks",
+            "row_id": "task_id",
+            "columns": [
+              {
+                "label": "Container",
+                "value": "container_id ? $substring(container_id,0,12) : \"Not created\"",
+                "feature": "tasks",
+                "row_id": "task_id"
+              },
+              {
+                "label": "Node",
+                "value": "node"
+              },
+              {
+                "label": "Slot",
+                "value": "slot"
+              },
+              {
+                "label": "State",
+                "value": "state"
+              },
+              {
+                "label": "Desired",
+                "value": "desired"
+              },
+              {
+                "label": "Error",
+                "value": "error",
+                "truncate": true
+              },
+              {
+                "label": "Terminal",
+                "value": "state = \"running\" and $exists(container_id) ? \"Open terminal\" : \"Unavailable\"",
+                "feature": "tasks",
+                "row_id": "task_id",
+                "route_prefix": "~terminal:",
+                "link_when": "state = \"running\" and $exists(container_id)"
+              }
+            ],
+            "open": false
+          },
+          {
+            "title": "Networks",
+            "rows": "networks",
+            "row_id": "id",
+            "columns": [
+              {
+                "label": "Name",
+                "value": "name",
+                "feature": "networks",
+                "row_id": "id"
+              },
+              {
+                "label": "Ownership",
+                "value": "ownership"
+              }
+            ],
+            "open": false
+          },
+          {
+            "title": "Configs",
+            "rows": "configs",
+            "row_id": "id",
+            "columns": [
+              {
+                "label": "Name",
+                "value": "name",
+                "feature": "configs",
+                "row_id": "id"
+              },
+              {
+                "label": "Ownership",
+                "value": "ownership"
+              }
+            ],
+            "open": false
+          },
+          {
+            "title": "Secrets",
+            "rows": "secrets",
+            "row_id": "id",
+            "columns": [
+              {
+                "label": "Name",
+                "value": "name",
+                "feature": "secrets",
+                "row_id": "id"
+              },
+              {
+                "label": "Ownership",
+                "value": "ownership"
+              }
+            ],
+            "open": false
+          },
+          {
+            "title": "Volume references",
+            "rows": "volumes",
+            "row_id": "name",
+            "columns": [
+              {
+                "label": "Volume",
+                "value": "name"
+              },
+              {
+                "label": "Services",
+                "value": "$join(services, \", \")"
+              },
+              {
+                "label": "Inventory status",
+                "value": "scope"
+              }
+            ],
+            "open": false
+          }
+        ]
+      }
+    },
+    "configs": {
+      "icon": "file",
+      "title": "Configs",
+      "operation": "configs.list",
+      "rows": "items",
+      "columns": [
+        {
+          "label": "Name",
+          "value": "name"
+        },
+        {
+          "label": "Used by",
+          "value": "$join(usedBy, \", \")"
+        },
+        {
+          "label": "Created",
+          "value": "created"
+        }
+      ],
+      "details": {
+        "title": "name",
+        "operation": "configs.inspect",
+        "row_id": "id",
+        "input": "id",
+        "fields": []
+      },
+      "workflow": {
+        "create_label": "Create config",
+        "summary": [
+          {
+            "label": "Used by",
+            "value": "$join(usedBy, \", \")"
+          },
+          {
+            "label": "Created",
+            "value": "created"
+          }
+        ],
+        "readout": {
+          "text": "data",
+          "download": "base64",
+          "filename": "name"
+        },
+        "fields": [
+          {
+            "key": "name",
+            "label": "Name",
+            "required": true,
+            "when": {
+              "creating": true
+            }
+          },
+          {
+            "key": "data",
+            "label": "Value",
+            "type": "textarea",
+            "when": {
+              "creating": true
+            }
+          },
+          {
+            "key": "base64",
+            "label": "Or upload a file",
+            "type": "file",
+            "when": {
+              "creating": true
+            }
+          }
+        ],
+        "actions": [
+          {
+            "label": "Create config",
+            "operation": "configs.create",
+            "bind": {
+              "name": "form.name",
+              "data": "form.data",
+              "base64": "form.base64"
+            },
+            "when": {
+              "creating": true
+            },
+            "validate": true,
+            "back": true
+          },
+          {
+            "label": "Remove config",
+            "operation": "configs.remove",
+            "bind": {
+              "id": "entry.id"
+            },
+            "when": {
+              "creating": false
+            },
+            "disabled": "entry.usedBy",
+            "confirmation": "Remove this config?",
+            "back": true
+          }
+        ]
+      },
+      "group": "Swarm",
+      "actions": [
+        {
+          "label": "Inspect JSON",
+          "operation": "configs.raw",
+          "icon": "json",
+          "help": "Show the complete Docker metadata response. Docker does not return secret values.",
+          "row": {
+            "id": "id"
+          },
+          "detail": false,
+          "immediate": true,
+          "output": "json"
+        },
+        {
+          "label": "Inspect JSON",
+          "operation": "configs.raw",
+          "icon": "json",
+          "help": "Show the complete Docker metadata response. Docker does not return secret values.",
+          "row": {
+            "id": "id"
+          },
+          "detail": true,
+          "immediate": true,
+          "output": "json"
+        }
+      ]
+    },
+    "secrets": {
+      "icon": "key",
+      "title": "Secrets",
+      "operation": "secrets.list",
+      "rows": "items",
+      "columns": [
+        {
+          "label": "Name",
+          "value": "name"
+        },
+        {
+          "label": "Used by",
+          "value": "$join(usedBy, \", \")"
+        },
+        {
+          "label": "Created",
+          "value": "created"
+        }
+      ],
+      "details": {
+        "title": "name",
+        "operation": "secrets.inspect",
+        "row_id": "id",
+        "input": "id",
+        "fields": []
+      },
+      "workflow": {
+        "create_label": "Create secret",
+        "summary": [
+          {
+            "label": "Used by",
+            "value": "$join(usedBy, \", \")"
+          },
+          {
+            "label": "Created",
+            "value": "created"
+          }
+        ],
+        "fields": [
+          {
+            "key": "name",
+            "label": "Name",
+            "required": true,
+            "when": {
+              "creating": true
+            }
+          },
+          {
+            "key": "data",
+            "label": "Value",
+            "type": "textarea",
+            "when": {
+              "creating": true
+            }
+          },
+          {
+            "key": "base64",
+            "label": "Or upload a file",
+            "type": "file",
+            "when": {
+              "creating": true
+            }
+          }
+        ],
+        "actions": [
+          {
+            "label": "Create secret",
+            "operation": "secrets.create",
+            "bind": {
+              "name": "form.name",
+              "data": "form.data",
+              "base64": "form.base64"
+            },
+            "when": {
+              "creating": true
+            },
+            "validate": true,
+            "back": true
+          },
+          {
+            "label": "Remove secret",
+            "operation": "secrets.remove",
+            "bind": {
+              "id": "entry.id"
+            },
+            "when": {
+              "creating": false
+            },
+            "disabled": "entry.usedBy",
+            "confirmation": "Remove this secret?",
+            "back": true
+          }
+        ]
+      },
+      "group": "Swarm",
+      "actions": [
+        {
+          "label": "Inspect JSON",
+          "operation": "secrets.raw",
+          "icon": "json",
+          "help": "Show the complete Docker metadata response. Docker does not return secret values.",
+          "row": {
+            "id": "id"
+          },
+          "detail": false,
+          "immediate": true,
+          "output": "json"
+        },
+        {
+          "label": "Inspect JSON",
+          "operation": "secrets.raw",
+          "icon": "json",
+          "help": "Show the complete Docker metadata response. Docker does not return secret values.",
+          "row": {
+            "id": "id"
+          },
+          "detail": true,
+          "immediate": true,
+          "output": "json"
+        }
+      ]
+    },
+    "swarm.git_credentials": {
+      "title": "Git credential lookup",
+      "operation": "stacks.credentials",
+      "rows": "items",
+      "columns": [
+        {
+          "label": "Credential",
+          "value": "label"
+        }
+      ]
+    }
+  },
+  "operations": {
+    "networks.list": {
+      "bindings": {
+        "docker_swarm": {
+          "executor": "docker.request",
+          "path": "/networks",
+          "fields": [
+            "Id",
+            "Name",
+            "Scope",
+            "Driver",
+            "Ingress",
+            "Internal",
+            "Attachable"
+          ]
+        },
+        "docker_standalone": {
+          "executor": "docker.request",
+          "path": "/networks",
+          "fields": [
+            "Id",
+            "Name",
+            "Scope",
+            "Driver",
+            "Ingress",
+            "Internal",
+            "Attachable"
+          ]
+        }
+      }
+    },
+    "networks.inspect": {
+      "bindings": {
+        "docker_swarm": {
+          "executor": "swarm.workflow",
+          "handler": "networks.inspect",
+          "inputs": {
+            "id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            }
+          }
+        },
+        "docker_standalone": {
+          "executor": "docker.request",
+          "path": "/networks/{id}",
+          "fields": [
+            "Id",
+            "Name",
+            "Scope",
+            "Driver",
+            "Ingress",
+            "Internal",
+            "Attachable",
+            "IPAM",
+            "Containers"
+          ],
+          "inputs": {
+            "id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            }
+          }
+        }
+      }
+    },
+    "containers.list": {
+      "bindings": {
+        "docker_swarm": {
+          "executor": "docker.request",
+          "path": "/containers/json",
+          "fields": [
+            "Id",
+            "Names",
+            "Image",
+            "State",
+            "Status",
+            "Created",
+            "Ports",
+            "Mounts"
+          ],
+          "query": {
+            "all": "true"
+          }
+        },
+        "docker_standalone": {
+          "executor": "docker.request",
+          "path": "/containers/json",
+          "fields": [
+            "Id",
+            "Names",
+            "Image",
+            "State",
+            "Status",
+            "Created",
+            "Ports",
+            "Mounts"
+          ],
+          "query": {
+            "all": "true"
+          }
+        }
+      }
+    },
+    "images.list": {
+      "bindings": {
+        "docker_standalone": {
+          "executor": "docker.request",
+          "path": "/images/json",
+          "fields": [
+            "Id",
+            "RepoTags",
+            "Size",
+            "Created"
+          ]
+        }
+      }
+    },
+    "docker.disk_usage": {
+      "on_demand": true,
+      "bindings": {
+        "docker_standalone": {
+          "executor": "docker.request",
+          "path": "/system/df",
+          "fields": [
+            "LayersSize",
+            "Images",
+            "Containers",
+            "Volumes",
+            "BuildCache"
+          ]
+        }
+      }
+    },
+    "volumes.list": {
+      "bindings": {
+        "docker_swarm": {
+          "executor": "swarm.exec",
+          "mount_profile": "docker_socket",
+          "output": "agent_json",
+          "all_nodes": true,
+          "write": false,
+          "command": [
+            "python",
+            "-m",
+            "backend.adapters.docker.node_agent",
+            "volumes"
+          ],
+          "inputs": {
+            "node_id": {
+              "type": "string"
+            }
+          }
+        },
+        "docker_standalone": {
+          "executor": "docker.volumes",
+          "operation": "volumes"
+        }
+      }
+    },
+    "volumes.create": {
+      "bindings": {
+        "docker_swarm": {
+          "executor": "swarm.exec",
+          "mount_profile": "docker_socket",
+          "output": "agent_json",
+          "all_nodes": false,
+          "write": true,
+          "command": [
+            "python",
+            "-m",
+            "backend.adapters.docker.node_agent",
+            "volume-create",
+            "{name}"
+          ],
+          "inputs": {
+            "node_id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            },
+            "name": {
+              "type": "string",
+              "pattern": "[A-Za-z0-9][A-Za-z0-9_.-]{1,127}"
+            }
+          }
+        },
+        "docker_standalone": {
+          "executor": "docker.volumes",
+          "operation": "volume-create",
+          "inputs": {
+            "name": {
+              "type": "string",
+              "pattern": "[A-Za-z0-9][A-Za-z0-9_.-]{1,127}"
+            }
+          }
+        }
+      }
+    },
+    "volumes.remove": {
+      "bindings": {
+        "docker_swarm": {
+          "executor": "swarm.exec",
+          "mount_profile": "docker_socket",
+          "output": "agent_json",
+          "all_nodes": false,
+          "write": true,
+          "command": [
+            "python",
+            "-m",
+            "backend.adapters.docker.node_agent",
+            "volume-remove",
+            "{name}"
+          ],
+          "inputs": {
+            "node_id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            },
+            "name": {
+              "type": "string",
+              "pattern": "[A-Za-z0-9][A-Za-z0-9_.-]{1,127}"
+            }
+          }
+        },
+        "docker_standalone": {
+          "executor": "docker.volumes",
+          "operation": "volume-remove",
+          "inputs": {
+            "name": {
+              "type": "string",
+              "pattern": "[A-Za-z0-9][A-Za-z0-9_.-]{1,127}"
+            }
+          }
+        }
+      }
+    },
+    "containers.inspect": {
+      "bindings": {
+        "docker_swarm": {
+          "executor": "docker.request",
+          "path": "/containers/{id}/json",
+          "inputs": {
+            "id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            }
+          },
+          "fields": [
+            "Id",
+            "Name",
+            "State",
+            "Image",
+            "Created",
+            "Path",
+            "Args",
+            "Platform",
+            "RestartCount",
+            "Mounts",
+            "NetworkSettings",
+            "HostConfig"
+          ]
+        },
+        "docker_standalone": {
+          "executor": "docker.container_manage",
+          "action": "inspect",
+          "inputs": {
+            "id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            }
+          }
+        }
+      }
+    },
+    "containers.logs": {
+      "bindings": {
+        "docker_swarm": {
+          "executor": "docker.request",
+          "path": "/containers/{id}/logs",
+          "inputs": {
+            "id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            }
+          },
+          "output": "docker_logs",
+          "query": {
+            "stdout": "true",
+            "stderr": "true",
+            "timestamps": "true",
+            "tail": 100
+          }
+        },
+        "docker_standalone": {
+          "executor": "docker.request",
+          "path": "/containers/{id}/logs",
+          "inputs": {
+            "id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            }
+          },
+          "output": "docker_logs",
+          "query": {
+            "stdout": "true",
+            "stderr": "true",
+            "timestamps": "true",
+            "tail": 100
+          }
+        }
+      }
+    },
+    "containers.start": {
+      "bindings": {
+        "docker_standalone": {
+          "executor": "docker.request",
+          "method": "POST",
+          "path": "/containers/{id}/start",
+          "query": {},
+          "inputs": {
+            "id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            }
+          }
+        }
+      }
+    },
+    "containers.stop": {
+      "bindings": {
+        "docker_standalone": {
+          "executor": "docker.request",
+          "method": "POST",
+          "path": "/containers/{id}/stop",
+          "query": {
+            "t": 10
+          },
+          "inputs": {
+            "id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            }
+          }
+        }
+      }
+    },
+    "containers.restart": {
+      "bindings": {
+        "docker_standalone": {
+          "executor": "docker.request",
+          "method": "POST",
+          "path": "/containers/{id}/restart",
+          "query": {
+            "t": 10
+          },
+          "inputs": {
+            "id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            }
+          }
+        }
+      }
+    },
+    "containers.remove": {
+      "bindings": {
+        "docker_standalone": {
+          "executor": "docker.request",
+          "method": "DELETE",
+          "path": "/containers/{id}",
+          "query": {
+            "force": "false",
+            "v": "false"
+          },
+          "inputs": {
+            "id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            }
+          }
+        }
+      }
+    },
+    "images.remove": {
+      "bindings": {
+        "docker_standalone": {
+          "executor": "docker.request",
+          "method": "DELETE",
+          "path": "/images/{id}",
+          "query": {
+            "force": "false"
+          },
+          "inputs": {
+            "id": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "networks.remove": {
+      "bindings": {
+        "docker_standalone": {
+          "executor": "docker.request",
+          "method": "DELETE",
+          "path": "/networks/{id}",
+          "query": {},
+          "inputs": {
+            "id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            }
+          }
+        }
+      }
+    },
+    "containers.pause": {
+      "bindings": {
+        "docker_standalone": {
+          "executor": "docker.request",
+          "path": "/containers/{id}/pause",
+          "method": "POST",
+          "inputs": {
+            "id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            }
+          }
+        }
+      }
+    },
+    "containers.unpause": {
+      "bindings": {
+        "docker_standalone": {
+          "executor": "docker.request",
+          "path": "/containers/{id}/unpause",
+          "method": "POST",
+          "inputs": {
+            "id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            }
+          }
+        }
+      }
+    },
+    "containers.rename": {
+      "bindings": {
+        "docker_standalone": {
+          "executor": "docker.request",
+          "path": "/containers/{id}/rename",
+          "method": "POST",
+          "inputs": {
+            "id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            },
+            "name": {
+              "type": "string",
+              "pattern": "[A-Za-z0-9][A-Za-z0-9_.-]{1,127}"
+            }
+          },
+          "query": {
+            "name": "{name}"
+          }
+        }
+      }
+    },
+    "containers.stats": {
+      "bindings": {
+        "docker_standalone": {
+          "executor": "docker.request",
+          "path": "/containers/{id}/stats",
+          "method": "GET",
+          "inputs": {
+            "id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            }
+          },
+          "query": {
+            "stream": "false",
+            "one-shot": "true"
+          },
+          "fields": [
+            "read",
+            "cpu_stats",
+            "precpu_stats",
+            "memory_stats",
+            "networks",
+            "pids_stats"
+          ]
+        }
+      }
+    },
+    "images.inspect": {
+      "bindings": {
+        "docker_standalone": {
+          "executor": "docker.request",
+          "path": "/images/{id}/json",
+          "method": "GET",
+          "inputs": {
+            "id": {
+              "type": "string"
+            }
+          },
+          "fields": [
+            "Id",
+            "RepoTags",
+            "RepoDigests",
+            "Size",
+            "Architecture",
+            "Os",
+            "Created"
+          ]
+        }
+      }
+    },
+    "images.tag": {
+      "bindings": {
+        "docker_standalone": {
+          "executor": "docker.request",
+          "path": "/images/{id}/tag",
+          "method": "POST",
+          "inputs": {
+            "id": {
+              "type": "string"
+            },
+            "repository": {
+              "type": "string"
+            },
+            "tag": {
+              "type": "string"
+            }
+          },
+          "query": {
+            "repo": "{repository}",
+            "tag": "{tag}"
+          }
+        }
+      }
+    },
+    "networks.create": {
+      "bindings": {
+        "docker_standalone": {
+          "executor": "docker.request",
+          "path": "/networks/create",
+          "method": "POST",
+          "inputs": {
+            "name": {
+              "type": "string",
+              "pattern": "[A-Za-z0-9][A-Za-z0-9_.-]{1,127}"
+            },
+            "internal": {
+              "type": "boolean"
+            },
+            "driver": {
+              "type": "string",
+              "default": "bridge"
+            },
+            "attachable": {
+              "type": "boolean",
+              "default": false
+            },
+            "options": {
+              "type": "object",
+              "default": {}
+            }
+          },
+          "body_expression": "$merge([options,{\"Name\":name,\"Driver\":driver,\"Internal\":internal,\"Attachable\":attachable}])"
+        },
+        "docker_swarm": {
+          "executor": "docker.request",
+          "path": "/networks/create",
+          "method": "POST",
+          "inputs": {
+            "name": {
+              "type": "string",
+              "pattern": "[A-Za-z0-9][A-Za-z0-9_.-]{1,127}"
+            },
+            "internal": {
+              "type": "boolean"
+            },
+            "driver": {
+              "type": "string",
+              "default": "overlay"
+            },
+            "attachable": {
+              "type": "boolean",
+              "default": false
+            },
+            "options": {
+              "type": "object",
+              "default": {}
+            }
+          },
+          "body_expression": "$merge([options,{\"Name\":name,\"Driver\":driver,\"Internal\":internal,\"Attachable\":attachable}])"
+        }
+      }
+    },
+    "networks.connect": {
+      "bindings": {
+        "docker_standalone": {
+          "executor": "docker.request",
+          "path": "/networks/{id}/connect",
+          "method": "POST",
+          "inputs": {
+            "id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            },
+            "container": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}",
+              "label": "Container ID"
+            },
+            "endpoint_config": {
+              "type": "object",
+              "default": {}
+            }
+          },
+          "body": {
+            "Container": "{container}",
+            "EndpointConfig": "{endpoint_config}"
+          }
+        }
+      }
+    },
+    "networks.disconnect": {
+      "bindings": {
+        "docker_standalone": {
+          "executor": "docker.request",
+          "path": "/networks/{id}/disconnect",
+          "method": "POST",
+          "inputs": {
+            "id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            },
+            "container": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}",
+              "label": "Container ID"
+            }
+          },
+          "body": {
+            "Container": "{container}"
+          }
+        }
+      }
+    },
+    "containers.terminal.open": {
+      "bindings": {
+        "docker_standalone": {
+          "executor": "docker.terminal",
+          "operation": "open",
+          "inputs": {
+            "id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            },
+            "shell": {
+              "label": "Shell",
+              "default": "/bin/sh",
+              "type": "choice",
+              "choices": [
+                "/bin/sh",
+                "/bin/bash",
+                "/bin/ash"
+              ]
+            },
+            "user": {
+              "label": "User",
+              "placeholder": "Container default",
+              "type": "string",
+              "required": false
+            },
+            "cols": {
+              "type": "integer",
+              "min": 20,
+              "max": 300
+            },
+            "rows": {
+              "type": "integer",
+              "min": 5,
+              "max": 100
+            }
+          }
+        },
+        "docker_swarm": {
+          "executor": "docker.terminal",
+          "operation": "open",
+          "inputs": {
+            "id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            },
+            "shell": {
+              "label": "Shell",
+              "default": "/bin/sh",
+              "type": "choice",
+              "choices": [
+                "/bin/sh",
+                "/bin/bash",
+                "/bin/ash"
+              ]
+            },
+            "user": {
+              "label": "User",
+              "placeholder": "Container default",
+              "type": "string",
+              "required": false
+            },
+            "cols": {
+              "type": "integer",
+              "min": 20,
+              "max": 300
+            },
+            "rows": {
+              "type": "integer",
+              "min": 5,
+              "max": 100
+            }
+          }
+        }
+      }
+    },
+    "containers.terminal.read": {
+      "bindings": {
+        "docker_standalone": {
+          "executor": "docker.terminal",
+          "operation": "read",
+          "inputs": {
+            "session": {
+              "type": "string"
+            }
+          }
+        },
+        "docker_swarm": {
+          "executor": "docker.terminal",
+          "operation": "read",
+          "inputs": {
+            "session": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "containers.terminal.write": {
+      "bindings": {
+        "docker_standalone": {
+          "executor": "docker.terminal",
+          "operation": "write",
+          "inputs": {
+            "data": {
+              "type": "text"
+            },
+            "session": {
+              "type": "string"
+            }
+          }
+        },
+        "docker_swarm": {
+          "executor": "docker.terminal",
+          "operation": "write",
+          "inputs": {
+            "data": {
+              "type": "text"
+            },
+            "session": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "containers.terminal.resize": {
+      "bindings": {
+        "docker_standalone": {
+          "executor": "docker.terminal",
+          "operation": "resize",
+          "inputs": {
+            "cols": {
+              "type": "integer",
+              "min": 20,
+              "max": 300
+            },
+            "rows": {
+              "type": "integer",
+              "min": 5,
+              "max": 100
+            },
+            "session": {
+              "type": "string"
+            }
+          }
+        },
+        "docker_swarm": {
+          "executor": "docker.terminal",
+          "operation": "resize",
+          "inputs": {
+            "cols": {
+              "type": "integer",
+              "min": 20,
+              "max": 300
+            },
+            "rows": {
+              "type": "integer",
+              "min": 5,
+              "max": 100
+            },
+            "session": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "containers.terminal.close": {
+      "bindings": {
+        "docker_standalone": {
+          "executor": "docker.terminal",
+          "operation": "close",
+          "inputs": {
+            "session": {
+              "type": "string"
+            }
+          }
+        },
+        "docker_swarm": {
+          "executor": "docker.terminal",
+          "operation": "close",
+          "inputs": {
+            "session": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "containers.create": {
+      "bindings": {
+        "docker_standalone": {
+          "executor": "docker.request",
+          "method": "POST",
+          "path": "/containers/create",
+          "query": {
+            "name": "{name}"
+          },
+          "inputs": {
+            "name": {
+              "type": "string",
+              "pattern": "[A-Za-z0-9][A-Za-z0-9_.-]{1,127}"
+            },
+            "image": {
+              "type": "string"
+            },
+            "options": {
+              "type": "object",
+              "default": {}
+            }
+          },
+          "body_expression": "$merge([options,{\"Image\":image}])"
+        },
+        "docker_swarm": {
+          "executor": "docker.request",
+          "method": "POST",
+          "path": "/containers/create",
+          "query": {
+            "name": "{name}"
+          },
+          "inputs": {
+            "name": {
+              "type": "string",
+              "pattern": "[A-Za-z0-9][A-Za-z0-9_.-]{1,127}"
+            },
+            "image": {
+              "type": "string"
+            },
+            "options": {
+              "type": "object",
+              "default": {}
+            }
+          },
+          "body_expression": "$merge([options,{\"Image\":image}])"
+        }
+      }
+    },
+    "images.pull": {
+      "bindings": {
+        "docker_standalone": {
+          "executor": "docker.pull",
+          "inputs": {
+            "reference": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "volumes.sizes": {
+      "bindings": {
+        "docker_swarm": {
+          "executor": "swarm.exec",
+          "mount_profile": "docker_socket",
+          "output": "agent_json",
+          "all_nodes": true,
+          "write": false,
+          "command": [
+            "python",
+            "-m",
+            "backend.adapters.docker.node_agent",
+            "volume-sizes"
+          ],
+          "inputs": {
+            "node_id": {
+              "type": "string"
+            }
+          }
+        },
+        "docker_standalone": {
+          "executor": "docker.volumes",
+          "operation": "volume-sizes"
+        }
+      },
+      "on_demand": true
+    },
+    "containers.raw": {
+      "on_demand": true,
+      "bindings": {
+        "docker_swarm": {
+          "executor": "docker.request",
+          "path": "/containers/{id}/json",
+          "inputs": {
+            "id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            }
+          }
+        },
+        "docker_standalone": {
+          "executor": "docker.request",
+          "path": "/containers/{id}/json",
+          "inputs": {
+            "id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            }
+          }
+        }
+      }
+    },
+    "images.raw": {
+      "on_demand": true,
+      "bindings": {
+        "docker_standalone": {
+          "executor": "docker.request",
+          "path": "/images/{id}/json",
+          "inputs": {
+            "id": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "networks.raw": {
+      "on_demand": true,
+      "bindings": {
+        "docker_swarm": {
+          "executor": "docker.request",
+          "path": "/networks/{id}",
+          "inputs": {
+            "id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            }
+          }
+        },
+        "docker_standalone": {
+          "executor": "docker.request",
+          "path": "/networks/{id}",
+          "inputs": {
+            "id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            }
+          }
+        }
+      }
+    },
+    "volumes.raw": {
+      "on_demand": true,
+      "bindings": {
+        "docker_standalone": {
+          "executor": "docker.volumes",
+          "operation": "volume-inspect",
+          "inputs": {
+            "name": {
+              "type": "string",
+              "pattern": "[A-Za-z0-9][A-Za-z0-9_.-]{1,127}"
+            }
+          }
+        },
+        "docker_swarm": {
+          "executor": "swarm.exec",
+          "mount_profile": "docker_socket",
+          "output": "agent_json",
+          "all_nodes": false,
+          "write": false,
+          "command": [
+            "python",
+            "-m",
+            "backend.adapters.docker.node_agent",
+            "volume-inspect",
+            "{name}"
+          ],
+          "inputs": {
+            "node_id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            },
+            "name": {
+              "type": "string",
+              "pattern": "[A-Za-z0-9][A-Za-z0-9_.-]{1,127}"
+            }
+          }
+        }
+      }
+    },
+    "volumes.files.list": {
+      "on_demand": true,
+      "bindings": {
+        "docker_standalone": {
+          "executor": "docker.volume_files",
+          "operation": "list",
+          "inputs": {
+            "name": {
+              "type": "string",
+              "pattern": "[A-Za-z0-9][A-Za-z0-9_.-]{1,127}"
+            },
+            "path": {
+              "type": "text",
+              "required": false
+            },
+            "offset": {
+              "type": "integer",
+              "min": 0,
+              "max": 5000,
+              "required": false
+            }
+          }
+        },
+        "docker_swarm": {
+          "executor": "docker.volume_files",
+          "operation": "list",
+          "inputs": {
+            "name": {
+              "type": "string",
+              "pattern": "[A-Za-z0-9][A-Za-z0-9_.-]{1,127}"
+            },
+            "path": {
+              "type": "text",
+              "required": false
+            },
+            "offset": {
+              "type": "integer",
+              "min": 0,
+              "max": 5000,
+              "required": false
+            },
+            "node_id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            }
+          }
+        }
+      }
+    },
+    "volumes.files.read": {
+      "on_demand": true,
+      "bindings": {
+        "docker_standalone": {
+          "executor": "docker.volume_files",
+          "operation": "read",
+          "inputs": {
+            "name": {
+              "type": "string",
+              "pattern": "[A-Za-z0-9][A-Za-z0-9_.-]{1,127}"
+            },
+            "path": {
+              "type": "text",
+              "required": false
+            },
+            "offset": {
+              "type": "integer",
+              "min": 0,
+              "max": 5000,
+              "required": false
+            }
+          }
+        },
+        "docker_swarm": {
+          "executor": "docker.volume_files",
+          "operation": "read",
+          "inputs": {
+            "name": {
+              "type": "string",
+              "pattern": "[A-Za-z0-9][A-Za-z0-9_.-]{1,127}"
+            },
+            "path": {
+              "type": "text",
+              "required": false
+            },
+            "offset": {
+              "type": "integer",
+              "min": 0,
+              "max": 5000,
+              "required": false
+            },
+            "node_id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            }
+          }
+        }
+      }
+    },
+    "compose.list": {
+      "bindings": {
+        "docker_standalone": {
+          "executor": "docker.compose",
+          "action": "list"
+        }
+      }
+    },
+    "compose.inspect": {
+      "bindings": {
+        "docker_standalone": {
+          "executor": "docker.compose",
+          "action": "inspect",
+          "inputs": {
+            "name": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "compose.resources": {
+      "bindings": {
+        "docker_standalone": {
+          "executor": "docker.compose",
+          "action": "resources",
+          "inputs": {
+            "name": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "compose.save": {
+      "bindings": {
+        "docker_standalone": {
+          "executor": "docker.compose",
+          "action": "save",
+          "inputs": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "choice",
+              "choices": [
+                "inline",
+                "mountedfolder"
+              ]
+            },
+            "yaml": {
+              "type": "text",
+              "required": false
+            },
+            "folder": {
+              "type": "string",
+              "required": false
+            },
+            "path": {
+              "type": "string",
+              "required": false
+            }
+          }
+        }
+      }
+    },
+    "compose.preview": {
+      "bindings": {
+        "docker_standalone": {
+          "executor": "docker.compose",
+          "action": "preview",
+          "inputs": {
+            "name": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "compose.validate": {
+      "bindings": {
+        "docker_standalone": {
+          "executor": "docker.compose",
+          "action": "validate",
+          "inputs": {
+            "name": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "compose.up": {
+      "bindings": {
+        "docker_standalone": {
+          "executor": "docker.compose",
+          "action": "up",
+          "inputs": {
+            "name": {
+              "type": "string"
+            },
+            "digest": {
+              "type": "string"
+            },
+            "remove_orphans": {
+              "type": "boolean",
+              "required": false
+            }
+          }
+        }
+      }
+    },
+    "compose.stop": {
+      "bindings": {
+        "docker_standalone": {
+          "executor": "docker.compose",
+          "action": "stop",
+          "inputs": {
+            "name": {
+              "type": "string"
+            },
+            "digest": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "compose.start": {
+      "bindings": {
+        "docker_standalone": {
+          "executor": "docker.compose",
+          "action": "start",
+          "inputs": {
+            "name": {
+              "type": "string"
+            },
+            "digest": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "compose.restart": {
+      "bindings": {
+        "docker_standalone": {
+          "executor": "docker.compose",
+          "action": "restart",
+          "inputs": {
+            "name": {
+              "type": "string"
+            },
+            "digest": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "compose.down": {
+      "bindings": {
+        "docker_standalone": {
+          "executor": "docker.compose",
+          "action": "down",
+          "inputs": {
+            "name": {
+              "type": "string"
+            },
+            "digest": {
+              "type": "string"
+            },
+            "remove_orphans": {
+              "type": "boolean",
+              "required": false
+            }
+          }
+        }
+      }
+    },
+    "compose.host_source": {
+      "on_demand": true,
+      "bindings": {
+        "docker_standalone": {
+          "executor": "docker.compose",
+          "action": "host_source",
+          "inputs": {
+            "name": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "containers.recreate.preview": {
+      "on_demand": true,
+      "bindings": {
+        "docker_standalone": {
+          "executor": "docker.container_manage",
+          "action": "preview",
+          "inputs": {
+            "request": {
+              "type": "object"
+            }
+          }
+        }
+      }
+    },
+    "containers.recreate.apply": {
+      "on_demand": true,
+      "bindings": {
+        "docker_standalone": {
+          "executor": "docker.container_manage",
+          "action": "apply",
+          "inputs": {
+            "request": {
+              "type": "object"
+            },
+            "digest": {
+              "type": "string"
+            }
+          },
+          "steps": [
+            {
+              "id": "inspect",
+              "title": "Inspect source, image, mounts and dependencies",
+              "retry_safe": true
+            },
+            {
+              "id": "stop",
+              "title": "Stop original container",
+              "retry_safe": false
+            },
+            {
+              "id": "rename",
+              "title": "Retain original under backup name",
+              "retry_safe": false
+            },
+            {
+              "id": "disconnect",
+              "title": "Release original network endpoints",
+              "retry_safe": false
+            },
+            {
+              "id": "create",
+              "title": "Create new container",
+              "retry_safe": false
+            },
+            {
+              "id": "connect",
+              "title": "Connect additional networks",
+              "retry_safe": false
+            },
+            {
+              "id": "start",
+              "title": "Start new container if requested",
+              "retry_safe": false
+            },
+            {
+              "id": "verify",
+              "title": "Verify state and health",
+              "retry_safe": true
+            }
+          ],
+          "recovery": [
+            {
+              "id": "quarantine",
+              "title": "Retain failed new container stopped",
+              "retry_safe": false
+            },
+            {
+              "id": "restore-name",
+              "title": "Restore original name",
+              "retry_safe": false
+            },
+            {
+              "id": "restore-networks",
+              "title": "Restore original networks",
+              "retry_safe": false
+            },
+            {
+              "id": "restore-state",
+              "title": "Restore original running state",
+              "retry_safe": false
+            }
+          ]
+        }
+      }
+    },
+    "ssh.command": {
+      "on_demand": true,
+      "bindings": {
+        "ssh": {
+          "executor": "ssh.exec",
+          "command": [
+            "sh",
+            "-lc",
+            "{command}"
+          ],
+          "output": "text",
+          "inputs": {
+            "command": {
+              "type": "text"
+            }
+          }
+        }
+      }
+    },
+    "ssh.info": {
+      "bindings": {
+        "ssh": {
+          "executor": "ssh.exec",
+          "command": [
+            "uname",
+            "-a"
+          ],
+          "output": "text"
+        }
+      }
+    },
+    "ssh.terminal.open": {
+      "on_demand": true,
+      "bindings": {
+        "ssh": {
+          "executor": "ssh.terminal",
+          "operation": "open",
+          "inputs": {
+            "shell": {
+              "type": "choice",
+              "label": "Shell",
+              "choices": [
+                "/bin/sh",
+                "/bin/bash"
+              ],
+              "default": "/bin/sh"
+            },
+            "cols": {
+              "type": "integer",
+              "min": 20,
+              "max": 300
+            },
+            "rows": {
+              "type": "integer",
+              "min": 5,
+              "max": 100
+            }
+          }
+        }
+      }
+    },
+    "ssh.terminal.read": {
+      "on_demand": true,
+      "bindings": {
+        "ssh": {
+          "executor": "ssh.terminal",
+          "operation": "read",
+          "inputs": {
+            "session": {
+              "type": "string",
+              "pattern": "[a-f0-9]{32}"
+            }
+          }
+        }
+      }
+    },
+    "ssh.terminal.write": {
+      "on_demand": true,
+      "bindings": {
+        "ssh": {
+          "executor": "ssh.terminal",
+          "operation": "write",
+          "inputs": {
+            "session": {
+              "type": "string",
+              "pattern": "[a-f0-9]{32}"
+            },
+            "data": {
+              "type": "text"
+            }
+          }
+        }
+      }
+    },
+    "ssh.terminal.resize": {
+      "on_demand": true,
+      "bindings": {
+        "ssh": {
+          "executor": "ssh.terminal",
+          "operation": "resize",
+          "inputs": {
+            "session": {
+              "type": "string",
+              "pattern": "[a-f0-9]{32}"
+            },
+            "cols": {
+              "type": "integer",
+              "min": 20,
+              "max": 300
+            },
+            "rows": {
+              "type": "integer",
+              "min": 5,
+              "max": 100
+            }
+          }
+        }
+      }
+    },
+    "ssh.terminal.close": {
+      "on_demand": true,
+      "bindings": {
+        "ssh": {
+          "executor": "ssh.terminal",
+          "operation": "close",
+          "inputs": {
+            "session": {
+              "type": "string",
+              "pattern": "[a-f0-9]{32}"
+            }
+          }
+        }
+      }
+    },
+    "swarm.services.list": {
+      "bindings": {
+        "docker_swarm": {
+          "executor": "docker.request",
+          "path": "/services",
+          "fields": [
+            "ID",
+            "Spec",
+            "ServiceStatus"
+          ],
+          "query": {
+            "status": "true"
+          },
+          "projection": "services"
+        }
+      }
+    },
+    "swarm.services.inspect": {
+      "bindings": {
+        "docker_swarm": {
+          "executor": "docker.request",
+          "path": "/services/{id}",
+          "fields": [
+            "ID",
+            "Spec",
+            "ServiceStatus"
+          ],
+          "inputs": {
+            "id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            }
+          },
+          "projection": "services"
+        }
+      }
+    },
+    "swarm.nodes.list": {
+      "bindings": {
+        "docker_swarm": {
+          "executor": "docker.request",
+          "path": "/nodes",
+          "fields": [
+            "ID",
+            "Spec",
+            "Description",
+            "Status",
+            "ManagerStatus"
+          ],
+          "projection": "nodes"
+        }
+      }
+    },
+    "swarm.tasks.list": {
+      "bindings": {
+        "docker_swarm": {
+          "executor": "docker.request",
+          "path": "/tasks",
+          "fields": [
+            "ID",
+            "ServiceID",
+            "NodeID",
+            "Status",
+            "DesiredState"
+          ]
+        }
+      }
+    },
+    "host.metrics": {
+      "on_demand": true,
+      "bindings": {
+        "docker_swarm": {
+          "executor": "swarm.exec",
+          "mount_profile": "host_metrics",
+          "output": "agent_json",
+          "all_nodes": true,
+          "write": false,
+          "command": [
+            "python",
+            "-m",
+            "backend.adapters.docker.node_agent",
+            "metrics"
+          ],
+          "inputs": {
+            "node_id": {
+              "type": "string"
+            }
+          }
+        },
+        "ssh": {
+          "executor": "ssh.exec",
+          "command": [
+            "python3",
+            "-"
+          ],
+          "script": "host_metrics",
+          "output": "json"
+        }
+      }
+    },
+    "swarm.services.scale": {
+      "bindings": {
+        "docker_swarm": {
+          "executor": "swarm.update",
+          "action": "scale",
+          "inputs": {
+            "id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            },
+            "replicas": {
+              "type": "integer",
+              "min": 0,
+              "max": 1000
+            }
+          }
+        }
+      }
+    },
+    "swarm.services.logs": {
+      "bindings": {
+        "docker_swarm": {
+          "executor": "docker.request",
+          "path": "/services/{id}/logs",
+          "query": {
+            "stdout": "true",
+            "stderr": "true",
+            "timestamps": "true",
+            "tail": 100
+          },
+          "output": "docker_logs",
+          "inputs": {
+            "id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            }
+          }
+        }
+      }
+    },
+    "swarm.nodes.availability": {
+      "bindings": {
+        "docker_swarm": {
+          "executor": "swarm.update",
+          "action": "availability",
+          "inputs": {
+            "id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            },
+            "availability": {
+              "type": "choice",
+              "choices": [
+                "active",
+                "pause",
+                "drain"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "swarm.nodes.inspect": {
+      "bindings": {
+        "docker_swarm": {
+          "executor": "docker.request",
+          "path": "/nodes/{id}",
+          "fields": [
+            "ID",
+            "Spec",
+            "Description",
+            "Status",
+            "ManagerStatus"
+          ],
+          "projection": "nodes",
+          "inputs": {
+            "id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            }
+          }
+        }
+      }
+    },
+    "swarm.tasks.inspect": {
+      "bindings": {
+        "docker_swarm": {
+          "executor": "docker.request",
+          "path": "/tasks/{id}",
+          "fields": [
+            "ID",
+            "ServiceID",
+            "NodeID",
+            "Status",
+            "DesiredState"
+          ],
+          "inputs": {
+            "id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            }
+          }
+        }
+      }
+    },
+    "swarm.services.restart": {
+      "bindings": {
+        "docker_swarm": {
+          "executor": "swarm.update",
+          "action": "restart",
+          "inputs": {
+            "id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            }
+          }
+        }
+      }
+    },
+    "swarm.services.remove": {
+      "bindings": {
+        "docker_swarm": {
+          "executor": "docker.request",
+          "method": "DELETE",
+          "path": "/services/{id}",
+          "inputs": {
+            "id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            }
+          }
+        }
+      }
+    },
+    "swarm.services.raw": {
+      "on_demand": true,
+      "bindings": {
+        "docker_swarm": {
+          "executor": "docker.request",
+          "path": "/services/{id}",
+          "inputs": {
+            "id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            }
+          }
+        }
+      }
+    },
+    "swarm.nodes.raw": {
+      "on_demand": true,
+      "bindings": {
+        "docker_swarm": {
+          "executor": "docker.request",
+          "path": "/nodes/{id}",
+          "inputs": {
+            "id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            }
+          }
+        }
+      }
+    },
+    "swarm.tasks.raw": {
+      "on_demand": true,
+      "bindings": {
+        "docker_swarm": {
+          "executor": "docker.request",
+          "path": "/tasks/{id}",
+          "inputs": {
+            "id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            }
+          }
+        }
+      }
+    },
+    "swarm.services.containers": {
+      "on_demand": true,
+      "bindings": {
+        "docker_swarm": {
+          "executor": "swarm.workflow",
+          "handler": "services.containers",
+          "inputs": {
+            "id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            }
+          }
+        }
+      }
+    },
+    "swarm.tasks.terminal.open": {
+      "bindings": {
+        "docker_swarm": {
+          "executor": "swarm.terminal",
+          "operation": "open",
+          "inputs": {
+            "shell": {
+              "label": "Shell",
+              "default": "/bin/sh",
+              "type": "choice",
+              "choices": [
+                "/bin/sh",
+                "/bin/bash",
+                "/bin/ash"
+              ]
+            },
+            "user": {
+              "label": "User",
+              "placeholder": "Container default",
+              "type": "string",
+              "required": false
+            },
+            "cols": {
+              "type": "integer",
+              "min": 20,
+              "max": 300
+            },
+            "rows": {
+              "type": "integer",
+              "min": 5,
+              "max": 100
+            },
+            "task_id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            }
+          }
+        }
+      }
+    },
+    "swarm.tasks.terminal.read": {
+      "bindings": {
+        "docker_swarm": {
+          "executor": "swarm.terminal",
+          "operation": "read",
+          "inputs": {
+            "session": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "swarm.tasks.terminal.write": {
+      "bindings": {
+        "docker_swarm": {
+          "executor": "swarm.terminal",
+          "operation": "write",
+          "inputs": {
+            "data": {
+              "type": "text"
+            },
+            "session": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "swarm.tasks.terminal.resize": {
+      "bindings": {
+        "docker_swarm": {
+          "executor": "swarm.terminal",
+          "operation": "resize",
+          "inputs": {
+            "cols": {
+              "type": "integer",
+              "min": 20,
+              "max": 300
+            },
+            "rows": {
+              "type": "integer",
+              "min": 5,
+              "max": 100
+            },
+            "session": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "swarm.tasks.terminal.close": {
+      "bindings": {
+        "docker_swarm": {
+          "executor": "swarm.terminal",
+          "operation": "close",
+          "inputs": {
+            "session": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "overview.read": {
+      "bindings": {
+        "docker_swarm": {
+          "executor": "swarm.workflow",
+          "handler": "overview"
+        }
+      }
+    },
+    "swarm.networks.inspect": {
+      "bindings": {
+        "docker_swarm": {
+          "executor": "swarm.workflow",
+          "handler": "networks.inspect",
+          "inputs": {
+            "id": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "stacks.list": {
+      "bindings": {
+        "docker_swarm": {
+          "executor": "swarm.workflow",
+          "handler": "stacks.list"
+        }
+      }
+    },
+    "stacks.inspect": {
+      "bindings": {
+        "docker_swarm": {
+          "executor": "swarm.workflow",
+          "handler": "stacks.inspect",
+          "inputs": {
+            "name": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "stacks.save": {
+      "bindings": {
+        "docker_swarm": {
+          "executor": "swarm.workflow",
+          "handler": "stacks.save",
+          "inputs": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "yaml": {
+              "type": "text",
+              "required": false
+            },
+            "folder": {
+              "type": "string",
+              "required": false
+            },
+            "git_url": {
+              "type": "string",
+              "required": false
+            },
+            "ref": {
+              "type": "string",
+              "required": false
+            },
+            "git_path": {
+              "type": "string",
+              "required": false
+            },
+            "credential": {
+              "type": "string",
+              "required": false
+            }
+          }
+        }
+      }
+    },
+    "stacks.preview": {
+      "bindings": {
+        "docker_swarm": {
+          "executor": "swarm.workflow",
+          "handler": "stacks.preview",
+          "inputs": {
+            "name": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "stacks.validate": {
+      "bindings": {
+        "docker_swarm": {
+          "executor": "swarm.workflow",
+          "handler": "stacks.validate",
+          "inputs": {
+            "name": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "stacks.deploy": {
+      "bindings": {
+        "docker_swarm": {
+          "executor": "swarm.workflow",
+          "handler": "stacks.deploy",
+          "inputs": {
+            "name": {
+              "type": "string"
+            },
+            "digest": {
+              "type": "string"
+            },
+            "commit": {
+              "type": "string",
+              "required": false
+            },
+            "mode": {
+              "type": "string",
+              "required": false
+            },
+            "clear_volumes": {
+              "type": "list",
+              "required": false
+            }
+          }
+        }
+      }
+    },
+    "stacks.remove": {
+      "bindings": {
+        "docker_swarm": {
+          "executor": "swarm.workflow",
+          "handler": "stacks.remove",
+          "inputs": {
+            "name": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "stacks.volumes": {
+      "bindings": {
+        "docker_swarm": {
+          "executor": "swarm.workflow",
+          "handler": "stacks.volumes",
+          "inputs": {
+            "name": {
+              "type": "string"
+            },
+            "digest": {
+              "type": "string"
+            },
+            "commit": {
+              "type": "string",
+              "required": false
+            }
+          }
+        }
+      }
+    },
+    "configs.list": {
+      "bindings": {
+        "docker_swarm": {
+          "executor": "swarm.workflow",
+          "handler": "configs.list"
+        }
+      }
+    },
+    "configs.inspect": {
+      "bindings": {
+        "docker_swarm": {
+          "executor": "swarm.workflow",
+          "handler": "configs.inspect",
+          "inputs": {
+            "id": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "configs.create": {
+      "bindings": {
+        "docker_swarm": {
+          "executor": "swarm.workflow",
+          "handler": "configs.create",
+          "inputs": {
+            "name": {
+              "type": "string"
+            },
+            "data": {
+              "type": "text",
+              "required": false
+            },
+            "base64": {
+              "type": "text",
+              "required": false
+            }
+          }
+        }
+      }
+    },
+    "configs.remove": {
+      "bindings": {
+        "docker_swarm": {
+          "executor": "swarm.workflow",
+          "handler": "configs.remove",
+          "inputs": {
+            "id": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "secrets.list": {
+      "bindings": {
+        "docker_swarm": {
+          "executor": "swarm.workflow",
+          "handler": "secrets.list"
+        }
+      }
+    },
+    "secrets.inspect": {
+      "bindings": {
+        "docker_swarm": {
+          "executor": "swarm.workflow",
+          "handler": "secrets.inspect",
+          "inputs": {
+            "id": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "secrets.create": {
+      "bindings": {
+        "docker_swarm": {
+          "executor": "swarm.workflow",
+          "handler": "secrets.create",
+          "inputs": {
+            "name": {
+              "type": "string"
+            },
+            "data": {
+              "type": "text",
+              "required": false
+            },
+            "base64": {
+              "type": "text",
+              "required": false
+            }
+          }
+        }
+      }
+    },
+    "secrets.remove": {
+      "bindings": {
+        "docker_swarm": {
+          "executor": "swarm.workflow",
+          "handler": "secrets.remove",
+          "inputs": {
+            "id": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "configs.raw": {
+      "on_demand": true,
+      "bindings": {
+        "docker_swarm": {
+          "executor": "docker.request",
+          "path": "/configs/{id}",
+          "inputs": {
+            "id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            }
+          }
+        }
+      }
+    },
+    "secrets.raw": {
+      "on_demand": true,
+      "bindings": {
+        "docker_swarm": {
+          "executor": "docker.request",
+          "path": "/secrets/{id}",
+          "inputs": {
+            "id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            }
+          }
+        }
+      }
+    },
+    "stacks.resources": {
+      "on_demand": true,
+      "bindings": {
+        "docker_swarm": {
+          "executor": "swarm.workflow",
+          "handler": "stacks.resources",
+          "inputs": {
+            "name": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "stacks.credentials": {
+      "bindings": {
+        "docker_swarm": {
+          "executor": "swarm.workflow",
+          "handler": "stacks.credentials"
+        }
+      }
+    },
+    "swarm.services.preview": {
+      "bindings": {
+        "docker_swarm": {
+          "executor": "swarm.manage",
+          "resource": "services",
+          "action": "preview",
+          "paths": {
+            "image": {
+              "path": "TaskTemplate.ContainerSpec.Image",
+              "type": "string"
+            },
+            "env": {
+              "path": "TaskTemplate.ContainerSpec.Env",
+              "type": "string_list"
+            },
+            "labels": {
+              "path": "Labels",
+              "type": "string_map"
+            },
+            "container_labels": {
+              "path": "TaskTemplate.ContainerSpec.Labels",
+              "type": "string_map"
+            },
+            "mounts": {
+              "path": "TaskTemplate.ContainerSpec.Mounts",
+              "type": "object_list"
+            },
+            "ports": {
+              "path": "EndpointSpec.Ports",
+              "type": "object_list"
+            },
+            "networks": {
+              "path": "TaskTemplate.Networks",
+              "type": "object_list"
+            },
+            "placement": {
+              "path": "TaskTemplate.Placement",
+              "type": "object"
+            },
+            "resources": {
+              "path": "TaskTemplate.Resources",
+              "type": "object"
+            },
+            "restart_policy": {
+              "path": "TaskTemplate.RestartPolicy",
+              "type": "object"
+            },
+            "update_config": {
+              "path": "UpdateConfig",
+              "type": "object"
+            },
+            "configs": {
+              "path": "TaskTemplate.ContainerSpec.Configs",
+              "type": "object_list"
+            },
+            "secrets": {
+              "path": "TaskTemplate.ContainerSpec.Secrets",
+              "type": "object_list"
+            },
+            "command": {
+              "path": "TaskTemplate.ContainerSpec.Command",
+              "type": "string_list"
+            },
+            "args": {
+              "path": "TaskTemplate.ContainerSpec.Args",
+              "type": "string_list"
+            },
+            "healthcheck": {
+              "path": "TaskTemplate.ContainerSpec.Healthcheck",
+              "type": "object"
+            },
+            "log_driver": {
+              "path": "TaskTemplate.LogDriver",
+              "type": "object"
+            }
+          },
+          "inputs": {
+            "id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            },
+            "version": {
+              "type": "integer",
+              "min": 0,
+              "max": 9223372036854775807
+            },
+            "changes": {
+              "type": "object"
+            }
+          }
+        }
+      }
+    },
+    "swarm.services.apply": {
+      "bindings": {
+        "docker_swarm": {
+          "executor": "swarm.manage",
+          "resource": "services",
+          "action": "apply",
+          "paths": {
+            "image": {
+              "path": "TaskTemplate.ContainerSpec.Image",
+              "type": "string"
+            },
+            "env": {
+              "path": "TaskTemplate.ContainerSpec.Env",
+              "type": "string_list"
+            },
+            "labels": {
+              "path": "Labels",
+              "type": "string_map"
+            },
+            "container_labels": {
+              "path": "TaskTemplate.ContainerSpec.Labels",
+              "type": "string_map"
+            },
+            "mounts": {
+              "path": "TaskTemplate.ContainerSpec.Mounts",
+              "type": "object_list"
+            },
+            "ports": {
+              "path": "EndpointSpec.Ports",
+              "type": "object_list"
+            },
+            "networks": {
+              "path": "TaskTemplate.Networks",
+              "type": "object_list"
+            },
+            "placement": {
+              "path": "TaskTemplate.Placement",
+              "type": "object"
+            },
+            "resources": {
+              "path": "TaskTemplate.Resources",
+              "type": "object"
+            },
+            "restart_policy": {
+              "path": "TaskTemplate.RestartPolicy",
+              "type": "object"
+            },
+            "update_config": {
+              "path": "UpdateConfig",
+              "type": "object"
+            },
+            "configs": {
+              "path": "TaskTemplate.ContainerSpec.Configs",
+              "type": "object_list"
+            },
+            "secrets": {
+              "path": "TaskTemplate.ContainerSpec.Secrets",
+              "type": "object_list"
+            },
+            "command": {
+              "path": "TaskTemplate.ContainerSpec.Command",
+              "type": "string_list"
+            },
+            "args": {
+              "path": "TaskTemplate.ContainerSpec.Args",
+              "type": "string_list"
+            },
+            "healthcheck": {
+              "path": "TaskTemplate.ContainerSpec.Healthcheck",
+              "type": "object"
+            },
+            "log_driver": {
+              "path": "TaskTemplate.LogDriver",
+              "type": "object"
+            }
+          },
+          "inputs": {
+            "id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            },
+            "version": {
+              "type": "integer",
+              "min": 0,
+              "max": 9223372036854775807
+            },
+            "changes": {
+              "type": "object"
+            },
+            "digest": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "swarm.nodes.preview": {
+      "bindings": {
+        "docker_swarm": {
+          "executor": "swarm.manage",
+          "resource": "nodes",
+          "action": "preview",
+          "paths": {
+            "role": {
+              "path": "Role",
+              "type": "string"
+            },
+            "availability": {
+              "path": "Availability",
+              "type": "string"
+            },
+            "labels": {
+              "path": "Labels",
+              "type": "string_map"
+            }
+          },
+          "inputs": {
+            "id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            },
+            "version": {
+              "type": "integer",
+              "min": 0,
+              "max": 9223372036854775807
+            },
+            "changes": {
+              "type": "object"
+            }
+          }
+        }
+      }
+    },
+    "swarm.nodes.apply": {
+      "bindings": {
+        "docker_swarm": {
+          "executor": "swarm.manage",
+          "resource": "nodes",
+          "action": "apply",
+          "paths": {
+            "role": {
+              "path": "Role",
+              "type": "string"
+            },
+            "availability": {
+              "path": "Availability",
+              "type": "string"
+            },
+            "labels": {
+              "path": "Labels",
+              "type": "string_map"
+            }
+          },
+          "inputs": {
+            "id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            },
+            "version": {
+              "type": "integer",
+              "min": 0,
+              "max": 9223372036854775807
+            },
+            "changes": {
+              "type": "object"
+            },
+            "digest": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "swarm.services.rollback": {
+      "bindings": {
+        "docker_swarm": {
+          "executor": "swarm.manage",
+          "resource": "services",
+          "action": "rollback",
+          "inputs": {
+            "id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            },
+            "version": {
+              "type": "integer",
+              "min": 0,
+              "max": 9223372036854775807
+            }
+          }
+        }
+      }
+    },
+    "swarm.services.edit_info": {
+      "bindings": {
+        "docker_swarm": {
+          "executor": "docker.request",
+          "path": "/services/{id}",
+          "inputs": {
+            "id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            }
+          },
+          "fields": [
+            "ID",
+            "Version",
+            "Spec",
+            "PreviousSpec"
+          ]
+        }
+      }
+    },
+    "swarm.nodes.edit_info": {
+      "bindings": {
+        "docker_swarm": {
+          "executor": "docker.request",
+          "path": "/nodes/{id}",
+          "inputs": {
+            "id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            }
+          },
+          "fields": [
+            "ID",
+            "Version",
+            "Spec",
+            "PreviousSpec",
+            "Description",
+            "Status",
+            "ManagerStatus"
+          ]
+        }
+      }
+    }
+  },
+  "resources": {
+    "nodes": [
+      {
+        "ID": "0000000000000000000000001",
+        "Description": {
+          "Hostname": "manager-01"
+        },
+        "Spec": {
+          "Availability": "active",
+          "Role": "manager"
+        },
+        "Status": {
+          "State": "ready",
+          "Addr": "10.0.1.11"
+        }
+      },
+      {
+        "ID": "0000000000000000000000002",
+        "Description": {
+          "Hostname": "worker-01"
+        },
+        "Spec": {
+          "Availability": "active",
+          "Role": "worker"
+        },
+        "Status": {
+          "State": "ready",
+          "Addr": "10.0.1.12"
+        }
+      },
+      {
+        "ID": "0000000000000000000000003",
+        "Description": {
+          "Hostname": "worker-02"
+        },
+        "Spec": {
+          "Availability": "active",
+          "Role": "worker"
+        },
+        "Status": {
+          "State": "ready",
+          "Addr": "10.0.1.13"
+        }
+      },
+      {
+        "ID": "0000000000000000000000004",
+        "Description": {
+          "Hostname": "worker-03"
+        },
+        "Spec": {
+          "Availability": "active",
+          "Role": "worker"
+        },
+        "Status": {
+          "State": "ready",
+          "Addr": "10.0.1.14"
+        }
+      }
+    ],
+    "services": [
+      {
+        "ID": "0000000000000000000000011",
+        "Version": {
+          "Index": 1
+        },
+        "Spec": {
+          "Name": "gateway",
+          "Labels": {
+            "com.docker.stack.namespace": "edge"
+          },
+          "Mode": {
+            "Replicated": {
+              "Replicas": 2
+            }
+          },
+          "TaskTemplate": {
+            "ContainerSpec": {
+              "Image": "traefik:v3.3"
+            }
+          },
+          "EndpointSpec": {
+            "Ports": [
+              {
+                "PublishedPort": 8080,
+                "TargetPort": 80,
+                "Protocol": "tcp"
+              }
+            ]
+          }
+        },
+        "ServiceStatus": {
+          "RunningTasks": 2,
+          "DesiredTasks": 2
+        }
+      },
+      {
+        "ID": "0000000000000000000000012",
+        "Version": {
+          "Index": 1
+        },
+        "Spec": {
+          "Name": "web",
+          "Labels": {
+            "com.docker.stack.namespace": "frontend"
+          },
+          "Mode": {
+            "Replicated": {
+              "Replicas": 3
+            }
+          },
+          "TaskTemplate": {
+            "ContainerSpec": {
+              "Image": "nginx:1.27-alpine",
+              "Mounts": [
+                {
+                  "Type": "volume",
+                  "Source": "frontend_uploads",
+                  "Target": "/uploads"
+                }
+              ]
+            },
+            "Networks": [
+              {
+                "Target": "0000000000000000000000041"
+              }
+            ]
+          },
+          "EndpointSpec": {
+            "Ports": [
+              {
+                "PublishedPort": 8080,
+                "TargetPort": 80,
+                "Protocol": "tcp"
+              }
+            ]
+          }
+        },
+        "ServiceStatus": {
+          "RunningTasks": 3,
+          "DesiredTasks": 3
+        }
+      },
+      {
+        "ID": "0000000000000000000000013",
+        "Version": {
+          "Index": 1
+        },
+        "Spec": {
+          "Name": "api",
+          "Labels": {
+            "com.docker.stack.namespace": "backend"
+          },
+          "Mode": {
+            "Replicated": {
+              "Replicas": 4
+            }
+          },
+          "TaskTemplate": {
+            "ContainerSpec": {
+              "Image": "ghcr.io/example/api:2.8.1"
+            }
+          },
+          "EndpointSpec": {
+            "Ports": [
+              {
+                "PublishedPort": 8080,
+                "TargetPort": 80,
+                "Protocol": "tcp"
+              }
+            ]
+          }
+        },
+        "ServiceStatus": {
+          "RunningTasks": 4,
+          "DesiredTasks": 4
+        }
+      },
+      {
+        "ID": "0000000000000000000000014",
+        "Version": {
+          "Index": 1
+        },
+        "Spec": {
+          "Name": "queue-worker",
+          "Labels": {
+            "com.docker.stack.namespace": "backend"
+          },
+          "Mode": {
+            "Replicated": {
+              "Replicas": 2
+            }
+          },
+          "TaskTemplate": {
+            "ContainerSpec": {
+              "Image": "redis:7.4-alpine"
+            }
+          },
+          "EndpointSpec": {
+            "Ports": [
+              {
+                "PublishedPort": 8080,
+                "TargetPort": 80,
+                "Protocol": "tcp"
+              }
+            ]
+          }
+        },
+        "ServiceStatus": {
+          "RunningTasks": 1,
+          "DesiredTasks": 2
+        }
+      }
+    ],
+    "tasks": [
+      {
+        "ID": "0000000000000000000000031",
+        "ServiceID": "0000000000000000000000011",
+        "NodeID": "0000000000000000000000002",
+        "Status": {
+          "State": "running",
+          "ContainerStatus": {
+            "ContainerID": "0000000000000000000000060"
+          }
+        },
+        "DesiredState": "running"
+      },
+      {
+        "ID": "0000000000000000000000032",
+        "ServiceID": "0000000000000000000000012",
+        "NodeID": "0000000000000000000000003",
+        "Status": {
+          "State": "running",
+          "ContainerStatus": {
+            "ContainerID": "0000000000000000000000061"
+          }
+        },
+        "DesiredState": "running"
+      },
+      {
+        "ID": "0000000000000000000000033",
+        "ServiceID": "0000000000000000000000013",
+        "NodeID": "0000000000000000000000004",
+        "Status": {
+          "State": "running",
+          "ContainerStatus": {
+            "ContainerID": "0000000000000000000000062"
+          }
+        },
+        "DesiredState": "running"
+      },
+      {
+        "ID": "0000000000000000000000034",
+        "ServiceID": "0000000000000000000000014",
+        "NodeID": "0000000000000000000000001",
+        "Status": {
+          "State": "preparing",
+          "ContainerStatus": {}
+        },
+        "DesiredState": "running"
+      }
+    ],
+    "networks": [
+      {
+        "Id": "0000000000000000000000041",
+        "Name": "frontend_default",
+        "Scope": "swarm",
+        "Driver": "overlay",
+        "Ingress": false,
+        "IPAM": {
+          "Driver": "default",
+          "Config": [
+            {
+              "Subnet": "10.42.0.0/24"
+            }
+          ]
+        },
+        "Containers": {},
+        "Labels": {
+          "com.docker.stack.namespace": "frontend"
+        }
+      },
+      {
+        "Id": "0000000000000000000000042",
+        "Name": "ingress",
+        "Scope": "swarm",
+        "Driver": "overlay",
+        "Ingress": true,
+        "IPAM": {
+          "Driver": "default",
+          "Config": [
+            {
+              "Subnet": "10.0.0.0/24"
+            }
+          ]
+        },
+        "Containers": {}
+      },
+      {
+        "Id": "0000000000000000000000043",
+        "Name": "docker_gwbridge",
+        "Scope": "local",
+        "Driver": "bridge",
+        "Ingress": false,
+        "IPAM": {
+          "Driver": "default",
+          "Config": [
+            {
+              "Subnet": "172.18.0.0/16"
+            }
+          ]
+        },
+        "Containers": {}
+      }
+    ],
+    "containers": [
+      {
+        "Id": "0000000000000000000000060",
+        "Names": [
+          "edge_gateway.1"
+        ],
+        "Image": "traefik:v3.3",
+        "State": "running",
+        "Status": "Up 3 hours"
+      }
+    ]
+  }
+}

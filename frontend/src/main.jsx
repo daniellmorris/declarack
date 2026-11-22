@@ -62,4 +62,30 @@ function Bootstrap() {
   );
 }
 
-createRoot(document.getElementById("root")).render(<Bootstrap />);
+async function start() {
+  if (import.meta.env.MODE === "demo") {
+    const { startDemo } = await import("./demo/bootstrap");
+    await startDemo();
+  }
+  if (
+    import.meta.env.MODE !== "demo" &&
+    navigator.serviceWorker?.controller &&
+    new URL(navigator.serviceWorker.controller.scriptURL).pathname ===
+      "/demo-worker.js"
+  ) {
+    const registration = await navigator.serviceWorker.getRegistration("/");
+    await registration?.unregister();
+    location.reload();
+    return;
+  }
+  createRoot(document.getElementById("root")).render(<Bootstrap />);
+}
+start().catch((error) => {
+  createRoot(document.getElementById("root")).render(
+    <main>
+      <Alert variant="destructive" role="alert">
+        {error.message}
+      </Alert>
+    </main>,
+  );
+});

@@ -9,7 +9,10 @@
     "lint": "eslint src",
     "format": "prettier --write src",
     "format:check": "prettier --check src",
-    "test:views": "node --test tests/*.test.mjs"
+    "test:views": "node --test tests/*.test.mjs",
+    "build:demo": "vite build --mode demo --outDir dist-demo",
+    "demo": "npm run build:demo && vite preview --outDir dist-demo --host 127.0.0.1 --port 9083",
+    "test:demo": "node --test src/demo/*.test.mjs"
   },
   "dependencies": {
     "@radix-ui/react-slot": "^1.5.0",
@@ -30,6 +33,7 @@
     "eslint-plugin-react": "^7.37.5",
     "globals": "^16.5.0",
     "prettier": "^3.6.2",
-    "vite": "^7.3.0"
+    "vite": "^7.3.0",
+    "yaml": "^2.9.1"
   }
 }

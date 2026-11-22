@@ -138,6 +138,11 @@ The dashboard also supports scaling services, node scheduling changes, and recen
 
 ## Demo and development
 
+For a backend-free playground, run `npm run demo --prefix frontend` after
+installing frontend dependencies. This serves the existing GUI with a browser-only
+simulated API. See [static browser playground](docs/BROWSER_DEMO.md) for free static
+hosting, supported workflows and limitations.
+
 Run the demo directly from the production image:
 
 ```sh

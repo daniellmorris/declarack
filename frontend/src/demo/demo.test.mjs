@@ -1,0 +1,221 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { initialState, configuration, publicConfig, parse } from "./state.mjs";
+import { handle } from "./api.mjs";
+const run = (state, target, operation, body = {}) =>
+  handle(
+    state,
+    `v1/targets/${target}/operations/${operation}/run`,
+    "POST",
+    body,
+  ).then((v) => v.result);
+
+test("real renderer definitions expose two isolated Swarms and standalone Docker", async () => {
+  const state = initialState(),
+    publicValue = await handle(state, "v1/targets");
+  assert.equal(publicValue.targets.length, 6);
+  const services = await run(state, "swarm_a", "swarm.services.list"),
+    id = services[0].ID;
+  await run(state, "swarm_a", "swarm.services.scale", { id, replicas: 7 });
+  assert.equal(
+    (await run(state, "swarm_a", "swarm.services.list"))[0].ServiceStatus
+      .RunningTasks,
+    7,
+  );
+  assert.equal(
+    (await run(state, "swarm_b", "swarm.services.list"))[0].ServiceStatus
+      .RunningTasks,
+    2,
+  );
+  assert.equal(
+    (await run(state, "swarm_a", "overview.read")).workloads[0].desired,
+    7,
+  );
+  await assert.rejects(
+    run(state, "swarm_a", "swarm.services.scale", { id, replicas: -1 }),
+    /Invalid integer/,
+  );
+});
+test("container lifecycle and volume-size collection use existing response contracts", async () => {
+  const state = initialState(),
+    containers = await run(state, "docker", "containers.list");
+  await run(state, "docker", "containers.stop", {
+    id: containers[0].Id,
+    timeout: 10,
+  });
+  assert.equal(
+    (await run(state, "docker", "containers.list"))[0].State,
+    "exited",
+  );
+  assert.equal(
+    (await run(state, "docker", "volumes.sizes")).items[0].size_status,
+    "available",
+  );
+  assert.equal(
+    (await run(state, "swarm_a", "volumes.list", { node_id: "all" })).nodes[0]
+      .result.items.length,
+    2,
+  );
+});
+test("configuration review binds saves to the exact draft and activation is separate", async () => {
+  const state = initialState(),
+    before = await handle(state, "v1/settings"),
+    config = configuration(state.files);
+  config.targets.swarm_a.label = "My demo cluster";
+  const { stringify } = await import("yaml");
+  const body = {
+    revision: before.revision,
+    path: "dashboard.yaml",
+    existing: true,
+    yaml: stringify(config),
+  };
+  const review = await handle(state, "v1/settings/review", "POST", body);
+  await assert.rejects(
+    handle(state, "v1/settings/changes/save", "POST", {
+      ...body,
+      yaml: body.yaml + "\n# changed",
+      digest: review.digest,
+    }),
+    /reviewed draft changed/,
+  );
+  await handle(state, "v1/settings/changes/save", "POST", {
+    ...body,
+    digest: review.digest,
+  });
+  assert.equal(
+    publicConfig(state.active).targets[0].label,
+    "Production Swarm A",
+  );
+  const saved = await handle(state, "v1/settings");
+  assert.equal(saved.pending_activation, true);
+  await handle(state, "v1/settings/reload", "POST", {
+    revision: saved.revision,
+  });
+  assert.equal(publicConfig(state.active).targets[0].label, "My demo cluster");
+  await assert.rejects(
+    handle(state, "v1/settings/review", "POST", body),
+    /Configuration changed/,
+  );
+  assert.equal(
+    (await handle(state, "v1/settings/history")).revisions.length,
+    1,
+  );
+});
+test("unhandled operations and real connection tests fail closed", async () => {
+  const state = initialState();
+  await assert.rejects(handle(state, "v1/missing"), /unavailable/);
+  await assert.rejects(
+    handle(state, "v1/settings/test", "POST", {}),
+    /never connects/,
+  );
+  await assert.rejects(
+    run(state, "docker", "containers.terminal.open", {
+      id: "a".repeat(64),
+      shell: "/bin/sh",
+      user: "",
+    }),
+    /terminals are unavailable/,
+  );
+});
+test("reset removes saved documents and restores synthetic inventories", async () => {
+  const state = initialState();
+  state.resources.docker.containers = [];
+  state.files.push({ path: "extra.yaml", yaml: "credentials: {}" });
+  await handle(state, "v1/demo/reset", "POST", {});
+  assert.equal(state.files.length, 1);
+  assert.equal(state.resources.docker.containers.length, 3);
+});
+test("configuration rejects duplicate YAML keys and prototype pollution", () => {
+  assert.throws(() => parse("targets: {}\ntargets: {}"));
+  assert.throws(
+    () => configuration([{ yaml: "__proto__: {polluted: true}" }]),
+    /Unsupported/,
+  );
+  assert.equal({}.polluted, undefined);
+});
+
+test("multi-target pages satisfy the existing JSONata renderer contract", async () => {
+  const state = initialState(),
+    page = publicConfig(state.active).pages[0];
+  const { mapPageCard, pageContext } = await import("../lib/custom-page.mjs");
+  const { default: jsonata } = await import("jsonata");
+  const sources = Object.fromEntries(
+    await Promise.all(
+      Object.entries(page.sources).map(async ([id, source]) => [
+        id,
+        {
+          state: "ready",
+          result: await run(
+            state,
+            source.target,
+            source.operation,
+            source.inputs,
+          ),
+        },
+      ]),
+    ),
+  );
+  const mapped = await mapPageCard(
+    page.cards[0],
+    pageContext(sources),
+    (expression, data) => jsonata(expression).evaluate(data),
+  );
+  assert.equal(mapped.state, "ready");
+  assert.equal(mapped.value, 8);
+  assert.equal(page.panels[0].limit, 8);
+  assert.deepEqual(page.charts, []);
+});
+
+test("document merge uses filename order and later lists replace earlier ones", () => {
+  const merged = configuration([
+    { path: "20.yaml", yaml: "targets: {docker: {features: [images]}}" },
+    {
+      path: "10.yaml",
+      yaml: "targets: {docker: {label: Example, features: [containers]}}",
+    },
+  ]);
+  assert.deepEqual(merged.targets.docker, {
+    label: "Example",
+    features: ["images"],
+  });
+});
+
+test("every shipped demo inventory maps rows through the real table renderer", async () => {
+  const state = initialState();
+  const { mapTableRows } = await import("../lib/table-rows.mjs");
+  const { default: jsonata } = await import("jsonata");
+  for (const target of publicConfig(state.active).targets) {
+    for (const feature of target.features) {
+      const input = Object.hasOwn(feature.inputs, "node_id")
+        ? { node_id: "all" }
+        : {};
+      const result = await run(state, target.id, feature.operation, input);
+      if (feature.columns) {
+        const rows = await mapTableRows(feature, result, (expression, data) =>
+          jsonata(expression).evaluate(data),
+        );
+        assert.ok(
+          rows.length,
+          `${target.id}/${feature.id} should show example data`,
+        );
+      }
+    }
+  }
+});
+
+test("created config contents round-trip without pretending to expose secret contents", async () => {
+  const state = initialState();
+  const config = await run(state, "swarm_a", "configs.create", {
+    name: "example-config",
+    data: "Hello — demo",
+    base64: "",
+  });
+  const inspected = await run(state, "swarm_a", "configs.inspect", {
+    id: config.ID,
+  });
+  assert.equal(inspected.data, "Hello — demo");
+  const secret = await run(state, "swarm_a", "secrets.inspect", {
+    id: state.resources.swarm_a.secrets[0].ID,
+  });
+  assert.equal(secret.data, undefined);
+});
