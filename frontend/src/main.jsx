@@ -67,11 +67,15 @@ async function start() {
     const { startDemo } = await import("./demo/bootstrap");
     await startDemo();
   }
+  const workerPath = navigator.serviceWorker?.controller
+    ? new URL(navigator.serviceWorker.controller.scriptURL).pathname
+    : "";
   if (
     import.meta.env.MODE !== "demo" &&
-    navigator.serviceWorker?.controller &&
-    new URL(navigator.serviceWorker.controller.scriptURL).pathname ===
-      import.meta.env.BASE_URL + "demo-worker.js"
+    workerPath.startsWith(import.meta.env.BASE_URL) &&
+    /^demo-worker(?:-[\w-]+)?\.js$/.test(
+      workerPath.slice(import.meta.env.BASE_URL.length),
+    )
   ) {
     const registration = await navigator.serviceWorker.getRegistration(
       import.meta.env.BASE_URL,
