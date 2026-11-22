@@ -8,3 +8,5 @@ examples/multi-environment/runtime/
 .docs-build/
 
 frontend/dist-demo/
+
+.site-build/

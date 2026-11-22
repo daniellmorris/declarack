@@ -32,7 +32,7 @@ def check_links(site):
             if parsed.scheme or parsed.netloc:continue
             path=unquote(parsed.path)
             if path.startswith('/'):
-                prefix=urlsplit(os.environ.get('DOCS_SITE_URL','https://daniellmorris.github.io/declarack/')).path
+                prefix=urlsplit(os.environ.get('DOCS_SITE_URL','https://daniellmorris.com/declarack/docs/')).path
                 if not path.startswith(prefix):failures.append(f'{page.relative_to(site)}: outside deployment prefix {link}');continue
                 path=path[len(prefix):];target=(site/path).resolve()
             else:target=(page.parent/path).resolve() if path else page

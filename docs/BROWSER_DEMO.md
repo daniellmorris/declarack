@@ -55,21 +55,53 @@ npm ci --prefix frontend
 npm run build:demo --prefix frontend
 ```
 
-Publish **`frontend/dist-demo/`** at the root of a dedicated HTTPS origin. Use the
-provider’s included hostname for a demo without domain-registration costs. For
-Cloudflare Pages, use repository root as the working directory, the commands above,
-and `frontend/dist-demo` as the output directory. No Functions or database binding
-is needed. The GitHub build workflow also publishes this folder as the
-`declarack-browser-demo` artifact. Hosting is a separate step; building does not
-create a public deployment.
+The same demo can be built at a domain root or under a subpath. For a subpath,
+include its leading and trailing slashes:
 
-The service worker must be served as JavaScript from `/demo-worker.js`, without an
-HTML fallback or aggressive immutable caching. Standard static assets may be
-cached. Root hosting is intentional: the normal app calls absolute `/api/` paths.
-HTTPS is required except on localhost. Do not put the playground on the same
-origin as a live Declarack installation. If production replaces a demo on the
-same origin, its bootstrap unregisters the known demo worker and reloads before
+```sh
+npm run build:demo --prefix frontend -- --base=/declarack/demo/
+```
+
+Publish **`frontend/dist-demo/`** at that exact directory on an HTTPS static host.
+Asset URLs, API requests, the worker registration/scope and Reset demo all use the
+build base. The worker handles only API paths inside its own directory; sibling
+documentation and the rest of the website are outside its scope. State is stored
+under a key derived from that scope, so different demo paths remain independent.
+HTTPS is required except on localhost. If a normal app replaces a demo at the
+same path, its bootstrap unregisters that path’s known worker and reloads before
 making API calls.
+
+Our public locations are:
+
+- [Browser demo](https://daniellmorris.com/declarack/demo/)
+- [Documentation](https://daniellmorris.com/declarack/docs/)
+- [Project links](https://daniellmorris.com/declarack/)
+
+The **Documentation and demo** workflow builds both outputs, validates links and
+demo contracts, then publishes generated files to `public/declarack/` in
+`daniellmorris/daniellmorris.github.io`. Its existing Astro Pages workflow deploys
+them with the personal website. Application source remains in the private repo;
+only the curated docs and compiled demo are copied. The website’s other source
+files and pages are preserved. Pull requests build an artifact without publishing.
+
+Publishing uses the `DECLARACK_SITE_DEPLOY_KEY` Actions secret: an SSH deploy key
+restricted to the website repository. Its GitHub permission allows repository
+writes; the publisher script limits its own changes to generated Declarack paths.
+Rotate it by replacing the website deploy key and the private repository secret.
+Do not add real credentials or private environment snapshots to demo fixtures or
+published documentation. The output is public by design.
+
+For local verification of the complete site bundle:
+
+```sh
+npm run build:demo --prefix frontend -- --base=/declarack/demo/
+DOCS_SITE_URL=https://daniellmorris.com/declarack/docs/ .venv-docs/bin/python tools/docs.py build
+.venv/bin/python tools/site.py
+```
+
+The assembled `.site-build/` contains `demo/`, `docs/` and a link page. The regular
+Build workflow still offers a standalone `declarack-browser-demo` artifact for
+root hosting; no Python server, Functions or database binding is required.
 
 ## Maintain the simulation
 

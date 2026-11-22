@@ -7,7 +7,7 @@ export async function startDemo() {
     );
   const registration = await navigator.serviceWorker.register(workerURL, {
     type: "module",
-    scope: "/",
+    scope: import.meta.env.BASE_URL,
     updateViaCache: "none",
   });
   const installing = registration.installing || registration.waiting;
@@ -78,11 +78,14 @@ export async function startDemo() {
       )
     )
       return;
-    const result = await fetch("/api/v1/demo/reset", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: "{}",
-    });
+    const result = await fetch(
+      new URL("api/v1/demo/reset", registration.scope),
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{}",
+      },
+    );
     if (result.ok) {
       location.hash = "";
       location.reload();

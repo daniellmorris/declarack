@@ -1,3 +1,4 @@
+import { apiRoute } from "./paths.mjs";
 import { handle } from "./api.mjs";
 import { initialState } from "./state.mjs";
 
@@ -12,9 +13,8 @@ self.addEventListener("activate", (event) =>
   event.waitUntil(self.clients.claim()),
 );
 self.addEventListener("fetch", (event) => {
-  const url = new URL(event.request.url);
-  if (url.origin !== self.location.origin || !url.pathname.startsWith("/api/"))
-    return;
+  const route = apiRoute(event.request.url, self.registration.scope);
+  if (route === null) return;
   const response = queue.then(async () => {
     const cache = await caches.open(CACHE);
     const stored = await cache.match(KEY);
@@ -22,12 +22,7 @@ self.addEventListener("fetch", (event) => {
     try {
       const body =
         event.request.method === "GET" ? {} : await event.request.json();
-      const result = await handle(
-        state,
-        url.pathname.slice(5),
-        event.request.method,
-        body,
-      );
+      const result = await handle(state, route, event.request.method, body);
       await cache.put(KEY, Response.json(state));
       return Response.json(result, {
         headers: { "Cache-Control": "no-store", "X-Declarack-Demo": "1" },

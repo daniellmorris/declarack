@@ -219,3 +219,24 @@ test("created config contents round-trip without pretending to expose secret con
   });
   assert.equal(secret.data, undefined);
 });
+
+test("subpath worker intercepts only its own API and leaves docs and other sites alone", async () => {
+  const { apiRoute } = await import("./paths.mjs");
+  const scope = "https://daniellmorris.com/declarack/demo/";
+  assert.equal(
+    apiRoute(scope + "api/v1/targets?refresh=1", scope),
+    "v1/targets",
+  );
+  for (const url of [
+    "https://daniellmorris.com/api/v1/targets",
+    "https://daniellmorris.com/declarack/docs/api/v1/targets",
+    scope + "api-neighbor/v1/targets",
+    scope + "assets/main.js",
+    "https://other.example/declarack/demo/api/v1/targets",
+  ])
+    assert.equal(apiRoute(url, scope), null);
+  assert.equal(
+    apiRoute("http://localhost:9083/api/v1/targets", "http://localhost:9083/"),
+    "v1/targets",
+  );
+});

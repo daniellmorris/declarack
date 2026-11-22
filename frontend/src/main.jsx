@@ -5,7 +5,7 @@ import "./style.css";
 import { Alert } from "./components/ui/primitives";
 
 async function api(path, method = "GET", body, options = {}) {
-  const response = await fetch("/api/" + path, {
+  const response = await fetch(import.meta.env.BASE_URL + "api/" + path, {
     ...options,
     method,
     headers:
@@ -71,9 +71,11 @@ async function start() {
     import.meta.env.MODE !== "demo" &&
     navigator.serviceWorker?.controller &&
     new URL(navigator.serviceWorker.controller.scriptURL).pathname ===
-      "/demo-worker.js"
+      import.meta.env.BASE_URL + "demo-worker.js"
   ) {
-    const registration = await navigator.serviceWorker.getRegistration("/");
+    const registration = await navigator.serviceWorker.getRegistration(
+      import.meta.env.BASE_URL,
+    );
     await registration?.unregister();
     location.reload();
     return;

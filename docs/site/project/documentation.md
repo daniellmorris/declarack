@@ -41,8 +41,8 @@ building for a different host/domain:
 DOCS_SITE_URL=https://docs.example.com/ .venv-docs/bin/python tools/docs.py build
 ```
 
-The default production canonical URL is the planned project Pages location. It is
-not a claim that Pages is enabled or publicly reachable. Local live preview uses
+The production canonical URL is `https://daniellmorris.com/declarack/docs/`.
+Local live preview uses
 its own loopback canonical URL.
 
 ## Where to edit
@@ -66,27 +66,26 @@ SSH keys, generated credentials or backend data volumes are included by the
 staging allowlist. The checked-in tutorial screenshots under
 `docs/site/assets/screenshots/` are intentionally published site assets.
 
-## Continuous integration
+## Build and publication workflow
 
-The **Documentation** workflow builds on relevant pushes and pull requests. It
-checks the runnable tutorial, builds the site strictly and uploads a
-`declarack-docs` artifact. Ordinary pushes do **not** publish the documentation.
-Download the artifact to host or review it yourself.
+`.github/workflows/docs.yml` builds the documentation and browser demo together.
+Pull requests validate both and upload the `declarack-site` artifact. Main-branch
+pushes and manual runs additionally publish generated `demo/`, `docs/` and link
+page files into `public/declarack/` in the existing public personal website
+repository. The Astro Pages workflow there performs the final deployment.
 
-To publish through GitHub Pages:
+The application repository stays private. The publisher copies the curated docs
+build and compiled demo, not the checkout. Only the generated Declarack directory
+is updated, preserving the website’s other pages. A repository-scoped SSH deploy
+key is stored as the source repository’s `DECLARACK_SITE_DEPLOY_KEY` Actions secret.
+The key grants writes to the website repository; the publishing script restricts
+its own changes to the generated paths. Pull requests never receive a publish job.
 
-1. Enable Pages with **GitHub Actions** as its publishing source in repository settings.
-2. Choose the intended site visibility/access settings for this private project.
-3. Run the **Documentation** workflow manually on `main` with **publish** enabled.
-4. Review the `github-pages` environment/deployment result for the actual URL.
-
-The deploy job has the Pages/OIDC permissions and protected environment; the build
-job retains read-only repository permissions. Pull requests cannot run the deploy
-job. Custom domains should set the `DOCS_SITE_URL` repository variable before
-building; DNS/hosting configuration is outside this workflow.
-
-See [GitHub's custom Pages workflow documentation](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages)
-for repository availability, setup and environment requirements.
+The resulting locations are [docs](https://daniellmorris.com/declarack/docs/) and
+[demo](https://daniellmorris.com/declarack/demo/). See the
+[browser playground guide](../docs/BROWSER_DEMO.md#publish-on-static-hosting)
+for local bundle builds and credential rotation. Neither output needs a running
+backend or database. Normal GitHub Actions usage limits still apply.
 
 ## Maintaining the walkthrough screenshots
 
