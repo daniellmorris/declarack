@@ -74,6 +74,7 @@ jobs:
         with:
           name: declarack-site
           path: .site-build
+          include-hidden-files: true
           retention-days: 7
           if-no-files-found: error
   publish:
