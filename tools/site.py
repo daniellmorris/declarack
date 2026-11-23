@@ -20,17 +20,11 @@ def main():
         if target.exists():
             shutil.rmtree(target)
         shutil.copytree(source, target)
-    (OUTPUT / "index.html").write_text(
-        '<!doctype html><html lang="en"><meta charset="utf-8">'
-        '<meta name="viewport" content="width=device-width,initial-scale=1">'
-        '<title>Declarack</title><style>body{font:18px system-ui;max-width:48rem;'
-        'margin:12vh auto;padding:2rem;background:#10141e;color:#edf3f2}'
-        'a{color:#8ed5be;margin-right:2rem}p{line-height:1.6}</style>'
-        '<main><h1>Declarack</h1><p>Build administration interfaces with configuration. '
-        'Manage Docker, Swarm, SSH hosts and HTTP APIs in one place.</p>'
-        '<p><a href="demo/">Try the browser demo</a>'
-        '<a href="docs/">Read the documentation</a></p></main></html>\n'
-    )
+    shutil.copy2(ROOT / "landing/index.html", OUTPUT / "index.html")
+    assets = OUTPUT / "assets"
+    if assets.exists():
+        shutil.rmtree(assets)
+    shutil.copytree(ROOT / "landing/assets", assets)
     print(json.dumps({"bundle": str(OUTPUT), "paths": ["/declarack/demo/", "/declarack/docs/"]}))
 
 

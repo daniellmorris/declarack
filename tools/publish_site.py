@@ -8,7 +8,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
-FILES = ("demo", "docs", "index.html")
+FILES = ("demo", "docs", "index.html", "assets")
 
 
 def publish(bundle, website):

@@ -54,6 +54,7 @@ its own loopback canonical URL.
 | `configurations/` | Downloadable starting configurations |
 | `examples/tutorial-api/` | Runnable training API and tutorial fragments |
 | `examples/multi-environment/` | Real Docker-in-Docker lab guide and source files |
+| `landing/` | Product landing page HTML, CSS and curated public assets |
 | `mkdocs.yml` | Navigation, theme, extensions and validation |
 | `docs/published-files.txt` | Explicit allowlist of downloadable example/configuration files |
 | `tools/docs_stage.py` | Explicit source staging; excludes runtime/hidden/generated content |
@@ -70,8 +71,7 @@ staging allowlist. The checked-in tutorial screenshots under
 
 `.github/workflows/docs.yml` builds the documentation and browser demo together.
 Pull requests validate both and upload the `declarack-site` artifact. Main-branch
-pushes and manual runs additionally publish generated `demo/`, `docs/` and link
-page files into `public/declarack/` in the existing public personal website
+pushes and manual runs additionally publish generated `demo/`, `docs/`, landing-page assets and HTML into `public/declarack/` in the existing public personal website
 repository. The Astro Pages workflow there performs the final deployment.
 
 The application repository stays private. The publisher copies the curated docs
