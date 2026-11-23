@@ -1,4 +1,5 @@
 # Explicit downloadable resources. Never glob local runtime/config directories.
+LICENSE
 configurations/README.md
 configurations/docker.yaml
 configurations/folder-example/00-system.yaml
