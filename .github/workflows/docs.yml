@@ -3,6 +3,7 @@ on:
   push:
     branches: [main]
     paths:
+      - 'LICENSE'
       - 'landing/**'
       - 'docs/**'
       - 'tools/**'
@@ -16,6 +17,7 @@ on:
       - '.github/workflows/docs.yml'
   pull_request:
     paths:
+      - 'LICENSE'
       - 'landing/**'
       - 'docs/**'
       - 'tools/**'

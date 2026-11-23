@@ -367,3 +367,8 @@ coding agents should start with [AGENTS.md](AGENTS.md).
 Persistence defaults to a local SQLite database. PostgreSQL is available through
 a database URL or mounted URL secret. Existing installations need an explicit
 [storage import](docs/STORAGE.md); both backends currently support one active controller.
+
+## License
+
+Declarack is licensed under the [MIT License](LICENSE). Third-party dependencies
+retain their respective licenses.

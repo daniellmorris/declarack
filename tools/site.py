@@ -25,6 +25,7 @@ def main():
     if assets.exists():
         shutil.rmtree(assets)
     shutil.copytree(ROOT / "landing/assets", assets)
+    shutil.copy2(ROOT / "LICENSE", assets / "LICENSE.txt")
     print(json.dumps({"bundle": str(OUTPUT), "paths": ["/declarack/demo/", "/declarack/docs/"]}))
 
 
