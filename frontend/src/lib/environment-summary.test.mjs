@@ -88,3 +88,52 @@ test("statuses distinguish no summary, pending, total failure, and success", () 
   assert.equal(environmentStatus({ a: { state: "error" } }), "Unavailable");
   assert.equal(environmentStatus({ a: { state: "ready" } }), "Loaded");
 });
+
+test("environment previews reuse summary panels with bounded rows and scoped resource identities", async () => {
+  const updates = {};
+  const overview = {
+    ...feature("overview", [{ label: "Count", value: "$count(items)" }]),
+    panels: [
+      {
+        title: "Items",
+        feature: "items",
+        rows: "items",
+        row_id: "id",
+        columns: [
+          {
+            label: "Name",
+            value: "name",
+            tone: 'name = "First" ? "destructive" : null',
+          },
+        ],
+      },
+    ],
+  };
+  let requests = 0;
+  await collectEnvironment(
+    { id: "swarm_a", features: [overview] },
+    {
+      evaluate,
+      limit: createLimiter(),
+      signal: new AbortController().signal,
+      api: async () => {
+        requests++;
+        return {
+          result: {
+            items: Array.from({ length: 8 }, (_, i) => ({
+              id: String(i),
+              name: i ? "Other" : "First",
+            })),
+          },
+        };
+      },
+      update: (id, value) => (updates[id] = value),
+    },
+  );
+  assert.equal(requests, 1);
+  assert.equal(updates.overview.cards[0].value, 8);
+  assert.equal(updates.overview.panels[0].items.length, 5);
+  assert.equal(updates.overview.panels[0].total, 8);
+  assert.equal(updates.overview.panels[0].items[0].id, "0");
+  assert.equal(updates.overview.panels[0].items[0].tones[0], "destructive");
+});

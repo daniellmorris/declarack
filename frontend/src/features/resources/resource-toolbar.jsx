@@ -10,7 +10,7 @@ import ActionLabel from "../../components/ui/action-label";
 import { Search } from "lucide-react";
 import { Button, Input, Select } from "../../components/ui/primitives";
 import { at } from "../../lib/view-values.mjs";
-import { link } from "../../lib/workspace-route.mjs";
+import { useWorkspaceLink } from "../../app/workspace-navigation";
 
 export default function ResourceToolbar({
   density,
@@ -44,6 +44,7 @@ export default function ResourceToolbar({
   actions,
   activate,
 }) {
+  const link = useWorkspaceLink();
   return (
     <div className="row-actions">
       <Button

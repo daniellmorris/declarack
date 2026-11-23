@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { mapTableRows } from "./table-rows.mjs";
 import { evaluate } from "./view-values.mjs";
-import { link, route } from "./workspace-route.mjs";
+import { link, route, workspaceRoute } from "./workspace-route.mjs";
 
 test("all table views share cell, sort, filter, tone, link and eligibility mapping", async () => {
   const definition = {
@@ -87,4 +87,20 @@ test("workspace links and routes preserve encoded identities and environment pag
     "worker",
   ]);
   assert.deepEqual(route("#/%broken"), []);
+});
+
+test("environment resource routes retain scope through encoded detail and selector values", () => {
+  const href = link("swarm/a", "services", "app/name", "production/eu");
+  assert.deepEqual(workspaceRoute(href), {
+    environmentId: "production/eu",
+    parts: ["swarm/a", "services", "app/name"],
+  });
+  assert.deepEqual(
+    workspaceRoute("#/environments/prod/targets/ssh/metrics/item/node"),
+    { environmentId: "prod", parts: ["ssh", "metrics", "item", "node"] },
+  );
+  assert.deepEqual(workspaceRoute("#/engine/items"), {
+    environmentId: undefined,
+    parts: ["engine", "items"],
+  });
 });

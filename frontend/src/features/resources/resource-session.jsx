@@ -5,7 +5,7 @@ import FileBrowser from "./file-browser";
 
 import { Alert } from "../../components/ui/primitives";
 
-import { link } from "../../lib/workspace-route.mjs";
+import { useWorkspaceLink } from "../../app/workspace-navigation";
 
 const InteractiveTerminal = lazy(() => import("./terminal"));
 export default function ResourceSession({
@@ -17,6 +17,7 @@ export default function ResourceSession({
   target,
   terminalMode,
 }) {
+  const link = useWorkspaceLink();
   if (fileMode) {
     const action = actions.find((action) => action.file_browser);
     let scope;

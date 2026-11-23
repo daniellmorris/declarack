@@ -15,10 +15,8 @@ import {
   TableHeader,
   TableRow,
 } from "../../components/ui/primitives";
-const array = (value) =>
-  value == null ? [] : Array.isArray(value) ? value : [value];
-const href = (target, feature, id) =>
-  "#/" + [target.id, feature, id].map(encodeURIComponent).join("/");
+import { array } from "../../lib/view-values.mjs";
+import { useWorkspaceLink } from "../../app/workspace-navigation";
 
 export function RelatedTable({
   definition,
@@ -28,6 +26,7 @@ export function RelatedTable({
   display,
   target,
 }) {
+  const link = useWorkspaceLink();
   const [rows, setRows] = useState([]);
   const [error, setError] = useState("");
   const [expanded, setExpanded] = useState({});
@@ -153,8 +152,8 @@ export function RelatedTable({
                         ) ? (
                           <a
                             className="view-link"
-                            href={href(
-                              target,
+                            href={link(
+                              target.id,
                               definition.columns[i].feature,
                               (definition.columns[i].route_prefix || "") +
                                 entry[definition.columns[i].row_id],

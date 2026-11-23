@@ -8,7 +8,7 @@ import ActionLabel from "../../components/ui/action-label";
 import { ArrowLeft } from "lucide-react";
 import { Alert, Button, Card } from "../../components/ui/primitives";
 import { display, evaluate } from "../../lib/view-values.mjs";
-import { link } from "../../lib/workspace-route.mjs";
+import { useWorkspaceLink } from "../../app/workspace-navigation";
 
 export default function ResourceWorkflow({
   target,
@@ -28,6 +28,7 @@ export default function ResourceWorkflow({
   collect,
   back,
 }) {
+  const link = useWorkspaceLink();
   return (
     <>
       <a className="view-link back-link" href={link(target.id, feature.id)}>

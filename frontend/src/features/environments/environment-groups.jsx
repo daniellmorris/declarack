@@ -1,5 +1,6 @@
 import React from "react";
 import { pageLink } from "../../lib/page-placement.mjs";
+import { link as resourceLink } from "../../lib/workspace-route.mjs";
 import Environments from "./target-cards";
 import { Alert, Button, Card } from "../../components/ui/primitives";
 
@@ -9,6 +10,7 @@ export default function EnvironmentGroups({
   featureId,
   targets,
   pages,
+  batches = [],
   ...props
 }) {
   if (featureId && !environment)
@@ -16,6 +18,34 @@ export default function EnvironmentGroups({
   if (environment)
     return (
       <>
+        {environment.batches?.length > 0 && (
+          <section
+            className="mb-5 rounded-lg border border-border p-4"
+            aria-label="Shared workflows"
+          >
+            <h2>Shared workflows</h2>
+            <p className="mb-3 text-sm text-muted-foreground">
+              Run across this environment’s eligible targets. Choose hosts
+              before execution; results stay grouped by target.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {environment.batches.map((id) => (
+                <Button asChild variant="outline" key={id}>
+                  <a
+                    href={
+                      "#/environments/" +
+                      encodeURIComponent(environment.id) +
+                      "/batches/" +
+                      encodeURIComponent(id)
+                    }
+                  >
+                    {batches.find((batch) => batch.id === id)?.title || id}
+                  </a>
+                </Button>
+              ))}
+            </div>
+          </section>
+        )}
         <div className="mb-4 flex flex-wrap gap-2">
           {environment.pages.map((id) => (
             <Button asChild variant="outline" key={id}>
@@ -40,6 +70,7 @@ export default function EnvironmentGroups({
             environments={environments.filter((entry) => entry.id !== "root")}
             targets={targets}
             pages={pages}
+            batches={batches}
           />
         )}
       </>
@@ -66,7 +97,14 @@ export default function EnvironmentGroups({
                 const target = targets.find((item) => item.id === id);
                 return (
                   <Button variant="outline" asChild key={id}>
-                    <a href={props.link(id, target?.features[0]?.id)}>
+                    <a
+                      href={resourceLink(
+                        id,
+                        target?.features[0]?.id,
+                        undefined,
+                        entry.id,
+                      )}
+                    >
                       {target?.label || id}
                     </a>
                   </Button>

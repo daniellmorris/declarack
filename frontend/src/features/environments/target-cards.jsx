@@ -1,3 +1,4 @@
+import { SummaryPanels } from "../resources/resource-summary";
 import React, { useEffect, useMemo, useState } from "react";
 import { ArrowUpRight, RefreshCw, Search, Server } from "lucide-react";
 import {
@@ -106,7 +107,7 @@ export function EnvironmentCard({
       </div>
       {status === "Checking" && (
         <p role="status" className="text-sm text-muted-foreground">
-          Collecting environment summaries…
+          Collecting target summaries…
         </p>
       )}
       {status === "No summary" && (
@@ -122,7 +123,15 @@ export function EnvironmentCard({
             {feature.title}: {sections[feature.id].error}
           </Alert>
         ))}
-      <div className="flex flex-wrap gap-1.5" aria-label="Environment features">
+      {target.features.map((feature) => (
+        <SummaryPanels
+          key={feature.id}
+          panels={sections[feature.id]?.panels || []}
+          target={target}
+          compact
+        />
+      ))}
+      <div className="flex flex-wrap gap-1.5" aria-label="Target features">
         {target.features.map((feature) => (
           <a
             className="environment-feature"
@@ -149,7 +158,7 @@ export function EnvironmentCard({
           </Button>
           <Button asChild variant="outline">
             <a href={link(target.id, target.features[0]?.id)}>
-              Open workspace
+              Open target
               <ArrowUpRight aria-hidden="true" />
             </a>
           </Button>
@@ -194,7 +203,7 @@ export default function Environments({
       <div className="mb-4 flex max-w-md items-center gap-2">
         <Search className="size-4 text-muted-foreground" aria-hidden="true" />
         <Input
-          aria-label="Search environments"
+          aria-label="Search targets"
           placeholder="Search targets…"
           value={search}
           onChange={(event) => setSearch(event.target.value)}

@@ -3,7 +3,9 @@ import DashboardSidebar from "./dashboard-sidebar";
 import React, { useEffect, useState } from "react";
 import { resolvePage } from "../lib/page-placement.mjs";
 
-import { route } from "../lib/workspace-route.mjs";
+import { WorkspaceNavigation } from "./workspace-navigation";
+import { Alert } from "../components/ui/primitives";
+import { workspaceRoute } from "../lib/workspace-route.mjs";
 
 import WorkspaceContent from "./workspace-content";
 
@@ -17,14 +19,17 @@ export default function DashboardShell({
   reload,
   legacyWorkspace,
 }) {
-  const [[routeTarget, routeFeature, item, selectedValue], setRoute] =
-    useState(route);
+  const [currentRoute, setRoute] = useState(workspaceRoute);
+  const {
+    environmentId,
+    parts: [routeTarget, routeFeature, item, selectedValue],
+  } = currentRoute;
   const targetId = routeTarget || "environments";
   const featureId = routeTarget ? routeFeature : "root";
   const [revision, setRevision] = useState(0);
   useEffect(() => {
     const update = () => {
-      setRoute(route());
+      setRoute(workspaceRoute());
       window.scrollTo(0, 0);
     };
     window.addEventListener("hashchange", update);
@@ -40,7 +45,8 @@ export default function DashboardShell({
   const environment = environments.find(
     (entry) =>
       entry.id ===
-      (targetId === "environments" && featureId ? featureId : "root"),
+      (environmentId ||
+        (targetId === "environments" && featureId ? featureId : "root")),
   );
   const rootEnvironment = environments.find((entry) => entry.id === "root");
   const targetsPage = targetId === "~targets";
@@ -83,17 +89,14 @@ export default function DashboardShell({
   const feature =
     selected.features.find((feature) => feature.id === featureId) ||
     selected.features[0];
-  const navigation = new Map();
-  for (const entry of globalPage ? [] : selected.features) {
-    const group = entry.group || "Workspace";
-    if (!navigation.has(group)) navigation.set(group, []);
-    navigation.get(group).push(entry);
-  }
+  const invalidScope =
+    environmentId &&
+    routeTarget !== "environments" &&
+    (!environment || !environment.targets.includes(routeTarget));
   return (
-    <>
+    <WorkspaceNavigation environment={environment}>
       <DashboardSidebar
         {...{
-          navigation,
           rootEnvironment,
           settings,
           pages,
@@ -136,35 +139,41 @@ export default function DashboardShell({
           }}
         />
         <main>
-          <WorkspaceContent
-            view={{
-              integrationsPage,
-              customPageRoute,
-              customPage,
-              environment,
-              batchPage,
-              batch,
-              runsPage,
-              checksPage,
-              targetsPage,
-              environmentsPage,
-              settingsPage,
-              feature,
-              featureId,
-              selected,
-              item,
-              selectedValue,
-              environments,
-              targets,
-              pages,
-              settings,
-              batches,
-              legacyWorkspace,
-            }}
-            {...{ api, revision, reload }}
-          />
+          {invalidScope ? (
+            <Alert variant="destructive">
+              Target or environment is unavailable in this scope.
+            </Alert>
+          ) : (
+            <WorkspaceContent
+              view={{
+                integrationsPage,
+                customPageRoute,
+                customPage,
+                environment,
+                batchPage,
+                batch,
+                runsPage,
+                checksPage,
+                targetsPage,
+                environmentsPage,
+                settingsPage,
+                feature,
+                featureId,
+                selected,
+                item,
+                selectedValue,
+                environments,
+                targets,
+                pages,
+                settings,
+                batches,
+                legacyWorkspace,
+              }}
+              {...{ api, revision, reload }}
+            />
+          )}
         </main>
       </div>
-    </>
+    </WorkspaceNavigation>
   );
 }

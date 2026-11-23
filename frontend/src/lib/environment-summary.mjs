@@ -1,3 +1,4 @@
+import { mapSummaryPanels } from "./summary-panels.mjs";
 // Share a bounded request queue across all environment cards.
 export function createLimiter(limit = 4) {
   let active = 0;
@@ -35,7 +36,7 @@ export async function collectEnvironment(
   await Promise.all(
     features.map(async (feature) => {
       try {
-        const cards = await limit(async () => {
+        const summary = await limit(async () => {
           signal.throwIfAborted();
           const response = await api(
             "v1/targets/" +
@@ -48,7 +49,7 @@ export async function collectEnvironment(
             { signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]) },
           );
           signal.throwIfAborted();
-          return Promise.all(
+          const cards = await Promise.all(
             feature.environment.cards.map(async (card) => ({
               ...card,
               value: await evaluate(card.value, response.result),
@@ -60,9 +61,20 @@ export async function collectEnvironment(
                 : undefined,
             })),
           );
+          const panels = await mapSummaryPanels(
+            feature.panels || [],
+            response.result,
+            evaluate,
+            5,
+          );
+          return { cards, panels };
         });
         if (!signal.aborted)
-          update(feature.id, { cards, checked: new Date(), state: "ready" });
+          update(feature.id, {
+            ...summary,
+            checked: new Date(),
+            state: "ready",
+          });
       } catch (error) {
         if (!signal.aborted)
           update(feature.id, {

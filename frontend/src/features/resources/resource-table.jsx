@@ -16,7 +16,7 @@ import {
 } from "../../components/ui/primitives";
 
 import { display, evaluate } from "../../lib/view-values.mjs";
-import { link } from "../../lib/workspace-route.mjs";
+import { useWorkspaceLink } from "../../app/workspace-navigation";
 import DisplayCell from "../../components/ui/display-cell";
 
 export default function ResourceTable({
@@ -41,6 +41,7 @@ export default function ResourceTable({
   setPageSize,
   currentPage,
 }) {
+  const link = useWorkspaceLink();
   return (
     <div className="configured-table">
       <Table>

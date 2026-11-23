@@ -9,7 +9,7 @@ import CustomPage from "../features/dashboards/custom-page";
 import { Alert, Button } from "../components/ui/primitives";
 
 import { display, evaluate } from "../lib/view-values.mjs";
-import { link } from "../lib/workspace-route.mjs";
+import { useWorkspaceLink } from "./workspace-navigation";
 import ResourcePage from "../features/resources/resource-page";
 import CredentialsPage from "../features/settings/credentials-page";
 import EnvironmentEditor from "../features/settings/environment-editor";
@@ -17,6 +17,7 @@ import SettingsPage from "../features/settings/settings-page";
 import EnvironmentGroups from "../features/environments/environment-groups";
 
 export default function WorkspaceContent({ view, api, revision, reload }) {
+  const link = useWorkspaceLink();
   const {
     integrationsPage,
     customPageRoute,
@@ -38,6 +39,7 @@ export default function WorkspaceContent({ view, api, revision, reload }) {
     targets,
     pages,
     settings,
+    batches,
   } = view;
   if (integrationsPage) return <IntegrationSetup api={api} reload={reload} />;
   if (customPageRoute)
@@ -98,6 +100,7 @@ export default function WorkspaceContent({ view, api, revision, reload }) {
       <EnvironmentGroups
         {...{
           environments,
+          batches,
           environment,
           featureId,
           targets,

@@ -30,15 +30,21 @@ export default function DashboardHeader({
             ? environment?.label || "Environment"
             : globalPage
               ? environment?.label || "Home"
-              : selected.label}
+              : environment?.label || selected.label}
         </span>
+        {!globalPage && environment && (
+          <>
+            <ChevronRight className="size-4 shrink-0" aria-hidden="true" />
+            <span className="truncate">{selected.label}</span>
+          </>
+        )}
         <ChevronRight className="size-4 shrink-0" aria-hidden="true" />
         {integrationsPage ? (
           <strong>Add integration</strong>
         ) : customPageRoute ? (
           <strong>{customPage?.title || "Custom page"}</strong>
         ) : environmentsPage ? (
-          <strong>{environment?.label || "Environments"}</strong>
+          <strong>{environment ? "Overview" : "Environments"}</strong>
         ) : targetsPage ? (
           <strong>Targets</strong>
         ) : batchPage ? (

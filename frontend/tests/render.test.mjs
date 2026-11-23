@@ -83,3 +83,27 @@ test('credentials have a dedicated installation settings page',()=>{
  assert.match(html,/Configuration &amp; history/);
  assert.match(html,/Create reusable profiles/);
 });
+
+test('scoped resource navigation keeps both target drawers, environment selection and detail links',()=>{
+ const second={...target,id:'second',label:'Second Swarm'};
+ const env={id:'production',label:'Production',targets:['engine','second'],pages:[],batches:['fleet'],navigation:[{batch:'fleet'}]};
+ const batches=[{id:'fleet',title:'Run fleet command',targets:['engine','second','outside'],inputs:{},columns:[]}];
+ const html=render('#/environments/production/targets/engine/items',{targets:[target,second],environments:[env],batches});
+ assert.match(html,/<option value="production" selected="">Production/);
+ assert.match(html,/Second Swarm/);
+ assert.match(html,/href="#\/environments\/production\/targets\/second\/items"/);
+ assert.match(html,/href="#\/environments\/production\/batches\/fleet"/);
+ assert.match(html,/class="target-drawer" open=""/);
+ assert.doesNotMatch(html,/href="#\/engine\/items"/);
+ const denied=render('#/environments/production/targets/outside/items',{environments:[env]});
+ assert.match(denied,/unavailable in this scope/);
+ assert.doesNotMatch(denied,/>Items<\/h1>/);
+});
+
+test('scoped creation workflows keep their return path inside the environment',()=>{
+ const configured={...feature,workflow:{create_label:'Create item',fields:[{key:'name',label:'Name'}],actions:[],defaults:{}}};
+ const html=render('#/environments/production/targets/engine/items/~new',{targets:[{...target,features:[configured]}]});
+ assert.match(html,/Create item/);
+ assert.match(html,/href="#\/environments\/production\/targets\/engine\/items"/);
+ assert.doesNotMatch(html,/href="#\/engine\/items"/);
+});

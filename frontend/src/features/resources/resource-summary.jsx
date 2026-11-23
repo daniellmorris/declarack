@@ -12,7 +12,7 @@ import {
   TableRow,
 } from "../../components/ui/primitives";
 import { display } from "../../lib/view-values.mjs";
-import { link } from "../../lib/workspace-route.mjs";
+import { useWorkspaceLink } from "../../app/workspace-navigation";
 import FeatureIcon from "../../components/ui/feature-icon";
 import DisplayCell from "../../components/ui/display-cell";
 
@@ -23,6 +23,7 @@ export default function ResourceSummary({
   target,
   panels,
 }) {
+  const link = useWorkspaceLink();
   return (
     <>
       <div className="page-head">
@@ -74,13 +75,28 @@ export default function ResourceSummary({
           </Card>
         ))}
       </div>
+      <SummaryPanels {...{ panels, target }} />
+    </>
+  );
+}
+
+export function SummaryPanels({ panels, target, compact = false }) {
+  const link = useWorkspaceLink();
+  return (
+    <>
       {panels.length > 0 && (
-        <div className="mt-5 grid gap-4 xl:grid-cols-2">
+        <div
+          className={
+            compact ? "mt-4 grid gap-3" : "mt-5 grid gap-4 xl:grid-cols-2"
+          }
+        >
           {panels.map((panel) => (
             <Card
               key={panel.title}
               className={
-                panel.wide ? "space-y-4 p-5 xl:col-span-2" : "space-y-4 p-5"
+                !compact && panel.wide
+                  ? "space-y-4 p-5 xl:col-span-2"
+                  : "space-y-4 p-5"
               }
             >
               <div className="flex items-center justify-between gap-2">
@@ -90,6 +106,12 @@ export default function ResourceSummary({
                   <ArrowUpRight className="size-4" aria-hidden="true" />
                 </a>
               </div>
+              {compact && panel.total > panel.items.length && (
+                <p className="text-xs text-muted-foreground">
+                  Showing {panel.items.length} of {panel.total} · View all to
+                  search and page
+                </p>
+              )}
               {panel.items.length ? (
                 <Table>
                   <TableHeader>

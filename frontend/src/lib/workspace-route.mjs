@@ -1,6 +1,11 @@
-export const link = (target, feature, item) =>
+export const link = (target, feature, item, environment) =>
   "#/" +
-  [target, feature, item]
+  [
+    ...(environment ? ["environments", environment, "targets"] : []),
+    target,
+    feature,
+    item,
+  ]
     .filter((value) => value !== undefined)
     .map(encodeURIComponent)
     .join("/");
@@ -22,4 +27,15 @@ export function route(hash = location.hash) {
   } catch {
     return [];
   }
+}
+
+// Keep target resource routes in their explicit environment, including detail URLs.
+export function workspaceRoute(hash = location.hash) {
+  const parts = route(hash);
+  if (parts[0] === "environments" && parts[2] === "targets")
+    return { environmentId: parts[1], parts: parts.slice(3) };
+  return {
+    environmentId: parts[0] === "environments" ? parts[1] : undefined,
+    parts,
+  };
 }

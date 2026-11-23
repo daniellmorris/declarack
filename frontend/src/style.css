@@ -59,6 +59,7 @@
     @apply grid gap-1.5 text-xs font-medium text-muted-foreground;
   }
   .sidebar nav {
+    min-width: 0;
     @apply grid gap-1;
   }
   .sidebar nav a {
@@ -317,4 +318,51 @@
   .custom-page-panel th {
     @apply px-3;
   }
+}
+
+.target-drawer {
+  min-width: 0;
+  width: 100%;
+  border-top: 1px solid var(--color-border);
+  padding-top: 0.4rem;
+}
+.target-drawer summary {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.65rem 0.35rem;
+  cursor: pointer;
+  list-style: none;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.target-drawer summary::-webkit-details-marker {
+  display: none;
+}
+.target-drawer[open] > summary .drawer-chevron {
+  transform: rotate(90deg);
+}
+.target-drawer .nav-group {
+  padding-left: 0.6rem;
+}
+.target-drawer .nav-label {
+  font-size: 0.65rem;
+}
+.target-drawer summary:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+@media (max-width: 760px) {
+  .target-drawer {
+    flex: 1 0 100%;
+  }
+}
+.target-drawer summary > span {
+  flex: 1;
+  min-width: 0;
+}
+.target-drawer summary > svg {
+  flex-shrink: 0;
 }

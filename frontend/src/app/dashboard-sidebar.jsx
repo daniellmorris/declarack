@@ -1,25 +1,76 @@
 import React from "react";
 import { pageLink } from "../lib/page-placement.mjs";
-import { Box, LayoutDashboard, Server } from "lucide-react";
+import { Box, ChevronRight, LayoutDashboard, Server } from "lucide-react";
 import { Select } from "../components/ui/primitives";
-import { link } from "../lib/workspace-route.mjs";
+import { useWorkspaceLink } from "./workspace-navigation";
 import FeatureIcon from "../components/ui/feature-icon";
 
+function TargetNavigation({ target, active, feature, link }) {
+  const groups = new Map();
+  for (const entry of target.features) {
+    const group = entry.group || "Workspace";
+    if (!groups.has(group)) groups.set(group, []);
+    groups.get(group).push(entry);
+  }
+  return (
+    <details
+      className="target-drawer"
+      open={active || undefined}
+      key={target.id}
+    >
+      <summary>
+        <ChevronRight className="size-4 drawer-chevron" aria-hidden="true" />
+        <Server className="size-4" aria-hidden="true" />
+        <span className="truncate">{target.label}</span>
+      </summary>
+      {[...groups].map(([group, entries]) => (
+        <div className="nav-group" key={group}>
+          <div className="nav-label">{group}</div>
+          {entries.map((entry) => (
+            <a
+              key={entry.id}
+              href={link(target.id, entry.id)}
+              aria-current={
+                active && entry.id === feature?.id ? "page" : undefined
+              }
+            >
+              <FeatureIcon name={entry.icon} />
+              {entry.title}
+            </a>
+          ))}
+        </div>
+      ))}
+    </details>
+  );
+}
+
 export default function DashboardSidebar({
-  navigation,
   rootEnvironment,
   settings,
   pages,
-  environmentPageRoute,
   environment,
   globalPage,
   selected,
   environments,
   targets,
   batches,
-  settingsPage,
   feature,
 }) {
+  const link = useWorkspaceLink();
+  const scope = environment?.id || "root";
+  const scopedTargets = targets.filter((target) =>
+    environment?.targets.includes(target.id),
+  );
+  // Direct target bookmarks remain usable without silently choosing an environment.
+  if (!globalPage && !scopedTargets.some((target) => target.id === selected.id))
+    scopedTargets.push(selected);
+  const builtins = {
+    environments: ["Environments", "#/environments"],
+    targets: ["Targets", "#/~targets"],
+    checks: ["Checks", "#/~checks"],
+    operations: ["Operations", "#/~runs"],
+    settings: ["Settings", "#/settings"],
+  };
   return (
     <aside className="sidebar">
       <a className="brand" href="#/environments/root">
@@ -30,66 +81,59 @@ export default function DashboardSidebar({
           Decla<span className="text-primary">rack</span>
         </span>
       </a>
+      <label className="target-select">
+        Environment
+        <Select
+          aria-label="Select environment"
+          value={environment?.id || ""}
+          onChange={(event) => {
+            location.hash =
+              "#/environments/" + encodeURIComponent(event.target.value);
+          }}
+        >
+          <option value="" disabled>
+            Select environment…
+          </option>
+          {environments.map((entry) => (
+            <option key={entry.id} value={entry.id}>
+              {entry.label}
+            </option>
+          ))}
+        </Select>
+      </label>
       <div className="context">
         <Server className="size-4 shrink-0 text-primary" aria-hidden="true" />
         <div className="min-w-0">
-          <strong>
-            {environmentPageRoute
-              ? environment?.label || "Environment"
-              : globalPage
-                ? environment?.label || "Home"
-                : selected.label}
-          </strong>
+          <strong>{environment?.label || "Direct target"}</strong>
           <small>
-            {globalPage
-              ? environments.length +
-                " environments · " +
-                targets.length +
-                " targets"
-              : selected.provider.replaceAll("_", " ")}
+            {environment
+              ? environment.targets.length + " targets"
+              : selected.label}
           </small>
         </div>
       </div>
-      {environments.length > 0 && (
-        <label className="target-select">
-          Environment{" "}
-          <Select
-            aria-label="Select environment"
-            value={globalPage && environment ? environment.id : ""}
-            onChange={(event) => {
-              location.hash =
-                "#/environments/" + encodeURIComponent(event.target.value);
-            }}
-          >
-            <option value="" disabled>
-              Select environment…
-            </option>
-            {environments.map((entry) => (
-              <option key={entry.id} value={entry.id}>
-                {entry.label}
-              </option>
-            ))}
-          </Select>
-        </label>
-      )}
       <nav aria-label="Workspace">
         <a href="#/environments/root">
           <LayoutDashboard className="size-4" />
           {rootEnvironment?.label || "Home"}
         </a>
-        {(globalPage
-          ? environment?.navigation || []
-          : rootEnvironment?.navigation || []
-        ).map((entry) => {
+        {scope !== "root" && (
+          <a
+            href={"#/environments/" + encodeURIComponent(scope)}
+            aria-current={
+              globalPage &&
+              !location.hash.includes("/pages/") &&
+              !location.hash.includes("/batches/")
+                ? "page"
+                : undefined
+            }
+          >
+            <LayoutDashboard className="size-4" />
+            Overview
+          </a>
+        )}
+        {(environment?.navigation || []).map((entry) => {
           if (entry.item === "settings" && !settings) return null;
-          const builtins = {
-            environments: ["Environments", "#/environments"],
-            targets: ["Targets", "#/~targets"],
-            checks: ["Checks", "#/~checks"],
-            operations: ["Operations", "#/~runs"],
-            settings: ["Settings", "#/settings"],
-          };
-          const scope = globalPage ? environment?.id : "root";
           const [title, href] = entry.item
             ? builtins[entry.item]
             : entry.page
@@ -119,11 +163,7 @@ export default function DashboardSidebar({
                       ? "terminal"
                       : entry.item === "settings"
                         ? "settings"
-                        : {
-                            targets: "server",
-                            checks: "activity",
-                            operations: "checklist",
-                          }[entry.item] || "dashboard"
+                        : "dashboard"
                   }
                 />
                 {entry.label || title}
@@ -131,32 +171,18 @@ export default function DashboardSidebar({
             </React.Fragment>
           );
         })}
-        {[...navigation].map(([group, entries]) => (
-          <div className="nav-group" key={group}>
-            <div className="nav-label">{group}</div>
-            {entries.map((entry) => (
-              <a
-                key={entry.id}
-                href={
-                  entry.settings ? "#/settings" : link(selected.id, entry.id)
-                }
-                aria-current={
-                  (
-                    entry.settings
-                      ? settingsPage
-                      : !settingsPage && !globalPage && entry.id === feature?.id
-                  )
-                    ? "page"
-                    : undefined
-                }
-              >
-                <FeatureIcon
-                  name={entry.icon || (entry.settings ? "settings" : undefined)}
-                />
-                {entry.title}
-              </a>
-            ))}
-          </div>
+        {scopedTargets.length > 0 && <div className="nav-label">Targets</div>}
+        {scopedTargets.map((target) => (
+          <TargetNavigation
+            key={JSON.stringify([
+              scope,
+              target.id,
+              !globalPage && selected.id === target.id,
+            ])}
+            target={target}
+            active={!globalPage && selected.id === target.id}
+            {...{ feature, link }}
+          />
         ))}
       </nav>
     </aside>

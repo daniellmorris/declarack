@@ -215,3 +215,32 @@ explain defaults, flags, exports and write-back recovery.
 - [Copyable configuration snippets](../guides/snippets.md)
 - [System configuration reference](../docs/CONFIGURATION.md)
 - [Runnable API tutorial](../tutorials/api-interface.md)
+
+## Browsing an environment
+
+Select an environment to keep its targets and shared workflows together. Each
+member target has a collapsible sidebar group populated from its enabled feature
+definitions. Opening a resource, detail, terminal or deployment workflow keeps the
+same environment selected. Breadcrumbs show environment, target and feature.
+Changing environments is explicit through the selector or Home.
+
+The environment overview collects each target’s configured summary cards and
+existing summary panels together. Panels show up to five rows, with **View all**
+opening the target’s full resource page inside the same environment. Requests are
+bounded and failures remain isolated by target/feature. Manual operations such as
+host metrics are not automatically triggered. No cross-target mutation is implied
+by displaying resources together.
+
+Environment `batches` expose shared operations such as SSH fleet metrics or fleet
+commands. Their eligible targets are intersected with the environment membership;
+the execution page lets the operator choose a subset and reports each target’s
+result separately. These workflows remain alongside individual target features.
+`navigation` continues to control labels, grouping and ordering; target membership
+determines the collapsible resource groups. Installation settings remain at Home.
+
+Scoped resource URLs use
+`#/environments/<environment>/targets/<target>/<feature>` and retain this prefix for
+details and workflows. Direct `#/<target>/<feature>` bookmarks still work without
+implicitly selecting an environment. An explicit scoped URL cannot open a target
+outside that environment. Environment membership controls presentation, not user
+permissions: all signed-in accounts are administrators.

@@ -1,3 +1,4 @@
+import { mapSummaryPanels } from "../../lib/summary-panels.mjs";
 import ResourceSession from "./resource-session";
 import ResourceWorkflow from "./resource-workflow";
 import useResourceActions from "./use-resource-actions";
@@ -22,8 +23,8 @@ import JsonInspector, {
 import { ArrowLeft } from "lucide-react";
 import { Alert, Card } from "../../components/ui/primitives";
 
-import { at, array, display, evaluate } from "../../lib/view-values.mjs";
-import { link } from "../../lib/workspace-route.mjs";
+import { at, display, evaluate } from "../../lib/view-values.mjs";
+import { useWorkspaceLink } from "../../app/workspace-navigation";
 
 import CollectionStatus from "./collection-status";
 import ResourceTable from "./resource-table";
@@ -38,6 +39,7 @@ export default function ResourcePage({
   revision,
   selectedValue,
 }) {
+  const link = useWorkspaceLink();
   const [options, setOptions] = useState([]);
   const selector = feature.selector;
   const selectorInput = selector?.input;
@@ -143,26 +145,7 @@ export default function ResourcePage({
           })),
         ),
       );
-      setPanels(
-        await Promise.all(
-          (feature.panels || []).map(async (panel) => ({
-            ...panel,
-            items: await Promise.all(
-              array(await evaluate(panel.rows, raw)).map(async (entry) => ({
-                id: entry[panel.row_id],
-                cells: await Promise.all(
-                  panel.columns.map((column) => evaluate(column.value, entry)),
-                ),
-                tones: await Promise.all(
-                  panel.columns.map((column) =>
-                    column.tone ? evaluate(column.tone, entry) : null,
-                  ),
-                ),
-              })),
-            ),
-          })),
-        ),
-      );
+      setPanels(await mapSummaryPanels(feature.panels || [], raw, evaluate));
       return;
     }
     if (details) {
