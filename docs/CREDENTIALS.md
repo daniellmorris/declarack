@@ -77,7 +77,7 @@ profile keys. Unknown fields and incompatible references fail validation.
 | Type | Required fields | Used by |
 | --- | --- | --- |
 | `token` | `token: {file: ...}` or `{value: ...}` | HTTP Bearer authentication |
-| `basic` | `username`, `password: {file: ...}` or `{value: ...}` | HTTP Basic, registry login, HTTPS Git/PAT, configured Declarack Basic Auth |
+| `basic` | `username`, `password: {file: ...}` or `{value: ...}` | HTTP Basic, registry login, HTTPS Git/PAT, first-administrator bootstrap |
 | `ssh` | `username`, `private_key`, `known_hosts` (each file/value) | SSH hosts, Docker/HTTP SSH tunnels, SSH Git |
 
 ## References
@@ -126,7 +126,7 @@ file and activate/restart for connections that cache credential content.
 
 ## Login and bootstrap
 
-Installation login can reference a basic profile:
+A local-account installation can seed its first administrator from a basic profile:
 
 ```yaml
 credentials:
@@ -135,18 +135,24 @@ credentials:
     username: admin
     password: {file: /run/secrets/declarack_admin_password}
 auth:
-  provider: basic
-  credential: login
+  provider: local
+  bootstrap_credential: login
 ```
 
-Without a configured auth profile, bootstrap `DECLARACK_PASSWORD` still supplies
-the admin password. Changing effective login credentials requires restart/import,
-as before; the GUI does not silently rotate the current login. Export/publish the
-changed source and restart with FORCE_LOAD when changing a saved login profile.
-Bootstrap credentials needed before configuration can be loaded (database URL,
-configuration-provider Git token and the password environment fallback) remain
-deployment settings. They cannot depend on a profile inside a database/source
-that has not yet been opened.
+The profile is read only when the users table is empty. It is not a recurring
+login credential or HTTP Basic Auth identity. Without a reference, use
+`DECLARACK_ADMIN_USERNAME` (default `admin`) and either `DECLARACK_PASSWORD_FILE`
+or `DECLARACK_PASSWORD` for that initial account. Once users exist, changing these
+inputs does not reset passwords, and the bootstrap password mount is no longer
+required. Use **Settings → Administrators** or the host recovery command instead.
+Accounts and their password hashes are stored separately from connection profiles.
+
+Prefer mounted-file references: inline bootstrap secrets remain in system YAML,
+configuration history and exports even after the account is seeded. Account
+password changes do not rewrite that profile. See
+[administrators, sessions and TLS](USERS_AND_TLS.md) for setup and recovery.
+Database URLs and configuration-provider Git tokens remain deployment inputs;
+they cannot depend on a profile inside a source that has not yet been opened.
 
 ## Breaking changes
 
@@ -154,9 +160,11 @@ Move SSH `user`, `identity_file` and `known_hosts_file` off targets/tunnels and 
 an SSH profile, then set `credential`. Replace HTTP `bearer_token_file` with a
 profile reference. Replace target-local registry profile objects with host-to-ID
 maps, and target-local Git profile objects with a list of allowed global IDs.
-Replace `auth.username` / `auth.password_file` with `auth.credential` referencing a
-basic profile. New stack sources use general Git and a named credential; the
-per-stack GitHub username/PAT editor and GitHub-tag creation mode are removed.
+Replace `auth.provider: basic` with `local` and `auth.credential` with
+`auth.bootstrap_credential`. Move older `auth.username` / `auth.password_file`
+into a referenced basic bootstrap profile or bootstrap environment variables.
+HTTP Basic Auth clients must migrate to login cookies and CSRF/action headers.
+New stack sources use general Git and a named credential; the per-stack GitHub username/PAT editor and GitHub-tag creation mode are removed.
 Historical legacy records may remain in storage, but no new per-stack secrets are
 accepted. Old configuration/history drafts using the removed fields must be
 converted before validation; there is no automatic runtime compatibility layer.

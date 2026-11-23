@@ -1,4 +1,5 @@
 import React from "react";
+import { SessionControls } from "../features/auth/session-gate";
 
 import { ChevronRight, RefreshCw } from "lucide-react";
 import { Button } from "../components/ui/primitives";
@@ -52,17 +53,20 @@ export default function DashboardHeader({
           feature && <strong>{feature.title}</strong>
         )}
       </div>
-      {!settingsPage &&
-        !batchPage &&
-        (globalPage || (feature && !feature.manual)) && (
-          <Button
-            variant="outline"
-            onClick={() => setRevision((previous) => previous + 1)}
-          >
-            <RefreshCw aria-hidden="true" />
-            Refresh
-          </Button>
-        )}
+      <div className="flex items-center gap-2">
+        {!settingsPage &&
+          !batchPage &&
+          (globalPage || (feature && !feature.manual)) && (
+            <Button
+              variant="outline"
+              onClick={() => setRevision((previous) => previous + 1)}
+            >
+              <RefreshCw aria-hidden="true" />
+              Refresh
+            </Button>
+          )}
+        <SessionControls />
+      </div>
     </header>
   );
 }

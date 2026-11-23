@@ -1,5 +1,3 @@
-import base64
-import hmac
 import os
 import threading
 from concurrent.futures import ThreadPoolExecutor
@@ -7,7 +5,6 @@ from pathlib import Path
 
 from flask import Flask, jsonify, request, send_from_directory
 from sqlalchemy.exc import SQLAlchemyError
-from waitress import serve
 
 from backend.adapter_registry import discover
 from backend.adapters.docker import runtime
@@ -32,8 +29,7 @@ DATA = data_directory()
 from backend.ssh_transport import isolated_tunnels
 
 DEMO = setting("DECLARACK_MODE") == "demo"
-PASSWORD = setting("DECLARACK_PASSWORD")
-USERNAME = "admin"
+ACCOUNTS = None
 DASHBOARD = None
 SETTINGS = None
 SOCKET = os.environ.get("DOCKER_SOCKET", "/var/run/docker.sock")
@@ -43,12 +39,21 @@ app.config["MAX_CONTENT_LENGTH"] = 1024 * 1024
 app.register_blueprint(runtime.app)
 
 
+from backend.auth.http import install_auth
+from backend.auth.store import Accounts
+
+
+def accounts():
+    if ACCOUNTS is None:
+        raise ApiError("Authentication is not initialized.", 503)
+    return ACCOUNTS
+
+
+install_auth(app, accounts, lambda: DEMO)
+
+
 @app.before_request
 def authorize():
-    if not DEMO:
-        expected = "Basic " + base64.b64encode(f"{USERNAME}:{PASSWORD}".encode()).decode()
-        if not hmac.compare_digest(request.headers.get("Authorization", "").encode(), expected.encode()):
-            return "Declarack login required.", 401, {"WWW-Authenticate": 'Basic realm="Declarack", charset="UTF-8"'}
     if DASHBOARD is not None and not (DASHBOARD.legacy_workspace or runtime.context.legacy_target is not None) and request.path.startswith("/api/") and not request.path.startswith("/api/v1/"):
         raise ApiError("Use operations configured for this dashboard.", 404)
     if request.method in ("POST", "PUT", "DELETE", "PATCH"):
@@ -118,7 +123,7 @@ def reload_settings():
             if body.get("revision") != snapshot["revision"]:
                 raise OperationError("The source configuration changed. Read it again before reloading.", 409)
             candidate = Dashboard(snapshot["config"], DASHBOARD.registry)
-            if candidate.auth_config != DASHBOARD.auth_config or candidate.username != USERNAME or (candidate.password or setting("DECLARACK_PASSWORD")) != PASSWORD:
+            if candidate.auth_config != DASHBOARD.auth_config:
                 raise OperationError("Authentication changes require restarting Declarack.", 409)
             legacy = DASHBOARD.legacy_workspace
             if candidate.legacy_workspace != legacy or (legacy and candidate.targets[legacy][0] != DASHBOARD.targets[legacy][0]):
@@ -413,8 +418,20 @@ if __name__ == "__main__":
         DASHBOARD,SETTINGS=initialize_configuration(config_path,setting('DECLARACK_ADAPTER_DIR'))
     except (ConfigError,OperationError) as error:
         raise SystemExit(str(error)) from error
-    PASSWORD=DASHBOARD.password or PASSWORD
-    USERNAME=DASHBOARD.username
+    if not DEMO:
+        ACCOUNTS = Accounts(get_storage(DATA), DASHBOARD.auth_config.get("session_hours", 8))
+        def initial_administrator():
+            if DASHBOARD.auth_config.get("bootstrap_credential"):
+                identifier = DASHBOARD.auth_config["bootstrap_credential"]
+                return DASHBOARD.credentials.get(identifier, "basic")["username"], DASHBOARD.credentials.secret(identifier, "password")
+            source = setting("DECLARACK_PASSWORD_FILE")
+            if source and setting("DECLARACK_PASSWORD"):
+                raise ConfigError("Choose DECLARACK_PASSWORD_FILE or DECLARACK_PASSWORD.")
+            return setting("DECLARACK_ADMIN_USERNAME", "admin"), read_credential(source) if source else setting("DECLARACK_PASSWORD")
+        try:
+            ACCOUNTS.bootstrap(initial_administrator)
+        except (ConfigError, OperationError) as error:
+            raise SystemExit(str(error)) from error
     if DASHBOARD.legacy_workspace:
         runtime.context.legacy_target=DASHBOARD.targets[DASHBOARD.legacy_workspace][1]
         target=runtime.context.legacy_target
@@ -422,12 +439,10 @@ if __name__ == "__main__":
         runtime.context.host_metrics=target.get('host_metrics',False)
         runtime.context.worker_socket=target.get('worker_socket',runtime.context.worker_socket)
         runtime.context.metrics_disk_path=target.get('metrics_disk_path',runtime.context.metrics_disk_path)
-    if not DEMO and not PASSWORD:
-        raise SystemExit("Set DECLARACK_PASSWORD or run with DECLARACK_MODE=demo.")
     if DASHBOARD is None:
         DASHBOARD = load_dashboard()
         runtime.context.legacy_target = DASHBOARD.targets["local"][1]
     runtime.lifecycle.ensure_cleanup(DASHBOARD)
     check_engine().start()
-    serve(app, host=os.environ.get("HOST", "127.0.0.1"), port=int(os.environ.get("PORT", "8080")),
-          threads=6, max_request_body_size=1024 * 1024)
+    from backend.serving import serve_application
+    serve_application(app, DATA)

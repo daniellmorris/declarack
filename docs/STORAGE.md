@@ -135,6 +135,11 @@ For Swarm, provision the URL as a Docker secret using the same container path.
 
 | State | Representation |
 | --- | --- |
+| Administrators and scrypt password hashes | `users` |
+| Hashed opaque session tokens and expiry | `user_sessions` |
+| Serialized account-write coordination | `auth_control` |
+| Hashed username/client login-throttle buckets | `login_limits` |
+| Bounded account audit events | Generic documents in `framework.auth.audit`; newest 1,000 retained, newest 100 exposed by the activity API |
 | Check state, pauses and bounded results | `checks`, `check_history` |
 | Multi-step operation/recovery records | `operation_runs` |
 | Configuration editor source snapshots | `configuration_snapshots` |
@@ -186,6 +191,10 @@ complete. The controller detects legacy files without an import marker and tells
 you to import before using storage; this prevents an accidental empty-state upgrade.
 
 On ordinary startups, embedded Alembic migrations upgrade the selected schema.
+Migration `0002` adds `users`, `user_sessions`, `auth_control` and `login_limits`;
+first-account bootstrap runs only if the users table is empty. Account passwords
+use `scrypt:32768:8:3`; sessions store token hashes, not raw cookie tokens.
+Accounts are independent of YAML revisions and target credential profiles.
 The operator can also run:
 
 ```sh
@@ -207,12 +216,14 @@ python -m backend.storage transfer \
 ```
 
 The command copies every framework table, including versioned binary documents,
-source records and encryption keys, into an empty destination transaction. It
-preserves check-history sequence IDs and prepares the PostgreSQL sequence for
+source records, encryption keys and all four authentication tables, into an empty
+destination transaction. Account hashes, session expiries, login limits and retained account audit documents
+travel with the transfer; private TLS files do not. The command preserves check-history sequence IDs and prepares the PostgreSQL sequence for
 subsequent inserts. The source remains unchanged. Identical URLs and nonempty
 destinations are refused. Change the controller's database setting only after
-successful transfer, then verify checks, source previews and history. This is an
-offline data transfer, not live database replication or continuous synchronization.
+successful transfer, then verify account login, checks, source previews and
+history. This is an offline data transfer, not live database replication or
+continuous synchronization.
 
 ## Adapter storage contract
 
@@ -248,7 +259,11 @@ side effects automatically. Terminal sessions, tunnels and in-memory previews
 remain ephemeral.
 
 With PostgreSQL, `/data` can be ephemeral for the database-backed records above;
-it still holds local working files and locks. Persist or remount anything
+it still holds local working files, locks and generated TLS identity. Persist
+`/data/tls/cert.pem` and `/data/tls/key.pem` in self-signed mode so restart does not
+change client trust. File-mode TLS certificates/keys remain external mounted files.
+TLS identity is not stored in the database or copied by database transfer.
+Persist or remount anything
 operator-managed there, such as custom folder sources. System configuration,
 external secrets and Docker state keep their own persistence requirements.
 
@@ -277,4 +292,20 @@ Named credential definitions are part of configuration documents. Entered values
 therefore persist in the database, history, exports, and optional write-back files.
 Mounted-file profiles persist only references. Inline SSH keys/known-hosts are
 materialized privately under temporary directories for OpenSSH and are disposable.
-Bootstrap credentials remain deployment settings. See [credential management](CREDENTIALS.md).
+Environment bootstrap inputs remain deployment settings. A named bootstrap profile
+is configuration and shares its history/export behavior; it is used only to seed
+the first administrator, not to rotate existing account passwords. See
+[credential management](CREDENTIALS.md).
+
+## Authentication and TLS backups
+
+Back up authentication tables with the database; they include administrator
+password hashes, hashed sessions and throttle state. The generic documents table
+also holds bounded `framework.auth.audit` account events without secrets; these
+are included in database backup/transfer, not YAML exports. Protect restored copies as
+installation-wide credentials. Restore generated self-signed TLS files separately
+from `<DECLARACK_DATA>/tls` (normally `/data/tls`); the private key must remain
+`0600`. File-mode TLS keys/certificates and credential secret mounts also need
+separate backup/rotation. Database-backed configuration exports contain inline
+bootstrap profile values but never the contents of externally referenced files.
+See [account recovery and TLS lifecycle](USERS_AND_TLS.md).

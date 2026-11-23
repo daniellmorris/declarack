@@ -98,8 +98,9 @@ targets:
     - asset_inventory
     credential: token_inventory
 auth:
-  provider: basic
-  credential: declarack_login
+  provider: local
+  bootstrap_credential: declarack_login
+  session_hours: 8
 credentials:
   ssh_backup:
     type: ssh
@@ -167,7 +168,7 @@ The database owns the saved and active system configuration revisions. Files, fo
 | Git | Open a pull request and apply the merged revision through deployment |
 | Swarm config | Create a versioned config and update the dashboard service to mount it at the same path |
 
-Validate the expected revision before saving. Credentials stay in mounted secrets. A Swarm config can reference an already mounted secret for authentication. Swarm config storage manages the system configuration, not all application state. GUI-managed sources, legacy encrypted PATs/keys, checks and history use the shared SQLAlchemy persistence service: SQLite by default or PostgreSQL. Adapters use namespaced documents; Compose inline files are reconstructed locally. Persist the selected database. See [storage](docs/STORAGE.md) for explicit upgrade/import and execution boundaries. A fully stateless source-management mode remains an architectural goal.
+Validate the expected revision before saving. Prefer mounted secrets for credential values; inline profile values also persist in configuration history and exports. A Swarm config can reference an already mounted secret for first-administrator bootstrap. Swarm config storage manages the system configuration, not all application state. GUI-managed sources, legacy encrypted PATs/keys, checks and history use the shared SQLAlchemy persistence service: SQLite by default or PostgreSQL. Adapters use namespaced documents; Compose inline files are reconstructed locally. Persist the selected database. See [storage](docs/STORAGE.md) for explicit upgrade/import and execution boundaries. A fully stateless source-management mode remains an architectural goal.
 
 ## Adoption
 
@@ -179,8 +180,11 @@ Validate the expected revision before saving. Credentials stay in mounted secret
 
 ## Current implementation boundaries
 
-The HTTP host in `backend/server.py` contains authentication, settings, operation
-and check endpoints, and static assets. Docker/Swarm services are grouped under `backend/adapters/docker/` and
+The application composition in `backend/server.py` installs settings, operation
+and check endpoints, static assets and the `backend/auth/http.py` cookie/CSRF
+boundary. `backend/auth/store.py` owns database administrators, bootstrap, password
+hashes, sessions and login limits. `backend/serving.py` owns the Cheroot listener,
+native TLS and explicit immediate-proxy trust. Docker/Swarm services are grouped under `backend/adapters/docker/` and
 `backend/adapters/swarm/`. The runtime module composes those services, and
 `legacy_routes.py` adapts old URLs to them. Node helper commands
 live in `backend/adapters/docker/node_agent.py`. Adapters do not call back into the
@@ -199,3 +203,32 @@ pre-release configuration changes.
 
 See [code organization and development checks](docs/CODE_ORGANIZATION.md) for
 module responsibilities and the contributor verification commands.
+
+## Installation identity and transport
+
+Local database administrators are independent of target credential profiles and
+YAML configuration revisions. `auth.provider` is `local`; an optional
+`bootstrap_credential` basic profile seeds only the first account when no users
+exist. Otherwise bootstrap uses `DECLARACK_ADMIN_USERNAME` and a password file or
+environment value. Existing accounts ignore subsequent bootstrap secret changes.
+`session_hours` defaults to 8 (1–168). All administrators have full installation,
+credential and workload access; environment grouping is not a permission boundary.
+There are no granular roles, teams or SSO, and HTTP Basic Auth is unsupported.
+
+Passwords use scrypt hashes; opaque session tokens are stored as hashes in the
+database. The HTTP layer requires cookies and action/CSRF headers for authenticated
+writes. Cookies are HttpOnly/SameSite=Lax and Secure when HTTPS is observed.
+Account writes revalidate the actual session hash under the database account lock
+after password hashing, so revoked sessions cannot finish queued account writes.
+Account mutations record secret-free events in generic documents under
+`framework.auth.audit` (newest 1,000 retained; activity API returns newest 100).
+Actors identify the administrator or bootstrap/host operator. Operation-plan
+`metadata.actor` records request identity, preserved through ContextVar propagation
+in batch fan-out. Bounded account events and plan metadata are not a complete
+generic resource audit log; direct calls do not all produce recorded plans. Demo bypasses login and does not expose account management.
+
+Native TLS accepts mounted PEM files or persisted self-signed identity under
+`<DECLARACK_DATA>/tls`; it is separate from database transfer. There is one listener,
+startup-only certificate loading, and no ACME, automatic renewal or redirect
+listener. Explicit trusted proxy IPs/CIDRs permit one forwarded proto/client hop,
+never forwarded host/prefix. See [administrators, recovery and TLS](docs/USERS_AND_TLS.md).

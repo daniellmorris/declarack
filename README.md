@@ -84,16 +84,21 @@ export DECLARACK_PASSWORD='replace-with-a-strong-password'
 docker compose up -d --build
 ```
 
-Open [Declarack](http://127.0.0.1:8080) and sign in as `admin`. The default setup
-detects a local Swarm manager or standalone Docker engine. To choose an explicit
+Open [Declarack](http://127.0.0.1:8080) and sign in as `admin` on the login page.
+The password seeds the first database administrator only; later environment changes
+do not rotate that account. Manage accounts under **Settings → Administrators**.
+The default setup detects a local Swarm manager or standalone Docker engine. To choose an explicit
 configuration, follow the [catalog setup](configurations/README.md#run-a-selected-configuration).
 No Docker/Swarm experience is required to configure an HTTP API integration, but
 you do need a reachable API and knowledge of its response shape.
 
 The Compose service publishes to loopback and persists saved sources/credentials
 in its `declarack-data` volume. For remote access, use an SSH tunnel or a trusted
-HTTPS reverse proxy. Docker socket access gives Declarack administrative control
-of the connected engine. Keep its data volume private and back it up.
+HTTPS reverse proxy, or configure native TLS. See
+[administrators, password recovery and TLS](docs/USERS_AND_TLS.md) for bootstrap
+files, session/CSRF clients, certificate persistence and proxy trust. All
+administrators have full installation access. Docker socket access gives Declarack
+administrative control of the connected engine. Keep its data volume private and back it up.
 
 Set `DECLARACK_STACKS_DIR` to a host directory for local stack sources; Compose
 mounts it read-only at `/stacks`. Use `DOCKER_SOCKET` for an alternate socket when
@@ -186,7 +191,12 @@ changes without rebuilding the application. Start with the
 
 The main YAML is Declarack's **system configuration**: it controls connections, capabilities, execution definitions, UI presentation, and authentication. Read the [complete configuration guide](docs/CONFIGURATION.md) for schemas, examples, storage modes, edit restrictions, and runtime settings. A [complete custom API example](docs/examples/http-environments.yaml) is included.
 
-The original single-manager setup works without a config file. To use configured targets, start with [dashboard.example.yaml](dashboard.example.yaml), mount it as `/etc/declarack/dashboard.yaml`, and set `DECLARACK_CONFIG=/etc/declarack/dashboard.yaml`. Mount the sockets and credential files referenced by that config. Use `auth.password_file` for a mounted password secret or set `DECLARACK_PASSWORD` for development.
+The original single-manager setup works without a config file. To use configured targets, start with [dashboard.example.yaml](dashboard.example.yaml), mount it as `/etc/declarack/dashboard.yaml`, and set `DECLARACK_CONFIG=/etc/declarack/dashboard.yaml`. Mount the sockets and credential files referenced by that config. Use `auth: {provider: local, bootstrap_credential: login, session_hours: 8}`
+with a named basic `login` profile referencing a mounted password file, or use
+`DECLARACK_PASSWORD_FILE` / `DECLARACK_PASSWORD` for first-account bootstrap.
+Existing `provider: basic` / `credential` configuration must migrate to
+`local` / `bootstrap_credential`; HTTP Basic Auth clients must use login cookies
+and CSRF/action headers. Accounts are stored separately from YAML.
 
 The example enables standalone Docker. Add a Swarm manager, an SSH host, or an upstream HTTP API as another target. Swarm never uses SSH to reach workers. SSH host metrics require `python3` on the remote Linux host and an OpenSSH-format identity readable by the dashboard. Enable `stacks`, `configs`, and `secrets` in each applicable Swarm target. The same YAML renderer serves configured targets and single-manager installs. Use `legacy_workspace: <swarm-target-id>` to associate pre-existing saved stacks and bookmark routes with that target. Other targets keep source records in separate logical database scopes. SQLite is the default; PostgreSQL is optional. See [storage and migration](docs/STORAGE.md).
 
@@ -200,7 +210,7 @@ Settings can validate supported target changes and test a target connection. Cha
 - **Swarm** uses `DECLARACK_CONFIG_STORE=swarm` and `DECLARACK_CONFIG_SERVICE` to select the dashboard service. The mount target defaults to `DECLARACK_CONFIG` and can be overridden with `DECLARACK_CONFIG_MOUNT`. The service update uses the manager socket, optionally overridden by `DECLARACK_CONFIG_SOCKET`. Docker service rollback can restore the prior config attachment while its config still exists.
 - **GitHub** uses `DECLARACK_CONFIG_STORE=git` with `DECLARACK_CONFIG_GIT_REPO` in `owner/repo` format. Set `DECLARACK_CONFIG_GIT_BRANCH` and `DECLARACK_CONFIG_GIT_PATH` as needed. `DECLARACK_CONFIG_GIT_TOKEN_FILE` is a mounted credential. Creating pull requests requires repository Contents and Pull Requests write access. The running dashboard still boots from the mounted file, so arrange for merged revisions to update that mount and restart or redeploy it.
 
-Authentication, adapter packages, and operation and feature definitions are deployment settings. They cannot be changed from the dashboard's Settings editor.
+Authentication provider/session configuration, adapter packages, and operation and feature definitions are deployment settings. They cannot be changed from the dashboard's Settings editor.
 
 Run the adapter and storage tests with `python -m unittest discover -s backend/tests` after installing the Python dependencies.
 

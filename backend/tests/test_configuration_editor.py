@@ -83,7 +83,7 @@ class ConfigurationEditorTests(unittest.TestCase):
         with self.assertRaises(OperationError):self.history.draft(other,self.history.list(self.store)[0]['id'],'00-base.yaml')
 
     def test_reload_only_changes_are_visible_as_review_warnings(self):
-        body=self.body('credentials:\n  login: {type: basic, username: operator, password: {value: test}}\nauth: {credential: login}\n','90-auth.yaml',False)
+        body=self.body('credentials:\n  login: {type: basic, username: operator, password: {value: test}}\nauth: {bootstrap_credential: login}\n','90-auth.yaml',False)
         self.assertTrue(any('restart' in warning for warning in self.editor.review(body)['warnings']))
 
     def test_single_file_reviewed_save_does_not_mutate_active_dashboard(self):

@@ -242,14 +242,15 @@ class Dashboard:
             raise ConfigError("legacy_workspace must name a configured target.")
         auth = mapping(config.get("auth", {}), "auth")
         self.auth_config = dict(auth)
-        if auth and auth.get("provider", "basic") != "basic":
-            raise ConfigError("Unsupported authentication provider.")
-        if set(auth)-{'provider','credential'}:
-            raise ConfigError('Authentication uses a named basic credential; configure auth.credential.')
-        login=self.credentials.get(auth['credential'],'basic') if auth.get('credential') else None
-        self.username=login['username'] if login else 'admin'
-        if ':' in self.username:raise ConfigError('Login username cannot contain a colon.')
-        self.password=self.credentials.secret(auth['credential'],'password') if login else None
+        if auth.get("provider", "local") != "local":
+            raise ConfigError("Authentication uses local administrator accounts; set auth.provider to local.")
+        if set(auth) - {"provider", "bootstrap_credential", "session_hours"}:
+            raise ConfigError("Use auth.bootstrap_credential to seed the first administrator.")
+        if "bootstrap_credential" in auth:
+            self.credentials.get(auth["bootstrap_credential"], "basic")
+        hours = auth.get("session_hours", 8)
+        if type(hours) is not int or not 1 <= hours <= 168:
+            raise ConfigError("auth.session_hours must be 1–168.")
 
     def public(self):
         targets = []

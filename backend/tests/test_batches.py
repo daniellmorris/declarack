@@ -12,6 +12,25 @@ from backend.errors import ConfigError, OperationError
 
 
 class Batches(unittest.TestCase):
+    def test_actor_identity_is_preserved_for_recorded_plans_in_batch_workers(self):
+        from backend.identity import current_actor
+        from backend.operation_runs import RunStore, Step
+        with TemporaryDirectory() as directory:
+            store=RunStore(Path(directory))
+            definition={'id':'identity','targets':['one','two'],'operation':'plan','inputs':{},'confirmation':'Proceed?'}
+            def execute(target,operation,params):
+                return store.start(target=target,resource='actor-'+target,steps=[Step('step','Test',lambda ctx:{'ok':True})])
+            dashboard=SimpleNamespace(batches=[definition],targets={'one':({},None,None,{}),'two':({},None,None,{})},run=execute)
+            actor={'id':'user-id','username':'operator','role':'admin'}
+            token=current_actor.set(actor)
+            try:
+                result=run(dashboard,'identity',{'confirmed':True})
+            finally:current_actor.reset(token)
+            for entry in result['results']:
+                record=store.get(entry['result']['run_id'])
+                self.assertEqual(record['metadata']['actor'],actor)
+            for thread in list(store.threads.values()):thread.join(5)
+
     def test_fanout_is_bounded_isolates_failures_and_keeps_target_order(self):
         lock=threading.Lock();current=0;maximum=0
         def execute(target,operation,params):

@@ -1,4 +1,3 @@
-import base64
 import unittest
 from unittest.mock import patch
 
@@ -8,13 +7,12 @@ from backend.adapters.docker import node_agent
 
 class StackRemoval(unittest.TestCase):
     def test_uses_manager_cli_without_reading_or_removing_source(self):
-        auth = "Basic " + base64.b64encode(b"admin:fixture").decode()
-        with patch.multiple(server, DEMO=False, PASSWORD="fixture", DASHBOARD=None), patch.object(server.runtime.context,"demo",False), \
+        with patch.multiple(server, DEMO=True, DASHBOARD=None), patch.object(server.runtime.context,"demo",False), \
              patch.object(server.runtime.client, "manager") as manager, \
              patch.object(server.runtime.stacks, "run_cli", return_value="Removing service web") as cli, \
              patch.object(server.runtime.stacks, "records") as records:
             response = server.app.test_client().post(
-                "/api/stacks/frontend/remove", headers={"Authorization": auth, "X-Declarack-Action": "1"}
+                "/api/stacks/frontend/remove", headers={"X-Declarack-Action": "1"}
             )
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json["output"], "Removing service web")

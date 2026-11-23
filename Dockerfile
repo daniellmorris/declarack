@@ -21,5 +21,5 @@ COPY --from=frontend /build/frontend/dist ./frontend/dist
 COPY backend ./backend
 COPY configurations ./configurations
 ENV HOST=0.0.0.0 PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
-EXPOSE 8080
+EXPOSE 8080 8443
 CMD ["python", "-m", "backend.server"]

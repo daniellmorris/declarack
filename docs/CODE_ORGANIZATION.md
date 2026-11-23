@@ -9,7 +9,10 @@ service locator.
 
 | Location | Owns |
 | --- | --- |
-| `server.py`, `api_support.py` | HTTP authentication, endpoints, startup and response/request handling |
+| `server.py`, `api_support.py` | Application composition, endpoints, startup and response/request handling |
+| `auth/store.py`, `auth/http.py`, `auth/__main__.py` | Database administrators, password hashes, bootstrap, sessions/throttling, cookie/CSRF HTTP boundary and host password recovery |
+| `identity.py` | Request actor context for recorded operation-plan metadata |
+| `serving.py` | Single-listener Cheroot host, native TLS identity and explicit one-hop proxy trust |
 | `adapter_registry.py` | Package discovery, dependencies and connection/executor registration |
 | `configuration_types.py` | YAML parsing and shared configuration values |
 | `input_schema.py` | Operation input declarations and execution-time validation |
@@ -48,6 +51,7 @@ frontend/src/
                           # terminal/file views and action state
     dashboards/           # Configured multi-target pages and charts
     environments/         # Environment groups and target summaries
+    auth/                 # Session gate, login and installation administrators
     settings/             # Source editing and integration setup
     checks/               # Check state and history
     operations/           # Run history and multi-target batches
@@ -136,3 +140,27 @@ settings page is `features/settings/environment-editor.jsx`.
 database pointers. `configuration/writeback.py` handles journal recovery and local
 file publication. Storage write transactions reserve the SQLite writer before
 reading state; PostgreSQL uses normal transactional locking.
+
+## Account and transport boundaries
+
+`auth/store.py` owns account validation, scrypt password hashing, first-user-only
+bootstrap, hashed opaque sessions, shared login throttling and bounded account
+audit documents in `framework.auth.audit` (1,000 retained; activity reads return
+100). Account writes revalidate the actual session hash under the account lock
+after password hashing, preventing revoked sessions from finishing queued writes. `auth/http.py`
+installs the cookie/CSRF boundary and account endpoints; `auth/__main__.py` provides
+host-only password recovery. Migration `0002` adds the four authentication tables.
+Login accounts are distinct from configuration credential profiles.
+`identity.py` supplies `metadata.actor` to recorded operation plans, and
+`batches.py` propagates ContextVars into fan-out threads to preserve that actor.
+Bounded account activity plus plan metadata is not a complete generic resource
+audit log; direct calls do not all produce recorded plans.
+
+`serving.py` loads TLS certificates at startup, persists self-signed files under
+`<DECLARACK_DATA>/tls`, and accepts forwarded proto/client information only from
+explicit immediate-proxy IPs/CIDRs. The frontend `features/auth/session-gate.jsx`
+unmounts protected children after logout, the session expiry timer or an API 401;
+the header owns the signed-in username and sign-out control. `users-page.jsx` owns the dedicated
+`#/settings/~users` account page, consequential-change confirmations and read-only
+Recent account activity. See
+[administrators and TLS](USERS_AND_TLS.md) for maintained operator behavior.

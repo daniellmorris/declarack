@@ -19,8 +19,8 @@ def references(config, identifier):
             result.append("Git " + name)
         if identifier in target.get("registry_credentials", {}).values():
             result.append("Registry " + name)
-    if config.get("auth", {}).get("credential") == identifier:
-        result.append("Login authentication")
+    if config.get("auth", {}).get("bootstrap_credential") == identifier:
+        result.append("Administrator bootstrap")
     return result
 
 

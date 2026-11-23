@@ -12,6 +12,7 @@ from uuid import uuid4
 from sqlalchemy import delete, insert, select, update
 
 from backend.errors import OperationError
+from backend.identity import current_actor
 from backend.storage import get_storage
 from backend.storage.schema import runs
 
@@ -109,7 +110,7 @@ class RunStore:
                         resource=resource,
                         status="running",
                         started=time.time(),
-                        metadata=json.dumps(metadata or {}),
+                        metadata=json.dumps({**(metadata or {}), "actor": current_actor.get() or {"type": "system"}}),
                         steps=json.dumps(state["steps"]),
                         recovery=json.dumps(state["recovery"]),
                         result="null",

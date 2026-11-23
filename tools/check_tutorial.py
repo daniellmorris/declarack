@@ -1,5 +1,4 @@
 """Exercise the documentation's API, mappings, action and merged configurations."""
-import base64
 import json
 import os
 import secrets
@@ -9,9 +8,10 @@ import sys
 import tempfile
 import threading
 import time
+from http.cookiejar import CookieJar
 from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
-from urllib.request import Request, urlopen
+from urllib.request import HTTPCookieProcessor, Request, build_opener
 
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
 from backend.adapter_registry import discover
@@ -29,18 +29,22 @@ def exercise_controller(config):
         env={**{key:value for key,value in os.environ.items() if not key.startswith(('DECLARACK_','SWARMDECK_'))},'DECLARACK_CONFIG':str(path),'DECLARACK_DATA':str(Path(directory)/'data'),'DECLARACK_PASSWORD':password,'PORT':str(port),'HOST':'127.0.0.1'}
         env.pop('DECLARACK_MODE',None);env.pop('SWARMDECK_MODE',None)
         process=subprocess.Popen([sys.executable,'-m','backend.server'],cwd=ROOT,env=env,stdout=logs,stderr=logs)
-        headers={'Authorization':'Basic '+base64.b64encode(('admin:'+password).encode()).decode(),'Content-Type':'application/json','X-Declarack-Action':'1'}
+        headers={'Content-Type':'application/json','X-Declarack-Action':'1'}
+        client=build_opener(HTTPCookieProcessor(CookieJar()))
         def request(path,body=None):
             data=json.dumps(body).encode() if body is not None else None
-            with urlopen(Request(f'http://127.0.0.1:{port}/api/v1/'+path,headers=headers,data=data),timeout=3) as response:return json.load(response)
+            with client.open(Request(f'http://127.0.0.1:{port}/api/v1/'+path,headers=headers,data=data),timeout=3) as response:return json.load(response)
         try:
             deadline=time.monotonic()+15
             while True:
-                try:targets=request('targets');break
+                try:request('auth/session');break
                 except OSError:
                     if process.poll() is not None or time.monotonic()>deadline:
                         logs.seek(0);raise AssertionError('Tutorial controller did not start: '+logs.read().decode())
                     time.sleep(.1)
+            session=request('auth/login',{'username':'admin','password':password})
+            headers['X-Declarack-CSRF']=session['csrf_token']
+            targets=request('targets')
             assert len(targets['targets'])==2
             rows=request('targets/training/operations/tutorial.team-apps.list/run',{'team':'product'})['result']['items']
             assert [item['id'] for item in rows]==['portal']

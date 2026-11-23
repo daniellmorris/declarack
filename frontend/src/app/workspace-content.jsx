@@ -1,4 +1,5 @@
 import React from "react";
+import UsersPage from "../features/auth/users-page";
 import IntegrationSetup from "../features/settings/integration-setup";
 import OperationRuns from "../features/operations/operation-runs";
 import Environments from "../features/environments/target-cards";
@@ -109,6 +110,7 @@ export default function WorkspaceContent({ view, api, revision, reload }) {
         }}
       />
     );
+  if (settingsPage && featureId === "~users") return <UsersPage api={api} />;
   if (settingsPage && featureId === "~credentials")
     return <CredentialsPage api={api} saved={reload} />;
   if (settingsPage && featureId === "~environments")

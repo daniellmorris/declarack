@@ -77,3 +77,37 @@ runs = Table(
     Column("result", Text),
     Column("error", Text),
 )
+
+# Installation accounts are separate from target credentials/configuration documents.
+auth_control = Table(
+    "auth_control",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("version", Integer, nullable=False),
+)
+users = Table(
+    "users",
+    metadata,
+    Column("id", String(32), primary_key=True),
+    Column("username", String(64), nullable=False, unique=True),
+    Column("password_hash", Text, nullable=False),
+    Column("disabled", Integer, nullable=False, server_default="0"),
+    Column("created", Float, nullable=False),
+    Column("last_login", Float),
+)
+sessions = Table(
+    "user_sessions",
+    metadata,
+    Column("token_hash", String(64), primary_key=True),
+    Column("user_id", String(32), nullable=False),
+    Column("created", Float, nullable=False),
+    Column("expires", Float, nullable=False),
+)
+Index("user_sessions_user_id", sessions.c.user_id)
+login_limits = Table(
+    "login_limits",
+    metadata,
+    Column("key", String(64), primary_key=True),
+    Column("failures", Integer, nullable=False),
+    Column("expires", Float, nullable=False),
+)

@@ -39,7 +39,7 @@ uses “system configuration” to describe their scope; it does not rename thos
 | System configuration | Targets, environments, views, operations and auth references | Active database revision; `DECLARACK_CONFIG` supplies import/export source documents |
 | Adapter definitions | Connection/executor code, built-in operations and UI definitions | `backend/adapters/*`, optional mounted adapter packages |
 | Application source | An application's Compose YAML, GitHub repository/ref, stack deployment inputs | Saved source records, mounted folders, GitHub |
-| Runtime state | Saved stack metadata/PATs, Compose sources, browser table preferences, terminal sessions | Data directory, browser storage, process memory |
+| Runtime state | Administrators, sessions, login limits, saved stack metadata/PATs, Compose sources, browser table preferences, terminal sessions | Database, data directory, browser storage, process memory |
 
 The system config does **not** replace an application's Compose file or the Docker
 daemon's `daemon.json`. It does not continuously reconcile container state. Its
@@ -63,7 +63,7 @@ environments: {}      # Optional: groups of targets
 checks: {}            # Optional: scheduled read/connection checks
 batches: {}           # Optional: multi-target operation pages
 integration_templates: {} # Optional: trusted setup templates
-# auth: ...          # Optional: installation-wide Basic Auth settings
+# auth: ...          # Optional: local account bootstrap and session settings
 # legacy_workspace: production
 ```
 
@@ -369,9 +369,10 @@ installation capability boundary, not per-user role-based authorization.
 The UI calls `POST /api/v1/targets/TARGET/operations/OPERATION/run` with the input
 mapping as its JSON body. The response wraps executor output as `{"result": ...}`;
 JSONata feature expressions receive the inner result. State-changing HTTP requests
-to Declarack require `X-Declarack-Action: 1` as well as authentication, even when
+to Declarack require `X-Declarack-Action: 1`, the session cookie and
+`X-Declarack-CSRF` from the auth snapshot, even when
 the configured upstream operation is a read. Cross-site action requests are rejected.
-`GET /api/v1/targets` exposes public feature metadata, not connection credentials.
+`GET /api/v1/targets` exposes feature metadata to authenticated users, not connection credentials.
 These endpoints dispatch registered capabilities; they do not accept ad-hoc URLs,
 commands, or feature definitions from callers.
 
@@ -871,13 +872,16 @@ attachment. The settings socket is separate from targets' connection definitions
 
 ## Authentication and credential files
 
-All runtime credentials use [named credential profiles](CREDENTIALS.md), including
-mounted-file references. The GUI manages them under Settings → Credentials.
+Connection credentials and optional first-account bootstrap use
+[named credential profiles](CREDENTIALS.md), including mounted-file references.
+The GUI manages profiles under Settings → Credentials and database login accounts
+under Settings → Administrators.
 
 ```yaml
 auth:
-  provider: basic
-  credential: declarack_login
+  provider: local
+  bootstrap_credential: declarack_login
+  session_hours: 8
 credentials:
   declarack_login:
     type: basic
@@ -886,12 +890,22 @@ credentials:
       file: /run/secrets/declarack_admin_password
 ```
 
-Only installation-wide Basic Auth is implemented. `provider` defaults to `basic`,
-`auth.credential` selects a basic profile whose username/password take precedence
-over the bootstrap `DECLARACK_PASSWORD` fallback. Without one, the username is
-admin and `DECLARACK_PASSWORD` is required outside demo mode.
-There is no inline `auth.password`, user database, role mapping, or per-target login.
-Settings and operation APIs use the installation's authentication.
+Installation authentication uses database-backed local administrators and cookie
+sessions. `provider` defaults to `local`; `bootstrap_credential` optionally selects
+a basic profile used only when the users table is empty. `session_hours` defaults
+to 8 and accepts integers from 1 to 168. Without a bootstrap profile, use
+`DECLARACK_ADMIN_USERNAME` (default `admin`) and either `DECLARACK_PASSWORD_FILE`
+or `DECLARACK_PASSWORD` to seed the first account. Later changes to those inputs
+do not rotate existing passwords, and an absent bootstrap password mount does
+not prevent existing users from signing in.
+
+Settings → Administrators manages database accounts separately from YAML. All
+administrators have full installation, credential and workload access. There are
+no granular roles or per-target permissions. HTTP Basic Auth is unsupported;
+migrate `provider: basic` / `credential` to `provider: local` /
+`bootstrap_credential`, and migrate clients to cookies and CSRF headers. See
+[administrators, recovery, sessions and TLS](USERS_AND_TLS.md) for the complete
+contract, deployment examples and upgrade steps.
 
 A credential file must contain one nonempty value; a trailing newline is accepted,
 embedded newline/NUL is not. Secret references are filesystem paths, not Docker
@@ -911,12 +925,15 @@ This fragment assumes the external Swarm secret already exists. Standalone Compo
 has its own file-backed secret mechanism; standalone Docker Engine does not provide
 Swarm secret/config resources. Feature bindings enforce that distinction.
 
-Bearer tokens, SSH keys/known-hosts, Basic Auth, and the GitHub Settings token are
+Bearer tokens, SSH keys/known-hosts, outbound HTTP Basic credentials, administrator
+bootstrap profiles, and the GitHub Settings token are
 separate credentials with separate purposes. Ordinary target metadata sent to the
 renderer excludes connection settings, but authenticated Settings reads show the
 system YAML. JSON inspection intentionally shows the full unmasked resource data.
 Treat the system YAML and Settings editor as administrator interfaces. Credential
-rotation is not file-watched; restart/redeploy to reload startup credentials.
+rotation is not file-watched. Connection credentials that are cached require
+activation/restart; existing login accounts require an account password reset.
+Inline bootstrap profile values remain in configuration history and exports.
 
 ## Runtime environment variables
 
@@ -930,10 +947,17 @@ These configure the process/deployment, not arbitrary interpolation in system YA
 | --- | --- |
 | `DECLARACK_CONFIG` | Unset: generated local target; set: load a system YAML file or merged config folder |
 | `DECLARACK_ADAPTER_DIR` | Extra adapter root, default `/etc/declarack/adapters` when loading configured targets |
-| `DECLARACK_PASSWORD` | Required outside demo unless `auth.credential` supplies it |
+| `DECLARACK_ADMIN_USERNAME` | `admin`; first-account username when no bootstrap profile is selected |
+| `DECLARACK_PASSWORD_FILE` | Mounted first-account password file; choose this or `DECLARACK_PASSWORD` |
+| `DECLARACK_PASSWORD` | First-account password fallback; bootstrap only, ignored once users exist |
+| `DECLARACK_TLS` | `off`; native TLS modes `files` or `self-signed` |
+| `DECLARACK_TLS_CERT_FILE` | Certificate PEM path, required only with TLS `files` |
+| `DECLARACK_TLS_KEY_FILE` | Unencrypted private-key PEM path, required only with TLS `files` |
+| `DECLARACK_TLS_HOSTS` | `localhost,127.0.0.1`; comma-separated self-signed DNS/IP SANs |
+| `DECLARACK_TRUSTED_PROXIES` | Empty; explicit immediate-proxy IP/CIDR list, honoring one proto/client hop |
 | `DECLARACK_MODE` | `demo` enables demo data; cannot combine demo with an explicit config file |
 | `HOST` | Python default `127.0.0.1`; runtime image sets `0.0.0.0` |
-| `PORT` | `8080` |
+| `PORT` | `8080` for HTTP, `8443` for native TLS; explicit value overrides |
 | `DOCKER_SOCKET` | `/var/run/docker.sock`; generated target and settings-socket fallback |
 | `DECLARACK_DATA` | `/data`; default SQLite database and local working files/locks |
 | `DECLARACK_DATABASE_URL` | Optional SQLite or PostgreSQL connection URL |
@@ -983,7 +1007,8 @@ are separate. Keep the data volume when you rely on GUI-managed sources.
 | Stack source metadata, last deployment/commit and legacy encrypted PATs | Target-scoped documents in the shared database |
 | Legacy PAT encryption key | Binary document in the same database |
 | Saved Compose source definitions and inline YAML | Target-scoped database documents; working YAML materialized locally |
-| Checks, operation records and configuration revisions | Framework database tables |
+| Administrators, hashed sessions, login limits, checks, operation records and configuration revisions | Framework database tables |
+| Native TLS identity | Generated files under `<DECLARACK_DATA>/tls`, or external certificate/key mounts; outside database transfer |
 | Mounted-folder source files | Configured/mounted `stack_root`; external to the database |
 | Table density, columns, main page size | Browser local storage |
 | Terminal sessions and inventory snapshots | In-memory/session state |

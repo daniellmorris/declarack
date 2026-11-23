@@ -71,7 +71,6 @@ class ConfigurationFolders(unittest.TestCase):
 
     def request(self, dashboard, store):
         patches=[patch.object(server,'DASHBOARD',dashboard),patch.object(server,'SETTINGS',store),
-                 patch.object(server,'PASSWORD','test-password'),patch.object(server,'USERNAME','admin'),
                  patch.object(server,'DEMO',True),patch.object(server.runtime.lifecycle,'ensure_cleanup'),
                  patch.dict(os.environ,{'DECLARACK_PASSWORD':'test-password'})]
         for item in patches:item.start();self.addCleanup(item.stop)
@@ -103,7 +102,7 @@ class ConfigurationFolders(unittest.TestCase):
         revision=configuration_snapshot(self.root)['revision']
         (self.root/'zz.yaml').write_text('targets: {host: {label: Updated}}')
         self.assertEqual(self.reload(client,revision).status_code,409)
-        (self.root/'zz.yaml').write_text('credentials: {login: {type: basic, username: different, password: {value: test}}}\nauth: {credential: login}\n')
+        (self.root/'zz.yaml').write_text('credentials: {login: {type: basic, username: different, password: {value: test}}}\nauth: {bootstrap_credential: login}\n')
         response=self.reload(client,configuration_snapshot(self.root)['revision'])
         self.assertEqual(response.status_code,409);self.assertIn('Authentication',response.get_json()['error'])
         self.assertIs(server.DASHBOARD,original)

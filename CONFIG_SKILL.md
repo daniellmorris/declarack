@@ -24,9 +24,10 @@ for source imports, publication, recovery and backup requirements.
 
 ## Credentials
 
-Use top-level `credentials` profiles for all runtime credentials, including file
-references. Targets/tunnels select `credential`; registries map hostnames to basic
-profile IDs; Git uses an allowed ID list. Do not emit removed target fields
+Use top-level `credentials` profiles for connection credentials and optional
+first-administrator bootstrap, including file references. Login accounts live in
+the database separately from YAML. Targets/tunnels select `credential`; registries
+map hostnames to basic profile IDs; Git uses an allowed ID list. Do not emit removed target fields
 `identity_file`, `known_hosts_file`, `user`, `bearer_token_file`, or target-local
 credential objects. See [the schema](https://github.com/daniellmorris/declarack/blob/main/docs/CREDENTIALS.md).
 
@@ -46,6 +47,7 @@ accessed, request the relevant configuration/schema instead of inventing fields.
 | Environments, target grouping and scheduled checks | [docs/ENVIRONMENTS_AND_CHECKS.md](https://github.com/daniellmorris/declarack/blob/main/docs/ENVIRONMENTS_AND_CHECKS.md) |
 | Generic forms, dynamic selectors and workflows | [docs/FRAMEWORK_WORKFLOWS.md](https://github.com/daniellmorris/declarack/blob/main/docs/FRAMEWORK_WORKFLOWS.md) |
 | Git stack sources and registry credentials | [docs/REGISTRIES_AND_GIT_SOURCES.md](https://github.com/daniellmorris/declarack/blob/main/docs/REGISTRIES_AND_GIT_SOURCES.md) |
+| Local administrators, session/CSRF clients and native/proxy TLS | [docs/USERS_AND_TLS.md](https://github.com/daniellmorris/declarack/blob/main/docs/USERS_AND_TLS.md) |
 | Database setup and storage migration | [docs/STORAGE.md](https://github.com/daniellmorris/declarack/blob/main/docs/STORAGE.md) |
 | Runnable HTTP API tutorial | [examples/tutorial-api](https://github.com/daniellmorris/declarack/tree/main/examples/tutorial-api) |
 | Built-in capabilities and executor contracts | [backend/adapters](https://github.com/daniellmorris/declarack/tree/main/backend/adapters) |
@@ -171,9 +173,20 @@ confirmed actions with appropriate labels/icons only for verified API behavior.
 
 ## Credentials, scheduling and Swarm scope
 
-Prefer credential references to mounted files or Docker secrets. Basic auth is
-installation-wide; supported Docker targets have separate `registry_credentials`
-and `git_credentials` mappings. Git access and image-registry access are distinct.
+Prefer credential references to mounted files or Docker secrets. Installation
+auth uses `auth: {provider: local, bootstrap_credential: PROFILE, session_hours: 8}`;
+the basic profile reference is optional and seeds only the first administrator
+when users are empty. Otherwise use `DECLARACK_ADMIN_USERNAME` (default `admin`)
+and either `DECLARACK_PASSWORD_FILE` or `DECLARACK_PASSWORD`. Existing users ignore
+bootstrap secret changes; use Administrators or host recovery to reset passwords.
+Do not emit removed `auth.provider: basic` or `auth.credential`; clients must use
+login cookies and CSRF/action headers. All administrators have full installation
+access. Inline bootstrap values remain in configuration history and exports.
+Native TLS is configured through deployment environment variables, not YAML;
+persist generated `/data/tls` files even with PostgreSQL and configure explicit
+proxy trust for HTTPS termination. There is no ACME or automatic renewal.
+Supported Docker targets have separate `registry_credentials` and
+`git_credentials` mappings. Git access and image-registry access are distinct.
 Registry profiles match image hostnames; Git profiles match host and transport.
 Select a configured Git profile in the Swarm stack editor. Read the source guide
 for persistence and current Git/Compose limitations rather than assuming parity

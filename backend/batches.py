@@ -2,6 +2,7 @@
 import json
 import time
 from concurrent.futures import ThreadPoolExecutor
+from contextvars import copy_context
 
 from backend.configuration_types import mapping, named
 from backend.errors import ConfigError, OperationError
@@ -69,5 +70,5 @@ def run(dashboard, key, body):
             result.update(ok=True,result=data)
         except Exception as error: result.update(ok=False,error=str(error) or 'Operation failed.')
         return {**result,'duration_ms':round((time.monotonic()-started)*1000)}
-    with ThreadPoolExecutor(max_workers=4) as pool: results=list(pool.map(execute,selected))
+    with ThreadPoolExecutor(max_workers=4) as pool: results=[future.result() for future in [pool.submit(copy_context().run,execute,target) for target in selected]]
     return {'results':results,'passed':sum(row['ok'] for row in results),'failed':sum(not row['ok'] for row in results)}

@@ -129,6 +129,17 @@ function references(config, id) {
   return refs;
 }
 export async function handle(state, path, method = "GET", body = {}) {
+  if (path === "v1/auth/session" && method === "GET")
+    return {
+      authenticated: true,
+      demo: true,
+      user: { id: "demo", username: "demo", role: "admin", disabled: false },
+    };
+  if (path.startsWith("v1/users"))
+    fail(
+      "User management requires the real backend. This playground does not create login accounts.",
+      409,
+    );
   if (path === "v1/demo/reset" && method === "POST") {
     Object.assign(state, initialState());
     return { ok: true };

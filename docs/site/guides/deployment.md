@@ -6,13 +6,26 @@ are installed in the runtime image.
 
 ## Production essentials
 
-Use a strong application password, persist `/data`, mount only the sockets/files
-your targets need, and put remote access behind your normal HTTPS access controls.
-The repository Compose file binds port 8080 to loopback. Basic Auth without HTTPS
-is appropriate only for a trusted local/tunneled connection, not exposed transport.
+Use a strong first-administrator bootstrap password, persist the database and
+required local files, and mount only the sockets/files your targets need. The
+repository Compose file binds HTTP port 8080 to loopback. For remote access use
+native TLS or an HTTPS reverse proxy with explicit immediate-proxy trust.
+HTTP remains available for local development.
 
-There is one installation-wide Basic Auth identity. Environment groups do not
-supply per-user permissions. SSO, teams and granular RBAC are not implemented.
+Local administrators sign in with cookie sessions; all have full installation,
+credential and workload access. Environment groups do not supply per-user
+permissions. SSO, teams and granular RBAC are not implemented. Bootstrap inputs
+seed an empty user database only; later password changes belong in
+**Settings → Administrators** or host recovery.
+
+See [administrators, sessions and TLS](../docs/USERS_AND_TLS.md) for first-account
+files, recovery, cookie/CSRF clients and the breaking Basic Auth migration. Native
+TLS uses `DECLARACK_TLS=files` with mounted certificate/key paths, or
+`DECLARACK_TLS=self-signed` with persisted `/data/tls` identity. The default TLS
+port is 8443, so adjust container port mappings. Certificates load on restart;
+there is no ACME or automatic renewal. Behind a TLS proxy, configure
+`DECLARACK_TRUSTED_PROXIES` with explicit IPs/CIDRs to recognize HTTPS and set Secure
+cookies. Only one forwarded proto/client hop is trusted; host/prefix are not.
 
 ## Match the controller and node image
 
@@ -28,9 +41,10 @@ Metrics remain on demand by default. Worker SSH is not part of Swarm collection.
 
 | State | Location / requirement |
 | --- | --- |
-| System configuration | Mounted file/folder or chosen deployment-managed source |
-| Stack/Compose sources, checks, operations and configuration revisions | Shared database: SQLite `/data/state.sqlite` by default, or configured PostgreSQL |
-| Git/registry and installation credential references | Mounted files or Docker secrets |
+| System configuration | Active/saved database revisions; mounted files or other providers are import/publication sources |
+| Administrators, hashed sessions, login limits, Stack/Compose sources, checks, operations and configuration revisions | Shared database: SQLite `/data/state.sqlite` by default, or configured PostgreSQL |
+| Git/registry and first-account bootstrap credential references | Mounted files or Docker secrets; existing users do not depend on bootstrap password files |
+| Native TLS identity | Persist `/data/tls` for self-signed mode; remount certificate/key files for `files` mode, including with PostgreSQL |
 | Table preferences | Browser storage; separate from server backups |
 
 [Database setup, legacy import and backend transfer](../docs/STORAGE.md) explains
