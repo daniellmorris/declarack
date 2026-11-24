@@ -53,18 +53,16 @@ export default function DashboardChart({
     <Card className={"p-4 " + (definition.wide ? "xl:col-span-2" : "")}>
       <h2>{definition.title}</h2>
       {state !== "ready" ? (
-        <p className="mt-3 text-sm text-muted-foreground">
-          {state === "error"
-            ? "Source unavailable"
-            : state === "idle"
-              ? "Collect source to view"
-              : "Loading…"}
-        </p>
+        state === "loading" ? null : (
+          <p className="mt-3 text-sm text-muted-foreground">
+            {state === "error"
+              ? "Source unavailable"
+              : "Collect source to view"}
+          </p>
+        )
       ) : error ? (
         <Alert variant="destructive">{error}</Alert>
-      ) : !data ? (
-        <p>Mapping…</p>
-      ) : !data.available ? (
+      ) : !data ? null : !data.available ? (
         <p className="mt-3 text-sm text-muted-foreground">
           No numeric data available.
         </p>

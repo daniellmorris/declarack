@@ -27,12 +27,7 @@ export async function collectEnvironment(
   target,
   { api, evaluate, limit, signal, update },
 ) {
-  const features = target.features.filter(
-    (feature) =>
-      feature.environment &&
-      !feature.manual &&
-      !Object.keys(feature.inputs || {}).length,
-  );
+  const features = summaryFeatures(target);
   await Promise.all(
     features.map(async (feature) => {
       try {
@@ -97,4 +92,13 @@ export function environmentStatus(sections) {
   if (values.every((value) => value.state === "error")) return "Unavailable";
   if (values.some((value) => value.state === "error")) return "Partial";
   return "Loaded";
+}
+
+export function summaryFeatures(target) {
+  return target.features.filter(
+    (feature) =>
+      feature.environment &&
+      !feature.manual &&
+      !Object.keys(feature.inputs || {}).length,
+  );
 }

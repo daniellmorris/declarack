@@ -249,7 +249,11 @@ permissions: all signed-in accounts are administrators.
 
 Use **Refresh** in the top bar to refresh the current environment, dashboard or
 resource page. It updates the configured automatic summaries/sources together;
-target cards and individual panels do not have separate refresh buttons. File
+target cards and individual panels do not have separate refresh buttons. A compact
+collection status sits to the left of Refresh; separate source loading cards and
+per-target loading badges are omitted. If collection fails, hover, focus or tap
+the info icon to see the affected targets, sources and errors. These are data
+collection outcomes, not workload-health checks. File
 browsing uses the same top-level control to reload the current directory.
 Automatic refresh intervals, where configured, remain available.
 

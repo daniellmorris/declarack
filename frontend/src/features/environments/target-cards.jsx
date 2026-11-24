@@ -1,17 +1,13 @@
+import { loadRecord } from "../../lib/load-status.mjs";
+import { useReportLoads } from "../../app/page-load-status";
 import { SummaryPanels } from "../resources/resource-summary";
 import React, { useEffect, useMemo, useState } from "react";
 import { ArrowUpRight, Search, Server } from "lucide-react";
-import {
-  Alert,
-  Badge,
-  Button,
-  Card,
-  Input,
-} from "../../components/ui/primitives";
+import { Badge, Button, Card, Input } from "../../components/ui/primitives";
 import {
   collectEnvironment,
   createLimiter,
-  environmentStatus,
+  summaryFeatures,
 } from "../../lib/environment-summary.mjs";
 
 export function EnvironmentCard({
@@ -24,14 +20,9 @@ export function EnvironmentCard({
   limit,
 }) {
   const [sections, setSections] = useState({});
+  const features = summaryFeatures(target);
   useEffect(() => {
     const controller = new AbortController();
-    const features = target.features.filter(
-      (feature) =>
-        feature.environment &&
-        !feature.manual &&
-        !Object.keys(feature.inputs || {}).length,
-    );
     setSections(
       Object.fromEntries(
         features.map((feature) => [feature.id, { state: "loading" }]),
@@ -47,12 +38,15 @@ export function EnvironmentCard({
     });
     return () => controller.abort();
   }, [target, revision, api, limit, evaluate]);
-  const status = environmentStatus(sections);
-  const values = Object.values(sections);
-  const checked = values
-    .filter((section) => section.checked)
-    .map((section) => section.checked)
-    .sort((a, b) => b - a)[0];
+  useReportLoads(
+    features.map((feature) =>
+      loadRecord(
+        { target: target.id, label: target.label, source: feature.title },
+        sections[feature.id] || { state: "loading" },
+      ),
+    ),
+  );
+  const noSummary = !features.length;
   const enabled = new Set(target.features.map((feature) => feature.id));
   return (
     <Card className="environment-card" aria-label={target.label}>
@@ -66,17 +60,6 @@ export function EnvironmentCard({
             {target.id} · {target.provider.replaceAll("_", " ")}
           </p>
         </div>
-        <Badge
-          variant={
-            status === "Unavailable"
-              ? "destructive"
-              : status === "Loaded"
-                ? "active"
-                : "muted"
-          }
-        >
-          {status}
-        </Badge>
       </div>
       <div className="environment-metrics">
         {target.features.flatMap((feature) =>
@@ -104,24 +87,11 @@ export function EnvironmentCard({
           }),
         )}
       </div>
-      {status === "Checking" && (
-        <p role="status" className="text-sm text-muted-foreground">
-          Collecting target summaries…
-        </p>
-      )}
-      {status === "No summary" && (
+      {noSummary && (
         <p className="text-sm text-muted-foreground">
-          No automatic summary is configured. Open the workspace to use its
-          features.
+          Open a target or shared workflow to collect on-demand data.
         </p>
       )}
-      {target.features
-        .filter((feature) => sections[feature.id]?.error)
-        .map((feature) => (
-          <Alert variant="destructive" key={feature.id}>
-            {feature.title}: {sections[feature.id].error}
-          </Alert>
-        ))}
       {target.features.map((feature) => (
         <SummaryPanels
           key={feature.id}
@@ -142,10 +112,6 @@ export function EnvironmentCard({
         ))}
       </div>
       <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
-        <small className="text-xs text-muted-foreground">
-          {checked ? "Checked " + checked.toLocaleTimeString() : "Not checked"}{" "}
-          · on demand
-        </small>
         <div className="flex gap-2">
           <Button asChild variant="outline">
             <a href={link(target.id, target.features[0]?.id)}>
@@ -186,11 +152,6 @@ export default function Environments({
         </div>
         <Badge>{targets.length} configured</Badge>
       </div>
-      <Alert className="mb-4">
-        Summaries are snapshots collected when you open or refresh this page.
-        Loaded means the configured summary requests succeeded, not that every
-        workload is healthy.
-      </Alert>
       <div className="mb-4 flex max-w-md items-center gap-2">
         <Search className="size-4 text-muted-foreground" aria-hidden="true" />
         <Input

@@ -1,3 +1,4 @@
+import { PageLoadStatus } from "./page-load-status";
 import React from "react";
 import { SessionControls } from "../features/auth/session-gate";
 
@@ -60,7 +61,8 @@ export default function DashboardHeader({
           feature && <strong>{feature.title}</strong>
         )}
       </div>
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <PageLoadStatus />
         {!settingsPage &&
           !batchPage &&
           item !== "~new" &&

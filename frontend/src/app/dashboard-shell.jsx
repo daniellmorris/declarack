@@ -1,3 +1,4 @@
+import { PageLoadStatusProvider } from "./page-load-status";
 import DashboardHeader from "./dashboard-header";
 import DashboardSidebar from "./dashboard-sidebar";
 import React, { useEffect, useState } from "react";
@@ -94,87 +95,89 @@ export default function DashboardShell({
     routeTarget !== "environments" &&
     (!environment || !environment.targets.includes(routeTarget));
   return (
-    <WorkspaceNavigation environment={environment}>
-      <DashboardSidebar
-        {...{
-          rootEnvironment,
-          settings,
-          pages,
-          environmentPageRoute,
-          environment,
-          globalPage,
-          selected,
-          environments,
-          targets,
-          environmentsPage,
-          targetsPage,
-          checksPage,
-          runsPage,
-          batches,
-          batch,
-          customPage,
-          settingsPage,
-          feature,
-        }}
-      />
-      <div className="workspace">
-        <DashboardHeader
+    <PageLoadStatusProvider key={JSON.stringify(currentRoute)}>
+      <WorkspaceNavigation environment={environment}>
+        <DashboardSidebar
           {...{
+            rootEnvironment,
+            settings,
+            pages,
             environmentPageRoute,
             environment,
             globalPage,
             selected,
-            integrationsPage,
-            customPageRoute,
-            customPage,
+            environments,
+            targets,
             environmentsPage,
             targetsPage,
-            batchPage,
-            batch,
-            runsPage,
             checksPage,
+            runsPage,
+            batches,
+            batch,
+            customPage,
             settingsPage,
             feature,
-            setRevision,
-            item,
           }}
         />
-        <main>
-          {invalidScope ? (
-            <Alert variant="destructive">
-              Target or environment is unavailable in this scope.
-            </Alert>
-          ) : (
-            <WorkspaceContent
-              view={{
-                integrationsPage,
-                customPageRoute,
-                customPage,
-                environment,
-                batchPage,
-                batch,
-                runsPage,
-                checksPage,
-                targetsPage,
-                environmentsPage,
-                settingsPage,
-                feature,
-                featureId,
-                selected,
-                item,
-                selectedValue,
-                environments,
-                targets,
-                pages,
-                settings,
-                batches,
-                legacyWorkspace,
-              }}
-              {...{ api, revision, reload }}
-            />
-          )}
-        </main>
-      </div>
-    </WorkspaceNavigation>
+        <div className="workspace">
+          <DashboardHeader
+            {...{
+              environmentPageRoute,
+              environment,
+              globalPage,
+              selected,
+              integrationsPage,
+              customPageRoute,
+              customPage,
+              environmentsPage,
+              targetsPage,
+              batchPage,
+              batch,
+              runsPage,
+              checksPage,
+              settingsPage,
+              feature,
+              setRevision,
+              item,
+            }}
+          />
+          <main>
+            {invalidScope ? (
+              <Alert variant="destructive">
+                Target or environment is unavailable in this scope.
+              </Alert>
+            ) : (
+              <WorkspaceContent
+                view={{
+                  integrationsPage,
+                  customPageRoute,
+                  customPage,
+                  environment,
+                  batchPage,
+                  batch,
+                  runsPage,
+                  checksPage,
+                  targetsPage,
+                  environmentsPage,
+                  settingsPage,
+                  feature,
+                  featureId,
+                  selected,
+                  item,
+                  selectedValue,
+                  environments,
+                  targets,
+                  pages,
+                  settings,
+                  batches,
+                  legacyWorkspace,
+                }}
+                {...{ api, revision, reload }}
+              />
+            )}
+          </main>
+        </div>
+      </WorkspaceNavigation>
+    </PageLoadStatusProvider>
   );
 }

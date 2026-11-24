@@ -1,3 +1,5 @@
+import { loadRecord } from "../../lib/load-status.mjs";
+import { useReportLoads } from "../../app/page-load-status";
 import SortableHeader from "../../components/ui/sortable-header";
 import { mapTableRows } from "../../lib/table-rows.mjs";
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -61,7 +63,7 @@ function PageCard({ definition, context, evaluate, display, link }) {
       >
         {ready ? display(mapped.value) : "—"}
       </strong>
-      {!ready && (
+      {!ready && (mapped.error || state === "error" || state === "idle") && (
         <span className="text-xs text-muted-foreground">
           {mapped.error || stateText[state] || "Mapping…"}
         </span>
@@ -142,7 +144,9 @@ function PagePanel({ definition, context, evaluate, display, link }) {
         )}
       </div>
       {state !== "ready" ? (
-        <p className="text-sm text-muted-foreground">{stateText[state]}</p>
+        state === "loading" ? null : (
+          <p className="text-sm text-muted-foreground">{stateText[state]}</p>
+        )
       ) : error ? (
         <Alert variant="destructive">{error}</Alert>
       ) : (
@@ -317,6 +321,21 @@ export default function CustomPage({
     [definition, refreshInterval, api, limit],
   );
   const context = useMemo(() => pageContext(sources), [sources]);
+  useReportLoads(
+    Object.entries(definition.sources).map(([name, source]) =>
+      loadRecord(
+        {
+          target: source.target,
+          label:
+            targets.find((target) => target.id === source.target)?.label ||
+            source.target,
+          source: source.label || name,
+        },
+        sources[name] || { state: source.manual ? "idle" : "loading" },
+      ),
+    ),
+  );
+
   return (
     <>
       <div className="page-head">
@@ -338,68 +357,32 @@ export default function CustomPage({
           targets
         </Badge>
       </div>
-      <div className="mb-4 grid gap-2 sm:grid-cols-2">
-        {Object.entries(definition.sources).map(([name, source]) => {
-          const result = sources[name] || {
-            state: source.manual ? "idle" : "loading",
-          };
-          const target = targets.find((target) => target.id === source.target);
-          return (
-            <div
-              className="rounded-lg border border-border bg-surface px-3 py-2"
-              key={name}
-            >
-              <div className="flex items-center gap-2">
-                <span className="min-w-0 flex-1 text-sm">
-                  <strong>{source.label || name}</strong>
-                  <span className="ml-2 text-xs text-muted-foreground">
-                    {target?.label || source.target}
-                  </span>
-                </span>
-                <Badge
-                  variant={
-                    result.state === "ready"
-                      ? "active"
-                      : result.state === "error"
-                        ? "destructive"
-                        : "muted"
-                  }
-                >
-                  {result.state === "ready"
-                    ? "Loaded"
-                    : result.state === "error"
-                      ? "Unavailable"
-                      : result.state === "idle"
-                        ? "On demand"
-                        : "Loading"}
-                </Badge>
-                {source.manual && (
-                  <Button
-                    variant="ghost"
-                    disabled={result.state === "loading" || result.refreshing}
-                    aria-label={"Collect source " + name}
-                    title="Collect this on-demand source"
-                    onClick={() => collect(name)}
-                  >
-                    <Play aria-hidden="true" />
-                    <span>Collect</span>
-                  </Button>
-                )}
-              </div>
-              {result.error && (
-                <p role="alert" className="mt-2 text-xs text-destructive">
-                  {result.error}
-                </p>
-              )}
-              {result.checked && (
-                <small className="text-xs text-muted-foreground">
-                  Checked {new Date(result.checked).toLocaleTimeString()}
-                </small>
-              )}
-            </div>
-          );
-        })}
-      </div>
+      {Object.entries(definition.sources).some(
+        ([, source]) => source.manual,
+      ) && (
+        <div
+          className="mb-4 flex flex-wrap gap-2"
+          aria-label="On-demand sources"
+        >
+          {Object.entries(definition.sources)
+            .filter(([, source]) => source.manual)
+            .map(([name, source]) => (
+              <Button
+                key={name}
+                variant="outline"
+                disabled={
+                  sources[name]?.state === "loading" ||
+                  sources[name]?.refreshing
+                }
+                onClick={() => collect(name)}
+                aria-label={"Collect source " + name}
+              >
+                <Play aria-hidden="true" />
+                Collect {source.label || name}
+              </Button>
+            ))}
+        </div>
+      )}
       {definition.cards.length > 0 && (
         <div className="snapshot-grid mb-4">
           {definition.cards.map((card, index) => (
