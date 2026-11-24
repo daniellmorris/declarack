@@ -192,7 +192,7 @@ bindings; enabling Swarm configs/secrets on standalone Docker fails validation.
 | `compose`, `images`, `disk_usage` | Standalone Docker |
 | `containers` | Standalone engine or the connected Swarm manager's local engine |
 | `networks` | Connected standalone/Swarm engine, with Swarm references where available |
-| `volumes` | Standalone engine or node-local Swarm jobs; manual inventory/size collection |
+| `volumes` | Standalone engine or node-local Swarm jobs; automatic inventory on page open; explicit size collection |
 | `host_metrics` | Swarm node jobs or SSH host; manual collection |
 
 Resource-specific behavior and current action coverage are documented in

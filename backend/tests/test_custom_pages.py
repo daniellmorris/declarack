@@ -41,12 +41,15 @@ class CustomPages(unittest.TestCase):
             config=self.config();config['pages']['operations']['sources']['local']={'target':target,'operation':operation}
             with self.subTest(operation=operation,target=target),self.assertRaises(ConfigError):self.load(config)
 
-    def test_manual_features_and_on_demand_operations_cannot_be_made_automatic(self):
+    def test_inventory_is_automatic_but_metrics_and_size_scans_remain_on_demand(self):
         config=self.config(); sources=config['pages']['operations']['sources']
         sources['metrics']={'target':'production','operation':'host.metrics','inputs':{'node_id':'all'},'manual':False}
         sources['volumes']={'target':'production','operation':'volumes.list','inputs':{'node_id':'all'}}
-        page=self.load(config).public()['pages'][0]
-        self.assertTrue(page['sources']['metrics']['manual']);self.assertTrue(page['sources']['volumes']['manual'])
+        config['targets']['lab']['features'].append('disk_usage')
+        sources['disk']={'target':'lab','operation':'docker.disk_usage'}
+        dashboard=self.load(config);page=dashboard.public()['pages'][0]
+        self.assertTrue(page['sources']['metrics']['manual']);self.assertTrue(dashboard.operations['volumes.sizes']['on_demand'])
+        self.assertFalse(page['sources']['volumes']['manual']);self.assertFalse(page['sources']['disk']['manual'])
 
     def test_validates_inputs_dependencies_and_panel_destinations(self):
         cases=[]

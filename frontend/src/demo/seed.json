@@ -1390,7 +1390,6 @@
           "value": "$count(Volumes)"
         }
       ],
-      "manual": true,
       "group": "Engine"
     },
     "volumes": {
@@ -1450,7 +1449,6 @@
           "label": "All nodes"
         }
       },
-      "manual": true,
       "actions": [
         {
           "label": "Browse files",
@@ -4098,7 +4096,6 @@
       }
     },
     "docker.disk_usage": {
-      "on_demand": true,
       "bindings": {
         "docker_standalone": {
           "executor": "docker.request",

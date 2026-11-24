@@ -90,7 +90,6 @@ operations:
         - Size
         - Created
   docker.disk_usage:
-    on_demand: true
     bindings:
       docker_standalone:
         executor: docker.request

@@ -89,7 +89,9 @@ resize, and disconnect. Existing workloads are not used for mutation tests.
 ## On-demand volume sizes
 
 In **Volumes**, choose **Collect volume sizes** to fetch inventory plus disk usage.
-The ordinary Collect/Refresh action remains an inventory-only request. Sizes use
+Inventory loads automatically when the Volumes page opens and when the top-level
+**Refresh** button is pressed. Size measurement remains an explicit action.
+Docker disk usage likewise loads automatically when its page opens. Sizes use
 Docker's `/system/df?type=volume` response and display decimal MB/GB with the
 collection timestamp. A measured empty volume shows `0 MB`; missing/unsupported
 usage shows `Unavailable`, while inventory-only results show `Not collected`.

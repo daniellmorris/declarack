@@ -780,7 +780,6 @@ features:
       value: $count(Containers)
     - label: Volumes
       value: $count(Volumes)
-    manual: true
     group: Engine
   volumes:
     icon: drive
@@ -820,7 +819,6 @@ features:
       value: ID
       text: 'Description.Hostname ? Description.Hostname : ID'
       all: {value: all, label: All nodes}
-    manual: true
     actions:
     - label: Browse files
       operation: volumes.files.list
