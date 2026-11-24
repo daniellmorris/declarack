@@ -11,14 +11,20 @@ import {
   TableRow,
 } from "../../components/ui/primitives";
 
-export default function FileBrowser({ action, scope, run, back, backLabel }) {
+export default function FileBrowser({
+  action,
+  scope,
+  run,
+  back,
+  backLabel,
+  revision,
+}) {
   const [path, setPath] = useState("");
   const [offset, setOffset] = useState(0);
   const [listing, setListing] = useState(null);
   const [preview, setPreview] = useState(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [refresh, setRefresh] = useState(0);
   useEffect(() => {
     let cancelled = false;
     setBusy(true);
@@ -38,7 +44,7 @@ export default function FileBrowser({ action, scope, run, back, backLabel }) {
     return () => {
       cancelled = true;
     };
-  }, [path, offset, refresh]);
+  }, [path, offset, revision]);
   async function open(entry) {
     if (entry.kind === "directory") {
       setPath(entry.path);
@@ -98,13 +104,7 @@ export default function FileBrowser({ action, scope, run, back, backLabel }) {
         >
           Up
         </Button>
-        <Button
-          variant="outline"
-          disabled={busy}
-          onClick={() => setRefresh((value) => value + 1)}
-        >
-          Refresh directory
-        </Button>
+
         <span>/{path}</span>
       </div>
       {error && <Alert variant="destructive">{error}</Alert>}

@@ -21,6 +21,7 @@ export default function DashboardHeader({
   settingsPage,
   feature,
   setRevision,
+  item,
 }) {
   return (
     <header className="topbar">
@@ -62,7 +63,10 @@ export default function DashboardHeader({
       <div className="flex items-center gap-2">
         {!settingsPage &&
           !batchPage &&
-          (globalPage || (feature && !feature.manual)) && (
+          item !== "~new" &&
+          !item?.startsWith("~terminal:") &&
+          (globalPage ||
+            (feature && (!feature.manual || item?.startsWith("~files:")))) && (
             <Button
               variant="outline"
               onClick={() => setRevision((previous) => previous + 1)}

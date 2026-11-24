@@ -266,9 +266,11 @@ export default function RelatedResources({
         <h2 className="mr-auto text-sm font-semibold">
           {definition.title || "Related resources"}
         </h2>
-        <Button variant="outline" disabled={busy} onClick={collect}>
-          {busy ? "Loading…" : "Refresh resources"}
-        </Button>
+        {busy && (
+          <span role="status" className="text-xs text-muted-foreground">
+            Loading…
+          </span>
+        )}
       </div>
       {definition.description && (
         <p className="text-xs text-muted-foreground">

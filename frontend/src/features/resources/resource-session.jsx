@@ -16,6 +16,7 @@ export default function ResourceSession({
   feature,
   target,
   terminalMode,
+  revision,
 }) {
   const link = useWorkspaceLink();
   if (fileMode) {
@@ -35,7 +36,7 @@ export default function ResourceSession({
     return action ? (
       <FileBrowser
         key={item}
-        {...{ action, scope, run }}
+        {...{ action, scope, run, revision }}
         backLabel={feature.title.toLowerCase()}
         back={() => {
           location.hash = link(target.id, feature.id);

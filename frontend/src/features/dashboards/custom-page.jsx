@@ -1,7 +1,7 @@
 import SortableHeader from "../../components/ui/sortable-header";
 import { mapTableRows } from "../../lib/table-rows.mjs";
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowUpRight, RefreshCw } from "lucide-react";
+import { ArrowUpRight, Play } from "lucide-react";
 import {
   Alert,
   Badge,
@@ -373,26 +373,18 @@ export default function CustomPage({
                         ? "On demand"
                         : "Loading"}
                 </Badge>
-                <Button
-                  variant="ghost"
-                  disabled={result.state === "loading"}
-                  aria-label={
-                    (source.manual && result.state === "idle"
-                      ? "Collect source "
-                      : "Refresh source ") + name
-                  }
-                  title={
-                    source.manual && result.state === "idle"
-                      ? "Collect this on-demand source"
-                      : "Refresh this source"
-                  }
-                  onClick={() => collect(name)}
-                >
-                  <RefreshCw />
-                  {source.manual && result.state === "idle" && (
+                {source.manual && (
+                  <Button
+                    variant="ghost"
+                    disabled={result.state === "loading" || result.refreshing}
+                    aria-label={"Collect source " + name}
+                    title="Collect this on-demand source"
+                    onClick={() => collect(name)}
+                  >
+                    <Play aria-hidden="true" />
                     <span>Collect</span>
-                  )}
-                </Button>
+                  </Button>
+                )}
               </div>
               {result.error && (
                 <p role="alert" className="mt-2 text-xs text-destructive">

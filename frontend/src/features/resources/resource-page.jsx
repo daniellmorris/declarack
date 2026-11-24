@@ -272,7 +272,16 @@ export default function ResourcePage({
   if (fileMode || terminalMode)
     return (
       <ResourceSession
-        {...{ fileMode, actions, item, run, feature, target, terminalMode }}
+        {...{
+          fileMode,
+          actions,
+          item,
+          run,
+          feature,
+          target,
+          terminalMode,
+          revision,
+        }}
       />
     );
   const title = creating

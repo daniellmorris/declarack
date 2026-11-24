@@ -244,3 +244,15 @@ details and workflows. Direct `#/<target>/<feature>` bookmarks still work withou
 implicitly selecting an environment. An explicit scoped URL cannot open a target
 outside that environment. Environment membership controls presentation, not user
 permissions: all signed-in accounts are administrators.
+
+### Refreshing the current page
+
+Use **Refresh** in the top bar to refresh the current environment, dashboard or
+resource page. It updates the configured automatic summaries/sources together;
+target cards and individual panels do not have separate refresh buttons. File
+browsing uses the same top-level control to reload the current directory.
+Automatic refresh intervals, where configured, remain available.
+
+Manual resource collection and on-demand dashboard sources keep an explicit
+**Collect** action. A page refresh does not start those jobs. Creation forms and
+interactive terminals do not show a refresh button.

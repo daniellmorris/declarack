@@ -136,6 +136,7 @@ export default function DashboardShell({
             settingsPage,
             feature,
             setRevision,
+            item,
           }}
         />
         <main>

@@ -158,17 +158,15 @@ export default function ResourceToolbar({
           />
         </>
       )}
-      <Button
-        variant="outline"
-        onClick={collect}
-        disabled={busy || bulkBusy || (selector && !selection)}
-      >
-        {busy
-          ? "Working…"
-          : feature.manual && result === undefined
-            ? "Collect"
-            : "Refresh"}
-      </Button>
+      {feature.manual && (
+        <Button
+          variant="outline"
+          onClick={collect}
+          disabled={busy || bulkBusy || (selector && !selection)}
+        >
+          {busy ? "Collecting…" : "Collect"}
+        </Button>
+      )}
       {actions
         .filter((action) =>
           details

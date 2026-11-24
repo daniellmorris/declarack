@@ -1,6 +1,6 @@
 import { SummaryPanels } from "../resources/resource-summary";
 import React, { useEffect, useMemo, useState } from "react";
-import { ArrowUpRight, RefreshCw, Search, Server } from "lucide-react";
+import { ArrowUpRight, Search, Server } from "lucide-react";
 import {
   Alert,
   Badge,
@@ -23,7 +23,6 @@ export function EnvironmentCard({
   revision,
   limit,
 }) {
-  const [refresh, setRefresh] = useState(0);
   const [sections, setSections] = useState({});
   useEffect(() => {
     const controller = new AbortController();
@@ -47,7 +46,7 @@ export function EnvironmentCard({
         setSections((previous) => ({ ...previous, [id]: section })),
     });
     return () => controller.abort();
-  }, [target, revision, refresh, api, limit, evaluate]);
+  }, [target, revision, api, limit, evaluate]);
   const status = environmentStatus(sections);
   const values = Object.values(sections);
   const checked = values
@@ -148,14 +147,6 @@ export function EnvironmentCard({
           · on demand
         </small>
         <div className="flex gap-2">
-          <Button
-            variant="ghost"
-            disabled={status === "Checking"}
-            onClick={() => setRefresh((value) => value + 1)}
-            aria-label={"Refresh " + target.label}
-          >
-            <RefreshCw />
-          </Button>
           <Button asChild variant="outline">
             <a href={link(target.id, target.features[0]?.id)}>
               Open target
