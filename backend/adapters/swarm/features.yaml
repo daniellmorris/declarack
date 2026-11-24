@@ -42,6 +42,7 @@ features:
       help: Apply the selected replica count?
       icon: settings
     - label: Load logs
+      immediate: true
       operation: swarm.services.logs
       detail: true
       row:

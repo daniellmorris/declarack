@@ -610,6 +610,7 @@
       "actions": [
         {
           "label": "Load logs",
+          "immediate": true,
           "operation": "containers.logs",
           "detail": true,
           "row": {
@@ -2055,6 +2056,7 @@
         },
         {
           "label": "Load logs",
+          "immediate": true,
           "operation": "swarm.services.logs",
           "detail": true,
           "row": {

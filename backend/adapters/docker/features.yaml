@@ -207,6 +207,7 @@ features:
           HostConfig.CpuShares, "RestartPolicy": HostConfig.RestartPolicy}'
     actions:
     - label: Load logs
+      immediate: true
       operation: containers.logs
       detail: true
       row:
