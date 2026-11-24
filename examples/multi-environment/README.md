@@ -36,6 +36,47 @@ volumes preserve cluster identity while workloads reconverge.
 It refuses to reset a manager that is unexpectedly joined as a worker elsewhere.
 Do not point these commands at an unrelated remote Docker context.
 
+## Optional host Compose file access
+
+The base deployment does not mount the host filesystem. To let the standalone
+**Host Docker** target view Compose YAML at the paths reported by Docker, select
+an optional read-only mount when starting the lab:
+
+```sh
+# Docker Desktop on macOS: /Users -> /mnt/host/Users (read-only)
+python3 examples/multi-environment/lab.py up --http-mode ssh --host-files macos
+
+# Native Linux: / -> /mnt/host (read-only)
+python3 examples/multi-environment/lab.py up --http-mode ssh --host-files linux
+```
+
+Both overrides set `DECLARACK_COMPOSE_HOST_ROOT=/mnt/host`. The macOS version
+preserves `/Users/...` paths recorded in Compose labels; it does not mount the
+Docker Desktop VM root. Enable Docker Desktop file sharing for the source path
+if Docker reports a mount denial. Paths outside `/Users` need a separate explicit
+mapping; missing or inaccessible files remain unavailable in the project view.
+These mounts expose host files read-only to the controller, not remote Swarm or
+SSH filesystems. They are not needed for Docker volume browsing.
+
+Pass the same `--host-files` option to later `up` or `configure` commands, or set
+`LAB_HOST_FILES=macos` / `LAB_HOST_FILES=linux` in your shell. `none` is the default
+and explicitly disables the override on the next controller recreation.
+
+To enable the mount on an already running lab **without rebuilding or restarting
+its Swarm nodes and monitoring services**, use the matching Compose override:
+
+```sh
+docker compose -f examples/multi-environment/compose.yaml \
+  -f examples/multi-environment/compose.host-files.macos.yaml \
+  up -d --no-deps declarack
+```
+
+On Linux replace the second file with
+[compose.host-files.yaml](compose.host-files.yaml). The macOS file is
+[compose.host-files.macos.yaml](compose.host-files.macos.yaml). These commands
+operate the lab controller and its configured `LAB_DECLARACK_PORT` (default
+9080); they do not modify a separately launched preview container.
+
 ## What runs
 
 | Environment | Engine/node layout | Workloads |

@@ -18,6 +18,8 @@ examples/multi-environment/README.md
 examples/multi-environment/app/Dockerfile
 examples/multi-environment/app/app.py
 examples/multi-environment/compose.yaml
+examples/multi-environment/compose.host-files.yaml
+examples/multi-environment/compose.host-files.macos.yaml
 examples/multi-environment/declarack.yaml
 examples/multi-environment/engine/Dockerfile
 examples/multi-environment/engine/entrypoint.sh
