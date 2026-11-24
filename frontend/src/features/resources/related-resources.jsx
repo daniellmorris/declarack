@@ -319,6 +319,7 @@ export function ExpandableResourceRow({
   definition,
   rowEntry,
   colSpan,
+  output,
   children,
   ...context
 }) {
@@ -358,6 +359,11 @@ export function ExpandableResourceRow({
         )}
         {children}
       </TableRow>
+      {output && (
+        <TableRow>
+          <TableCell colSpan={colSpan}>{output}</TableCell>
+        </TableRow>
+      )}
       {definition && open && (
         <TableRow>
           <TableCell colSpan={colSpan}>

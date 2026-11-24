@@ -30,10 +30,18 @@ def table_settings(definition, context):
 
 def feature_settings(definition,context):
     table_settings(definition,context)
-    key=definition.get('selection_key',definition.get('details',{}).get('row_id'))
+    key=definition.get('selection_key',definition.get('details',{}).get('row_id',definition.get('children',{}).get('row_id')))
     if 'selection_key' in definition and (not isinstance(key,str) or not key):raise ConfigError(f'{context}: selection_key must be a field path.')
     bulk_operations=set()
     for action in definition.get('actions',[]):
+        if 'presentation' in action:
+            presentation=mapping(action['presentation'],context)
+            if set(presentation)-{'placement','viewer'} or presentation.get('placement','page') not in ('row','page','dialog') or presentation.get('viewer','text') not in ('text','json','structured'):
+                raise ConfigError(f'{context}: presentation requires placement row/page/dialog and viewer text/json/structured.')
+            if not isinstance(action.get('output'),str) or not action['output'] or action.get('bulk') or action.get('terminal') or action.get('file_browser'):
+                raise ConfigError(f'{context}: output presentation requires an output action, not a bulk or session action.')
+            if presentation.get('placement')=='row' and (not isinstance(key,str) or not key or not action.get('row') or action.get('detail') or action.get('back') or action.get('result')=='replace'):
+                raise ConfigError(f'{context}: row output requires row inputs and a stable selection_key/details.row_id/children.row_id; detail, back and replace are incompatible.')
         if type(action.get('bulk',False)) is not bool:raise ConfigError(f'{context}: bulk must be boolean.')
         if action.get('bulk'):
             if action.get('operation') in bulk_operations:raise ConfigError(f'{context}: bulk operation names must be unique.')

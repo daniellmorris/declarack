@@ -56,6 +56,7 @@ features:
         id: Id
       confirmation: Change this container network attachment?
     - label: Inspect JSON
+      presentation: {placement: row, viewer: json}
       operation: networks.raw
       icon: json
       help: Show the complete, unmasked Docker inspect response.
@@ -279,6 +280,8 @@ features:
         id: Id
       confirmation: Change the Docker container name.
     - label: Container stats
+      immediate: true
+      presentation: {placement: row, viewer: structured}
       operation: containers.stats
       icon: activity
       help: Collect one CPU, memory, network and process snapshot.
@@ -320,6 +323,7 @@ features:
       help: Terminal session transport.
       hidden: true
     - label: Inspect JSON
+      presentation: {placement: row, viewer: json}
       operation: containers.raw
       icon: json
       help: Show the complete, unmasked Docker inspect response.
@@ -712,6 +716,7 @@ features:
       row:
         id: Id
     - label: Inspect JSON
+      presentation: {placement: row, viewer: json}
       operation: images.raw
       icon: json
       help: Show the complete, unmasked Docker inspect response.
@@ -849,6 +854,7 @@ features:
       variant: destructive
       bulk: true
     - label: Inspect JSON
+      presentation: {placement: row, viewer: json}
       operation: volumes.raw
       icon: json
       help: Inspect this volume on its node, including driver options and labels.

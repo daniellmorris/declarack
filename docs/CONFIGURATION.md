@@ -621,12 +621,16 @@ view instead of its list location. Without `row` or `detail`, it is a page-level
 | `output: json` | Full JSON inspector, unmasked |
 | `output: FIELD` | Display the named result field as text |
 | `output: '$'` | Show the serialized whole result in the ordinary action renderer |
+| `presentation: {placement: row, viewer: json}` | Inline result beneath the originating row; also supports `page`/`dialog` and `structured`/`text` |
 | `result: replace` | Replace displayed inventory with action result |
 | `back` | Return to the list after a detail action |
 | `enabled_when` | JSONata against a list row to enable/disable its action |
 | `disabled` | Direct row key whose truthy/nonempty value disables the row action |
 | `requires` | Dotted result path required for showing a detail action |
 | `hidden` | Hide action from ordinary controls (for supporting operations) |
+
+See [action output placement and viewers](ROW_ACTION_OUTPUTS.md) for stable row
+identity requirements, loading/error behavior, examples and placement restrictions.
 
 Action icons currently include `json`, `play`, `stop`, `pause`, `restart`, `trash`,
 `plus`, `tag`, `edit`, `terminal`, `logs`, `activity`, `network`, and `settings`.

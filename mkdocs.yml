@@ -84,6 +84,7 @@ nav:
       - Targets, environments and checks: docs/ENVIRONMENTS_AND_CHECKS.md
       - Custom pages: docs/CUSTOM_PAGES.md
       - Tables, bulk actions and charts: docs/TABLES_BULK_AND_CHARTS.md
+      - Action output placement and viewers: docs/ROW_ACTION_OUTPUTS.md
       - Generic resource capabilities: docs/GENERIC_CAPABILITIES.md
       - Workflow building blocks: docs/FRAMEWORK_WORKFLOWS.md
       - Resource cloning and operation plans: docs/RESOURCE_CLONING_AND_PLANS.md

@@ -237,10 +237,14 @@
   .density-compact [data-slot="table"] .row-actions {
     @apply gap-1;
   }
-  .density-compact [data-slot="table"] td button {
+  .density-compact [data-slot="table"] td button:not(.action-output button) {
     @apply size-7;
   }
-  .density-compact [data-slot="table"] td button svg {
+  .density-compact
+    [data-slot="table"]
+    td
+    button:not(.action-output button)
+    svg {
     @apply size-3.5;
   }
   .detail-body .detail-grid {

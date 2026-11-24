@@ -382,6 +382,10 @@
         },
         {
           "label": "Inspect JSON",
+          "presentation": {
+            "placement": "row",
+            "viewer": "json"
+          },
           "operation": "networks.raw",
           "icon": "json",
           "help": "Show the complete, unmasked Docker inspect response.",
@@ -705,6 +709,11 @@
         },
         {
           "label": "Container stats",
+          "immediate": true,
+          "presentation": {
+            "placement": "row",
+            "viewer": "structured"
+          },
           "operation": "containers.stats",
           "icon": "activity",
           "help": "Collect one CPU, memory, network and process snapshot.",
@@ -760,6 +769,10 @@
         },
         {
           "label": "Inspect JSON",
+          "presentation": {
+            "placement": "row",
+            "viewer": "json"
+          },
           "operation": "containers.raw",
           "icon": "json",
           "help": "Show the complete, unmasked Docker inspect response.",
@@ -1286,6 +1299,10 @@
         },
         {
           "label": "Inspect JSON",
+          "presentation": {
+            "placement": "row",
+            "viewer": "json"
+          },
           "operation": "images.raw",
           "icon": "json",
           "help": "Show the complete, unmasked Docker inspect response.",
@@ -1488,6 +1505,10 @@
         },
         {
           "label": "Inspect JSON",
+          "presentation": {
+            "placement": "row",
+            "viewer": "json"
+          },
           "operation": "volumes.raw",
           "icon": "json",
           "help": "Inspect this volume on its node, including driver options and labels.",
@@ -2094,6 +2115,10 @@
         },
         {
           "label": "Inspect JSON",
+          "presentation": {
+            "placement": "row",
+            "viewer": "json"
+          },
           "operation": "swarm.services.raw",
           "icon": "json",
           "help": "Show the complete, unmasked Docker inspect response.",
@@ -2544,6 +2569,10 @@
         },
         {
           "label": "Inspect JSON",
+          "presentation": {
+            "placement": "row",
+            "viewer": "json"
+          },
           "operation": "swarm.nodes.raw",
           "icon": "json",
           "help": "Show the complete, unmasked Docker inspect response.",
@@ -2846,6 +2875,10 @@
       "actions": [
         {
           "label": "Inspect JSON",
+          "presentation": {
+            "placement": "row",
+            "viewer": "json"
+          },
           "operation": "swarm.tasks.raw",
           "icon": "json",
           "help": "Show the complete, unmasked Docker inspect response.",
@@ -3821,6 +3854,10 @@
       "actions": [
         {
           "label": "Inspect JSON",
+          "presentation": {
+            "placement": "row",
+            "viewer": "json"
+          },
           "operation": "configs.raw",
           "icon": "json",
           "help": "Show the complete Docker metadata response. Docker does not return secret values.",
@@ -3943,6 +3980,10 @@
       "actions": [
         {
           "label": "Inspect JSON",
+          "presentation": {
+            "placement": "row",
+            "viewer": "json"
+          },
           "operation": "secrets.raw",
           "icon": "json",
           "help": "Show the complete Docker metadata response. Docker does not return secret values.",

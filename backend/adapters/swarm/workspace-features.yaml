@@ -562,6 +562,7 @@ features:
     group: Swarm
     actions:
     - label: Inspect JSON
+      presentation: {placement: row, viewer: json}
       operation: configs.raw
       icon: json
       help: Show the complete Docker metadata response. Docker does not return secret
@@ -645,6 +646,7 @@ features:
     group: Swarm
     actions:
     - label: Inspect JSON
+      presentation: {placement: row, viewer: json}
       operation: secrets.raw
       icon: json
       help: Show the complete Docker metadata response. Docker does not return secret

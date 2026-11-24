@@ -3,7 +3,7 @@ import React from "react";
 import Workflow from "../workflows/workflow";
 
 import RelatedResources from "./related-resources";
-import JsonInspector from "../../components/ui/json-inspector";
+import PageActionOutput from "../../components/ui/action-output";
 import ActionLabel from "../../components/ui/action-label";
 import { ArrowLeft } from "lucide-react";
 import { Alert, Button, Card } from "../../components/ui/primitives";
@@ -20,8 +20,8 @@ export default function ResourceWorkflow({
   busy,
   result,
   activate,
-  jsonOutput,
-  setJsonOutput,
+  outputs,
+  closeOutput,
   run,
   EMPTY,
   api,
@@ -46,7 +46,7 @@ export default function ResourceWorkflow({
         )}
         {!creating &&
           actions
-            .filter((action) => action.detail && action.output === "json")
+            .filter((action) => action.detail && action.output)
             .map((action) => (
               <Button
                 key={action.operation}
@@ -57,12 +57,10 @@ export default function ResourceWorkflow({
                 <ActionLabel action={action} />
               </Button>
             ))}
-        {jsonOutput !== null && (
-          <JsonInspector
-            value={jsonOutput}
-            onClose={() => setJsonOutput(null)}
-          />
-        )}
+        <PageActionOutput
+          result={outputs.page}
+          onClose={() => closeOutput("page")}
+        />
         {!creating && result && feature.related && (
           <RelatedResources
             definition={feature.related}

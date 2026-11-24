@@ -1,3 +1,5 @@
+import { outputRowKey } from "../../lib/action-output.mjs";
+import { ActionOutput } from "../../components/ui/action-output";
 import { ExpandableResourceRow } from "./related-resources";
 import SortableHeader from "../../components/ui/sortable-header";
 import { TablePagination } from "../../components/ui/table-tools";
@@ -40,8 +42,16 @@ export default function ResourceTable({
   pageSize,
   setPageSize,
   currentPage,
+  outputs = {},
+  closeOutput = () => {},
 }) {
   const link = useWorkspaceLink();
+  const hasRowActions = actions.some((action) => action.row && !action.detail);
+  const columnCount =
+    visibleColumns.length +
+    (hasBulk ? 1 : 0) +
+    (feature.children ? 1 : 0) +
+    (hasRowActions ? 1 : 0);
   return (
     <div className="configured-table">
       <Table>
@@ -118,17 +128,19 @@ export default function ResourceTable({
           )}
           {pagedRows.map(({ entry, cells, enabled }, index) => (
             <ExpandableResourceRow
-              key={
-                entry[feature.children?.row_id || feature.details?.row_id] ||
-                index
-              }
+              key={outputRowKey(feature, entry) || index}
               definition={feature.children}
               rowEntry={entry}
-              colSpan={
-                visibleColumns.length +
-                (hasBulk ? 1 : 0) +
-                1 +
-                (actions.some((action) => action.row && !action.detail) ? 1 : 0)
+              colSpan={columnCount}
+              output={
+                outputs["row:" + outputRowKey(feature, entry)] && (
+                  <ActionOutput
+                    result={outputs["row:" + outputRowKey(feature, entry)]}
+                    onClose={() =>
+                      closeOutput("row:" + outputRowKey(feature, entry))
+                    }
+                  />
+                )
               }
               {...{ run, evaluate, display, target }}
             >
@@ -199,6 +211,12 @@ export default function ResourceTable({
                               action.help || action.confirmation || action.label
                             }
                             aria-label={action.label}
+                            aria-expanded={
+                              action.presentation?.placement === "row"
+                                ? outputs["row:" + outputRowKey(feature, entry)]
+                                    ?.operation === action.operation
+                                : undefined
+                            }
                             className="h-8 w-8 p-0 [&_span]:sr-only"
                             disabled={
                               busy ||

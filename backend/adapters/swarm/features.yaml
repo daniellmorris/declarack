@@ -72,6 +72,7 @@ features:
       back: true
       bulk: true
     - label: Inspect JSON
+      presentation: {placement: row, viewer: json}
       operation: swarm.services.raw
       icon: json
       help: Show the complete, unmasked Docker inspect response.
@@ -420,6 +421,7 @@ features:
       help: Changing availability may reschedule running tasks.
       icon: settings
     - label: Inspect JSON
+      presentation: {placement: row, viewer: json}
       operation: swarm.nodes.raw
       icon: json
       help: Show the complete, unmasked Docker inspect response.
@@ -591,6 +593,7 @@ features:
     group: Swarm
     actions:
     - label: Inspect JSON
+      presentation: {placement: row, viewer: json}
       operation: swarm.tasks.raw
       icon: json
       help: Show the complete, unmasked Docker inspect response.

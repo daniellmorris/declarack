@@ -1,6 +1,12 @@
-import { useState } from "react";
+import { useReducer, useRef, useState } from "react";
 import { at } from "../../lib/view-values.mjs";
-import { link } from "../../lib/workspace-route.mjs";
+import { useWorkspaceLink } from "../../app/workspace-navigation";
+import {
+  actionOutputReducer,
+  outputPresentation,
+  outputRowKey,
+  outputValue,
+} from "../../lib/action-output.mjs";
 export default function useResourceActions({
   feature,
   target,
@@ -17,10 +23,13 @@ export default function useResourceActions({
   setBusy,
   setError,
 }) {
+  const link = useWorkspaceLink();
+  const sequence = useRef(0);
+  const [outputs, dispatchOutput] = useReducer(actionOutputReducer, {});
+  const closeOutput = (slot) => dispatchOutput({ type: "close", slot });
+  const clearOutputs = () => dispatchOutput({ type: "clear" });
   const [pending, setPending] = useState(null);
   const [notice, setNotice] = useState("");
-  const [output, setOutput] = useState(null);
-  const [jsonOutput, setJsonOutput] = useState(null);
   async function saveAction(event) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -42,39 +51,73 @@ export default function useResourceActions({
         }
       } else params[name] = form.get(name);
     }
-    await executeAction(action, params);
+    await executeAction(action, params, entry);
   }
-  async function executeAction(action, params) {
-    setError("");
-    setBusy(true);
+  async function executeAction(action, params, entry) {
+    const presentation = outputPresentation(action);
+    const inline =
+      action.output && presentation.placement === "row" && !details;
+    const key = inline ? outputRowKey(feature, entry) : null;
+    if (inline && !key) {
+      setError("This row has no stable identity for inline output.");
+      return;
+    }
+    const slot = inline ? "row:" + key : "page";
+    const request = ++sequence.current;
+    if (action.output)
+      dispatchOutput({
+        type: "start",
+        slot,
+        result: {
+          ...presentation,
+          title: action.label,
+          operation: action.operation,
+          state: "loading",
+          request,
+        },
+      });
+    if (action.output) setPending(null);
+    if (!inline) {
+      setError("");
+      setBusy(true);
+    }
     try {
       const response = await run(action.operation, params);
-      if (action.output === "json") setJsonOutput(response);
-      else if (action.output)
-        setOutput(
-          action.output === "$"
-            ? JSON.stringify(response, null, 2)
-            : response?.[action.output],
-        );
       setPending(null);
-      setNotice(action.label + " completed.");
+      if (action.output)
+        dispatchOutput({
+          type: "finish",
+          slot,
+          request,
+          result: { state: "ready", value: outputValue(action, response) },
+        });
+      else setNotice(action.label + " completed.");
       if (action.result === "replace") await updateResult(response);
       else if (action.back && details)
         location.hash = link(target.id, feature.id);
       else if (!action.output && (details || result !== undefined))
         await collect();
     } catch (err) {
-      setError(err.message);
-      if (result !== undefined && action.result !== "replace") {
-        const reloadInputs = details
-          ? { [details.input]: item }
-          : selectionInputs;
-        await run(details?.operation || feature.operation, reloadInputs)
-          .then(updateResult)
-          .catch(() => {});
+      if (action.output)
+        dispatchOutput({
+          type: "finish",
+          slot,
+          request,
+          result: { state: "error", error: err.message },
+        });
+      else {
+        setError(err.message);
+        if (result !== undefined && action.result !== "replace") {
+          const reloadInputs = details
+            ? { [details.input]: item }
+            : selectionInputs;
+          await run(details?.operation || feature.operation, reloadInputs)
+            .then(updateResult)
+            .catch(() => {});
+        }
       }
     } finally {
-      setBusy(false);
+      if (!inline) setBusy(false);
     }
   }
   const actions = (feature.actions || []).filter((action) => !action.hidden);
@@ -95,7 +138,7 @@ export default function useResourceActions({
         prefix + JSON.stringify(inputs),
       );
     } else if (action.immediate) {
-      executeAction(action, { ...selectionInputs, ...inputs });
+      executeAction(action, { ...selectionInputs, ...inputs }, entry);
     } else {
       setPending({ action, entry });
     }
@@ -105,9 +148,9 @@ export default function useResourceActions({
     pending,
     setPending,
     notice,
-    output,
-    jsonOutput,
-    setJsonOutput,
+    outputs,
+    closeOutput,
+    clearOutputs,
     actions,
     activate,
     saveAction,

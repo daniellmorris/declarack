@@ -150,3 +150,9 @@ such as a Prometheus range query. No DuckDB/log ingestion is implied.
 
 The complete [operations dashboard configuration](../configurations/operations-dashboard.yaml)
 includes two charts, filters, paging and an opt-in 30-second refresh interval.
+
+## Row action results
+
+Use [action output presentation](ROW_ACTION_OUTPUTS.md) to expand structured data,
+JSON or text beneath the originating row. Placement and viewers are configured
+in YAML and shared across adapters. Related-resource expansion remains separate.

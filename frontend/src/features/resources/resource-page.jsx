@@ -16,9 +16,8 @@ import { filterRows } from "../../lib/table-tools.mjs";
 import { startAutoRefresh } from "../../lib/auto-refresh.mjs";
 
 import RelatedResources from "./related-resources";
-import JsonInspector, {
-  StructuredValue,
-} from "../../components/ui/json-inspector";
+import { StructuredValue } from "../../components/ui/json-inspector";
+import PageActionOutput from "../../components/ui/action-output";
 
 import { ArrowLeft } from "lucide-react";
 import { Alert, Card } from "../../components/ui/primitives";
@@ -164,6 +163,7 @@ export default function ResourcePage({
   }
 
   async function collect() {
+    clearOutputs();
     setBusy(true);
     setError("");
     try {
@@ -182,9 +182,9 @@ export default function ResourcePage({
     pending,
     setPending,
     notice,
-    output,
-    jsonOutput,
-    setJsonOutput,
+    outputs,
+    closeOutput,
+    clearOutputs,
     actions,
     activate,
     saveAction,
@@ -314,8 +314,8 @@ export default function ResourcePage({
           busy,
           result,
           activate,
-          jsonOutput,
-          setJsonOutput,
+          outputs,
+          closeOutput,
           run,
           EMPTY,
           api,
@@ -403,13 +403,10 @@ export default function ResourcePage({
           />
         )}
         {notice && <Alert>{notice}</Alert>}
-        {output !== null && <pre>{output || "No output returned."}</pre>}
-        {jsonOutput !== null && (
-          <JsonInspector
-            value={jsonOutput}
-            onClose={() => setJsonOutput(null)}
-          />
-        )}
+        <PageActionOutput
+          result={outputs.page}
+          onClose={() => closeOutput("page")}
+        />
 
         {error && (
           <Alert variant="destructive" role="alert">
@@ -481,6 +478,8 @@ export default function ResourcePage({
               filteredRows,
               run,
               activate,
+              outputs,
+              closeOutput,
               pageSize,
               setPageSize,
               currentPage,

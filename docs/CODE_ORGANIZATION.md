@@ -164,3 +164,9 @@ the header owns the signed-in username and sign-out control. `users-page.jsx` ow
 `#/settings/~users` account page, consequential-change confirmations and read-only
 Recent account activity. See
 [administrators and TLS](USERS_AND_TLS.md) for maintained operator behavior.
+
+Action output presentation uses `backend/view_schema.py` for configuration
+validation, `frontend/src/lib/action-output.mjs` for identity/extraction and result
+state transitions, `features/resources/use-resource-actions.js` for execution, and
+`components/ui/action-output.jsx` for shared viewers. `ResourceTable` anchors each
+result beneath its stable row; adapters do not own output JSX.
