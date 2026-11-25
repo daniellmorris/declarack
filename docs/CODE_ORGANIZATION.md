@@ -161,9 +161,10 @@ audit log; direct calls do not all produce recorded plans.
 explicit immediate-proxy IPs/CIDRs. The frontend `features/auth/session-gate.jsx`
 unmounts protected children after logout, the session expiry timer or an API 401;
 the header owns the signed-in username and sign-out control. `users-page.jsx` owns the dedicated
-`#/settings/~users` account page, consequential-change confirmations and read-only
-Recent account activity. See
-[administrators and TLS](USERS_AND_TLS.md) for maintained operator behavior.
+`#/settings/~users` list, `~new` creation and user-ID detail routes,
+consequential-change confirmations and account-filtered activity. The shell owns
+the shared refresh button; users/activity data subscribe to its revision. See
+[users and TLS](USERS_AND_TLS.md) for maintained operator behavior.
 
 Action output presentation uses `backend/view_schema.py` for configuration
 validation, `frontend/src/lib/action-output.mjs` for identity/extraction and result

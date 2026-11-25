@@ -65,7 +65,8 @@ nav:
       - AI configuration skill: CONFIG_SKILL.md
       - Docker and Swarm: guides/docker-swarm.md
       - Deployment and persistence: guides/deployment.md
-      - Administrators, sessions and TLS: docs/USERS_AND_TLS.md
+      - Users, sessions and TLS: docs/USERS_AND_TLS.md
+      - Authorization design proposal: docs/AUTHORIZATION_DESIGN.md
       - Troubleshooting: guides/troubleshooting.md
       - Credential management: docs/CREDENTIALS.md
       - Browser playground: docs/BROWSER_DEMO.md

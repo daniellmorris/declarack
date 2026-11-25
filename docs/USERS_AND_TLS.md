@@ -1,4 +1,4 @@
-# Administrators, sessions and TLS
+# Users, sessions and TLS
 
 Declarack uses local, database-backed administrator accounts and a dedicated login
 page. Every administrator has full access to the installation, credentials and
@@ -48,31 +48,42 @@ recovery instead of rotating bootstrap inputs. Accounts are database rows, not
 YAML documents. A profile with inline `{value: ...}` still leaves that bootstrap
 secret in configuration revisions, history and exports; prefer file references.
 
-## Manage administrators
+## Manage users
 
-Open **Settings → Administrators** (`#/settings/~users`) to list accounts, create
-an administrator and select an account's inline editor. Usernames are immutable,
-1–64 ASCII characters: the first must be a letter or number; subsequent characters
-may also be `_`, `.`, `@` or `-`. Names are canonicalized to lowercase and unique.
-New and reset passwords must contain 12–1024 characters. The login form does not
-apply the new-password minimum to password entry.
+Open **Settings → Users** (`#/settings/~users`) for the account list. Click a
+username or **Manage** to open that user's dedicated detail page. The **You**
+badge identifies your own account. The top-level **Refresh** reloads the list,
+account summary and activity; there are no separate card refresh buttons.
 
-The editor can disable or enable an account, reset its password, or revoke all
-sessions. Consequential changes require confirmation. Disabling an account or
-resetting its password revokes its sessions; explicit revocation also signs out
-all its sessions. Resetting your own password or revoking your own sessions signs
-you out immediately. You cannot disable yourself, and the backend protects the
-last enabled administrator. There is no account deletion or role selector.
+Choose **Create user** to open `#/settings/~users/~new`. Enter a username and
+password, then submit. Success opens the new account's detail page; Cancel returns
+to the list without saving. Usernames are immutable, 1–64 ASCII characters: the
+first must be a letter or number; subsequent characters may also be `_`, `.`, `@`
+or `-`. Names are canonicalized to lowercase and unique. New and reset passwords
+must contain 12–1024 characters. The login form does not apply the new-password
+minimum to password entry. Every created account currently has full administrator
+access; role-based restrictions are **not implemented**.
+
+Details use `#/settings/~users/USER_ID` and separate Account summary, Password,
+Access, Sessions and Activity. Password fields appear only after **Reset password**.
+Disabling, enabling, resetting a password or signing out sessions requires a
+confirmation. Disabling an account or resetting its password revokes its sessions;
+**Sign out all sessions** also signs out all its sessions. Resetting your own
+password or signing out your own sessions signs you out immediately. You cannot
+disable yourself, and the backend protects the last enabled administrator. There
+is no account deletion or role selector. Navigating away clears password fields.
+
+Global activity is collapsed on the list. User details filter the latest 100
+installation events to the selected account; this is not an exhaustive per-user
+history. Account events are retained up to the existing 1,000-event bound and
+exclude passwords/session tokens. Accounts remain database rows, separate from
+YAML configuration.
+
+The [authorization design proposal](AUTHORIZATION_DESIGN.md) describes possible
+roles and operation-scoped permissions; it does not describe current enforcement.
 
 Demo mode returns an authenticated demo session and bypasses login. Administrator
 management is explicitly unavailable in both backend and static demo modes.
-
-<figure class="docs-screenshot" markdown="1">
-
-[![Administrators page with account management and recent account activity.](site/assets/screenshots/administrators.jpg){ loading=lazy }](site/assets/screenshots/administrators.jpg)
-
-<figcaption>Manage administrators and review recent account activity.</figcaption>
-</figure>
 
 ## Recover access from the host
 

@@ -22,10 +22,11 @@ const validUsername = (value) =>
 const date = (value) =>
   value == null ? "Never" : new Date(value * 1000).toLocaleString();
 
-export default function UsersPage({ api }) {
+export default function UsersPage({ api, item, revision }) {
+  const creating = item === "~new";
+  const [resetOpen, setResetOpen] = useState(false);
   const [data, setData] = useState(null);
   const [activityVersion, setActivityVersion] = useState(0);
-  const [selectedId, setSelectedId] = useState(null);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [resetPassword, setResetPassword] = useState("");
@@ -33,25 +34,18 @@ export default function UsersPage({ api }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
-  const selected = data?.users.find((user) => user.id === selectedId);
+  const selected = data?.users.find((user) => user.id === item);
 
-  async function load() {
-    setBusy(true);
-    setError("");
-    try {
-      setData(await api("v1/users"));
-    } catch (failure) {
-      setError(failure.message || "Unable to load users.");
-    } finally {
-      setBusy(false);
-    }
-  }
   useEffect(() => {
+    if (creating) return;
     let active = true;
     setBusy(true);
     api("v1/users")
       .then((result) => {
-        if (active) setData(result);
+        if (active) {
+          setData(result);
+          setError("");
+        }
       })
       .catch((failure) => {
         if (active) setError(failure.message || "Unable to load users.");
@@ -62,7 +56,7 @@ export default function UsersPage({ api }) {
     return () => {
       active = false;
     };
-  }, [api]);
+  }, [api, revision, creating]);
 
   async function create(event) {
     event.preventDefault();
@@ -75,16 +69,10 @@ export default function UsersPage({ api }) {
         username: username.toLowerCase(),
         password,
       });
-      setData((previous) => ({
-        ...previous,
-        users: [...previous.users, user],
-      }));
       setUsername("");
       setPassword("");
       setResetPassword("");
-      setSelectedId(user.id);
-      setMessage("User created.");
-      setActivityVersion((value) => value + 1);
+      window.location.hash = "#/settings/~users/" + encodeURIComponent(user.id);
     } catch (failure) {
       setError(failure.message || "Unable to create user.");
     } finally {
@@ -126,6 +114,7 @@ export default function UsersPage({ api }) {
         }));
       setResetPassword("");
       setPending(null);
+      setResetOpen(false);
       setMessage("User updated.");
       setActivityVersion((value) => value + 1);
     } catch (failure) {
@@ -139,17 +128,29 @@ export default function UsersPage({ api }) {
 
   return (
     <>
+      {item && (
+        <a className="view-link back-link" href="#/settings/~users">
+          ← Back to users
+        </a>
+      )}
       <div className="page-head">
-        <h1>Users</h1>
-        <Button asChild variant="outline">
-          <a href="#/settings">Configuration</a>
-        </Button>
+        <h1>
+          {creating
+            ? "Create user"
+            : item
+              ? selected?.username || "User details"
+              : "Users"}
+        </h1>
+        {!item && (
+          <Button asChild>
+            <a href="#/settings/~users/~new">Create user</a>
+          </Button>
+        )}
       </div>
       <div className="grid gap-4">
         <Alert>
           All users currently have full installation, credential and workload
-          access. Accounts are stored in the database separately from YAML
-          configuration. Usernames cannot be changed.
+          access. Roles and restricted access are not implemented yet.
         </Alert>
         {error && (
           <Alert role="alert" variant="destructive">
@@ -157,142 +158,209 @@ export default function UsersPage({ api }) {
           </Alert>
         )}
         {message && <Alert>{message}</Alert>}
-        <Card className="detail-body">
-          <div className="row-actions">
+        {!item && (
+          <Card className="detail-body">
             <h2>User accounts</h2>
-            <Button variant="outline" disabled={busy} onClick={load}>
-              Refresh
-            </Button>
-          </div>
-          {!data ? (
-            <Alert>
-              {busy
-                ? "Loading users…"
-                : "User list unavailable. Retry with Refresh."}
-            </Alert>
-          ) : (
-            <>
-              <Table aria-label="Users">
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Username</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Created</TableHead>
-                    <TableHead>Last sign in</TableHead>
-                    <TableHead>Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {data.users.map((user) => (
-                    <TableRow key={user.id}>
-                      <TableCell>
-                        {user.username}
-                        {user.id === data.current_user_id ? " (You)" : ""}
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant={user.disabled ? "muted" : "active"}>
-                          {user.disabled ? "Disabled" : "Active"}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>{date(user.created)}</TableCell>
-                      <TableCell>{date(user.last_login)}</TableCell>
-                      <TableCell>
-                        <Button
-                          variant="outline"
-                          disabled={busy}
-                          aria-label={`Manage ${user.username}`}
-                          onClick={() => {
-                            setSelectedId(user.id);
-                            setResetPassword("");
-                            setMessage("");
-                          }}
-                        >
-                          Manage
-                        </Button>
-                      </TableCell>
+            {!data ? (
+              <Alert>
+                {busy
+                  ? "Loading users…"
+                  : "User list unavailable. Retry with the top-level Refresh."}
+              </Alert>
+            ) : (
+              <>
+                <Table aria-label="Users">
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Username</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Created</TableHead>
+                      <TableHead>Last sign in</TableHead>
+                      <TableHead>Actions</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-              {data.users.length === 0 && <Alert>No users found.</Alert>}
-            </>
-          )}
-        </Card>
+                  </TableHeader>
+                  <TableBody>
+                    {data.users.map((user) => (
+                      <TableRow key={user.id}>
+                        <TableCell>
+                          <a
+                            className="view-link"
+                            href={
+                              "#/settings/~users/" + encodeURIComponent(user.id)
+                            }
+                          >
+                            {user.username}
+                          </a>
+                          {user.id === data.current_user_id && (
+                            <Badge className="ml-2">You</Badge>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant={user.disabled ? "muted" : "active"}>
+                            {user.disabled ? "Disabled" : "Active"}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>{date(user.created)}</TableCell>
+                        <TableCell>{date(user.last_login)}</TableCell>
+                        <TableCell>
+                          <Button asChild variant="outline">
+                            <a
+                              href={
+                                "#/settings/~users/" +
+                                encodeURIComponent(user.id)
+                              }
+                              aria-label={"Manage " + user.username}
+                            >
+                              Manage
+                            </a>
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+                {data.users.length === 0 && <Alert>No users found.</Alert>}
+              </>
+            )}
+          </Card>
+        )}
+        {item && !creating && !data && !error && (
+          <p role="status">Loading user…</p>
+        )}
+        {item && !creating && data && !selected && (
+          <Alert>User not found. Return to the user list.</Alert>
+        )}
         {selected && (
           <Card className="detail-body">
-            <h2>Manage {selected.username}</h2>
-            <p>Administrator · {selected.disabled ? "Disabled" : "Active"}</p>
-            <form
-              className="editor-form"
-              onSubmit={(event) => {
-                event.preventDefault();
-                if (!busy && validPassword(resetPassword))
-                  setPending({
-                    id: selected.id,
-                    kind: "password",
-                    title: `Reset password for ${selected.username}?`,
-                  });
-              }}
-            >
-              <label>
-                New password
-                <Input
-                  type="password"
-                  autoComplete="new-password"
-                  required
-                  minLength={12}
-                  maxLength={1024}
-                  disabled={busy}
-                  value={resetPassword}
-                  onChange={(event) => setResetPassword(event.target.value)}
-                />
-              </label>
-              <p className="text-sm text-muted-foreground">
-                Use 12–1024 characters.
+            <h2>Account summary</h2>
+            <dl className="detail-grid">
+              <div>
+                <dt>Username</dt>
+                <dd>
+                  {selected.username}{" "}
+                  {selected.id === data.current_user_id && <Badge>You</Badge>}
+                </dd>
+              </div>
+              <div>
+                <dt>Access</dt>
+                <dd>Administrator</dd>
+              </div>
+              <div>
+                <dt>Status</dt>
+                <dd>
+                  <Badge variant={selected.disabled ? "muted" : "active"}>
+                    {selected.disabled ? "Disabled" : "Active"}
+                  </Badge>
+                </dd>
+              </div>
+              <div>
+                <dt>Created</dt>
+                <dd>{date(selected.created)}</dd>
+              </div>
+              <div>
+                <dt>Last sign in</dt>
+                <dd>{date(selected.last_login)}</dd>
+              </div>
+            </dl>
+            <section className="mt-6 space-y-3 border-t border-border pt-4">
+              <h2>Password</h2>
+              {!resetOpen ? (
+                <Button variant="outline" onClick={() => setResetOpen(true)}>
+                  Reset password
+                </Button>
+              ) : (
+                <form
+                  className="editor-form"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    if (!busy && validPassword(resetPassword))
+                      setPending({
+                        id: selected.id,
+                        kind: "password",
+                        title: `Reset password for ${selected.username}?`,
+                      });
+                  }}
+                >
+                  <label>
+                    New password
+                    <Input
+                      type="password"
+                      autoComplete="new-password"
+                      required
+                      minLength={12}
+                      maxLength={1024}
+                      disabled={busy}
+                      value={resetPassword}
+                      onChange={(event) => setResetPassword(event.target.value)}
+                    />
+                  </label>
+                  <p className="text-sm text-muted-foreground">
+                    Use 12–1024 characters.
+                  </p>
+                  <div className="row-actions">
+                    <Button disabled={busy || !validPassword(resetPassword)}>
+                      Reset password
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={busy}
+                      onClick={() => {
+                        setResetOpen(false);
+                        setResetPassword("");
+                      }}
+                    >
+                      Cancel
+                    </Button>
+                  </div>
+                </form>
+              )}
+            </section>
+            <section className="mt-6 space-y-3 border-t border-border pt-4">
+              <h2>Access</h2>
+              <p>
+                Disabling blocks sign-in and signs out existing sessions. The
+                account and its activity are retained.
               </p>
-              <Button disabled={busy || !validPassword(resetPassword)}>
-                Reset password
-              </Button>
-            </form>
-            <div className="row-actions">
-              <Button
-                variant={selected.disabled ? "outline" : "destructive"}
-                disabled={busy || selected.id === data.current_user_id}
-                onClick={() =>
-                  setPending({
-                    id: selected.id,
-                    kind: "disabled",
-                    disabled: !selected.disabled,
-                    title: `${selected.disabled ? "Enable" : "Disable"} ${selected.username}?`,
-                  })
-                }
-              >
-                {selected.disabled ? "Enable account" : "Disable account"}
-              </Button>
-              <Button
-                variant="outline"
-                disabled={busy}
-                onClick={() =>
-                  setPending({
-                    id: selected.id,
-                    kind: "revoke",
-                    title: `Revoke sessions for ${selected.username}?`,
-                  })
-                }
-              >
-                Revoke sessions
-              </Button>
-              <Button
-                variant="ghost"
-                disabled={busy}
-                onClick={() => {
-                  setSelectedId(null);
-                  setResetPassword("");
-                }}
-              >
-                Close editor
-              </Button>
-            </div>
+              <div className="row-actions">
+                <Button
+                  variant={selected.disabled ? "outline" : "destructive"}
+                  disabled={busy || selected.id === data.current_user_id}
+                  onClick={() =>
+                    setPending({
+                      id: selected.id,
+                      kind: "disabled",
+                      disabled: !selected.disabled,
+                      title: `${selected.disabled ? "Enable" : "Disable"} ${selected.username}?`,
+                    })
+                  }
+                >
+                  {selected.disabled ? "Enable account" : "Disable account"}
+                </Button>
+              </div>
+            </section>
+            <section className="mt-6 space-y-3 border-t border-border pt-4">
+              <h2>Sessions</h2>
+              <p>
+                Sign this user out on every device. They can sign in again if
+                the account remains active.
+              </p>
+              <div className="row-actions">
+                <Button
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() =>
+                    setPending({
+                      id: selected.id,
+                      kind: "revoke",
+                      title: `Revoke sessions for ${selected.username}?`,
+                    })
+                  }
+                >
+                  Sign out all sessions
+                </Button>
+              </div>
+            </section>
             {selected.id === data.current_user_id && (
               <p className="text-sm text-muted-foreground">
                 You cannot disable your own account. Resetting your password or
@@ -301,9 +369,8 @@ export default function UsersPage({ api }) {
             )}
           </Card>
         )}
-        {data && (
+        {creating && (
           <Card className="detail-body">
-            <h2>Create user</h2>
             <form className="editor-form" onSubmit={create}>
               <label>
                 Username
@@ -340,23 +407,47 @@ export default function UsersPage({ api }) {
                 Use 12–1024 characters. This account will have full
                 administrator access.
               </p>
-              <Button
-                disabled={
-                  busy || !validUsername(username) || !validPassword(password)
-                }
-              >
-                Create user
-              </Button>
+              <div className="row-actions">
+                <Button
+                  disabled={
+                    busy || !validUsername(username) || !validPassword(password)
+                  }
+                >
+                  Create user
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => {
+                    window.location.hash = "#/settings/~users";
+                  }}
+                >
+                  Cancel
+                </Button>
+              </div>
             </form>
           </Card>
         )}
       </div>
-      {data && (
-        <AccountActivity
-          api={api}
-          users={data.users}
-          revision={activityVersion}
-        />
+      {!creating && data && (!item || selected) && (
+        <details open={Boolean(item)} className="mt-4">
+          <summary className="mb-3 cursor-pointer text-sm font-medium">
+            Account activity
+          </summary>
+          <AccountActivity
+            api={api}
+            users={data.users}
+            userId={selected?.id}
+            revision={String(revision) + ":" + activityVersion}
+          />
+        </details>
+      )}
+      {!item && (
+        <p className="mt-4 text-sm text-muted-foreground">
+          Accounts are stored separately from YAML configuration. Usernames
+          cannot be changed.
+        </p>
       )}
       {pending && (
         <ConfirmationDialog

@@ -20,6 +20,7 @@ export default function DashboardHeader({
   runsPage,
   checksPage,
   settingsPage,
+  refreshable = false,
   feature,
   setRevision,
   item,
@@ -63,20 +64,22 @@ export default function DashboardHeader({
       </div>
       <div className="flex flex-wrap items-center justify-end gap-2">
         <PageLoadStatus />
-        {!settingsPage &&
-          !batchPage &&
-          item !== "~new" &&
-          !item?.startsWith("~terminal:") &&
-          (globalPage ||
-            (feature && (!feature.manual || item?.startsWith("~files:")))) && (
-            <Button
-              variant="outline"
-              onClick={() => setRevision((previous) => previous + 1)}
-            >
-              <RefreshCw aria-hidden="true" />
-              Refresh
-            </Button>
-          )}
+        {(refreshable ||
+          (!settingsPage &&
+            !batchPage &&
+            item !== "~new" &&
+            !item?.startsWith("~terminal:") &&
+            (globalPage ||
+              (feature &&
+                (!feature.manual || item?.startsWith("~files:")))))) && (
+          <Button
+            variant="outline"
+            onClick={() => setRevision((previous) => previous + 1)}
+          >
+            <RefreshCw aria-hidden="true" />
+            Refresh
+          </Button>
+        )}
         <SessionControls />
       </div>
     </header>

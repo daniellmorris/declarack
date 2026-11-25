@@ -35,3 +35,22 @@ test('settings links to the dedicated administrator route', () => {
   const html = renderToString(React.createElement(WorkspaceContent, { view: { settingsPage: true }, api: async () => ({}) }));
   assert.match(html, /href="#\/settings\/~users"[^>]*>Users/);
 });
+
+test('user creation is a dedicated route and the list does not contain password forms', () => {
+  const render = item => renderToString(React.createElement(WorkspaceContent, {
+    view: { settingsPage: true, featureId: '~users', item }, api: async () => ({}),
+  }));
+  const list = render();
+  assert.match(list, /href="#\/settings\/~users\/~new"/);
+  assert.doesNotMatch(list, /type="password"/);
+  const create = render('~new');
+  assert.match(create, /<h1>Create user<\/h1>/);
+  assert.match(create, /type="password"/);
+  assert.match(create, /full administrator access/);
+  assert.match(create, /Back to users/);
+  assert.doesNotMatch(create, /User accounts/);
+  const detail = render('some-user-id');
+  assert.match(detail, /User details/);
+  assert.match(detail, /Loading user/);
+  assert.doesNotMatch(detail, /System configuration YAML|Create user/);
+});

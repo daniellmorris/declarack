@@ -121,6 +121,9 @@ export default function DashboardShell({
         />
         <div className="workspace">
           <DashboardHeader
+            refreshable={
+              settingsPage && featureId === "~users" && item !== "~new"
+            }
             {...{
               environmentPageRoute,
               environment,

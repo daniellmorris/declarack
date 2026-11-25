@@ -122,7 +122,7 @@ export default function WorkspaceContent({ view, api, revision, reload }) {
       <>
         <SettingsNavigation active={section} />
         {section === "users" ? (
-          <UsersPage api={api} />
+          <UsersPage key={item || "list"} {...{ api, item, revision }} />
         ) : section === "credentials" ? (
           <CredentialsPage api={api} saved={reload} />
         ) : section === "environments" ? (
