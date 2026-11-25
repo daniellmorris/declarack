@@ -238,3 +238,13 @@ content is validated against the other files as they exist now. This is not an
 atomic rollback of an entire folder, and it does not remove newly added files.
 Git and Swarm-config providers retain their own publication/history workflows.
 Drafts remain in the open page; they are not persisted automatically.
+
+### Comparing historical revisions
+
+In Settings → History, choose a source file and saved revision to see its changes
+against the **current saved configuration**. Removed lines (`−`) belong to the
+current file; added lines (`+`) belong to the selected historical revision. The
+baseline excludes unsaved editor drafts and may differ from the active runtime
+configuration when saved changes have not been activated. Large diffs are bounded
+and explicitly marked as truncated. Comparing never saves or activates changes;
+**Restore to draft** still requires review, save and activation.

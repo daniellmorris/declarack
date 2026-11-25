@@ -102,3 +102,15 @@ class ConfigurationHistory:
             "yaml": file["yaml"],
             "message": "Historical content loaded as a draft. Review and save it before reloading.",
         }
+
+    def compare(self, settings, snapshot_id, path):
+        from backend.configuration.editor import difference
+
+        historical = self.draft(settings, snapshot_id, path)
+        current = settings.read()
+        file = next((f for f in self.files(settings, current) if f["path"] == path), None)
+        before = file["yaml"] if file else ""
+        diff = difference(before, historical["yaml"], path)
+        diff["text"] = diff["text"].replace(path + " (draft)", path + " (selected revision)", 1)
+        return {"path": path, "current_revision": current["revision"],
+                "changed": before != historical["yaml"], "diff": diff}

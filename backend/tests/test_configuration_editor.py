@@ -108,3 +108,16 @@ class ConfigurationEditorTests(unittest.TestCase):
             self.assertEqual(len(history['revisions']),2)
             draft=client.post('/api/v1/settings/history/'+history['revisions'][-1]['id']+'/draft',json={'path':'00-base.yaml'},headers=headers)
             self.assertEqual(draft.json['yaml'],self.original)
+
+    def test_history_comparison_uses_current_saved_file_without_writing(self):
+        self.save(self.body())
+        old=self.history.list(self.store)[-1]
+        current=self.store.read()
+        result=self.history.compare(self.store,old['id'],'00-base.yaml')
+        self.assertTrue(result['changed'])
+        self.assertIn('-# Draft comment',result['diff']['text'])
+        self.assertIn('(selected revision)',result['diff']['text'])
+        self.assertEqual(current,self.store.read())
+        latest=self.history.list(self.store)[0]
+        self.assertFalse(self.history.compare(self.store,latest['id'],'00-base.yaml')['changed'])
+        with self.assertRaises(OperationError):self.history.compare(self.store,old['id'],'missing.yaml')

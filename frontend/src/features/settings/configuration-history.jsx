@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Alert, Button, Card, Select } from "../../components/ui/primitives";
+import { Diff } from "./configuration-review";
 export default function ConfigurationHistory({
   api,
   path,
@@ -11,6 +12,33 @@ export default function ConfigurationHistory({
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [selected, setSelected] = useState("");
+  const [comparison, setComparison] = useState(null);
+  const [compareError, setCompareError] = useState("");
+  useEffect(() => {
+    let active = true;
+    setComparison(null);
+    setCompareError("");
+    if (selected && path) {
+      api(
+        "v1/settings/history/" +
+          encodeURIComponent(selected) +
+          "/compare?path=" +
+          encodeURIComponent(path),
+      )
+        .then((value) => {
+          if (active) setComparison(value);
+        })
+        .catch((failure) => {
+          if (active) setCompareError(failure.message);
+        });
+    }
+    return () => {
+      active = false;
+    };
+  }, [api, selected, path, refresh]);
+  useEffect(() => {
+    setSelected("");
+  }, [path]);
   useEffect(() => {
     let active = true;
     api("v1/settings/history")
@@ -85,6 +113,28 @@ export default function ConfigurationHistory({
                   </option>
                 ))}
               </Select>
+              {selected && (
+                <section aria-label="Revision comparison" className="space-y-3">
+                  <h3>Changes from current saved configuration</h3>
+                  <p className="text-sm text-muted-foreground">
+                    Removed lines (−) are in the current saved file; added lines
+                    (+) are in the selected revision. Unsaved drafts and the
+                    active runtime configuration are not the comparison
+                    baseline.
+                  </p>
+                  {compareError ? (
+                    <Alert variant="destructive">{compareError}</Alert>
+                  ) : comparison ? (
+                    comparison.changed ? (
+                      <Diff value={comparison.diff} />
+                    ) : (
+                      <p>No changes from the current saved file.</p>
+                    )
+                  ) : (
+                    <p role="status">Loading comparison…</p>
+                  )}
+                </section>
+              )}
               <Button
                 variant="outline"
                 disabled={

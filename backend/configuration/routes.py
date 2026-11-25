@@ -1,5 +1,5 @@
 """Configuration editor HTTP boundary; the host owns active configuration state."""
-from flask import Blueprint
+from flask import Blueprint, request
 
 from backend.api_support import ApiError, json_body
 from backend.configuration.editor import ConfigurationEditor
@@ -47,6 +47,13 @@ def editor_routes(get_settings, get_dashboard, lock, get_data):
         service=editor()
         local=local_settings(service.settings)
         return {'supported':local,'revisions':service.history.list(service.settings) if local else [],'limit':service.history.limit}
+
+    @app.get('/api/v1/settings/history/<snapshot_id>/compare')
+    def compare(snapshot_id):
+        with lock:
+            service=editor()
+            if not local_settings(service.settings):raise ApiError('Local history is unavailable for this storage provider.',409)
+            return service.history.compare(service.settings,snapshot_id,request.args.get('path'))
 
     @app.post('/api/v1/settings/history/<snapshot_id>/draft')
     def draft(snapshot_id):
