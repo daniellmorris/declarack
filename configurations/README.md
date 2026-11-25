@@ -10,6 +10,7 @@ a config mount. Use an edited mounted copy for real remote addresses/credentials
 | Configuration | What it provides | Setup |
 | --- | --- | --- |
 | [folder-example/](folder-example/README.md) | Ordered config fragments and a local Engine dashboard | Mounted host Docker socket; explicit reload |
+| [roles.yaml](roles.yaml) | Docker inventory and explicit Observer/Operator role definitions | Mounted Docker socket; activate roles then assign accounts in Users |
 | [docker.yaml](docker.yaml) | Containers, Compose projects, images, networks, volumes, disk usage | Mounted Docker socket |
 | [swarm.yaml](swarm.yaml) | Services, nodes, tasks, stacks, configs/secrets, node-local volume/metrics jobs | Manager socket; matching published job image |
 | [operations-dashboard.yaml](operations-dashboard.yaml) | Custom cards/tables combining Docker, Swarm, and Prometheus sources | Production socket mount and existing Prometheus API |

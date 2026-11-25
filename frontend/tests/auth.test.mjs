@@ -25,7 +25,7 @@ test('administrator route is a dedicated account page rather than YAML settings'
     view: { settingsPage: true, featureId: '~users' }, api: async () => ({}),
   }));
   assert.match(html, /<h1>Users<\/h1>/);
-  assert.match(html, /full installation, credential and workload access/);
+  assert.match(html, /Roles grant operations on specific targets/);
   assert.match(html, /separately from YAML/);
   assert.match(html, /aria-label="Users"|Loading users|User list unavailable/);
   assert.doesNotMatch(html, /System configuration YAML|Read source files/);
@@ -46,11 +46,22 @@ test('user creation is a dedicated route and the list does not contain password 
   const create = render('~new');
   assert.match(create, /<h1>Create user<\/h1>/);
   assert.match(create, /type="password"/);
-  assert.match(create, /full administrator access/);
+  assert.match(create, /Account roles/);
   assert.match(create, /Back to users/);
   assert.doesNotMatch(create, /User accounts/);
   const detail = render('some-user-id');
   assert.match(detail, /User details/);
   assert.match(detail, /Loading user/);
   assert.doesNotMatch(detail, /System configuration YAML|Create user/);
+});
+
+test('restricted user administration hides configuration and mutation controls', () => {
+  const render = featureId => renderToString(React.createElement(WorkspaceContent, {
+    view: { settingsPage: true, featureId, settingsSections: ['users'], capabilities: { administrator: false, 'system.users.manage': false } }, api: async () => ({}),
+  }));
+  const users = render(undefined);
+  assert.match(users, /<h1>Users<\/h1>/);
+  assert.doesNotMatch(users, /href="#\/settings\/~users\/~new"/);
+  assert.doesNotMatch(users, /href="#\/settings\/~credentials"/);
+  assert.match(render('~credentials'), /Permission denied/);
 });

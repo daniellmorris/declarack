@@ -7,6 +7,7 @@ from flask import Blueprint, g, jsonify, request
 
 from backend.api_support import ApiError, json_body
 from backend.auth.store import COOKIE, csrf_token, token_hash
+from backend.errors import OperationError
 from backend.identity import current_actor
 
 PUBLIC = {"/api/v1/auth/session", "/api/v1/auth/login"}
@@ -40,7 +41,24 @@ def same_origin():
             raise ApiError("Use a same-origin request.", 403)
 
 
-def install_auth(app, get_accounts, is_demo):
+def install_auth(app, get_accounts, is_demo, get_dashboard=lambda: None, lock=None):
+    from contextlib import contextmanager, nullcontext
+
+    from backend.auth.authorization import (
+        current_authorization,
+        operation_guard,
+        policy,
+        require_api,
+    )
+
+    @contextmanager
+    def synchronized():
+        from backend.storage.locks import advisory_lock
+
+        with lock if lock is not None else nullcontext():
+            with advisory_lock(get_accounts().storage, "authorization-policy"):
+                yield
+
     routes = Blueprint("authentication", __name__)
 
     @app.before_request
@@ -79,12 +97,24 @@ def install_auth(app, get_accounts, is_demo):
                         "Session verification failed. Reload and try again.", 403
                     )
         if getattr(g, "auth", None):
+            dashboard = get_dashboard()
+            active_policy = policy(dashboard)
+            require_api(g.auth["user"], request.path, request.method, dashboard)
+            g.auth["capabilities"] = active_policy.capabilities(g.auth["user"])
+            g.auth["authorization_revision"] = active_policy.revision(g.auth["user"])
+            if not is_demo():
+                g.authorization_token = current_authorization.set(
+                    operation_guard(get_dashboard, get_accounts(), g.principal)
+                )
             g.actor_token = current_actor.set(
                 {key: g.auth["user"][key] for key in ("id", "username", "role")}
             )
 
     @app.teardown_request
     def clear_identity(_error):
+        authorization = g.pop("authorization_token", None)
+        if authorization is not None:
+            current_authorization.reset(authorization)
         token = g.pop("actor_token", None)
         if token is not None:
             current_actor.reset(token)
@@ -129,9 +159,59 @@ def install_auth(app, get_accounts, is_demo):
             raise ApiError("User management is unavailable in demo mode.", 409)
         return get_accounts()
 
+    @routes.get("/api/v1/roles")
+    def role_catalog():
+        active = policy(get_dashboard())
+        user = g.auth["user"]
+        assignable = []
+        for name, definition in active.roles.items():
+            try:
+                active.covers(user, [name])
+            except OperationError:
+                continue
+            assignable.append({"id": name, **definition})
+        catalog = []
+        dashboard = get_dashboard()
+        if dashboard:
+            from backend.auth.policy import supported
+
+            for target_id, (settings, _, _, operations) in dashboard.targets.items():
+                available = [
+                    {"id": op, "administrator_only": not supported(binding)}
+                    for op, binding in operations.items()
+                    if active.allowed(user, op, target_id)
+                ]
+                if available:
+                    catalog.append(
+                        {
+                            "id": target_id,
+                            "label": settings.get("label", target_id),
+                            "operations": available,
+                        }
+                    )
+        return {
+            "roles": assignable,
+            "can_manage": active.allowed(user, "system.users.manage"),
+            "catalog": catalog,
+        }
+
     @routes.get("/api/v1/users")
     def users():
-        return {"users": accounts().list(), "current_user_id": g.auth["user"]["id"]}
+        active = policy(get_dashboard())
+        values = accounts().list()
+        for value in values:
+            try:
+                active.covers(g.auth["user"], value["roles"])
+                value["manageable"] = active.allowed(
+                    g.auth["user"], "system.users.manage"
+                )
+            except OperationError:
+                value["manageable"] = False
+        return {
+            "users": values,
+            "current_user_id": g.auth["user"]["id"],
+            "can_manage": active.allowed(g.auth["user"], "system.users.manage"),
+        }
 
     @routes.get("/api/v1/users/activity")
     def account_activity():
@@ -140,21 +220,32 @@ def install_auth(app, get_accounts, is_demo):
     @routes.post("/api/v1/users")
     def create_user():
         body = json_body()
-        if set(body) - {"username", "password"}:
-            raise ApiError("Provide username and password only.")
-        return {
-            "user": accounts().create(
-                body.get("username"), body.get("password"), g.principal
-            )
-        }, 201
+        if set(body) - {"username", "password", "roles"}:
+            raise ApiError("Provide username, password and roles only.")
+        with synchronized():
+            return {
+                "user": accounts().create(
+                    body.get("username"),
+                    body.get("password"),
+                    g.principal,
+                    body.get("roles"),
+                    policy(get_dashboard()),
+                )
+            }, 201
 
     @routes.patch("/api/v1/users/<identifier>")
     def update_user(identifier):
-        return {"user": accounts().change(identifier, json_body(), g.principal)}
+        with synchronized():
+            return {
+                "user": accounts().change(
+                    identifier, json_body(), g.principal, policy(get_dashboard())
+                )
+            }
 
     @routes.post("/api/v1/users/<identifier>/revoke-sessions")
     def revoke_user(identifier):
-        accounts().revoke(identifier, g.principal)
+        with synchronized():
+            accounts().revoke(identifier, g.principal, policy(get_dashboard()))
         return {"ok": True}
 
     app.register_blueprint(routes)

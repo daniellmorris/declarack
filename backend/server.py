@@ -49,7 +49,23 @@ def accounts():
     return ACCOUNTS
 
 
-install_auth(app, accounts, lambda: DEMO)
+CONFIGURATION_RELOAD_LOCK = threading.RLock()
+def permission_write_lock():
+    from contextlib import nullcontext
+
+    from backend.storage.locks import advisory_lock
+    return advisory_lock(ACCOUNTS.storage, 'authorization-policy') if ACCOUNTS is not None else nullcontext()
+
+
+def authorization_dashboard():
+    # Multiple controllers must not authorize against a stale active policy.
+    revision = getattr(DASHBOARD, 'configuration_revision', None)
+    if revision and isinstance(SETTINGS, DatabaseSettings) and SETTINGS.state()['active'] != revision:
+        raise ApiError('Active configuration changed on another controller. Restart this controller to load it.', 503)
+    return DASHBOARD
+
+
+install_auth(app, accounts, lambda: DEMO, authorization_dashboard, CONFIGURATION_RELOAD_LOCK)
 
 
 @app.before_request
@@ -87,7 +103,9 @@ def database_unavailable(error):
 
 @app.get("/api/v1/targets")
 def configured_targets():
-    return {**DASHBOARD.public(), "settings": SETTINGS is not None} if DASHBOARD else {"targets": [], "legacy": True}
+    from flask import g
+    if DASHBOARD is None: return {'targets': [], 'legacy': True}
+    return DASHBOARD.policy.public({**DASHBOARD.public(), 'settings': SETTINGS is not None}, g.auth['user'])
 
 
 @app.route("/api/v1/settings", methods=["GET", "PUT"])
@@ -104,7 +122,6 @@ def dashboard_settings():
     return {**result, "reloadable": local_settings(SETTINGS)}
 
 
-CONFIGURATION_RELOAD_LOCK = threading.Lock()
 
 # Editor routes read the host's current state after each reload, not a stale copy.
 
@@ -117,7 +134,7 @@ def reload_settings():
     if not local_settings(SETTINGS):
         raise ApiError("Reload is available for local file/folder configuration only.", 409)
     body = json_body()
-    with CONFIGURATION_RELOAD_LOCK:
+    with CONFIGURATION_RELOAD_LOCK, permission_write_lock():
         try:
             snapshot = SETTINGS.read() if isinstance(SETTINGS,DatabaseSettings) else configuration_snapshot(SETTINGS.path)
             if body.get("revision") != snapshot["revision"]:
@@ -133,7 +150,9 @@ def reload_settings():
                 raise OperationError("The source configuration changed during validation. Retry reload.", 409)
         except ConfigError as error:
             raise OperationError(str(error)) from error
+        if ACCOUNTS is not None: ACCOUNTS.validate_policy(candidate.policy)
         if isinstance(SETTINGS,DatabaseSettings):SETTINGS.activate(snapshot["revision"])
+        candidate.configuration_revision = SETTINGS.active()["revision"] if isinstance(SETTINGS, DatabaseSettings) else None
         DASHBOARD = candidate
         runtime.lifecycle.ensure_cleanup(DASHBOARD)
         return {"ok": True, "revision": snapshot["revision"], "message": "Configuration activated." if isinstance(SETTINGS,DatabaseSettings) else "Configuration reloaded."}
@@ -145,12 +164,14 @@ def import_configuration(action):
     if action not in ('review','activate') or not isinstance(SETTINGS,DatabaseSettings):
         raise ApiError('Configuration import is unavailable.',404)
     body=json_body()
-    with CONFIGURATION_RELOAD_LOCK:
+    with CONFIGURATION_RELOAD_LOCK, permission_write_lock():
         review,candidate=SETTINGS.review_import(body.get('revision'),DASHBOARD)
         if action=='review':return review
         if body.get('digest')!=review['digest']:raise OperationError('Review this import again before activation.',409)
         if review['warnings']:raise OperationError('This import requires a restart. Use DECLARACK_CONFIG_FORCE_LOAD=1.',409)
+        if ACCOUNTS is not None: ACCOUNTS.validate_policy(candidate.policy)
         SETTINGS.import_source(expected_revision=body.get('revision'),expected_source_revision=review['source_revision'])
+        candidate.configuration_revision = SETTINGS.active()['revision']
         DASHBOARD=candidate
         runtime.lifecycle.ensure_cleanup(DASHBOARD)
         return {'ok':True,'message':'Configuration imported and activated from files.','revision':SETTINGS.read()['revision']}
@@ -407,7 +428,9 @@ def initialize_configuration(path=None, adapter_directory=None):
     source=setup_settings(path) if path else FileSettings('/etc/declarack/config.yaml',True)
     settings=DatabaseSettings(source,storage,registry,force=setting('DECLARACK_CONFIG_FORCE_LOAD')=='1',
         write_back=setting('DECLARACK_CONFIG_WRITE_BACK')=='1',editable=setting('DECLARACK_CONFIG_EDIT','1')=='1',seed=seed)
-    dashboard=Dashboard(settings.active()['config'],registry)
+    snapshot=settings.active()
+    dashboard=Dashboard(snapshot['config'],registry)
+    dashboard.configuration_revision=snapshot['revision']
     return dashboard,settings
 
 

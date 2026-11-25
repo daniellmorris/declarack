@@ -1,8 +1,10 @@
-# Authorization design proposal
+# Authorization design and roadmap
 
-**Status: proposal, not implemented.** All current Declarack login accounts are
-installation administrators. The Users UI explicitly preserves that behavior.
-This document separates a recommended first version from later extensions.
+The initial configuration-backed role model is implemented. See
+[the authorization guide](AUTHORIZATION.md) for current schema, API behavior,
+verification and limits. This document preserves the broader design: per-resource
+constraints, granular installation APIs, partial dashboard redaction and scoped
+background delegation remain roadmap items rather than shipped guarantees.
 
 ## Recommended model
 

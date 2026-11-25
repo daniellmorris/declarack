@@ -13,6 +13,7 @@ operations:
     bindings:
       docker_standalone:
         executor: docker.container_manage
+        execution: background
         action: apply
         inputs:
           request:

@@ -1076,7 +1076,8 @@ application code. There is no browser plugin installer or automatic dependency i
 | Add coordinated durable workflows | Usually adapter/backend code |
 | Add a new chart type or arbitrary page layout | Frontend renderer work |
 | Add continuous analytics ingestion/scheduling | Not implemented by these settings |
-| Add roles, SSO, or per-user target permissions | Not implemented by these settings |
+| Configure roles and target operation grants | Yes, see [authorization](AUTHORIZATION.md) |
+| Add SSO or per-resource argument constraints | Not implemented |
 
 See [ARCHITECTURE.md](../ARCHITECTURE.md), [action coverage](DOCKER_ACTIONS.md), and
 bundled adapter YAML for resource-specific execution schemas. This guide describes
@@ -1193,3 +1194,12 @@ Existing custom pages calling `containers.list` or `networks.list` on a Swarm mu
 supply `node_id` (a node ID or `all`) and map `nodes.result.items`; standalone calls
 still return the normal Docker array. Existing overrides of these built-in
 features must adopt the new node-qualified selection and inspection mappings.
+
+## Roles and operation permissions
+
+Top-level `roles` define explicit operation grants per target. Account role IDs
+are stored with users, independently of configuration. Saved role edits apply on
+activation; account assignment edits apply immediately and revoke sessions.
+The protected `administrator` role cannot be redefined. See the
+[authorization guide](AUTHORIZATION.md) for the schema, UI derivation, installation
+permissions, defaults and deferred capabilities.

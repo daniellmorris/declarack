@@ -63,7 +63,7 @@ class ConfigurationEditor:
             before=current['yaml'];original=yaml.load(before,Loader=UniqueKeys);merged=yaml.load(content,Loader=UniqueKeys)
         if self.settings.read()['revision']!=current['revision']:raise OperationError('The source changed during review. Read it again.',409)
         sections=[]
-        for key in ('credentials','targets','environments','features','operations','pages','checks','batches','integration_templates'):
+        for key in ('roles','credentials','targets','environments','features','operations','pages','checks','batches','integration_templates'):
             old=original.get(key,{}) or {};new=merged.get(key,{}) or {}
             sections.append({'section':key,'added':sorted(set(new)-set(old)), 'removed':sorted(set(old)-set(new)),
                              'changed':sorted(name for name in set(new)&set(old) if new[name]!=old[name])})

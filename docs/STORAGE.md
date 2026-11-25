@@ -309,3 +309,12 @@ from `<DECLARACK_DATA>/tls` (normally `/data/tls`); the private key must remain
 separate backup/rotation. Database-backed configuration exports contain inline
 bootstrap profile values but never the contents of externally referenced files.
 See [account recovery and TLS lifecycle](USERS_AND_TLS.md).
+
+### Authorization records
+
+Active role definitions are part of active system configuration. Account role IDs
+and the one-time legacy-administrator migration marker use `framework.auth.roles`
+versioned documents in the account database. Hashed, expiring terminal ownership
+leases use `framework.auth.leases`. These use existing shared storage and transfer
+contracts; there is no additional database or file-based authority. See
+[authorization](AUTHORIZATION.md) for revocation, retention and replica limits.

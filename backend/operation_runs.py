@@ -89,6 +89,8 @@ class RunStore:
         execution_context=None,
         continue_on_error=False,
     ):
+        if current_actor.get() and current_actor.get().get('role') != 'admin':
+            raise OperationError('Background execution requires Administrator access.', 403)
         identifiers = [step.id for step in steps]
         if not steps or len(identifiers) != len(set(identifiers)):
             raise OperationError("A plan needs uniquely named steps.")

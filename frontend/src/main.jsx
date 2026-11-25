@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import SessionGate from "./features/auth/session-gate";
+import SessionGate, { SessionControls } from "./features/auth/session-gate";
 import ConfiguredDashboard from "./app/dashboard-shell";
 import "./style.css";
 import { Alert } from "./components/ui/primitives";
@@ -33,6 +33,8 @@ async function api(path, method = "GET", body, options = {}) {
       csrfToken = "";
       window.dispatchEvent(new Event("declarack-session-expired"));
     }
+    if (response.status === 403 && path !== "v1/targets")
+      window.dispatchEvent(new Event("declarack-permissions-changed"));
     const error = new Error(
       [data.error || "Request failed (" + response.status + ").", data.output]
         .filter(Boolean)
@@ -49,9 +51,33 @@ function Bootstrap() {
   const [failure, setFailure] = useState("");
   const reload = () => api("v1/targets").then(setConfiguration);
   useEffect(() => {
-    reload().catch((error) => setFailure(error.message));
+    const refresh = () => reload().catch((error) => setFailure(error.message));
+    refresh();
+    window.addEventListener("declarack-permissions-changed", refresh);
+    return () =>
+      window.removeEventListener("declarack-permissions-changed", refresh);
   }, []);
-  if (!configuration?.targets?.length)
+  useEffect(() => {
+    if (!configuration?.authorization_revision) return;
+    const timer = setInterval(
+      () =>
+        api("v1/auth/session")
+          .then((session) => {
+            if (
+              session.authorization_revision !==
+              configuration.authorization_revision
+            )
+              return reload();
+          })
+          .catch(() => {}),
+      30000,
+    );
+    return () => clearInterval(timer);
+  }, [configuration?.authorization_revision]);
+  if (
+    !configuration ||
+    (!configuration.targets?.length && !configuration.settings)
+  )
     return (
       <main>
         <Alert
@@ -60,13 +86,17 @@ function Bootstrap() {
         >
           {failure ||
             (configuration
-              ? "No dashboard targets are configured."
+              ? "No permitted targets are configured for this account."
               : "Loading dashboard…")}
         </Alert>
+        {configuration && <SessionControls />}
       </main>
     );
   return (
     <ConfiguredDashboard
+      key={configuration.authorization_revision || "default"}
+      settingsSections={configuration.settings_sections}
+      capabilities={configuration.capabilities}
       targets={configuration.targets}
       pages={configuration.pages || []}
       environments={configuration.environments || []}

@@ -23,6 +23,17 @@ PASSWORD = "fixture-administrator-password"
 class AccountContract(unittest.TestCase):
     url = None
 
+    def test_permission_workflow_lock_is_exclusive_and_released(self):
+        from backend.storage.locks import advisory_lock
+
+        with advisory_lock(self.storage, "authorization-policy"):
+            with self.assertRaises(OperationError) as error:
+                with advisory_lock(self.storage, "authorization-policy"):
+                    self.fail("Concurrent lock admission")
+            self.assertEqual(error.exception.status, 409)
+        with advisory_lock(self.storage, "authorization-policy"):
+            pass
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
@@ -212,6 +223,47 @@ class AccountContract(unittest.TestCase):
         self.assertEqual(events[0]["actor"]["username"], "admin")
         self.assertEqual(events[0]["user_id"], person["id"])
         self.assertNotIn(PASSWORD, str(events))
+
+    def test_role_assignments_survive_restart_and_protect_last_administrator(self):
+        from backend.auth.policy import Policy
+
+        policy = Policy(
+            {"observer": {"grants": [{"operations": ["system.users.read"]}]}}
+        )
+        person = self.accounts.create(
+            "observer", PASSWORD, self.principal, ["observer"], policy
+        )
+        self.assertEqual(person["roles"], ["observer"])
+        self.assertEqual(person["role"], "user")
+        restarted = Accounts(self.storage)
+        self.assertEqual(restarted.user(person["id"])["roles"], ["observer"])
+        with self.assertRaises(OperationError):
+            self.accounts.change(
+                self.admin["id"], {"roles": ["observer"]}, self.principal, policy
+            )
+        self.accounts.change(
+            person["id"], {"roles": ["administrator"]}, self.principal, policy
+        )
+        self.assertEqual(self.accounts.user(person["id"])["role"], "admin")
+        self.assertIn(
+            "user.roles_changed",
+            [event["action"] for event in self.accounts.activity()],
+        )
+
+    def test_existing_accounts_migrate_once_and_missing_assignments_fail_closed(self):
+        from backend.storage.schema import documents
+
+        with self.storage.transaction() as db:
+            db.execute(
+                delete(documents).where(documents.c.namespace == "framework.auth.roles")
+            )
+        migrated = Accounts(self.storage)
+        self.assertEqual(migrated.user(self.admin["id"])["roles"], ["administrator"])
+        self.storage.documents("framework.auth.roles").delete(self.admin["id"])
+        restarted = Accounts(self.storage)
+        self.assertEqual(restarted.user(self.admin["id"])["roles"], [])
+        restarted.recover("admin", PASSWORD)
+        self.assertEqual(restarted.user(self.admin["id"])["roles"], ["administrator"])
 
 
 @unittest.skipUnless(

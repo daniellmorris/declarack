@@ -10,7 +10,7 @@ service locator.
 | Location | Owns |
 | --- | --- |
 | `server.py`, `api_support.py` | Application composition, endpoints, startup and response/request handling |
-| `auth/store.py`, `auth/http.py`, `auth/__main__.py` | Database administrators, password hashes, bootstrap, sessions/throttling, cookie/CSRF HTTP boundary and host password recovery |
+| `auth/store.py`, `auth/http.py`, `auth/__main__.py` | Database accounts and assignments, password hashes, bootstrap, sessions/throttling, cookie/CSRF HTTP boundary and host password recovery |
 | `identity.py` | Request actor context for recorded operation-plan metadata |
 | `serving.py` | Single-listener Cheroot host, native TLS identity and explicit one-hop proxy trust |
 | `adapter_registry.py` | Package discovery, dependencies and connection/executor registration |
@@ -51,7 +51,7 @@ frontend/src/
                           # terminal/file views and action state
     dashboards/           # Configured multi-target pages and charts
     environments/         # Environment groups and target summaries
-    auth/                 # Session gate, login and installation administrators
+    auth/                 # Session gate, login, accounts and role assignment
     settings/             # Source editing and integration setup
     checks/               # Check state and history
     operations/           # Run history and multi-target batches
@@ -143,6 +143,9 @@ reading state; PostgreSQL uses normal transactional locking.
 
 ## Account and transport boundaries
 
+`auth/policy.py` validates configured roles and filters presentation metadata.
+`auth/authorization.py` enforces operation grants and terminal ownership;
+`storage/locks.py` coordinates policy activation and account writes across processes.
 `auth/store.py` owns account validation, scrypt password hashing, first-user-only
 bootstrap, hashed opaque sessions, shared login throttling and bounded account
 audit documents in `framework.auth.audit` (1,000 retained; activity reads return

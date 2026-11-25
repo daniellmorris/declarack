@@ -1,9 +1,10 @@
 # Users, sessions and TLS
 
 Declarack uses local, database-backed administrator accounts and a dedicated login
-page. Every administrator has full access to the installation, credentials and
-workloads. Environments and navigation groups do not restrict that access. There
-are no teams, resource ownership rules, granular roles, signup, SSO or API keys.
+page. The protected Administrator role has full access to the installation, credentials
+and workloads. Configured roles restrict operations to targets; environments and
+navigation groups are not security boundaries. There are no teams, resource-label
+policies, signup, SSO or API keys. See [role permissions](AUTHORIZATION.md).
 Login accounts are separate from target, Git and registry credential profiles.
 
 <figure class="docs-screenshot" markdown="1">
@@ -61,8 +62,8 @@ to the list without saving. Usernames are immutable, 1–64 ASCII characters: th
 first must be a letter or number; subsequent characters may also be `_`, `.`, `@`
 or `-`. Names are canonicalized to lowercase and unique. New and reset passwords
 must contain 12–1024 characters. The login form does not apply the new-password
-minimum to password entry. Every created account currently has full administrator
-access; role-based restrictions are **not implemented**.
+minimum to password entry. Choose one or more active roles when creating an account. The protected
+Administrator role grants full access; other roles use configured grants.
 
 Details use `#/settings/~users/USER_ID` and separate Account summary, Password,
 Access, Sessions and Activity. Password fields appear only after **Reset password**.
@@ -71,7 +72,8 @@ confirmation. Disabling an account or resetting its password revokes its session
 **Sign out all sessions** also signs out all its sessions. Resetting your own
 password or signing out your own sessions signs you out immediately. You cannot
 disable yourself, and the backend protects the last enabled administrator. There
-is no account deletion or role selector. Navigating away clears password fields.
+is no account deletion. Role assignments have their own confirmation and revoke
+existing sessions. Navigating away clears password fields.
 
 Global activity is collapsed on the list. User details filter the latest 100
 installation events to the selected account; this is not an exhaustive per-user
@@ -79,8 +81,8 @@ history. Account events are retained up to the existing 1,000-event bound and
 exclude passwords/session tokens. Accounts remain database rows, separate from
 YAML configuration.
 
-The [authorization design proposal](AUTHORIZATION_DESIGN.md) describes possible
-roles and operation-scoped permissions; it does not describe current enforcement.
+[Role permissions](AUTHORIZATION.md) documents implemented enforcement and
+limits. The [design roadmap](AUTHORIZATION_DESIGN.md) describes later extensions.
 
 Demo mode returns an authenticated demo session and bypasses login. Administrator
 management is explicitly unavailable in both backend and static demo modes.

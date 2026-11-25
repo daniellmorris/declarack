@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import RoleChoices from "./role-choices";
 import AccountActivity from "./account-activity";
 import ConfirmationDialog from "../../components/ui/confirmation-dialog";
 import {
@@ -22,8 +23,12 @@ const validUsername = (value) =>
 const date = (value) =>
   value == null ? "Never" : new Date(value * 1000).toLocaleString();
 
-export default function UsersPage({ api, item, revision }) {
+export default function UsersPage({ api, item, revision, canManage = true }) {
   const creating = item === "~new";
+  const [roleDefinitions, setRoleDefinitions] = useState([]);
+  const [roleIds, setRoleIds] = useState([]);
+  const [rolesReady, setRolesReady] = useState(false);
+  const [roleError, setRoleError] = useState("");
   const [resetOpen, setResetOpen] = useState(false);
   const [data, setData] = useState(null);
   const [activityVersion, setActivityVersion] = useState(0);
@@ -36,6 +41,45 @@ export default function UsersPage({ api, item, revision }) {
   const [message, setMessage] = useState("");
   const selected = data?.users.find((user) => user.id === item);
 
+  const editable =
+    (data?.can_manage ?? canManage) && selected?.manageable !== false;
+  const roleLabel = (ids) =>
+    (ids || ["administrator"])
+      .map(
+        (id) =>
+          roleDefinitions.find((role) => role.id === id)?.label ||
+          (id === "administrator" ? "Administrator" : id),
+      )
+      .join(", ");
+  useEffect(() => {
+    let active = true;
+    setRolesReady(false);
+    setRoleError("");
+    api("v1/roles")
+      .then((result) => {
+        if (!active) return;
+        setRoleDefinitions(result.roles);
+        setRolesReady(true);
+        if (creating)
+          setRoleIds(
+            result.roles.length
+              ? [
+                  (
+                    result.roles.find((r) => r.id === "observer") ||
+                    result.roles.find((r) => !r.protected) ||
+                    result.roles[0]
+                  ).id,
+                ]
+              : [],
+          );
+      })
+      .catch((failure) => {
+        if (active) setRoleError(failure.message);
+      });
+    return () => {
+      active = false;
+    };
+  }, [api, creating, revision]);
   useEffect(() => {
     if (creating) return;
     let active = true;
@@ -44,6 +88,10 @@ export default function UsersPage({ api, item, revision }) {
       .then((result) => {
         if (active) {
           setData(result);
+          if (item)
+            setRoleIds(
+              result.users.find((user) => user.id === item)?.roles || [],
+            );
           setError("");
         }
       })
@@ -60,7 +108,15 @@ export default function UsersPage({ api, item, revision }) {
 
   async function create(event) {
     event.preventDefault();
-    if (busy || !validUsername(username) || !validPassword(password)) return;
+    if (
+      busy ||
+      !canManage ||
+      !rolesReady ||
+      !roleIds.length ||
+      !validUsername(username) ||
+      !validPassword(password)
+    )
+      return;
     setBusy(true);
     setError("");
     setMessage("");
@@ -68,6 +124,7 @@ export default function UsersPage({ api, item, revision }) {
       const { user } = await api("v1/users", "POST", {
         username: username.toLowerCase(),
         password,
+        roles: roleIds,
       });
       setUsername("");
       setPassword("");
@@ -90,15 +147,19 @@ export default function UsersPage({ api, item, revision }) {
       const result = await api(
         pending.kind === "revoke" ? `${path}/revoke-sessions` : path,
         pending.kind === "revoke" ? "POST" : "PATCH",
-        pending.kind === "password"
-          ? { password: resetPassword }
-          : pending.kind === "revoke"
-            ? {}
-            : { disabled: pending.disabled },
+        pending.kind === "roles"
+          ? { roles: pending.roles }
+          : pending.kind === "password"
+            ? { password: resetPassword }
+            : pending.kind === "revoke"
+              ? {}
+              : { disabled: pending.disabled },
       );
       if (
         pending.id === data.current_user_id &&
-        (pending.kind === "password" || pending.kind === "revoke")
+        (pending.kind === "password" ||
+          pending.kind === "revoke" ||
+          pending.kind === "roles")
       ) {
         setResetPassword("");
         setPending(null);
@@ -141,7 +202,7 @@ export default function UsersPage({ api, item, revision }) {
               ? selected?.username || "User details"
               : "Users"}
         </h1>
-        {!item && (
+        {!item && canManage && (
           <Button asChild>
             <a href="#/settings/~users/~new">Create user</a>
           </Button>
@@ -149,9 +210,15 @@ export default function UsersPage({ api, item, revision }) {
       </div>
       <div className="grid gap-4">
         <Alert>
-          All users currently have full installation, credential and workload
-          access. Roles and restricted access are not implemented yet.
+          Roles grant operations on specific targets. Role definitions apply
+          when configuration is activated; account role assignments apply
+          immediately.
         </Alert>
+        {roleError && (
+          <Alert variant="destructive" role="alert">
+            {roleError}
+          </Alert>
+        )}
         {error && (
           <Alert role="alert" variant="destructive">
             {error}
@@ -173,6 +240,7 @@ export default function UsersPage({ api, item, revision }) {
                   <TableHeader>
                     <TableRow>
                       <TableHead>Username</TableHead>
+                      <TableHead>Roles</TableHead>
                       <TableHead>Status</TableHead>
                       <TableHead>Created</TableHead>
                       <TableHead>Last sign in</TableHead>
@@ -195,6 +263,7 @@ export default function UsersPage({ api, item, revision }) {
                             <Badge className="ml-2">You</Badge>
                           )}
                         </TableCell>
+                        <TableCell>{roleLabel(user.roles)}</TableCell>
                         <TableCell>
                           <Badge variant={user.disabled ? "muted" : "active"}>
                             {user.disabled ? "Disabled" : "Active"}
@@ -209,9 +278,13 @@ export default function UsersPage({ api, item, revision }) {
                                 "#/settings/~users/" +
                                 encodeURIComponent(user.id)
                               }
-                              aria-label={"Manage " + user.username}
+                              aria-label={
+                                (user.manageable === false
+                                  ? "View "
+                                  : "Manage ") + user.username
+                              }
                             >
-                              Manage
+                              {user.manageable === false ? "View" : "Manage"}
                             </a>
                           </Button>
                         </TableCell>
@@ -243,7 +316,7 @@ export default function UsersPage({ api, item, revision }) {
               </div>
               <div>
                 <dt>Access</dt>
-                <dd>Administrator</dd>
+                <dd>{roleLabel(selected.roles)}</dd>
               </div>
               <div>
                 <dt>Status</dt>
@@ -262,106 +335,144 @@ export default function UsersPage({ api, item, revision }) {
                 <dd>{date(selected.last_login)}</dd>
               </div>
             </dl>
-            <section className="mt-6 space-y-3 border-t border-border pt-4">
-              <h2>Password</h2>
-              {!resetOpen ? (
-                <Button variant="outline" onClick={() => setResetOpen(true)}>
-                  Reset password
+            {editable && (
+              <section className="mt-6 space-y-3 border-t border-border pt-4">
+                <h2>Roles</h2>
+                <RoleChoices
+                  definitions={roleDefinitions}
+                  value={roleIds}
+                  onChange={setRoleIds}
+                  disabled={busy || !rolesReady}
+                />
+                <Button
+                  disabled={
+                    busy ||
+                    !rolesReady ||
+                    !roleIds.length ||
+                    JSON.stringify(roleIds.slice().sort()) ===
+                      JSON.stringify((selected.roles || []).slice().sort())
+                  }
+                  onClick={() =>
+                    setPending({
+                      id: selected.id,
+                      kind: "roles",
+                      roles: roleIds,
+                      title: `Change roles for ${selected.username}?`,
+                    })
+                  }
+                >
+                  Save roles
                 </Button>
-              ) : (
-                <form
-                  className="editor-form"
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    if (!busy && validPassword(resetPassword))
+              </section>
+            )}
+            {editable && (
+              <section className="mt-6 space-y-3 border-t border-border pt-4">
+                <h2>Password</h2>
+                {!resetOpen ? (
+                  <Button variant="outline" onClick={() => setResetOpen(true)}>
+                    Reset password
+                  </Button>
+                ) : (
+                  <form
+                    className="editor-form"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      if (!busy && validPassword(resetPassword))
+                        setPending({
+                          id: selected.id,
+                          kind: "password",
+                          title: `Reset password for ${selected.username}?`,
+                        });
+                    }}
+                  >
+                    <label>
+                      New password
+                      <Input
+                        type="password"
+                        autoComplete="new-password"
+                        required
+                        minLength={12}
+                        maxLength={1024}
+                        disabled={busy}
+                        value={resetPassword}
+                        onChange={(event) =>
+                          setResetPassword(event.target.value)
+                        }
+                      />
+                    </label>
+                    <p className="text-sm text-muted-foreground">
+                      Use 12–1024 characters.
+                    </p>
+                    <div className="row-actions">
+                      <Button disabled={busy || !validPassword(resetPassword)}>
+                        Reset password
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={busy}
+                        onClick={() => {
+                          setResetOpen(false);
+                          setResetPassword("");
+                        }}
+                      >
+                        Cancel
+                      </Button>
+                    </div>
+                  </form>
+                )}
+              </section>
+            )}
+            {editable && (
+              <section className="mt-6 space-y-3 border-t border-border pt-4">
+                <h2>Access</h2>
+                <p>
+                  Disabling blocks sign-in and signs out existing sessions. The
+                  account and its activity are retained.
+                </p>
+                <div className="row-actions">
+                  <Button
+                    variant={selected.disabled ? "outline" : "destructive"}
+                    disabled={busy || selected.id === data.current_user_id}
+                    onClick={() =>
                       setPending({
                         id: selected.id,
-                        kind: "password",
-                        title: `Reset password for ${selected.username}?`,
-                      });
-                  }}
-                >
-                  <label>
-                    New password
-                    <Input
-                      type="password"
-                      autoComplete="new-password"
-                      required
-                      minLength={12}
-                      maxLength={1024}
-                      disabled={busy}
-                      value={resetPassword}
-                      onChange={(event) => setResetPassword(event.target.value)}
-                    />
-                  </label>
-                  <p className="text-sm text-muted-foreground">
-                    Use 12–1024 characters.
-                  </p>
-                  <div className="row-actions">
-                    <Button disabled={busy || !validPassword(resetPassword)}>
-                      Reset password
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      disabled={busy}
-                      onClick={() => {
-                        setResetOpen(false);
-                        setResetPassword("");
-                      }}
-                    >
-                      Cancel
-                    </Button>
-                  </div>
-                </form>
-              )}
-            </section>
-            <section className="mt-6 space-y-3 border-t border-border pt-4">
-              <h2>Access</h2>
-              <p>
-                Disabling blocks sign-in and signs out existing sessions. The
-                account and its activity are retained.
-              </p>
-              <div className="row-actions">
-                <Button
-                  variant={selected.disabled ? "outline" : "destructive"}
-                  disabled={busy || selected.id === data.current_user_id}
-                  onClick={() =>
-                    setPending({
-                      id: selected.id,
-                      kind: "disabled",
-                      disabled: !selected.disabled,
-                      title: `${selected.disabled ? "Enable" : "Disable"} ${selected.username}?`,
-                    })
-                  }
-                >
-                  {selected.disabled ? "Enable account" : "Disable account"}
-                </Button>
-              </div>
-            </section>
-            <section className="mt-6 space-y-3 border-t border-border pt-4">
-              <h2>Sessions</h2>
-              <p>
-                Sign this user out on every device. They can sign in again if
-                the account remains active.
-              </p>
-              <div className="row-actions">
-                <Button
-                  variant="outline"
-                  disabled={busy}
-                  onClick={() =>
-                    setPending({
-                      id: selected.id,
-                      kind: "revoke",
-                      title: `Revoke sessions for ${selected.username}?`,
-                    })
-                  }
-                >
-                  Sign out all sessions
-                </Button>
-              </div>
-            </section>
-            {selected.id === data.current_user_id && (
+                        kind: "disabled",
+                        disabled: !selected.disabled,
+                        title: `${selected.disabled ? "Enable" : "Disable"} ${selected.username}?`,
+                      })
+                    }
+                  >
+                    {selected.disabled ? "Enable account" : "Disable account"}
+                  </Button>
+                </div>
+              </section>
+            )}
+            {editable && (
+              <section className="mt-6 space-y-3 border-t border-border pt-4">
+                <h2>Sessions</h2>
+                <p>
+                  Sign this user out on every device. They can sign in again if
+                  the account remains active.
+                </p>
+                <div className="row-actions">
+                  <Button
+                    variant="outline"
+                    disabled={busy}
+                    onClick={() =>
+                      setPending({
+                        id: selected.id,
+                        kind: "revoke",
+                        title: `Revoke sessions for ${selected.username}?`,
+                      })
+                    }
+                  >
+                    Sign out all sessions
+                  </Button>
+                </div>
+              </section>
+            )}
+            {editable && selected.id === data.current_user_id && (
               <p className="text-sm text-muted-foreground">
                 You cannot disable your own account. Resetting your password or
                 revoking your sessions will require you to sign in again.
@@ -369,7 +480,10 @@ export default function UsersPage({ api, item, revision }) {
             )}
           </Card>
         )}
-        {creating && (
+        {creating && !canManage && (
+          <Alert>Permission denied for user creation.</Alert>
+        )}
+        {creating && canManage && (
           <Card className="detail-body">
             <form className="editor-form" onSubmit={create}>
               <label>
@@ -404,13 +518,24 @@ export default function UsersPage({ api, item, revision }) {
                 />
               </label>
               <p className="text-sm text-muted-foreground">
-                Use 12–1024 characters. This account will have full
-                administrator access.
+                Use 12–1024 characters. Access is determined by the selected
+                roles.
               </p>
+              {!rolesReady && !roleError && <p role="status">Loading roles…</p>}
+              <RoleChoices
+                definitions={roleDefinitions}
+                value={roleIds}
+                onChange={setRoleIds}
+                disabled={busy || !rolesReady}
+              />
               <div className="row-actions">
                 <Button
                   disabled={
-                    busy || !validUsername(username) || !validPassword(password)
+                    busy ||
+                    !rolesReady ||
+                    !roleIds.length ||
+                    !validUsername(username) ||
+                    !validPassword(password)
                   }
                 >
                   Create user
@@ -456,16 +581,20 @@ export default function UsersPage({ api, item, revision }) {
           onCancel={() => setPending(null)}
         >
           <p>
-            {pending.kind === "password"
-              ? "The current password will be replaced and all sessions for this user will be signed out."
-              : pending.kind === "revoke"
-                ? "All existing sessions for this user will be signed out."
-                : pending.disabled
-                  ? "This user will no longer be able to sign in."
-                  : "This user will regain full access."}
+            {pending.kind === "roles"
+              ? "New roles take effect immediately and existing sessions will be signed out."
+              : pending.kind === "password"
+                ? "The current password will be replaced and all sessions for this user will be signed out."
+                : pending.kind === "revoke"
+                  ? "All existing sessions for this user will be signed out."
+                  : pending.disabled
+                    ? "This user will no longer be able to sign in."
+                    : "This user will regain full access."}
           </p>
           {pending.id === data.current_user_id &&
-            (pending.kind === "password" || pending.kind === "revoke") && (
+            (pending.kind === "password" ||
+              pending.kind === "revoke" ||
+              pending.kind === "roles") && (
               <p className="mt-2 text-sm">
                 You will be signed out immediately.
               </p>

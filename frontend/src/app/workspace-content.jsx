@@ -31,6 +31,8 @@ export default function WorkspaceContent({ view, api, revision, reload }) {
     targetsPage,
     environmentsPage,
     settingsPage,
+    settingsSections,
+    capabilities,
     feature,
     featureId,
     selected,
@@ -42,6 +44,12 @@ export default function WorkspaceContent({ view, api, revision, reload }) {
     settings,
     batches,
   } = view;
+  if (
+    capabilities &&
+    !capabilities.administrator &&
+    (integrationsPage || checksPage || runsPage || batchPage)
+  )
+    return <Alert>Administrator access is required for this page.</Alert>;
   if (integrationsPage) return <IntegrationSetup api={api} reload={reload} />;
   if (customPageRoute)
     return customPage ? (
@@ -115,14 +123,25 @@ export default function WorkspaceContent({ view, api, revision, reload }) {
       />
     );
   if (settingsPage) {
-    const section = featureId?.startsWith("~")
-      ? featureId.slice(1)
-      : "configuration";
+    const section =
+      !featureId && settingsSections
+        ? settingsSections[0]
+        : featureId?.startsWith("~")
+          ? featureId.slice(1)
+          : "configuration";
+    if (settingsSections && !settingsSections.includes(section))
+      return <Alert>Permission denied for this settings section.</Alert>;
     return (
       <>
-        <SettingsNavigation active={section} />
+        <SettingsNavigation active={section} sections={settingsSections} />
         {section === "users" ? (
-          <UsersPage key={item || "list"} {...{ api, item, revision }} />
+          <UsersPage
+            key={item || "list"}
+            {...{ api, item, revision }}
+            canManage={
+              capabilities ? capabilities["system.users.manage"] : true
+            }
+          />
         ) : section === "credentials" ? (
           <CredentialsPage api={api} saved={reload} />
         ) : section === "environments" ? (

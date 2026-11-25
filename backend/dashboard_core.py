@@ -40,6 +40,8 @@ class Dashboard:
                     raise ConfigError(
                         f"{name}: unknown executor {binding.get('executor')}."
                     )
+                if binding.get("execution", "foreground") not in ("foreground", "background"):
+                    raise ConfigError(f"{name}: execution must be foreground or background.")
                 schema = input_schema(binding.get("inputs", {}), name)
                 executor.validate(binding, schema)
         for name, feature in self.features.items():
@@ -224,6 +226,8 @@ class Dashboard:
             )
         if not self.targets:
             raise ConfigError("Configure at least one dashboard target.")
+        from backend.auth.policy import Policy
+        self.policy = Policy(config.get("roles"), self.targets)
         from backend.custom_pages import custom_pages
 
         self.pages = custom_pages(config, self.targets, self.operations, self.features)
@@ -348,6 +352,10 @@ class Dashboard:
         return {"ok": True}
 
     def run(self, target_id, operation, params):
+        from backend.auth.authorization import current_authorization
+        guard = current_authorization.get()
+        if guard:
+            guard(target_id, operation, params)
         if target_id not in self.targets:
             raise OperationError("Unknown target.", 404)
         _, target, _, operations = self.targets[target_id]
@@ -357,8 +365,9 @@ class Dashboard:
         inputs = arguments(binding.get("inputs", {}), params)
         token = CURRENT_TARGET.set(target_id)
         try:
-            return self.registry.executors[binding["executor"]].execute(
-                target, binding, inputs
-            )
+            result = self.registry.executors[binding["executor"]].execute(target, binding, inputs)
+            if guard:
+                guard(target_id, operation, params, result)
+            return result
         finally:
             CURRENT_TARGET.reset(token)

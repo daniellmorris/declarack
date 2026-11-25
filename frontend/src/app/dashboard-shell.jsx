@@ -12,6 +12,8 @@ import WorkspaceContent from "./workspace-content";
 
 export default function DashboardShell({
   targets,
+  settingsSections,
+  capabilities,
   pages = [],
   environments = [],
   batches = [],
@@ -36,9 +38,10 @@ export default function DashboardShell({
     window.addEventListener("hashchange", update);
     return () => window.removeEventListener("hashchange", update);
   }, []);
-  const selected =
-    targets.find((target) => target.id === (targetId || legacyWorkspace)) ||
-    targets[0];
+  const selected = targets.find(
+    (target) => target.id === (targetId || legacyWorkspace),
+  ) ||
+    targets[0] || { id: "", label: "Installation", features: [] };
   const environmentsPage = targetId === "environments" && !item;
   const environmentPageRoute = targetId === "environments" && item === "pages";
   const environmentBatchRoute =
@@ -87,9 +90,9 @@ export default function DashboardShell({
     batchPage ||
     runsPage ||
     integrationsPage;
-  const feature =
-    selected.features.find((feature) => feature.id === featureId) ||
-    selected.features[0];
+  const feature = featureId
+    ? selected.features.find((feature) => feature.id === featureId)
+    : selected.features[0];
   const invalidScope =
     environmentId &&
     routeTarget !== "environments" &&
@@ -122,7 +125,10 @@ export default function DashboardShell({
         <div className="workspace">
           <DashboardHeader
             refreshable={
-              settingsPage && featureId === "~users" && item !== "~new"
+              settingsPage &&
+              (featureId === "~users" ||
+                (!featureId && settingsSections?.[0] === "users")) &&
+              item !== "~new"
             }
             {...{
               environmentPageRoute,
@@ -163,6 +169,8 @@ export default function DashboardShell({
                   targetsPage,
                   environmentsPage,
                   settingsPage,
+                  settingsSections,
+                  capabilities,
                   feature,
                   featureId,
                   selected,

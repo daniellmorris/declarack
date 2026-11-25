@@ -47,7 +47,8 @@ accessed, request the relevant configuration/schema instead of inventing fields.
 | Environments, target grouping and scheduled checks | [docs/ENVIRONMENTS_AND_CHECKS.md](https://github.com/daniellmorris/declarack/blob/main/docs/ENVIRONMENTS_AND_CHECKS.md) |
 | Generic forms, dynamic selectors and workflows | [docs/FRAMEWORK_WORKFLOWS.md](https://github.com/daniellmorris/declarack/blob/main/docs/FRAMEWORK_WORKFLOWS.md) |
 | Git stack sources and registry credentials | [docs/REGISTRIES_AND_GIT_SOURCES.md](https://github.com/daniellmorris/declarack/blob/main/docs/REGISTRIES_AND_GIT_SOURCES.md) |
-| Local administrators, session/CSRF clients and native/proxy TLS | [docs/USERS_AND_TLS.md](https://github.com/daniellmorris/declarack/blob/main/docs/USERS_AND_TLS.md) |
+| Local users, session/CSRF clients and native/proxy TLS | [docs/USERS_AND_TLS.md](https://github.com/daniellmorris/declarack/blob/main/docs/USERS_AND_TLS.md) |
+| Configured roles and operation grants | [docs/AUTHORIZATION.md](https://github.com/daniellmorris/declarack/blob/main/docs/AUTHORIZATION.md) |
 | Database setup and storage migration | [docs/STORAGE.md](https://github.com/daniellmorris/declarack/blob/main/docs/STORAGE.md) |
 | Runnable HTTP API tutorial | [examples/tutorial-api](https://github.com/daniellmorris/declarack/tree/main/examples/tutorial-api) |
 | Built-in capabilities and executor contracts | [backend/adapters](https://github.com/daniellmorris/declarack/tree/main/backend/adapters) |
@@ -75,7 +76,7 @@ real deployment destinations. Stay within the user's requested setup scope.
 - **Deployment/bootstrap:** container mounts, Docker socket, environment variables,
   Docker secrets, selected config path and data-volume persistence.
 - **System YAML:** `targets`, `operations`, `features`, `environments`, `pages`,
-  `checks`, `batches`, `integration_templates` and optional installation `auth`.
+  `checks`, `batches`, `integration_templates`, `roles` and optional installation `auth`.
   At least one target is required.
 - **Application source:** a managed application's Compose YAML and its saved
   stack/project source. This is different from Declarack's own system config.
@@ -180,8 +181,11 @@ when users are empty. Otherwise use `DECLARACK_ADMIN_USERNAME` (default `admin`)
 and either `DECLARACK_PASSWORD_FILE` or `DECLARACK_PASSWORD`. Existing users ignore
 bootstrap secret changes; use Administrators or host recovery to reset passwords.
 Do not emit removed `auth.provider: basic` or `auth.credential`; clients must use
-login cookies and CSRF/action headers. All administrators have full installation
-access. Inline bootstrap values remain in configuration history and exports.
+login cookies and CSRF/action headers. The protected `administrator` role has full installation access. Configure other
+roles with explicit operation IDs and target IDs, activate configuration, then
+assign those role IDs through Settings → Users. Assignments live in the account
+database; role changes revoke sessions. Installation APIs outside the documented
+user permissions and background/bulk execution remain Administrator-only. Inline bootstrap values remain in configuration history and exports.
 Native TLS is configured through deployment environment variables, not YAML;
 persist generated `/data/tls` files even with PostgreSQL and configure explicit
 proxy trust for HTTPS termination. There is no ACME or automatic renewal.

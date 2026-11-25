@@ -14,7 +14,7 @@ export function SessionControls() {
   if (!session || session.demo) return null;
   return (
     <div className="flex shrink-0 items-center gap-2 text-sm">
-      <span className="hidden md:inline" title="Signed-in administrator">
+      <span className="hidden md:inline" title="Signed-in user">
         {session.user.username}
       </span>
       <Button
