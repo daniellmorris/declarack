@@ -13,6 +13,12 @@ class SwarmWorkflows:
 
     def swarm_feature(self, target, operation, values):
         with self.context.use_target(target):
+            if operation in ("tasks.list", "tasks.inspect"):
+                from backend.adapters.swarm.inventory import task_inventory
+                call = demo_docker if self.context.demo else self.client.request
+                if not self.context.demo:
+                    self.client.manager()
+                return task_inventory(call, values.get("id"))
             if operation == "overview":
                 if self.context.demo:
                     services, nodes, tasks = (

@@ -68,3 +68,41 @@ def stack_resources(call, name):
                                 'driver': item.get('Driver'), 'scope': item.get('Scope')})
         result[kind] = entries
     return result
+
+
+def task_inventory(call, identifier=None):
+    """Join task attempts with manager-known service and node context in batches."""
+    from backend.api_support import ApiError
+    from backend.compatibility import is_worker
+    from backend.errors import OperationError
+
+    tasks = [call('/tasks/' + identifier)] if identifier else call('/tasks')
+    warnings = []
+    unavailable = set()
+
+    def lookup(path):
+        try:
+            return call(path)
+        except (ApiError, OperationError, OSError) as error:
+            unavailable.add(path)
+            warnings.append('Could not resolve ' + path.strip('/') + ': ' + str(error))
+            return []
+
+    services = {s['ID']: s for s in lookup('/services?status=true')}
+    nodes = {n['ID']: n for n in lookup('/nodes')}
+    result = []
+    for task in tasks:
+        service = services.get(task.get('ServiceID'), {})
+        spec = service.get('Spec', {})
+        container = task.get('Spec', {}).get('ContainerSpec', {})
+        if not identifier and (is_worker(spec.get('Labels')) or is_worker(container.get('Labels'))):
+            continue
+        service_id, node_id = task.get('ServiceID'), task.get('NodeID')
+        service_name = spec.get('Name') or (('Unresolved service · ' if '/services?status=true' in unavailable else 'Removed service · ') + service_id[:12] if service_id else 'Unknown service')
+        node_name = nodes.get(node_id, {}).get('Description', {}).get('Hostname') or (('Unresolved node · ' if '/nodes' in unavailable else 'Removed node · ') + node_id[:12] if node_id else 'Unassigned')
+        slot = str(task['Slot']) if task.get('Slot') else node_name
+        result.append({**task, 'ServiceName': service_name, 'NodeName': node_name,
+                       'TaskName': service_name + ' · ' + slot + ' · ' + task['ID'][:8],
+                       'Image': container.get('Image') or spec.get('TaskTemplate', {}).get('ContainerSpec', {}).get('Image'),
+                       'ContextWarnings': warnings})
+    return result[0] if identifier else result

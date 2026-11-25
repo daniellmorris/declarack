@@ -40,14 +40,8 @@ operations:
   swarm.tasks.list:
     bindings:
       docker_swarm:
-        executor: docker.request
-        path: /tasks
-        fields: &id002
-        - ID
-        - ServiceID
-        - NodeID
-        - Status
-        - DesiredState
+        executor: swarm.workflow
+        handler: tasks.list
   host.metrics:
     on_demand: true
     bindings:
@@ -129,9 +123,8 @@ operations:
   swarm.tasks.inspect:
     bindings:
       docker_swarm:
-        executor: docker.request
-        path: /tasks/{id}
-        fields: *id002
+        executor: swarm.workflow
+        handler: tasks.inspect
         inputs:
           id:
             type: string

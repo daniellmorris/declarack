@@ -267,3 +267,15 @@ Manager-engine lifecycle actions are confirmed and refreshed in place; use servi
 actions for durable Swarm workload changes. Non-confirmation row forms stay beneath
 their resource, while destructive confirmations remain modal. See the
 [scope and placement contract](CONFIGURATION.md#inventory-scope-and-action-placement).
+
+## Task identity and relationships
+
+Task lists and details resolve service names and node hostnames through batched
+manager lookups. They show the task attempt, slot, image, container identity and
+state; full IDs remain available in details and optional columns. Removed services
+or nodes are labeled explicitly, and unavailable name lookups retain the task
+with a context warning. Declarack helper tasks are excluded from the list.
+**Inspect container** reads from the owning node through a short-lived job; an
+old task can reference a container Docker has already removed. This action may
+report unavailable rather than return container data. Task JSON inspection
+continues to return the original manager task response.

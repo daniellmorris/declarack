@@ -240,3 +240,14 @@ test("subpath worker intercepts only its own API and leaves docs and other sites
     "v1/targets",
   );
 });
+
+test("task views identify service attempts and nodes instead of displaying only IDs", async () => {
+  const state = initialState();
+  const tasks = await run(state, "swarm_a", "swarm.tasks.list");
+  assert.ok(tasks.length);
+  assert.ok(tasks[0].TaskName.includes(tasks[0].ServiceName));
+  assert.ok(tasks[0].NodeName);
+  assert.ok(tasks[0].Image);
+  const detail = await run(state, "swarm_a", "swarm.tasks.inspect", { id: tasks[0].ID });
+  assert.equal(detail.TaskName, tasks[0].TaskName);
+});

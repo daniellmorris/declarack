@@ -40,6 +40,43 @@ export function operation(state, targetId, name, input) {
       fail(`Invalid choice: ${key}`);
   }
   const r = (state.resources[targetId] ||= resourceSeed(targetId));
+  if (["swarm.tasks.list", "swarm.tasks.inspect"].includes(name)) {
+    const rows = (
+      name.endsWith("inspect")
+        ? r.tasks.filter((task) => task.ID === input.id)
+        : r.tasks
+    ).map((task) => {
+      const service = r.services.find(
+        (service) => service.ID === task.ServiceID,
+      );
+      const node = r.nodes.find((node) => node.ID === task.NodeID);
+      const ServiceName =
+        service?.Spec.Name ||
+        "Removed service · " + (task.ServiceID || "").slice(0, 12);
+      const NodeName =
+        node?.Description.Hostname ||
+        (task.NodeID
+          ? "Removed node · " + task.NodeID.slice(0, 12)
+          : "Unassigned");
+      return {
+        ...clone(task),
+        ServiceName,
+        NodeName,
+        TaskName:
+          ServiceName +
+          " · " +
+          (task.Slot || NodeName) +
+          " · " +
+          task.ID.slice(0, 8),
+        Image:
+          task.Spec?.ContainerSpec?.Image ||
+          service?.Spec.TaskTemplate?.ContainerSpec?.Image,
+        ContextWarnings: [],
+      };
+    });
+    if (name.endsWith("inspect") && !rows.length) fail("Task not found.", 404);
+    return name.endsWith("inspect") ? rows[0] : rows;
+  }
   if (name === "prometheus.targets.read")
     return {
       status: "success",

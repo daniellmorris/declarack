@@ -61,3 +61,32 @@ class SwarmInventory(unittest.TestCase):
         self.assertIn('stacks.resources', allowed)
         self.assertIn('swarm.services.containers', allowed)
         self.assertNotIn('swarm.services.remove', allowed)
+
+    def test_task_context_resolves_names_and_preserves_historical_identity(self):
+        from backend.adapters.swarm.inventory import task_inventory
+        self.task['Slot'] = 2
+        self.responses['/tasks/' + self.task['ID']] = self.task
+        result = task_inventory(self.responses.__getitem__)
+        self.assertEqual(result[0]['ServiceName'], 'app_web')
+        self.assertEqual(result[0]['NodeName'], 'worker-1')
+        self.assertIn('app_web · 2', result[0]['TaskName'])
+        self.assertEqual(task_inventory(self.responses.__getitem__, self.task['ID'])['ID'], self.task['ID'])
+        self.responses['/services?status=true'] = []
+        self.responses['/nodes'] = []
+        result = task_inventory(self.responses.__getitem__)[0]
+        self.assertIn('Removed service', result['ServiceName'])
+        self.assertIn('Removed node', result['NodeName'])
+        self.assertEqual(result['Status']['ContainerStatus']['ContainerID'], 'c' * 64)
+
+    def test_task_context_keeps_tasks_when_name_lookup_fails(self):
+        from backend.adapters.swarm.inventory import task_inventory
+        def call(path):
+            if path == '/nodes': raise OperationError('Temporarily unavailable', 503)
+            return self.responses[path]
+        result = task_inventory(call)[0]
+        self.assertEqual(result['ServiceName'], 'app_web')
+        self.assertIn('Unresolved node', result['NodeName'])
+        self.assertTrue(result['ContextWarnings'])
+        helper = {**self.task, 'Spec': {'ContainerSpec': {'Labels': {'io.declarack.worker-job': '1'}}}}
+        self.responses['/tasks'] = [helper]
+        self.assertEqual(task_inventory(self.responses.__getitem__), [])

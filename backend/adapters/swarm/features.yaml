@@ -534,20 +534,31 @@ features:
   tasks:
     icon: checklist
     title: Tasks
+    description: Each row is a task attempt. Repeated service slots are replacement history; the node and container belong to that attempt.
     operation: swarm.tasks.list
     rows: $
     columns:
     - &id005
       label: Task
-      value: ID
+      value: TaskName
       truncate: true
     - &id006
       label: Service
-      value: ServiceID
+      value: ServiceName
+      optional: true
       truncate: true
     - &id007
       label: Node
-      value: NodeID
+      value: NodeName
+      truncate: true
+    - label: Image
+      value: Image
+      truncate: true
+    - label: Container
+      value: 'Status.ContainerStatus.ContainerID ? $substring(Status.ContainerStatus.ContainerID, 0, 12) : "Not created"'
+    - label: Task ID
+      value: ID
+      optional: true
       truncate: true
     - &id008
       label: State
@@ -581,15 +592,35 @@ features:
       operation: swarm.tasks.inspect
       row_id: ID
       input: id
-      title: ID
+      title: TaskName
       fields:
       - *id005
       - *id006
       - *id007
       - *id008
       - *id009
-      - label: Details
+      - label: Image
+        value: Image
+      - label: Container ID
+        value: Status.ContainerStatus.ContainerID
+      - label: Slot
+        value: Slot
+      - label: Message
+        value: Status.Message
+      - label: Error
         value: Status.Err
+      - label: Exit code
+        value: Status.ContainerStatus.ExitCode
+      - label: Updated
+        value: Status.Timestamp
+      - label: Task ID
+        value: ID
+      - label: Service ID
+        value: ServiceID
+      - label: Node ID
+        value: NodeID
+      - label: Context lookup warnings
+        value: ContextWarnings
     group: Swarm
     actions:
     - label: Inspect JSON
@@ -611,6 +642,25 @@ features:
       detail: true
       immediate: true
       output: json
+    - label: Inspect container
+      operation: containers.node.raw
+      icon: json
+      help: Inspect the actual container on its owning node. Historical containers may no longer exist.
+      row: {id: Status.ContainerStatus.ContainerID, node_id: NodeID}
+      enabled_when: $boolean(Status.ContainerStatus.ContainerID) and $boolean(NodeID)
+      immediate: true
+      output: json
+      presentation: {placement: row, viewer: json}
+    - label: Inspect container
+      operation: containers.node.raw
+      icon: json
+      help: Inspect the actual container on its owning node. Historical containers may no longer exist.
+      row: {id: Status.ContainerStatus.ContainerID, node_id: NodeID}
+      enabled_when: $boolean(Status.ContainerStatus.ContainerID) and $boolean(NodeID)
+      immediate: true
+      output: json
+      presentation: {placement: page, viewer: json}
+      detail: true
     - label: Open node terminal
       operation: swarm.tasks.terminal.open
       icon: terminal
