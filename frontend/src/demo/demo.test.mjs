@@ -248,6 +248,8 @@ test("task views identify service attempts and nodes instead of displaying only 
   assert.ok(tasks[0].TaskName.includes(tasks[0].ServiceName));
   assert.ok(tasks[0].NodeName);
   assert.ok(tasks[0].Image);
-  const detail = await run(state, "swarm_a", "swarm.tasks.inspect", { id: tasks[0].ID });
+  const detail = await run(state, "swarm_a", "swarm.tasks.inspect", {
+    id: tasks[0].ID,
+  });
   assert.equal(detail.TaskName, tasks[0].TaskName);
 });
