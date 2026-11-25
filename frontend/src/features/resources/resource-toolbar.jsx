@@ -7,6 +7,7 @@ import {
 } from "../../components/ui/table-tools";
 
 import ActionLabel from "../../components/ui/action-label";
+import ConfiguredActionButton from "../../components/ui/configured-action-button";
 import { Search } from "lucide-react";
 import { Button, Input, Select } from "../../components/ui/primitives";
 import { at } from "../../lib/view-values.mjs";
@@ -174,19 +175,17 @@ export default function ResourceToolbar({
             : !action.row && !action.detail,
         )
         .map((action) => (
-          <Button
+          <ConfiguredActionButton
+            action={action}
+            entry={details ? result : undefined}
             key={action.operation}
             disabled={
               busy ||
               (details && !result) ||
               (action.immediate && !details && selector && !selection)
             }
-            title={action.help || action.confirmation || action.label}
-            variant={action.variant}
             onClick={() => activate(action, details ? result : undefined)}
-          >
-            <ActionLabel action={action} />
-          </Button>
+          />
         ))}
     </div>
   );

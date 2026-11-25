@@ -340,6 +340,96 @@ features:
       row:
         id: Id
       detail: true
+    - label: Start container
+      operation: containers.start
+      row:
+        id: Id
+      confirmation: Start this container?
+      icon: play
+      help: Start this container?
+      enabled_when: State.Status = "exited" or State.Status = "created"
+      detail: true
+    - label: Stop container
+      operation: containers.stop
+      row:
+        id: Id
+      confirmation: Stop this container? Applications may become unavailable.
+      icon: stop
+      help: Stop this container? Applications may become unavailable.
+      enabled_when: State.Status = "running"
+      detail: true
+    - label: Restart container
+      operation: containers.restart
+      row:
+        id: Id
+      confirmation: Restart this container? Applications will be briefly interrupted.
+      icon: restart
+      help: Restart this container? Applications will be briefly interrupted.
+      enabled_when: State.Status = "running"
+      detail: true
+    - label: Remove container
+      operation: containers.remove
+      row:
+        id: Id
+      confirmation: Remove this stopped container? Its writable layer will be deleted; volumes are retained.
+      icon: trash
+      help: Remove this stopped container? Its writable layer will be deleted; volumes are retained.
+      variant: destructive
+      enabled_when: State.Status != "running" and State.Status != "paused"
+      detail: true
+      back: true
+    - label: Pause container
+      operation: containers.pause
+      icon: pause
+      help: Suspend all container processes without stopping them.
+      row:
+        id: Id
+      confirmation: Suspend all container processes without stopping them.
+      enabled_when: State.Status = "running"
+      detail: true
+    - label: Resume container
+      operation: containers.unpause
+      icon: play
+      help: Resume a paused container.
+      row:
+        id: Id
+      confirmation: Resume a paused container.
+      enabled_when: State.Status = "paused"
+      detail: true
+    - label: Rename container
+      operation: containers.rename
+      icon: edit
+      help: Change the Docker container name.
+      row:
+        id: Id
+      confirmation: Change the Docker container name.
+      detail: true
+    - label: Container stats
+      immediate: true
+      presentation:
+        placement: page
+        viewer: structured
+      operation: containers.stats
+      icon: activity
+      help: Collect one CPU, memory, network and process snapshot.
+      row:
+        id: Id
+      output: $
+      detail: true
+    - label: Open terminal
+      operation: containers.terminal.open
+      icon: terminal
+      help: Open an interactive shell in this engine-local container. The shell must exist in its image.
+      row:
+        id: Id
+      terminal:
+        description: Choose a shell installed in the container. Leave user blank to use its configured user.
+        read: containers.terminal.read
+        write: containers.terminal.write
+        resize: containers.terminal.resize
+        close: containers.terminal.close
+      enabled_when: State.Status = "running"
+      detail: true
     group: Engine
     workflow:
       create_only: true

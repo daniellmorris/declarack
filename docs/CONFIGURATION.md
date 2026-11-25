@@ -624,7 +624,7 @@ view instead of its list location. Without `row` or `detail`, it is a page-level
 | `presentation: {placement: row, viewer: json}` | Inline result beneath the originating row; also supports `page`/`dialog` and `structured`/`text` |
 | `result: replace` | Replace displayed inventory with action result |
 | `back` | Return to the list after a detail action |
-| `enabled_when` | JSONata against a list row to enable/disable its action |
+| `enabled_when` | JSONata against a list row or detail response to enable/disable its action |
 | `disabled` | Direct row key whose truthy/nonempty value disables the row action |
 | `requires` | Dotted result path required for showing a detail action |
 | `hidden` | Hide action from ordinary controls (for supporting operations) |
@@ -1125,3 +1125,17 @@ See [integration templates and dynamic form options](TEMPLATES_AND_DYNAMIC_FORMS
 ## Generic resource capabilities
 
 See [resource selectors, terminal sessions, file trees and input constraints](GENERIC_CAPABILITIES.md) for their schemas, adapter responsibilities and pre-release migration notes.
+
+### Container detail actions
+
+The built-in local-container detail page includes start, stop, restart, remove,
+pause/resume, rename, terminal, metrics, logs and JSON inspection. Lifecycle
+actions retain their confirmation dialogs. Removal returns to inventory and
+retains volumes; stop the container first. “Restart” restarts the same container;
+it does not reset its files or recreate it. In Swarm, these are manager-engine
+local containers, not cluster-wide task management.
+
+Detail actions use `detail: true` with the same operation and row-input mapping
+as inventory actions. Their `enabled_when` expression receives the inspect
+response (for Docker, `State.Status`), whereas inventory actions receive the list
+row (`State`). Unavailable or invalid conditions disable the button.
