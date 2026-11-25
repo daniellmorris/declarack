@@ -23,7 +23,7 @@ export default function DashboardChart({
   const state = dependencyState(definition.sources, context.sources);
   useEffect(() => {
     let active = true;
-    setData(null);
+    if (state !== "ready") setData(null);
     setError("");
     if (state === "ready")
       chartData(definition, context, evaluate)

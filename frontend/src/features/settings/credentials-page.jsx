@@ -167,7 +167,7 @@ export default function CredentialsPage({ api, saved }) {
       <div className="page-head">
         <h1>Credentials</h1>
         <a className="view-link" href="#/settings">
-          Configuration & history
+          Configuration
         </a>
       </div>
       <p className="mb-4 text-muted-foreground">

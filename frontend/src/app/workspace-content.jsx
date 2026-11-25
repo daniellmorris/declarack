@@ -13,6 +13,7 @@ import { useWorkspaceLink } from "./workspace-navigation";
 import ResourcePage from "../features/resources/resource-page";
 import CredentialsPage from "../features/settings/credentials-page";
 import EnvironmentEditor from "../features/settings/environment-editor";
+import SettingsNavigation from "../features/settings/settings-navigation";
 import SettingsPage from "../features/settings/settings-page";
 import EnvironmentGroups from "../features/environments/environment-groups";
 
@@ -113,20 +114,31 @@ export default function WorkspaceContent({ view, api, revision, reload }) {
         }}
       />
     );
-  if (settingsPage && featureId === "~users") return <UsersPage api={api} />;
-  if (settingsPage && featureId === "~credentials")
-    return <CredentialsPage api={api} saved={reload} />;
-  if (settingsPage && featureId === "~environments")
-    return <EnvironmentEditor api={api} saved={reload} />;
-  if (settingsPage)
+  if (settingsPage) {
+    const section = featureId?.startsWith("~")
+      ? featureId.slice(1)
+      : "configuration";
     return (
-      <SettingsPage
-        key={featureId || "merged"}
-        initialPath={featureId}
-        api={api}
-        saved={reload}
-      />
+      <>
+        <SettingsNavigation active={section} />
+        {section === "users" ? (
+          <UsersPage api={api} />
+        ) : section === "credentials" ? (
+          <CredentialsPage api={api} saved={reload} />
+        ) : section === "environments" ? (
+          <EnvironmentEditor api={api} saved={reload} />
+        ) : (
+          <SettingsPage
+            key={section === "history" ? "merged" : featureId || "merged"}
+            initialPath={section === "history" ? undefined : featureId}
+            historyOpen={section === "history"}
+            api={api}
+            saved={reload}
+          />
+        )}
+      </>
     );
+  }
   if (feature)
     return (
       <ResourcePage

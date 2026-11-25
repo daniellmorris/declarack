@@ -20,12 +20,16 @@ import {
   Textarea,
 } from "../../components/ui/primitives";
 
-export default function SettingsPage({ api, saved, initialPath }) {
+export default function SettingsPage({
+  api,
+  saved,
+  initialPath,
+  historyOpen = false,
+}) {
   const [config, setConfig] = useState(null);
   const [review, setReview] = useState(null);
   const [reviewBody, setReviewBody] = useState(null);
   const [historyVersion, setHistoryVersion] = useState(0);
-  const [historyOpen, setHistoryOpen] = useState(false);
   const [snippetsOpen, setSnippetsOpen] = useState(false);
   const [content, setContent] = useState("");
   const [testResults, setTestResults] = useState(null);
@@ -222,32 +226,59 @@ export default function SettingsPage({ api, saved, initialPath }) {
   return (
     <>
       <div className="page-head">
-        <h1>Settings</h1>
+        <h1>{historyOpen ? "Revision history" : "Configuration"}</h1>
       </div>
-      <Card className="detail-body">
+      {historyOpen && config?.directory && (
+        <label className="mb-4 block">
+          Source file
+          <Select
+            value={sourceFile}
+            onChange={(event) => {
+              setSourceFile(event.target.value);
+              setSourceContent(
+                config.files.find((file) => file.path === event.target.value)
+                  ?.yaml || "",
+              );
+            }}
+          >
+            <option value="">Choose a source file…</option>
+            {config.files.map((file) => (
+              <option key={file.path} value={file.path}>
+                {file.path}
+              </option>
+            ))}
+          </Select>
+        </label>
+      )}
+      {historyOpen && config && (
+        <ConfigurationHistory
+          api={api}
+          path={revisionPath || (!config.directory ? "__single__" : "")}
+          disabled={
+            busy ||
+            dirty ||
+            Boolean(newFile) ||
+            Boolean(review) ||
+            (!config.editable && !config.writable)
+          }
+          refresh={historyVersion}
+          onDraft={(draft) => {
+            if (config.directory) setSourceContent(draft.yaml);
+            else setContent(draft.yaml);
+            setReview(null);
+            setStatus({ message: draft.message });
+            window.location.hash = "#/settings";
+          }}
+        />
+      )}
+      <Card className={`detail-body ${historyOpen ? "hidden" : ""}`}>
         <div className="row-actions">
-          <Button variant="outline" asChild>
-            <a href="#/settings/~users">Administrators</a>
-          </Button>
-          <Button variant="outline" asChild>
-            <a href="#/settings/~credentials">Credentials</a>
-          </Button>
-          <Button variant="outline" asChild>
-            <a href="#/settings/~environments">Home & environments</a>
-          </Button>
           <Button
             variant="outline"
             aria-expanded={snippetsOpen}
             onClick={() => setSnippetsOpen((value) => !value)}
           >
             Example snippets
-          </Button>
-          <Button
-            variant="outline"
-            disabled={busy}
-            onClick={() => setHistoryOpen((value) => !value)}
-          >
-            Revision history
           </Button>
           <Button asChild variant="outline">
             <a href="#/~integrations">Add integration</a>
@@ -491,26 +522,6 @@ export default function SettingsPage({ api, saved, initialPath }) {
             onCancel={() => {
               setReview(null);
               setReviewBody(null);
-            }}
-          />
-        )}
-        {historyOpen && config && (
-          <ConfigurationHistory
-            api={api}
-            path={revisionPath || (!config.directory ? "__single__" : "")}
-            disabled={
-              busy ||
-              dirty ||
-              Boolean(newFile) ||
-              Boolean(review) ||
-              (!config.editable && !config.writable)
-            }
-            refresh={historyVersion}
-            onDraft={(draft) => {
-              if (config.directory) setSourceContent(draft.yaml);
-              else setContent(draft.yaml);
-              setReview(null);
-              setStatus({ message: draft.message });
             }}
           />
         )}

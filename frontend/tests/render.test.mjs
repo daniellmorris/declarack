@@ -21,7 +21,7 @@ test('target resource view composes sidebar, toolbar and explicit navigation',()
 });
 test('environment and settings routes render their own feature modules',()=>{
  assert.match(render('#/environments'),/Production/);
- const settings=render('#/settings');assert.match(settings,/>Settings<\/h1>/);assert.match(settings,/Read source files/);
+ const settings=render('#/settings');assert.match(settings,/>Configuration<\/h1>/);assert.match(settings,/Read source files/);
 });
 test('workflow view composes field editor and title without collecting inventory',()=>{
  const configured={...feature,workflow:{create_label:'Create item',fields:[{key:'name',label:'Name'}],actions:[],defaults:{}}};
@@ -80,7 +80,7 @@ test('database configuration panel distinguishes saved and active revisions',asy
 test('credentials have a dedicated installation settings page',()=>{
  const html=render('#/settings/~credentials');
  assert.match(html,/>Credentials<\/h1>/);
- assert.match(html,/Configuration &amp; history/);
+ assert.match(html,/Configuration/);
  assert.match(html,/Create reusable profiles/);
 });
 

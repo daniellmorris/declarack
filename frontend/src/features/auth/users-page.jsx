@@ -41,7 +41,7 @@ export default function UsersPage({ api }) {
     try {
       setData(await api("v1/users"));
     } catch (failure) {
-      setError(failure.message || "Unable to load administrators.");
+      setError(failure.message || "Unable to load users.");
     } finally {
       setBusy(false);
     }
@@ -54,8 +54,7 @@ export default function UsersPage({ api }) {
         if (active) setData(result);
       })
       .catch((failure) => {
-        if (active)
-          setError(failure.message || "Unable to load administrators.");
+        if (active) setError(failure.message || "Unable to load users.");
       })
       .finally(() => {
         if (active) setBusy(false);
@@ -84,10 +83,10 @@ export default function UsersPage({ api }) {
       setPassword("");
       setResetPassword("");
       setSelectedId(user.id);
-      setMessage("Administrator created.");
+      setMessage("User created.");
       setActivityVersion((value) => value + 1);
     } catch (failure) {
-      setError(failure.message || "Unable to create administrator.");
+      setError(failure.message || "Unable to create user.");
     } finally {
       setBusy(false);
     }
@@ -127,10 +126,10 @@ export default function UsersPage({ api }) {
         }));
       setResetPassword("");
       setPending(null);
-      setMessage("Administrator updated.");
+      setMessage("User updated.");
       setActivityVersion((value) => value + 1);
     } catch (failure) {
-      setError(failure.message || "Unable to update administrator.");
+      setError(failure.message || "Unable to update user.");
       setPending(null);
       setResetPassword("");
     } finally {
@@ -141,14 +140,14 @@ export default function UsersPage({ api }) {
   return (
     <>
       <div className="page-head">
-        <h1>Administrators</h1>
+        <h1>Users</h1>
         <Button asChild variant="outline">
-          <a href="#/settings">Configuration &amp; history</a>
+          <a href="#/settings">Configuration</a>
         </Button>
       </div>
       <div className="grid gap-4">
         <Alert>
-          All administrators have full installation, credential and workload
+          All users currently have full installation, credential and workload
           access. Accounts are stored in the database separately from YAML
           configuration. Usernames cannot be changed.
         </Alert>
@@ -160,7 +159,7 @@ export default function UsersPage({ api }) {
         {message && <Alert>{message}</Alert>}
         <Card className="detail-body">
           <div className="row-actions">
-            <h2>Administrator accounts</h2>
+            <h2>User accounts</h2>
             <Button variant="outline" disabled={busy} onClick={load}>
               Refresh
             </Button>
@@ -168,12 +167,12 @@ export default function UsersPage({ api }) {
           {!data ? (
             <Alert>
               {busy
-                ? "Loading administrators…"
-                : "Administrator list unavailable. Retry with Refresh."}
+                ? "Loading users…"
+                : "User list unavailable. Retry with Refresh."}
             </Alert>
           ) : (
             <>
-              <Table aria-label="Administrators">
+              <Table aria-label="Users">
                 <TableHeader>
                   <TableRow>
                     <TableHead>Username</TableHead>
@@ -215,9 +214,7 @@ export default function UsersPage({ api }) {
                   ))}
                 </TableBody>
               </Table>
-              {data.users.length === 0 && (
-                <Alert>No administrators found.</Alert>
-              )}
+              {data.users.length === 0 && <Alert>No users found.</Alert>}
             </>
           )}
         </Card>
@@ -306,7 +303,7 @@ export default function UsersPage({ api }) {
         )}
         {data && (
           <Card className="detail-body">
-            <h2>Create administrator</h2>
+            <h2>Create user</h2>
             <form className="editor-form" onSubmit={create}>
               <label>
                 Username
@@ -348,7 +345,7 @@ export default function UsersPage({ api }) {
                   busy || !validUsername(username) || !validPassword(password)
                 }
               >
-                Create administrator
+                Create user
               </Button>
             </form>
           </Card>
@@ -369,12 +366,12 @@ export default function UsersPage({ api }) {
         >
           <p>
             {pending.kind === "password"
-              ? "The current password will be replaced and all sessions for this administrator will be signed out."
+              ? "The current password will be replaced and all sessions for this user will be signed out."
               : pending.kind === "revoke"
-                ? "All existing sessions for this administrator will be signed out."
+                ? "All existing sessions for this user will be signed out."
                 : pending.disabled
-                  ? "This administrator will no longer be able to sign in."
-                  : "This administrator will regain full access."}
+                  ? "This user will no longer be able to sign in."
+                  : "This user will regain full access."}
           </p>
           {pending.id === data.current_user_id &&
             (pending.kind === "password" || pending.kind === "revoke") && (

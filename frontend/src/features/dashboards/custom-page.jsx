@@ -99,7 +99,6 @@ function PagePanel({ definition, context, evaluate, display, link }) {
   const state = dependencyState(definition.sources, context.sources);
   useEffect(() => {
     let active = true;
-    setRows([]);
     setError("");
     if (state !== "ready")
       return () => {
@@ -288,7 +287,13 @@ export default function CustomPage({
       selected,
       signal: controller.signal,
       update: (name, value) =>
-        setSources((previous) => ({ ...previous, [name]: value })),
+        setSources((previous) => ({
+          ...previous,
+          [name]:
+            value.state === "loading" && previous[name]?.state === "ready"
+              ? { ...previous[name], refreshing: true }
+              : value,
+        })),
     }).finally(() => controllers.current.delete(controller));
   }
   useEffect(() => {
@@ -298,9 +303,9 @@ export default function CustomPage({
       Object.fromEntries(
         Object.entries(definition.sources).map(([name, source]) => [
           name,
-          source.manual &&
           sameDefinition &&
-          ["ready", "error"].includes(previous[name]?.state)
+          (previous[name]?.state === "ready" ||
+            (source.manual && previous[name]?.state === "error"))
             ? previous[name]
             : { state: source.manual ? "idle" : "loading" },
         ]),
@@ -335,7 +340,6 @@ export default function CustomPage({
       ),
     ),
   );
-
   return (
     <>
       <div className="page-head">
