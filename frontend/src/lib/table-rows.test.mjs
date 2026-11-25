@@ -16,7 +16,9 @@ test("all table views share cell, sort, filter, tone, link and eligibility mappi
       },
     ],
     filters: [{ key: "state", value: "state" }],
-    actions: [{ enabled_when: 'state = "ready"' }],
+    actions: [
+      { enabled_when: 'state = "ready"', visible_when: 'state = "ready"' },
+    ],
   };
   const rows = await mapTableRows(
     definition,
@@ -46,6 +48,10 @@ test("all table views share cell, sort, filter, tone, link and eligibility mappi
   );
   assert.deepEqual(
     rows.map((row) => row.linkEnabled),
+    [[true], [false]],
+  );
+  assert.deepEqual(
+    rows.map((row) => row.visible),
     [[true], [false]],
   );
   assert.deepEqual(

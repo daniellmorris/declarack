@@ -217,3 +217,13 @@ supersedes the missing-registry and tag-only rows above for these scopes.
 Registry browsing/push, standalone Git Compose sources, automatic GitOps,
 webhooks and repository bind-mount provisioning remain gaps. See
 [setup and persistence](REGISTRIES_AND_GIT_SOURCES.md).
+
+## Inventory scope update
+
+Containers and networks now use node-local Swarm jobs for selected/all-node
+inventory, with node-qualified identities and partial failure reporting. Worker
+inspection and running task terminals are available directly from container rows.
+Direct worker lifecycle/network mutation is still not covered: those actions use
+the connected manager engine, with service actions governing desired task state.
+This expands inventory coverage without implying that every Docker action is
+cluster-wide. See [the scope contract](CONFIGURATION.md#inventory-scope-and-action-placement).

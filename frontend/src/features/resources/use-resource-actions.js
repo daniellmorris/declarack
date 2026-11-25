@@ -1,5 +1,5 @@
 import { useReducer, useRef, useState } from "react";
-import { at } from "../../lib/view-values.mjs";
+import { at, display } from "../../lib/view-values.mjs";
 import { useWorkspaceLink } from "../../app/workspace-navigation";
 import {
   actionOutputReducer,
@@ -121,7 +121,7 @@ export default function useResourceActions({
     }
   }
   const actions = (feature.actions || []).filter((action) => !action.hidden);
-  const activate = (action, entry) => {
+  const activate = (action, entry, resourceLabel) => {
     if (bulkBusy) return;
     setError("");
     const inputs = Object.fromEntries(
@@ -138,9 +138,33 @@ export default function useResourceActions({
         prefix + JSON.stringify(inputs),
       );
     } else if (action.immediate) {
-      executeAction(action, { ...selectionInputs, ...inputs }, entry);
+      const candidates = { ...selectionInputs, ...inputs };
+      executeAction(
+        action,
+        Object.fromEntries(
+          Object.keys(action.inputs || {})
+            .filter((key) => candidates[key] !== undefined)
+            .map((key) => [key, candidates[key]]),
+        ),
+        entry,
+      );
     } else {
-      setPending({ action, entry });
+      setPending({
+        action,
+        entry,
+        resourceLabel: entry
+          ? resourceLabel && resourceLabel !== "—"
+            ? resourceLabel
+            : display(
+                at(
+                  entry,
+                  feature.details?.title ||
+                    feature.details?.row_id ||
+                    feature.selection_key,
+                ),
+              )
+          : undefined,
+      });
     }
   };
 

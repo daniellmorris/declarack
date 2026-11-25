@@ -119,6 +119,15 @@ def metrics(local=False):
 
 
 def run(operation, name, docker):
+    if operation in ("containers", "networks"):
+        from backend.compatibility import is_worker
+        path = "/containers/json?all=true" if operation == "containers" else "/networks"
+        items = [item for item in docker(path) if not is_worker(item.get("Labels") or {})]
+        if operation == "containers":
+            items = [{**item, "task_id": (item.get("Labels") or {}).get("com.docker.swarm.task.id")} for item in items]
+        return {"items": items}
+    if operation in ("container-inspect", "network-inspect"):
+        return docker(("/containers/" if operation == "container-inspect" else "/networks/") + quote(name, safe="") + ("/json" if operation == "container-inspect" else ""))
     if operation == "metrics":
         return metrics()
     if operation in ("volumes", "volume-sizes"):
@@ -146,8 +155,8 @@ def main():
         if operation in ("stack-volumes", "stack-volumes-remove") and len(args) == 1:
             result = stack_volumes(docker, json.loads(args[0]), remove=operation.endswith("-remove"))
         else:
-            name = valid_name(args[0]) if operation in ("volume-create", "volume-remove", "volume-inspect") and args else None
-            if len(args) != (1 if operation in ("volume-create", "volume-remove", "volume-inspect") else 0):
+            name = valid_name(args[0]) if operation in ("volume-create", "volume-remove", "volume-inspect", "container-inspect", "network-inspect") and args else None
+            if len(args) != (1 if operation in ("volume-create", "volume-remove", "volume-inspect", "container-inspect", "network-inspect") else 0):
                 raise ValueError("Invalid agent arguments.")
             result = run(operation, name, docker)
         payload = json.dumps({"result": result}, separators=(",", ":"))

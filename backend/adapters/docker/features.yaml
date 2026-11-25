@@ -2,12 +2,26 @@ features:
   networks:
     icon: network
     title: Networks
+    description: Swarm shows network instances reported by each node, including node-local bridge networks. Overlay networks may appear on several nodes. Changes and detail links operate through the connected manager; inspection is pinned to the row node.
     operation: networks.list
-    rows: $
+    rows: '($items := $exists(nodes) ? [nodes.result.items] : $exists(items) ? items : $; $items.($merge([$,{"_selection_key": $exists(node_id) ? node_id & ":" & Id : Id,"_detail_id": $exists(node_id) and manager_engine != true ? null : Id}])))'
+    selection_key: _selection_key
+    collection_status: {rows: nodes, label: node_name, error: error, title: nodes}
+    selector:
+      operation: swarm.nodes.list
+      input: node_id
+      label: Node
+      rows: $
+      value: ID
+      text: Description.Hostname
+      all: {value: all, label: All nodes}
     columns:
     - label: Name
       value: Name
       truncate: true
+    - label: Node
+      value: node_name
+      optional_by_provider: {docker_standalone: true, docker_swarm: false}
     - label: Driver
       value: Driver
     - label: Scope
@@ -15,7 +29,7 @@ features:
     details:
       title: Name
       operation: networks.inspect
-      row_id: Id
+      row_id: _detail_id
       input: id
       fields:
       - label: Name
@@ -34,6 +48,7 @@ features:
     actions:
     - label: Remove network
       operation: networks.remove
+      visible_when: $not($exists(node_id)) or manager_engine = true
       row:
         id: Id
       confirmation: Remove this network? Docker will reject removal if endpoints are attached.
@@ -43,6 +58,7 @@ features:
       bulk: true
     - label: Connect container
       operation: networks.connect
+      visible_when: $not($exists(node_id)) or manager_engine = true
       icon: network
       help: Connect a container using its full Docker ID.
       row:
@@ -50,6 +66,7 @@ features:
       confirmation: Change this container network attachment?
     - label: Disconnect container
       operation: networks.disconnect
+      visible_when: $not($exists(node_id)) or manager_engine = true
       icon: network
       help: Disconnect a container using its full Docker ID.
       row:
@@ -57,13 +74,14 @@ features:
       confirmation: Change this container network attachment?
     - label: Inspect JSON
       presentation: {placement: row, viewer: json}
-      operation: networks.raw
+      operation: networks.node.raw
       icon: json
       help: Show the complete, unmasked Docker inspect response.
       immediate: true
       output: json
       row:
         id: Id
+        node_id: node_id
     - label: Inspect JSON
       operation: networks.raw
       icon: json
@@ -72,6 +90,32 @@ features:
       output: json
       row:
         id: Id
+      detail: true
+    - label: Remove network
+      operation: networks.remove
+      row:
+        id: Id
+      confirmation: Remove this network? Docker will reject removal if endpoints are attached.
+      icon: trash
+      help: Remove this network? Docker will reject removal if endpoints are attached.
+      variant: destructive
+      detail: true
+      back: true
+    - label: Connect container
+      operation: networks.connect
+      icon: network
+      help: Connect a container using its full Docker ID.
+      row:
+        id: Id
+      confirmation: Change this container network attachment?
+      detail: true
+    - label: Disconnect container
+      operation: networks.disconnect
+      icon: network
+      help: Disconnect a container using its full Docker ID.
+      row:
+        id: Id
+      confirmation: Change this container network attachment?
       detail: true
     workflow:
       create_only: true
@@ -131,21 +175,27 @@ features:
         'null': None
   containers:
     icon: box
-    title: Local containers
+    title: Containers
+    description: Standalone shows this engine. Swarm inventories every selected node using short-lived jobs. Lifecycle actions and editable detail links apply to the connected manager engine; worker containers can be inspected here and managed through their service or task.
     operation: containers.list
-    environment:
-      cards:
-      - label: Containers
-        value: $count($)
-      - label: Running
-        value: $count($[State = "running"])
-      - label: Not running
-        value: $count($[State != "running"])
-    rows: $
+    rows: '($items := $exists(nodes) ? [nodes.result.items] : $exists(items) ? items : $; $items.($merge([$,{"_selection_key": $exists(node_id) ? node_id & ":" & Id : Id,"_detail_id": $exists(node_id) and manager_engine != true ? null : Id}])))'
+    selection_key: _selection_key
+    collection_status: {rows: nodes, label: node_name, error: error, title: nodes}
+    selector:
+      operation: swarm.nodes.list
+      input: node_id
+      label: Node
+      rows: $
+      value: ID
+      text: Description.Hostname
+      all: {value: all, label: All nodes}
     columns:
     - label: Name
       value: $join(Names, ", ")
       truncate: true
+    - label: Node
+      value: node_name
+      optional_by_provider: {docker_standalone: true, docker_swarm: false}
     - label: Image
       value: Image
       truncate: true
@@ -182,7 +232,7 @@ features:
     details:
       title: Name
       operation: containers.inspect
-      row_id: Id
+      row_id: _detail_id
       input: id
       fields:
       - label: State
@@ -223,7 +273,8 @@ features:
       confirmation: Start this container?
       icon: play
       help: Start this container?
-      enabled_when: State = "exited" or State = "created"
+      visible_when: $not($exists(node_id)) or manager_engine = true
+      enabled_when: (State = "exited" or State = "created")
       bulk: true
     - label: Stop container
       operation: containers.stop
@@ -232,7 +283,8 @@ features:
       confirmation: Stop this container? Applications may become unavailable.
       icon: stop
       help: Stop this container? Applications may become unavailable.
-      enabled_when: State = "running"
+      visible_when: $not($exists(node_id)) or manager_engine = true
+      enabled_when: (State = "running")
       bulk: true
     - label: Restart container
       operation: containers.restart
@@ -241,7 +293,8 @@ features:
       confirmation: Restart this container? Applications will be briefly interrupted.
       icon: restart
       help: Restart this container? Applications will be briefly interrupted.
-      enabled_when: State = "running"
+      visible_when: $not($exists(node_id)) or manager_engine = true
+      enabled_when: (State = "running")
       bulk: true
     - label: Remove container
       operation: containers.remove
@@ -252,7 +305,8 @@ features:
       icon: trash
       help: Remove this stopped container? Its writable layer will be deleted; volumes are retained.
       variant: destructive
-      enabled_when: State != "running" and State != "paused"
+      visible_when: $not($exists(node_id)) or manager_engine = true
+      enabled_when: (State != "running" and State != "paused")
       bulk: true
     - label: Pause container
       operation: containers.pause
@@ -261,7 +315,8 @@ features:
       row:
         id: Id
       confirmation: Suspend all container processes without stopping them.
-      enabled_when: State = "running"
+      visible_when: $not($exists(node_id)) or manager_engine = true
+      enabled_when: (State = "running")
       bulk: true
     - label: Resume container
       operation: containers.unpause
@@ -270,10 +325,12 @@ features:
       row:
         id: Id
       confirmation: Resume a paused container.
-      enabled_when: State = "paused"
+      visible_when: $not($exists(node_id)) or manager_engine = true
+      enabled_when: (State = "paused")
       bulk: true
     - label: Rename container
       operation: containers.rename
+      visible_when: $not($exists(node_id)) or manager_engine = true
       icon: edit
       help: Change the Docker container name.
       row:
@@ -283,6 +340,7 @@ features:
       immediate: true
       presentation: {placement: row, viewer: structured}
       operation: containers.stats
+      visible_when: $not($exists(node_id)) or manager_engine = true
       icon: activity
       help: Collect one CPU, memory, network and process snapshot.
       row:
@@ -301,7 +359,8 @@ features:
         write: containers.terminal.write
         resize: containers.terminal.resize
         close: containers.terminal.close
-      enabled_when: State = "running"
+      visible_when: $not($exists(node_id)) or manager_engine = true
+      enabled_when: (State = "running")
     - label: Terminal read
       operation: containers.terminal.read
       icon: terminal
@@ -324,13 +383,14 @@ features:
       hidden: true
     - label: Inspect JSON
       presentation: {placement: row, viewer: json}
-      operation: containers.raw
+      operation: containers.node.raw
       icon: json
       help: Show the complete, unmasked Docker inspect response.
       immediate: true
       output: json
       row:
         id: Id
+        node_id: node_id
     - label: Inspect JSON
       operation: containers.raw
       icon: json
@@ -430,7 +490,37 @@ features:
         close: containers.terminal.close
       enabled_when: State.Status = "running"
       detail: true
+    - label: Open terminal
+      operation: swarm.tasks.terminal.open
+      icon: terminal
+      help: Open a shell in this task container using a temporary node relay.
+      row:
+        task_id: task_id
+      terminal:
+        description: Choose a shell installed in the container. Leave user blank to use its configured user.
+        identity: task_id
+        title: Node container terminal
+        read: swarm.tasks.terminal.read
+        write: swarm.tasks.terminal.write
+        resize: swarm.tasks.terminal.resize
+        close: swarm.tasks.terminal.close
+        limits: five-minute idle timeout; fifteen-minute maximum session.
+      enabled_when: State = "running"
+      visible_when: $exists(node_id) and manager_engine != true and $exists(task_id)
+    - label: Terminal read
+      operation: swarm.tasks.terminal.read
+      hidden: true
+    - label: Terminal write
+      operation: swarm.tasks.terminal.write
+      hidden: true
+    - label: Terminal resize
+      operation: swarm.tasks.terminal.resize
+      hidden: true
+    - label: Terminal close
+      operation: swarm.tasks.terminal.close
+      hidden: true
     group: Engine
+    group_by_provider: {docker_standalone: Engine, docker_swarm: Swarm}
     workflow:
       create_only: true
       create_label: Create container
@@ -541,7 +631,9 @@ features:
           description: Leave blank to use Docker defaults or the advanced create options.
           options_from:
             operation: networks.list
-            rows: $
+            inputs:
+              node_id: 'feature.provider = "docker_swarm" ? "manager"'
+            rows: '$exists(nodes) ? [nodes[manager_engine = true].result.items] : $exists(items) ? items : $'
             value: Id
             label: Name
           changes_source: true
@@ -823,6 +915,23 @@ features:
       row:
         id: Id
       detail: true
+    - label: Remove image
+      operation: images.remove
+      row:
+        id: Id
+      confirmation: Remove this local image? Docker will reject removal if it is still in use.
+      icon: trash
+      help: Remove this local image? Docker will reject removal if it is still in use.
+      variant: destructive
+      detail: true
+      back: true
+    - label: Tag image
+      operation: images.tag
+      icon: tag
+      help: Add a local repository and tag alias. This does not push the image.
+      row:
+        id: Id
+      detail: true
     details:
       title: Id
       operation: images.inspect
@@ -840,7 +949,7 @@ features:
       - label: Created
         value: Created
       - label: Local size
-        value: $string($round(Size / 1000000, 2)) & " MB"
+        value: '$string($round(Size / (Size >= 1000000000 ? 1000000000 : 1000000), 2)) & (Size >= 1000000000 ? " GB" : " MB")'
     workflow:
       create_only: true
       create_label: Pull image

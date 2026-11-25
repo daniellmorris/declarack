@@ -7,7 +7,7 @@ The table distinguishes implemented actions from candidates for broader Docker C
 | --- | --- | --- |
 | Containers (standalone) | List/inspect, create stopped from a local image, start, stop, restart, pause/resume, rename, one-shot stats, logs, remove stopped container, interactive terminal | Command/env/ports/mounts/restart-policy editor, CPU/memory limits, health details, process list, filesystem changes, copy files, recreate from saved definition |
 | Images (standalone) | List/inspect, local MB/GB sizes, pull by reference, add tag, non-force removal | Registry credential references, push, build from Dockerfile/Git, import/export, history, explicit untag versus removal |
-| Networks | List/inspect; standalone create local bridge, connect/disconnect by container ID, non-force removal | IPAM/subnet/gateway configuration, overlay creation, labels, driver options, endpoint aliases |
+| Networks | Per-node Swarm inventory/inspection, manager-routed mutations; list/inspect; standalone create local bridge, connect/disconnect by container ID, non-force removal | IPAM/subnet/gateway configuration, overlay creation, labels, driver options, endpoint aliases |
 | Volumes | Inventory/attachments, create named local volume, remove unused volume; Swarm uses node jobs | Inspect labels/options, driver configuration, backup/restore using short-lived jobs |
 | Services (Swarm) | List/inspect, scale, rolling restart, logs, remove | Versioned edits to image/resources/placement/update policy, rollback, create from structured form |
 | Nodes (Swarm) | List/inspect, scheduling availability | Labels, manager promotion/demotion, removal with quorum checks |
@@ -49,7 +49,7 @@ explicitly listed as hidden feature actions so they remain part of that allowlis
 
 ## Interactive container terminals
 
-Open **Local containers → Open terminal**. Select `/bin/sh`, `/bin/bash`, or
+Open **Containers → Open terminal**. Select `/bin/sh`, `/bin/bash`, or
 `/bin/ash` (it must exist in the image) and optionally an exec user. Connect runs
 `docker exec -it` against the selected target's Unix socket or managed tunnel.
 The default user is the container's configured user, with no privileged exec flag.
@@ -78,7 +78,7 @@ Image pull uses target-scoped registry credential files and has a 120-second
 timeout. Configure registry profiles through Settings; see
 [registry credentials and Git sources](REGISTRIES_AND_GIT_SOURCES.md). Without
 profiles, the CLI uses `/etc/declarack/docker`.
-Network creation currently creates a local bridge; it does not create an overlay.
+Network creation defaults to a local bridge for standalone Docker and an overlay for Swarm; it is sent to the connected engine or manager.
 Removal never forces deletion and container removal never deletes its volumes.
 
 Unit tests exercise non-force requests, terminal command arguments, limits,
@@ -258,3 +258,12 @@ independent Docker-in-Docker Swarms with one manager and worker each. It exercis
 manager SSH tunnels, actual worker-scheduled services, host standalone inventory,
 Prometheus/Grafana direct and SSH access, node-local volume jobs on all four nodes,
 and an interactive terminal into a worker task through Swarm relays.
+
+Container and network inventories now aggregate selected/all Swarm nodes through
+same-image jobs. Node-qualified row identity keeps duplicate names separate.
+Worker rows offer node-pinned inspection and, for running task containers, the
+Swarm terminal relay. Direct worker lifecycle mutations remain unavailable.
+Manager-engine lifecycle actions are confirmed and refreshed in place; use service
+actions for durable Swarm workload changes. Non-confirmation row forms stay beneath
+their resource, while destructive confirmations remain modal. See the
+[scope and placement contract](CONFIGURATION.md#inventory-scope-and-action-placement).

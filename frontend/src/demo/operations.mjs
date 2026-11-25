@@ -8,6 +8,7 @@ import {
 
 const identity = (row) => row.ID || row.Id || row.Name;
 export function operation(state, targetId, name, input) {
+  name = name.replace(".node.raw", ".raw");
   const target = publicConfig(state.active).targets.find(
     (t) => t.id === targetId,
   );
@@ -249,6 +250,41 @@ export function operation(state, targetId, name, input) {
         : undefined,
       base64: row.Spec.Data,
     };
+  if (
+    action === "list" &&
+    rows &&
+    ["containers", "networks"].includes(kind) &&
+    target.provider === "docker_swarm"
+  ) {
+    return {
+      nodes: r.nodes
+        .filter(
+          (n) =>
+            input.node_id === "all" ||
+            input.node_id === n.ID ||
+            (input.node_id === "manager" && n.ID === r.nodes[0].ID),
+        )
+        .map((node) => {
+          const record = {
+            node_id: node.ID,
+            node_name: node.Description.Hostname,
+            manager_engine: node.ID === r.nodes[0].ID,
+          };
+          return {
+            ...record,
+            result: {
+              items: clone(rows)
+                .filter(
+                  (_, rowIndex) =>
+                    kind === "networks" ||
+                    rowIndex % r.nodes.length === r.nodes.indexOf(node),
+                )
+                .map((item) => ({ ...item, ...record })),
+            },
+          };
+        }),
+    };
+  }
   if (action === "list" && rows) return clone(rows);
   if (name === "swarm.services.containers")
     return {

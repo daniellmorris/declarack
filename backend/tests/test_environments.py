@@ -13,7 +13,7 @@ class EnvironmentSummaries(unittest.TestCase):
 
     def config(self):
         return {'targets': {
-            'lab': {'label': 'Local Docker', 'connection':'docker_socket', 'socket':'/tmp/lab.sock', 'features':['containers']},
+            'lab': {'label': 'Local Docker', 'connection':'docker_socket', 'socket':'/tmp/lab.sock', 'features':['images']},
             'prod': {'label': 'Production', 'connection':'docker_socket', 'socket':'/tmp/prod.sock', 'swarm':True, 'features':['overview']},
         }}
 
@@ -25,17 +25,17 @@ class EnvironmentSummaries(unittest.TestCase):
         self.assertEqual(targets[1]['features'][0]['operation'], 'overview.read')
         self.assertNotIn('/tmp/', str(targets))
         with self.assertRaises(OperationError):
-            dashboard.run('prod','containers.list',{})
+            dashboard.run('prod','images.list',{})
 
     def test_rejects_automatic_expensive_or_parameterized_summaries(self):
         for mode in ('manual','on_demand','inputs','cards'):
             registry = self.registry()
-            feature = registry.features['containers']
+            feature = registry.features['images']
             if mode == 'manual': feature['manual'] = True
-            elif mode == 'on_demand': registry.operations['containers.list']['on_demand'] = True
+            elif mode == 'on_demand': registry.operations['images.list']['on_demand'] = True
             elif mode == 'inputs':
                 # Use an existing valid parameterized operation rather than invalidating an executor schema.
-                feature['operation'] = 'containers.inspect'
+                feature['operation'] = 'images.inspect'
             else: feature['environment']['cards'] = [{'label':'Bad','value':42}]
             with self.subTest(mode=mode), self.assertRaises(ConfigError):
                 Dashboard(self.config(),registry)

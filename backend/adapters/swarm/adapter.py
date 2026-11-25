@@ -29,15 +29,17 @@ def register(registry, services):
     def execute(target, binding, inputs):
         socket_path = docker_socket(target)
         call = lambda path, method="GET", body=None, **kwargs: services["docker_request"](path, method, body, socket_path=socket_path, **kwargs)
-        if not call("/info").get("Swarm", {}).get("ControlAvailable"):
+        info = call("/info")
+        if not info.get("Swarm", {}).get("ControlAvailable"):
             raise OperationError("This target must be an active Swarm manager.", 409)
-        identifier = inputs["node_id"]
+        manager_id = info.get("Swarm", {}).get("NodeID")
+        identifier = manager_id if inputs["node_id"] == "manager" else inputs["node_id"]
         if identifier != "all":
-            if not DOCKER_ID.fullmatch(identifier):
+            if not isinstance(identifier, str) or not DOCKER_ID.fullmatch(identifier):
                 raise OperationError("Invalid node ID.")
             node = call("/nodes/" + identifier)
-            record = {"node_id": identifier, "node_name": node.get("Description", {}).get("Hostname", identifier)}
-            result = services["swarm_exec"](call, target, identifier, binding, command_arguments(binding, inputs))
+            record = {"node_id": identifier, "node_name": node.get("Description", {}).get("Hostname", identifier), "manager_engine": identifier == manager_id}
+            result = services["swarm_exec"](call, target, identifier, binding, command_arguments(binding, {**inputs, "node_id": identifier}))
             return annotate(result, record)
         if not binding.get("all_nodes"):
             raise OperationError("Select a single node.")
@@ -45,7 +47,7 @@ def register(registry, services):
 
         def run(node):
             node_id = node["ID"]
-            record = {"node_id": node_id, "node_name": node.get("Description", {}).get("Hostname", node_id)}
+            record = {"node_id": node_id, "node_name": node.get("Description", {}).get("Hostname", node_id), "manager_engine": node_id == manager_id}
             try:
                 command = command_arguments(binding, {**inputs, "node_id": node_id})
                 result = services["swarm_exec"](call, target, node_id, binding, command)

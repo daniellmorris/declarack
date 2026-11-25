@@ -190,8 +190,8 @@ bindings; enabling Swarm configs/secrets on standalone Docker fails validation.
 | --- | --- |
 | `overview`, `services`, `nodes`, `tasks`, `stacks`, `configs`, `secrets` | Swarm manager |
 | `compose`, `images`, `disk_usage` | Standalone Docker |
-| `containers` | Standalone engine or the connected Swarm manager's local engine |
-| `networks` | Connected standalone/Swarm engine, with Swarm references where available |
+| `containers` | Standalone engine or selected/all Swarm node inventories; manager-engine lifecycle actions, worker inspection and task terminals |
+| `networks` | Standalone engine or selected/all Swarm node network instances; mutations use the manager |
 | `volumes` | Standalone engine or node-local Swarm jobs; automatic inventory on page open; explicit size collection |
 | `host_metrics` | Swarm node jobs or SSH host; manual collection |
 
@@ -578,10 +578,11 @@ work already in progress. Built-in summaries do not start host metrics/volume jo
 | Unavailable | All attempted summaries failed; not a definitive host reachability test |
 | No summary | No eligible summary configured; workspace links remain available |
 
-Standalone summaries are supplied by enabled Compose, container, and image features.
-Swarm's `overview` feature supplies service/node/stack/replica summaries. If local `containers` is enabled on a Swarm target, it also contributes engine-local
-container counts; those are not cluster-wide container counts. The same custom
-feature can summarize multiple HTTP or SSH environments without JSX changes.
+Standalone summaries are supplied by enabled Compose and image features.
+Swarm's `overview` feature supplies service/node/stack/replica summaries. Container
+inventory has no automatic environment summary because Swarm collection requires
+a node selection and may launch jobs. The same custom feature can summarize
+multiple HTTP or SSH environments without JSX changes.
 
 ## Custom cross-target pages
 
@@ -624,6 +625,7 @@ view instead of its list location. Without `row` or `detail`, it is a page-level
 | `presentation: {placement: row, viewer: json}` | Inline result beneath the originating row; also supports `page`/`dialog` and `structured`/`text` |
 | `result: replace` | Replace displayed inventory with action result |
 | `back` | Return to the list after a detail action |
+| `visible_when` | JSONata against a list row; hide an irrelevant action |
 | `enabled_when` | JSONata against a list row or detail response to enable/disable its action |
 | `disabled` | Direct row key whose truthy/nonempty value disables the row action |
 | `requires` | Dotted result path required for showing a detail action |
@@ -1139,3 +1141,55 @@ Detail actions use `detail: true` with the same operation and row-input mapping
 as inventory actions. Their `enabled_when` expression receives the inspect
 response (for Docker, `State.Status`), whereas inventory actions receive the list
 row (`State`). Unavailable or invalid conditions disable the button.
+
+### Inventory scope and action placement
+
+Container and network tables show the connected engine in standalone mode. In
+Swarm, they collect **node-local inventories across all nodes by default**, with a
+node selector, a Node column and partial-failure reporting. Collection uses
+short-lived jobs from `agent_image`; every selected node must be able to run that
+image and mount its Docker socket. Offline, drained, unsupported or inaccessible
+nodes report errors; missing nodes are not represented as empty inventories.
+Declarack helper containers are excluded. Results are collected snapshots, not
+an atomic cluster-wide view; large responses retain the helper's explicit output
+limit and fail visibly rather than silently dropping rows.
+
+Containers and local networks have node-qualified selection identities. Overlay
+networks can appear once per reporting node: those are sightings of the same
+Swarm-scoped network, not separate overlay definitions. Network inspection is
+pinned to the row's node, so endpoint information is local to that node. Network
+creation and mutation still use the connected manager. Removing a Swarm-scoped
+overlay affects the whole Swarm, not just one node. Manager-local detail links
+and lifecycle actions are shown only for manager-engine rows. Worker containers
+have inline inspection; running service task containers also have the existing
+Swarm-relay terminal action. Worker-local standalone containers currently have
+inspection only. Changing a Swarm service's task container directly is transient;
+Swarm may reconcile it. Use service actions for the desired workload state.
+
+Services, tasks, nodes, configs and secrets use the manager's Swarm API. Volumes
+are inventoried and addressed per node, including the same volume name on
+different nodes; volume size collection remains an explicit additional action.
+Images and disk usage remain standalone-engine views. Image sizes are local,
+uncompressed sizes and use MB/GB. **Pull image** is the page-level creation action;
+**Tag image** edits an existing row. Image and network detail pages now expose
+the applicable management actions as well as inspection.
+
+Non-destructive row forms without a confirmation (for example image tagging)
+open beneath that row using the same stable identity as inline inspection.
+Sorting and paging preserve that association; returning to the row reveals its
+open form. Confirmation-based writes keep their modal dialogs. Page actions stay
+in the toolbar and keep text labels; row actions use accessible icon buttons and
+hover descriptions. `visible_when` is a generic JSONata expression evaluated
+against each list row; it hides irrelevant actions. `enabled_when` keeps an action
+visible but disabled when it is inappropriate for the current state. These are UI
+affordances, not authorization checks; adapters still own execution scope and
+validation. Service replica counts display running/desired (for example `1/2`),
+with under-replicated counts highlighted and unavailable counts shown as `—`.
+
+Automatic environment summary cards no longer query the container inventory:
+all-node collection has node inputs and can launch helpers. Use the Swarm overview
+or an explicit custom page source with `node_id: all` when the collection is wanted.
+Existing custom pages calling `containers.list` or `networks.list` on a Swarm must
+supply `node_id` (a node ID or `all`) and map `nodes.result.items`; standalone calls
+still return the normal Docker array. Existing overrides of these built-in
+features must adopt the new node-qualified selection and inspection mappings.

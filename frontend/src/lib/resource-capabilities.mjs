@@ -34,6 +34,9 @@ export function terminalScope(action, route) {
     !scope ||
     typeof scope !== "object" ||
     Array.isArray(scope) ||
+    Object.keys(action.row || {}).some(
+      (key) => typeof scope[key] !== "string" || !scope[key],
+    ) ||
     Object.entries(scope).some(
       ([key, value]) => !allowed.has(key) || typeof value !== "string",
     )

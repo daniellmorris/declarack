@@ -47,3 +47,36 @@ test("container detail lifecycle actions follow inspect state and preserve remov
     );
   }
 });
+
+test("node-qualified inventories map both fanout and selected-node envelopes", async () => {
+  const features = YAML.parse(
+    readFileSync(
+      new URL(
+        "../../../backend/adapters/docker/features.yaml",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  ).features;
+  for (const key of ["containers", "networks"]) {
+    const map = (input) => jsonata(features[key].rows).evaluate(input);
+    const item = { Id: "id", node_id: "worker", manager_engine: false };
+    const result = await map({ items: [item] });
+    const row = Array.isArray(result) ? result[0] : result;
+    assert.equal(row._selection_key, "worker:id");
+    assert.equal(row._detail_id, null);
+    const aggregate = await map({
+      nodes: [
+        {
+          result: {
+            items: [{ ...item, node_id: "manager", manager_engine: true }],
+          },
+        },
+      ],
+    });
+    assert.equal(
+      (Array.isArray(aggregate) ? aggregate[0] : aggregate)._detail_id,
+      "id",
+    );
+  }
+});

@@ -13,7 +13,7 @@ TTL_LABEL = JOB_LABEL + '.expires'
 
 
 def job_spec(name, image, node, network, command, expires, socket_path=None):
-    container = {'Image': image, 'Command': command, 'ReadOnly': True,
+    container = {'Image': image, 'Command': command, 'ReadOnly': True, 'Labels': {JOB_LABEL: '1'},
                  'Env': ['PYTHONDONTWRITEBYTECODE=1'],
                  'Mounts': [{'Type': 'tmpfs', 'Target': '/tmp', 'TmpfsOptions': {'SizeBytes': 8 * 1024 * 1024}}]}
     if socket_path:

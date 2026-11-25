@@ -42,6 +42,8 @@ export default function ResourceTable({
   pageSize,
   setPageSize,
   currentPage,
+  inlineFormKey,
+  actionForm,
   outputs = {},
   closeOutput = () => {},
 }) {
@@ -126,122 +128,150 @@ export default function ResourceTable({
               </TableCell>
             </TableRow>
           )}
-          {pagedRows.map(({ entry, cells, enabled }, index) => (
-            <ExpandableResourceRow
-              key={outputRowKey(feature, entry) || index}
-              definition={feature.children}
-              rowEntry={entry}
-              colSpan={columnCount}
-              output={
-                outputs["row:" + outputRowKey(feature, entry)] && (
-                  <ActionOutput
-                    result={outputs["row:" + outputRowKey(feature, entry)]}
-                    onClose={() =>
-                      closeOutput("row:" + outputRowKey(feature, entry))
-                    }
-                  />
-                )
-              }
-              {...{ run, evaluate, display, target }}
-            >
-              {hasBulk && (
-                <TableCell>
-                  <input
-                    type="checkbox"
-                    aria-label={"Select " + rowKey({ entry }, selectionKey)}
-                    disabled={
-                      !rowKey({ entry }, selectionKey) ||
-                      busy ||
-                      bulkBusy ||
-                      (!selected.includes(rowKey({ entry }, selectionKey)) &&
-                        selected.length >= 100)
-                    }
-                    checked={selected.includes(rowKey({ entry }, selectionKey))}
-                    onChange={(event) =>
-                      setSelected(
-                        event.target.checked
-                          ? [...selected, rowKey({ entry }, selectionKey)]
-                          : selected.filter(
-                              (key) => key !== rowKey({ entry }, selectionKey),
-                            ),
+          {pagedRows.map(
+            ({ entry, cells, enabled, visible, tones, linkEnabled }, index) => (
+              <ExpandableResourceRow
+                key={outputRowKey(feature, entry) || index}
+                definition={feature.children}
+                rowEntry={entry}
+                colSpan={columnCount}
+                output={
+                  inlineFormKey &&
+                  inlineFormKey === outputRowKey(feature, entry)
+                    ? actionForm
+                    : outputs["row:" + outputRowKey(feature, entry)] && (
+                        <ActionOutput
+                          result={
+                            outputs["row:" + outputRowKey(feature, entry)]
+                          }
+                          onClose={() =>
+                            closeOutput("row:" + outputRowKey(feature, entry))
+                          }
+                        />
                       )
-                    }
-                  />
-                </TableCell>
-              )}
-              {visibleColumns.map((column) => (
-                <TableCell key={column.index}>
-                  {column.index === visibleColumns[0]?.index &&
-                  feature.details &&
-                  entry?.[feature.details.row_id] ? (
-                    <a
-                      className="view-link"
-                      href={link(
-                        target.id,
-                        feature.id,
-                        entry[feature.details.row_id],
+                }
+                {...{ run, evaluate, display, target }}
+              >
+                {hasBulk && (
+                  <TableCell>
+                    <input
+                      type="checkbox"
+                      aria-label={"Select " + rowKey({ entry }, selectionKey)}
+                      disabled={
+                        !rowKey({ entry }, selectionKey) ||
+                        busy ||
+                        bulkBusy ||
+                        (!selected.includes(rowKey({ entry }, selectionKey)) &&
+                          selected.length >= 100)
+                      }
+                      checked={selected.includes(
+                        rowKey({ entry }, selectionKey),
                       )}
-                    >
+                      onChange={(event) =>
+                        setSelected(
+                          event.target.checked
+                            ? [...selected, rowKey({ entry }, selectionKey)]
+                            : selected.filter(
+                                (key) =>
+                                  key !== rowKey({ entry }, selectionKey),
+                              ),
+                        )
+                      }
+                    />
+                  </TableCell>
+                )}
+                {visibleColumns.map((column) => (
+                  <TableCell key={column.index}>
+                    {column.index === visibleColumns[0]?.index &&
+                    linkEnabled?.[column.index] !== false &&
+                    feature.details &&
+                    entry?.[feature.details.row_id] ? (
+                      <a
+                        className="view-link"
+                        href={link(
+                          target.id,
+                          feature.id,
+                          entry[feature.details.row_id],
+                        )}
+                      >
+                        <DisplayCell
+                          value={cells[column.index]}
+                          column={column}
+                          overrideTone={tones?.[column.index]}
+                        />
+                      </a>
+                    ) : (
                       <DisplayCell
                         value={cells[column.index]}
                         column={column}
+                        overrideTone={tones?.[column.index]}
                       />
-                    </a>
-                  ) : (
-                    <DisplayCell value={cells[column.index]} column={column} />
-                  )}
-                </TableCell>
-              ))}
-              {actions.some((action) => action.row && !action.detail) && (
-                <TableCell>
-                  <div className="row-actions">
-                    {actions
-                      .filter((action) => action.row && !action.detail)
-                      .map((action) => (
-                        <span
-                          key={action.operation}
-                          className="inline-flex"
-                          title={
-                            action.help || action.confirmation || action.label
-                          }
-                        >
-                          <Button
-                            variant={action.variant || "outline"}
+                    )}
+                  </TableCell>
+                ))}
+                {actions.some((action) => action.row && !action.detail) && (
+                  <TableCell>
+                    <div className="row-actions">
+                      {actions
+                        .filter(
+                          (action) =>
+                            action.row &&
+                            !action.detail &&
+                            visible?.[
+                              (feature.actions || []).indexOf(action)
+                            ] !== false,
+                        )
+                        .map((action) => (
+                          <span
+                            key={action.operation}
+                            className="inline-flex"
                             title={
                               action.help || action.confirmation || action.label
                             }
-                            aria-label={action.label}
-                            aria-expanded={
-                              action.presentation?.placement === "row"
-                                ? outputs["row:" + outputRowKey(feature, entry)]
-                                    ?.operation === action.operation
-                                : undefined
-                            }
-                            className="h-8 w-8 p-0 [&_span]:sr-only"
-                            disabled={
-                              busy ||
-                              bulkBusy ||
-                              enabled?.[
-                                (feature.actions || []).indexOf(action)
-                              ] === false ||
-                              Boolean(
-                                action.disabled &&
-                                  (Array.isArray(entry[action.disabled])
-                                    ? entry[action.disabled].length
-                                    : entry[action.disabled]),
-                              )
-                            }
-                            onClick={() => activate(action, entry)}
                           >
-                            <ActionLabel action={action} />
-                          </Button>
-                        </span>
-                      ))}
-                  </div>
-                </TableCell>
-              )}
-            </ExpandableResourceRow>
-          ))}
+                            <Button
+                              variant={action.variant || "outline"}
+                              title={
+                                action.help ||
+                                action.confirmation ||
+                                action.label
+                              }
+                              aria-label={action.label}
+                              aria-expanded={
+                                action.presentation?.placement === "row"
+                                  ? outputs[
+                                      "row:" + outputRowKey(feature, entry)
+                                    ]?.operation === action.operation
+                                  : undefined
+                              }
+                              className="h-8 w-8 p-0 [&_span]:sr-only"
+                              disabled={
+                                busy ||
+                                bulkBusy ||
+                                enabled?.[
+                                  (feature.actions || []).indexOf(action)
+                                ] === false ||
+                                Boolean(
+                                  action.disabled &&
+                                    (Array.isArray(entry[action.disabled])
+                                      ? entry[action.disabled].length
+                                      : entry[action.disabled]),
+                                )
+                              }
+                              onClick={() =>
+                                activate(action, entry, display(cells[0]))
+                              }
+                            >
+                              <ActionLabel action={action} />
+                            </Button>
+                          </span>
+                        ))}
+                    </div>
+                  </TableCell>
+                )}
+              </ExpandableResourceRow>
+            ),
+          )}
         </TableBody>
       </Table>
       <TablePagination

@@ -72,3 +72,11 @@ class BulkActions(unittest.TestCase):
         preview=prepare(self.dashboard,'test','items',{**self.body,'keys':['1']})
         self.assertEqual(preview['eligible'],0) # String operation schema rejects numeric arguments.
         self.assertEqual(preview['skipped'][0]['reason'],'Invalid input id.')
+
+    def test_preview_excludes_rows_where_action_is_not_visible(self):
+        self.dashboard.features['items']['actions'][0]['visible_when']='id="a"'
+        result=prepare(self.dashboard,'test','items',self.body)
+        self.assertEqual(result['eligible'],1)
+        self.assertEqual(result['items'][0]['key'],'a')
+        self.assertIn('resource scope',next(item['reason'] for item in result['skipped'] if item['key']=='b'))
+        self.assertEqual(self.calls,[])

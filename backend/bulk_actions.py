@@ -51,6 +51,7 @@ def prepare(dashboard,target_id,feature_id,body):
     for key in keys:
         entry=indexed.get(key)
         if entry is None:skipped.append({'key':key,'reason':'Resource no longer present.'});continue
+        if action.get('visible_when') and not evaluate(action['visible_when'],entry):skipped.append({'key':key,'reason':'Action is unavailable for this resource scope.'});continue
         if action.get('enabled_when') and not evaluate(action['enabled_when'],entry):skipped.append({'key':key,'reason':'Action is not eligible for the current state.'});continue
         blocked=at(entry,action['disabled']) if action.get('disabled') else False
         if blocked:skipped.append({'key':key,'reason':'Action is disabled for this resource.'});continue

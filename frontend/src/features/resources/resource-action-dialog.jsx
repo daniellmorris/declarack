@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
 
 import ConfirmationDialog from "../../components/ui/confirmation-dialog";
 
@@ -9,7 +9,6 @@ import {
   Select,
   Textarea,
 } from "../../components/ui/primitives";
-import { display } from "../../lib/view-values.mjs";
 
 export default function ResourceActionDialog({
   pending,
@@ -23,6 +22,16 @@ export default function ResourceActionDialog({
   selector,
   options,
 }) {
+  const form = useRef(null);
+  useEffect(() => {
+    if (!pending.action.confirmation) {
+      form.current?.scrollIntoView({ block: "nearest" });
+      form.current
+        ?.querySelector("input, select, textarea")
+        ?.focus({ preventScroll: true });
+    }
+  }, [pending.action, pending.entry]);
+  const values = pending.values || {};
   return (
     <ConfirmationDialog
       modal={Boolean(pending.action.confirmation)}
@@ -31,28 +40,31 @@ export default function ResourceActionDialog({
       onCancel={() => setPending(null)}
     >
       <form
-        className="editor-form confirmation rounded-lg border border-border bg-elevated/45 p-4"
+        ref={form}
+        className="action-output editor-form confirmation rounded-lg border border-border bg-elevated/45 p-4"
         onSubmit={saveAction}
+        onChange={(event) => {
+          const field = event.target;
+          if (field.name)
+            setPending(
+              (current) =>
+                current && {
+                  ...current,
+                  values: {
+                    ...current.values,
+                    [field.name]:
+                      field.type === "checkbox" ? field.checked : field.value,
+                  },
+                },
+            );
+        }}
       >
         {!pending.action.confirmation && <h2>{pending.action.label}</h2>}
-        {pending.action.confirmation && (
-          <p className="text-sm text-muted-foreground">
-            Target: {target.label}
-            {pending.entry &&
-              " · " +
-                display(
-                  pending.entry.Name ||
-                    pending.entry.name ||
-                    pending.entry.Spec?.Name ||
-                    pending.entry.Names ||
-                    pending.entry.RepoTags ||
-                    pending.entry.Id ||
-                    pending.entry.ID,
-                )}
-            .
-          </p>
-        )}
-        {error && pending.action.confirmation && (
+        <p className="break-words text-sm text-muted-foreground">
+          Target: {target.label}
+          {pending.resourceLabel && " · " + pending.resourceLabel}.
+        </p>
+        {error && (
           <Alert variant="destructive" role="alert">
             {error}
           </Alert>
@@ -74,7 +86,8 @@ export default function ResourceActionDialog({
                   name={name}
                   required
                   defaultValue={
-                    selection === selector?.all?.value ? "" : selection
+                    values[name] ??
+                    (selection === selector?.all?.value ? "" : selection)
                   }
                 >
                   <option value="">
@@ -87,7 +100,10 @@ export default function ResourceActionDialog({
                   ))}
                 </Select>
               ) : schema.type === "choice" ? (
-                <Select name={name} defaultValue={schema.default}>
+                <Select
+                  name={name}
+                  defaultValue={values[name] ?? schema.default}
+                >
                   {schema.choices.map((value) => (
                     <option key={value}>{value}</option>
                   ))}
@@ -96,22 +112,27 @@ export default function ResourceActionDialog({
                 <Textarea
                   name={name}
                   rows={6}
-                  defaultValue={JSON.stringify(
-                    schema.default ?? (schema.type === "list" ? [] : {}),
-                    null,
-                    2,
-                  )}
+                  defaultValue={
+                    values[name] ??
+                    JSON.stringify(
+                      schema.default ?? (schema.type === "list" ? [] : {}),
+                      null,
+                      2,
+                    )
+                  }
                   required={schema.required !== false}
                 />
               ) : (
                 <Input
                   name={name}
                   defaultValue={
-                    schema.type === "boolean" ? undefined : schema.default
+                    schema.type === "boolean"
+                      ? undefined
+                      : (values[name] ?? schema.default)
                   }
                   defaultChecked={
                     schema.type === "boolean"
-                      ? Boolean(schema.default)
+                      ? Boolean(values[name] ?? schema.default)
                       : undefined
                   }
                   required={

@@ -182,6 +182,7 @@ class NodeJobs:
             "TaskTemplate": {
                 "ContainerSpec": {
                     "Image": target.get("agent_image", self.context.agent_image),
+                    "Labels": {AGENT_LABEL: "1"},
                     "Command": args,
                     "Mounts": mounts,
                     "ReadOnly": True,
@@ -283,7 +284,10 @@ class NodeJobs:
             raise ApiError(
                 "This node must be ready and active to run a worker job.", 409
             )
-        if not self.slots.acquire(blocking=False):
+        # Read inventories may overlap during navigation; queue briefly without
+        # retrying any Docker operation or changing write admission behavior.
+        wait = 10 if binding and not binding.get("write", False) else 0
+        if not self.slots.acquire(timeout=wait):
             raise ApiError("All node job slots are busy. Try again shortly.", 429)
         job_name = "declarack-node-" + uuid4().hex
         try:

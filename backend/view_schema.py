@@ -34,6 +34,8 @@ def feature_settings(definition,context):
     if 'selection_key' in definition and (not isinstance(key,str) or not key):raise ConfigError(f'{context}: selection_key must be a field path.')
     bulk_operations=set()
     for action in definition.get('actions',[]):
+        for condition in ('visible_when', 'enabled_when'):
+            if condition in action:expression(action[condition],context)
         if 'presentation' in action:
             presentation=mapping(action['presentation'],context)
             if set(presentation)-{'placement','viewer'} or presentation.get('placement','page') not in ('row','page','dialog') or presentation.get('viewer','text') not in ('text','json','structured'):

@@ -52,7 +52,7 @@ CONTAINERS = [{"Id": identifier(60), "Names": ["edge_gateway.1"], "Image": "trae
 def demo_docker(path, method="GET", body=None, *, binary=False, socket_path=None):
     path = urlsplit(path).path
     if path == "/info":
-        return {"Name": "production-swarm", "Swarm": {"ControlAvailable": True, "LocalNodeState": "active"}}
+        return {"Name": "production-swarm", "Swarm": {"ControlAvailable": True, "LocalNodeState": "active", "NodeID": NODES[0]["ID"]}}
     if path.endswith("/logs"):
         return b"Demo mode: live logs are available on a connected Docker engine.\n"
     inventories = {"/configs": [], "/secrets": [], "/nodes": NODES, "/services": SERVICES, "/tasks": TASKS, "/networks": NETWORKS, "/containers/json": CONTAINERS}

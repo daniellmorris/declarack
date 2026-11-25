@@ -2,16 +2,19 @@ operations:
   networks.list:
     bindings:
       docker_swarm:
-        executor: docker.request
-        path: /networks
-        fields:
-        - Id
-        - Name
-        - Scope
-        - Driver
-        - Ingress
-        - Internal
-        - Attachable
+        executor: swarm.exec
+        mount_profile: docker_socket
+        output: agent_json
+        all_nodes: true
+        write: false
+        command:
+        - python
+        - -m
+        - backend.adapters.docker.node_agent
+        - networks
+        inputs:
+          node_id:
+            type: string
       docker_standalone:
         executor: docker.request
         path: /networks
@@ -52,19 +55,19 @@ operations:
   containers.list:
     bindings:
       docker_swarm:
-        executor: docker.request
-        path: /containers/json
-        fields:
-        - Id
-        - Names
-        - Image
-        - State
-        - Status
-        - Created
-        - Ports
-        - Mounts
-        query:
-          all: 'true'
+        executor: swarm.exec
+        mount_profile: docker_socket
+        output: agent_json
+        all_nodes: true
+        write: false
+        command:
+        - python
+        - -m
+        - backend.adapters.docker.node_agent
+        - containers
+        inputs:
+          node_id:
+            type: string
       docker_standalone:
         executor: docker.request
         path: /containers/json
@@ -235,9 +238,28 @@ operations:
           id:
             type: string
             pattern: '[a-z0-9]{12,64}'
+      docker_swarm:
+        executor: docker.request
+        method: POST
+        path: /containers/{id}/start
+        query: {}
+        inputs:
+          id:
+            type: string
+            pattern: '[a-z0-9]{12,64}'
   containers.stop:
     bindings:
       docker_standalone:
+        executor: docker.request
+        method: POST
+        path: /containers/{id}/stop
+        query:
+          t: 10
+        inputs:
+          id:
+            type: string
+            pattern: '[a-z0-9]{12,64}'
+      docker_swarm:
         executor: docker.request
         method: POST
         path: /containers/{id}/stop
@@ -259,9 +281,30 @@ operations:
           id:
             type: string
             pattern: '[a-z0-9]{12,64}'
+      docker_swarm:
+        executor: docker.request
+        method: POST
+        path: /containers/{id}/restart
+        query:
+          t: 10
+        inputs:
+          id:
+            type: string
+            pattern: '[a-z0-9]{12,64}'
   containers.remove:
     bindings:
       docker_standalone:
+        executor: docker.request
+        method: DELETE
+        path: /containers/{id}
+        query:
+          force: 'false'
+          v: 'false'
+        inputs:
+          id:
+            type: string
+            pattern: '[a-z0-9]{12,64}'
+      docker_swarm:
         executor: docker.request
         method: DELETE
         path: /containers/{id}
@@ -294,6 +337,15 @@ operations:
           id:
             type: string
             pattern: '[a-z0-9]{12,64}'
+      docker_swarm:
+        executor: docker.request
+        method: DELETE
+        path: /networks/{id}
+        query: {}
+        inputs:
+          id:
+            type: string
+            pattern: '[a-z0-9]{12,64}'
   containers.pause:
     bindings:
       docker_standalone:
@@ -304,6 +356,14 @@ operations:
           id: &id004
             type: string
             pattern: '[a-z0-9]{12,64}'
+      docker_swarm:
+        executor: docker.request
+        path: /containers/{id}/pause
+        method: POST
+        inputs:
+          id:
+            type: string
+            pattern: '[a-z0-9]{12,64}'
   containers.unpause:
     bindings:
       docker_standalone:
@@ -311,6 +371,14 @@ operations:
         path: /containers/{id}/unpause
         method: POST
         inputs: *id003
+      docker_swarm:
+        executor: docker.request
+        path: /containers/{id}/unpause
+        method: POST
+        inputs:
+          id:
+            type: string
+            pattern: '[a-z0-9]{12,64}'
   containers.rename:
     bindings:
       docker_standalone:
@@ -324,6 +392,19 @@ operations:
             pattern: '[A-Za-z0-9][A-Za-z0-9_.-]{1,127}'
         query:
           name: '{name}'
+      docker_swarm:
+        executor: docker.request
+        path: /containers/{id}/rename
+        method: POST
+        inputs:
+          id:
+            type: string
+            pattern: '[a-z0-9]{12,64}'
+          name:
+            type: string
+            pattern: '[A-Za-z0-9][A-Za-z0-9_.-]{1,127}'
+        query:
+          name: '{name}'
   containers.stats:
     bindings:
       docker_standalone:
@@ -331,6 +412,24 @@ operations:
         path: /containers/{id}/stats
         method: GET
         inputs: *id003
+        query:
+          stream: 'false'
+          one-shot: 'true'
+        fields:
+        - read
+        - cpu_stats
+        - precpu_stats
+        - memory_stats
+        - networks
+        - pids_stats
+      docker_swarm:
+        executor: docker.request
+        path: /containers/{id}/stats
+        method: GET
+        inputs:
+          id:
+            type: string
+            pattern: '[a-z0-9]{12,64}'
         query:
           stream: 'false'
           one-shot: 'true'
@@ -434,6 +533,24 @@ operations:
         body:
           Container: '{container}'
           EndpointConfig: '{endpoint_config}'
+      docker_swarm:
+        executor: docker.request
+        path: /networks/{id}/connect
+        method: POST
+        inputs:
+          id:
+            type: string
+            pattern: '[a-z0-9]{12,64}'
+          container:
+            type: string
+            pattern: '[a-z0-9]{12,64}'
+            label: Container ID
+          endpoint_config:
+            type: object
+            default: {}
+        body:
+          Container: '{container}'
+          EndpointConfig: '{endpoint_config}'
   networks.disconnect:
     bindings:
       docker_standalone:
@@ -442,6 +559,20 @@ operations:
         method: POST
         inputs:
           id: *id004
+          container:
+            type: string
+            pattern: '[a-z0-9]{12,64}'
+            label: Container ID
+        body:
+          Container: '{container}'
+      docker_swarm:
+        executor: docker.request
+        path: /networks/{id}/disconnect
+        method: POST
+        inputs:
+          id:
+            type: string
+            pattern: '[a-z0-9]{12,64}'
           container:
             type: string
             pattern: '[a-z0-9]{12,64}'
@@ -732,5 +863,61 @@ operations:
             max: 5000
             required: false
           node_id:
+            type: string
+            pattern: '[a-z0-9]{12,64}'
+  containers.node.raw:
+    bindings:
+      docker_swarm:
+        executor: swarm.exec
+        mount_profile: docker_socket
+        output: agent_json
+        all_nodes: false
+        write: false
+        command:
+        - python
+        - -m
+        - backend.adapters.docker.node_agent
+        - container-inspect
+        - '{id}'
+        inputs:
+          node_id:
+            type: string
+            pattern: '[a-z0-9]{12,64}'
+          id:
+            type: string
+            pattern: '[a-z0-9]{12,64}'
+      docker_standalone:
+        executor: docker.request
+        path: /containers/{id}/json
+        inputs:
+          id:
+            type: string
+            pattern: '[a-z0-9]{12,64}'
+  networks.node.raw:
+    bindings:
+      docker_swarm:
+        executor: swarm.exec
+        mount_profile: docker_socket
+        output: agent_json
+        all_nodes: false
+        write: false
+        command:
+        - python
+        - -m
+        - backend.adapters.docker.node_agent
+        - network-inspect
+        - '{id}'
+        inputs:
+          node_id:
+            type: string
+            pattern: '[a-z0-9]{12,64}'
+          id:
+            type: string
+            pattern: '[a-z0-9]{12,64}'
+      docker_standalone:
+        executor: docker.request
+        path: /networks/{id}
+        inputs:
+          id:
             type: string
             pattern: '[a-z0-9]{12,64}'

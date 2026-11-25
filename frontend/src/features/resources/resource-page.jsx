@@ -1,3 +1,4 @@
+import { outputRowKey } from "../../lib/action-output.mjs";
 import { mapSummaryPanels } from "../../lib/summary-panels.mjs";
 import ResourceSession from "./resource-session";
 import ResourceWorkflow from "./resource-workflow";
@@ -324,6 +325,26 @@ export default function ResourcePage({
         }}
       />
     );
+  const inlineFormKey =
+    !details && pending?.entry && !pending.action.confirmation
+      ? outputRowKey(feature, pending.entry)
+      : null;
+  const actionForm = pending && (
+    <ResourceActionDialog
+      {...{
+        pending,
+        busy,
+        setPending,
+        saveAction,
+        target,
+        error,
+        selectorInput,
+        selection,
+        selector,
+        options,
+      }}
+    />
+  );
   if (feature.cards)
     return <ResourceSummary {...{ feature, error, cards, target, panels }} />;
   return (
@@ -386,29 +407,14 @@ export default function ResourcePage({
             onComplete={collect}
           />
         )}
-        {pending && (
-          <ResourceActionDialog
-            {...{
-              pending,
-              busy,
-              setPending,
-              saveAction,
-              target,
-              error,
-              selectorInput,
-              selection,
-              selector,
-              options,
-            }}
-          />
-        )}
+        {!inlineFormKey && actionForm}
         {notice && <Alert>{notice}</Alert>}
         <PageActionOutput
           result={outputs.page}
           onClose={() => closeOutput("page")}
         />
 
-        {error && (
+        {error && !pending && (
           <Alert variant="destructive" role="alert">
             {error}
           </Alert>
@@ -480,6 +486,8 @@ export default function ResourcePage({
               activate,
               outputs,
               closeOutput,
+              inlineFormKey,
+              actionForm,
               pageSize,
               setPageSize,
               currentPage,

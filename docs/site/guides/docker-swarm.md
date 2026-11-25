@@ -9,7 +9,9 @@ of an engine does not initialize, leave or otherwise change its Swarm membership
 | --- | --- | --- |
 | Application deployment | Compose projects | Stacks and services |
 | Native configs/secrets | Not available | Swarm resources |
-| Engine containers/images/networks | Connected engine | Manager engine unless explicitly node-scoped |
+| Container and network inventories | Connected engine | Selected/all node jobs with Node column and partial failures |
+| Container lifecycle / network mutations | Connected engine | Connected manager engine; worker task management uses services |
+| Images and disk usage | Connected engine | Use a separately configured standalone-engine target |
 | Volumes and host metrics | Local helper operations | Selected-node or aggregated Swarm jobs |
 | Container terminals | Docker exec on the engine | Task placement plus same-image node relay jobs |
 

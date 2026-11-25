@@ -47,14 +47,18 @@ export default function ResourceSession({
     );
   }
   if (terminalMode) {
-    const action = actions.find((action) => action.terminal);
-    let scope;
-    if (!action) return <Alert>Terminal is unavailable for this target.</Alert>;
-    try {
-      scope = terminalScope(action, item.slice(10));
-    } catch (error) {
-      return <Alert>{error.message}</Alert>;
+    let action, scope;
+    for (const candidate of actions.filter((candidate) => candidate.terminal)) {
+      try {
+        scope = terminalScope(candidate, item.slice(10));
+        action = candidate;
+        break;
+      } catch {
+        /* Try the next configured terminal identity. */
+      }
     }
+    if (!action)
+      return <Alert>No terminal matches this resource identity.</Alert>;
     return action ? (
       <Suspense fallback={<Alert>Loading terminal…</Alert>}>
         <InteractiveTerminal

@@ -36,9 +36,18 @@ export async function mapTableRows(definition, data, evaluate) {
             column.link_when ? evaluate(column.link_when, entry) : true,
           ),
         ),
+        visible: await Promise.all(
+          (definition.actions || []).map(async (action) =>
+            action.visible_when
+              ? Boolean(await evaluate(action.visible_when, entry))
+              : true,
+          ),
+        ),
         enabled: await Promise.all(
-          (definition.actions || []).map((action) =>
-            action.enabled_when ? evaluate(action.enabled_when, entry) : true,
+          (definition.actions || []).map(async (action) =>
+            action.enabled_when
+              ? Boolean(await evaluate(action.enabled_when, entry))
+              : true,
           ),
         ),
       };

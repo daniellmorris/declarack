@@ -92,6 +92,12 @@ def execution_services(operation_runs):
 
         def demo_worker(call, target, node_id, binding, command):
             operation, *args = command[3:]
+            if operation in ("containers", "networks", "container-inspect", "network-inspect"):
+                if operation in ("containers", "networks"):
+                    path = "/containers/json?all=true" if operation == "containers" else "/networks"
+                    return {"items": demo_docker(path)}
+                path = "/containers/" + args[0] + "/json" if operation == "container-inspect" else "/networks/" + args[0]
+                return demo_docker(path)
             return jobs.demo_node_operation(
                 f"n{int(node_id)}", operation, args[0] if args else None
             )

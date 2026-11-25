@@ -382,10 +382,10 @@ features:
           value: Spec.Name
           feature: services
           row_id: ID
-        - label: Running
-          value: ServiceStatus.RunningTasks
-        - label: Desired
-          value: ServiceStatus.DesiredTasks
+        - label: Running / desired
+          value: '$exists(ServiceStatus.RunningTasks) and $exists(ServiceStatus.DesiredTasks) ? $string(ServiceStatus.RunningTasks) & "/" & $string(ServiceStatus.DesiredTasks) : "—"'
+          sort_value: ServiceStatus.RunningTasks
+          tone: 'ServiceStatus.RunningTasks < ServiceStatus.DesiredTasks ? "destructive" : "active"'
         - label: Image
           value: Spec.TaskTemplate.ContainerSpec.Image
           truncate: true
