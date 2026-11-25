@@ -6,10 +6,7 @@ import YAML from "yaml";
 
 const actions = YAML.parse(
   readFileSync(
-    new URL(
-      "../../../backend/adapters/docker/features.yaml",
-      import.meta.url,
-    ),
+    new URL("../../../backend/adapters/docker/features.yaml", import.meta.url),
     "utf8",
   ),
 ).features.containers.actions;
