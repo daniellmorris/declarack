@@ -1,0 +1,12 @@
+role_templates:
+  ssh.info_reader:
+    label: SSH information reader
+    description: Runs the adapter system-information command.
+    operations:
+    - ssh.info
+  ssh.command_operator:
+    label: SSH command operator
+    description: Runs arbitrary commands with the target SSH account authority.
+    operations:
+    - ssh.info
+    - ssh.command

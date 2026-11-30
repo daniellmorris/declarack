@@ -12,3 +12,5 @@ features:
 - workspace-features.yaml
 integration_templates:
 - integration-templates.yaml
+role_templates:
+- role-templates.yaml

@@ -1,0 +1,17 @@
+role_templates:
+  swarm.observer:
+    label: Swarm observer
+    description: Service, node and task inventory; no raw inspect or secrets.
+    operations:
+    - swarm.services.list
+    - swarm.nodes.list
+    - swarm.tasks.list
+  swarm.service_operator:
+    label: Swarm service operator
+    description: Service inventory, scaling and restarts.
+    operations:
+    - swarm.services.list
+    - swarm.nodes.list
+    - swarm.tasks.list
+    - swarm.services.scale
+    - swarm.services.restart

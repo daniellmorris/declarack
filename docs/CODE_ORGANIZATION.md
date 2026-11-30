@@ -143,6 +143,8 @@ reading state; PostgreSQL uses normal transactional locking.
 
 ## Account and transport boundaries
 
+`configuration/role_templates.py` converts adapter role templates into ordinary
+reviewed configuration drafts; `features/settings/role-templates.jsx` owns its picker.
 `auth/policy.py` validates configured roles and filters presentation metadata.
 `auth/authorization.py` enforces operation grants and terminal ownership;
 `storage/locks.py` coordinates policy activation and account writes across processes.

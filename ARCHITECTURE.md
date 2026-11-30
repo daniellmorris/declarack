@@ -25,6 +25,10 @@ Declarack is a configurable administration framework with Docker Swarm as its fi
 
 An adapter implements a reusable mechanism. Adding a new list or inspect operation that uses an existing mechanism usually means adding configuration. Adding a new connection type or a workflow that needs coordination means adding adapter code.
 
+Adapter-owned role templates provide explicit operation lists for administrators to
+instantiate as reviewed, target-scoped configuration. They do not automatically
+assign users or change existing grants. See [authorization](docs/AUTHORIZATION.md#adapter-role-templates).
+
 ## Adapter discovery
 
 Each adapter occupies one directory with a manifest and a Python entry point. The image includes the built-in packages under `/app/backend/adapters`. Operators can mount an optional read-only directory at `/etc/declarack/adapters` for additional packages.

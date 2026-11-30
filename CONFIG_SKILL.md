@@ -184,7 +184,9 @@ Do not emit removed `auth.provider: basic` or `auth.credential`; clients must us
 login cookies and CSRF/action headers. The protected `administrator` role has full installation access. Configure other
 roles with explicit operation IDs and target IDs, activate configuration, then
 assign those role IDs through Settings → Users. Assignments live in the account
-database; role changes revoke sessions. Installation APIs outside the documented
+database; role changes revoke sessions. Adapter role templates in Settings can
+create reviewed roles with explicitly chosen targets; templates never assign users
+or automatically update existing roles. Installation APIs outside the documented
 user permissions and background/bulk execution remain Administrator-only. Inline bootstrap values remain in configuration history and exports.
 Native TLS is configured through deployment environment variables, not YAML;
 persist generated `/data/tls` files even with PostgreSQL and configure explicit

@@ -31,6 +31,7 @@ class Registry:
         self.operations = {}
         self.features = {}
         self.integration_templates = {}
+        self.role_templates = {}
 
     @staticmethod
     def add(store, name, value):
@@ -95,7 +96,12 @@ def discover(roots, services):
         except Exception as exc:
             sys.modules.pop(module_name, None)
             raise ConfigError(f"{adapter_id}: {exc}") from exc
-        for kind in ("operations", "features", "integration_templates"):
+        for kind in (
+            "operations",
+            "features",
+            "integration_templates",
+            "role_templates",
+        ):
             files = manifest.get(kind, [])
             if not isinstance(files, list):
                 raise ConfigError(f"{adapter_id}: {kind} must be a list of files.")
@@ -110,4 +116,10 @@ def discover(roots, services):
 
     for adapter_id in packages:
         register(adapter_id)
+    from backend.configuration.role_templates import validate
+
+    for name, definition in registry.role_templates.items():
+        validate(definition, name)
+        if any(op not in registry.operations for op in definition["operations"]):
+            raise ConfigError(f"{name}: unknown role-template operation.")
     return registry

@@ -1,0 +1,19 @@
+role_templates:
+  docker.observer:
+    label: Docker observer
+    description: Inventory without inspection, logs, files or shells.
+    operations:
+    - containers.list
+    - images.list
+    - networks.list
+    - volumes.list
+  docker.container_operator:
+    label: Container operator
+    description: Container inventory and lifecycle controls; no removal or shell access.
+    operations:
+    - containers.list
+    - containers.start
+    - containers.stop
+    - containers.restart
+    - containers.pause
+    - containers.unpause

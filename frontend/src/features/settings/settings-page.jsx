@@ -1,3 +1,4 @@
+import RoleTemplates from "./role-templates";
 import ConfigurationStorage from "./configuration-storage";
 import ConfigurationSnippets from "./configuration-snippets";
 import ConfigurationReview from "./configuration-review";
@@ -30,6 +31,7 @@ export default function SettingsPage({
   const [review, setReview] = useState(null);
   const [reviewBody, setReviewBody] = useState(null);
   const [historyVersion, setHistoryVersion] = useState(0);
+  const [rolesOpen, setRolesOpen] = useState(false);
   const [snippetsOpen, setSnippetsOpen] = useState(false);
   const [content, setContent] = useState("");
   const [testResults, setTestResults] = useState(null);
@@ -271,6 +273,13 @@ export default function SettingsPage({
           }}
         />
       )}
+      {rolesOpen && !historyOpen && (
+        <RoleTemplates
+          api={api}
+          disabled={busy || dirty || Boolean(newFile) || Boolean(review)}
+          onSaved={readSource}
+        />
+      )}
       <Card className={`detail-body ${historyOpen ? "hidden" : ""}`}>
         <div className="row-actions">
           <Button
@@ -279,6 +288,13 @@ export default function SettingsPage({
             onClick={() => setSnippetsOpen((value) => !value)}
           >
             Example snippets
+          </Button>
+          <Button
+            variant="outline"
+            aria-expanded={rolesOpen}
+            onClick={() => setRolesOpen((value) => !value)}
+          >
+            Role templates
           </Button>
           <Button asChild variant="outline">
             <a href="#/~integrations">Add integration</a>

@@ -141,3 +141,45 @@ synchronization and scoped background identities are not implemented.
 
 See [users and TLS](USERS_AND_TLS.md) for account workflows and recovery, and the
 [design and roadmap](AUTHORIZATION_DESIGN.md) for deferred resource constraints.
+
+## Adapter role templates
+
+In **Settings → Configuration → Role templates**, choose a template, provide a
+new role ID and label, and select its target scope. Only targets that enable every
+operation in the template are offered. Review the source and merged configuration
+changes, save, then **Activate configuration**. Assign the role through
+**Settings → Users** after activation. Users can hold multiple roles; their grants
+combine.
+
+Templates create ordinary `roles` configuration with explicit operation and target
+IDs. They never assign users, overwrite existing role IDs, grant new targets
+implicitly, or update saved roles when an adapter changes. Existing documents can
+be selected; folder configurations can also create a new document. Single-file
+configuration preserves other settings but reserializes that document as YAML;
+the source diff shows formatting/comment changes before saving. Normal revision,
+review digest, history and activation rules apply. Read-only configurations cannot
+save templates. This workflow is Administrator-only.
+
+Bundled templates include Docker inventory and container lifecycle operation,
+Swarm inventory and service scaling/restarts, and SSH information/command access.
+The SSH command template grants arbitrary commands under the configured SSH
+account; it is not a read-only metrics role. Templates omit raw inspection,
+secret contents and shells unless their operation list explicitly includes them.
+
+Adapter authors can declare a `role_templates` list of YAML files in `adapter.yaml`,
+using the same discovery mechanism as features and operations:
+
+```yaml
+role_templates:
+  example.reader:
+    label: Example reader
+    description: Read the example inventory.
+    operations: [example.items.list]
+```
+
+Each file contains this `role_templates` mapping. IDs are globally unique across
+adapters. Operations must be explicit, unique, registered target operation IDs;
+installation permissions are not accepted. The picker excludes targets missing
+any listed operation and operations marked `execution: background`. No targets or
+user assignments belong in a template. Administrators remain responsible for
+reviewing the authority of each operation, including read outputs and commands.

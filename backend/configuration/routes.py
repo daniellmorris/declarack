@@ -14,6 +14,16 @@ def editor_routes(get_settings, get_dashboard, lock, get_data):
         if settings is None or dashboard is None:raise ApiError('Configuration editing is unavailable.',404)
         return ConfigurationEditor(settings,dashboard,ConfigurationHistory(get_data()))
 
+    @app.get('/api/v1/settings/role-templates')
+    def role_templates():
+        from backend.configuration.role_templates import RoleTemplateEditor
+        with lock:return RoleTemplateEditor(editor()).catalog()
+
+    @app.post('/api/v1/settings/role-templates/review')
+    def role_template_review():
+        from backend.configuration.role_templates import RoleTemplateEditor
+        with lock:return RoleTemplateEditor(editor()).draft(json_body())
+
     @app.get('/api/v1/settings/credentials')
     def credentials():
         from backend.configuration.credentials import CredentialEditor
