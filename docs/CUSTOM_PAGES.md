@@ -180,7 +180,8 @@ from different targets should omit that link or use separate linked panels.
 `row_id` is a direct row key. Cards and panels do not directly execute write actions.
 
 Limits are 16 pages per config, 24 sources per page, and 24 cards/24 panels per page.
-There is no arbitrary grid designer, chart library, or persisted dashboard history.
+Charts use the SVG renderer described below. There is no arbitrary grid designer
+or persisted dashboard history.
 
 ## Refreshing, editing, and storage
 
@@ -300,3 +301,93 @@ and restoration are available through **YAML settings & history**.
 ![Home and environment form editor](site/assets/screenshots/environment-editor.png)
 
 ![Generated YAML and source review for a new SSH environment](site/assets/screenshots/environment-editor-review.png)
+
+
+## Charts
+
+Pages accept a `charts` list alongside cards and table panels. Charts reuse named
+read sources, dependency status, manual collection, refresh and authorization.
+No chart queries bypass adapters, and no historical samples are stored by this
+renderer. Use a history-capable upstream API for trends.
+
+| `type` | Presentation | Series |
+| --- | --- | --- |
+| `line` | Lines with points and gaps for unknown values | 1–8 |
+| `area` | Lines with translucent fills to zero; series overlap | 1–8 |
+| `bar` | Grouped bars, including negative values | 1–8 |
+| `stacked_bar` | Positive and negative values stacked separately | 1–8 |
+| `donut` | Non-negative distribution, one slice per row | Exactly 1 |
+| `gauge` | Semicircular range indicator using the latest row | Exactly 1 |
+| `progress` | Horizontal range indicator using the latest row | Exactly 1 |
+| `sparkline` | Compact line without axes or legend | Exactly 1 |
+
+Every chart needs `title`, `type`, JSONata `rows`, JSONata `x`, and `series` entries
+with `label` and JSONata `value`. `rows` evaluates against page context (`data` and
+`status`); `x` and series values evaluate against each resulting row. `sources`
+selects dependencies, defaulting to all page sources. Optional `wide: true` spans
+two desktop columns. Optional `unit` (up to 32 characters) labels data values and
+tooltips; expressions remain responsible for conversion (for example bytes to MB).
+
+The limit is 24 charts per page, eight series per chart, and 200 rows per chart.
+`limit` defaults to 100 and keeps the **last** rows. The renderer preserves row
+order and uses equally spaced categories, including when their labels are times.
+Sort and normalize rows in JSONata; irregular timestamp intervals are not drawn
+on a proportional time axis. There is no zoom, brush selection or drilldown.
+Hover points/bars/slices for values; **View chart data** exposes labels and values
+in a table for keyboard, mobile and precise inspection.
+
+Gauge/progress accept numeric `min`/`max`, defaulting to 0/100; max must exceed min.
+Their latest row is authoritative: a missing latest value does not reuse an older
+reading. Out-of-range values remain visible as numbers with an explicit notice;
+only the visual is clamped. Other chart types reject these bounds.
+
+Only finite numeric results are plotted. Strings are not automatically coerced;
+use `$number(...)` when mapping numeric strings from an API. Missing values stay
+unknown, not zero. Lines and areas break at gaps. Partial stacks/distributions
+show an unavailable-values notice; their totals use available samples only.
+Donuts reject negative values; a zero total displays an explicit empty state.
+Unhealthy/unavailable sources suppress the chart instead of implying zero usage.
+Area charts are overlapping, not stacked. Pie and stacked-area types are not
+implemented.
+
+### Inventory example
+
+The shared **Inventory charts** example in Settings → Example snippets supplies
+a donut and percentage gauge from Docker container inventory. Load its documented
+`10-local-docker` prerequisite first. It adds `example_charts` to Home; preserve
+other IDs when replacing `environments.root.pages`.
+
+### Trend example
+
+This page fragment assumes an existing source named `history` returns
+`{"samples":[{"time":"12:00","cpu":42},{"time":"12:01","cpu":null}]}`.
+Configure that source using a verified upstream read operation before adding it:
+
+```yaml
+charts:
+  - title: CPU trend
+    type: area
+    sources: [history]
+    rows: data.history.samples
+    x: time
+    unit: '%'
+    series:
+      - {label: CPU, value: cpu}
+    limit: 120
+    wide: true
+  - title: CPU now
+    type: gauge
+    sources: [history]
+    rows: data.history.samples
+    x: time
+    series:
+      - {label: CPU, value: cpu}
+    min: 0
+    max: 100
+    unit: '%'
+```
+
+Use `line` or `sparkline` with the same mapping for alternate trend presentations,
+or `progress` for a horizontal latest-value indicator. For a stacked comparison,
+use `stacked_bar` and add explicit series such as running/stopped counts to each
+row. Chart types are generic across Docker, SSH, HTTP and custom adapter sources.

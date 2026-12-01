@@ -23,7 +23,8 @@ portal without writing a new frontend for every integration.
 
 - **One view across environments.** See configured systems together, or define
   custom pages that query multiple targets and combine their results with JSONata,
-  including charts, filterable tables and opt-in refresh.
+  including line/area, grouped/stacked bar, donut, gauge, progress and sparkline
+  charts, filterable tables and opt-in refresh.
 - **Useful Docker management from day one.** Manage Compose projects and Swarm
   stacks; inspect resources, read logs, open container terminals, and clean up storage.
   Edit or duplicate standalone containers with reviewed plans and retained backups.
@@ -113,8 +114,9 @@ and HTTP; new execution mechanisms can be added as trusted adapter packages.
 
 This is a configurable administration framework with Docker/Swarm as its most
 complete application. Config-defined charts and persisted scheduled checks are
-available. Visual chart builders, SSO/RBAC and outbound check notifications are
-not implemented; see [health checks](docs/HEALTH_CHECKS.md).
+available, along with [configured roles and operation permissions](docs/AUTHORIZATION.md).
+Visual chart builders, SSO and outbound check notifications are not implemented;
+see [health checks](docs/HEALTH_CHECKS.md).
 
 Upgrading from the previous product name? Read the [rename guide](docs/RENAMING.md)
 before changing your Compose service or data-volume mapping.

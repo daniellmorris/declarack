@@ -1,0 +1,22 @@
+pages:
+  example_charts:
+    title: Container charts
+    sources:
+      containers: {target: example_docker, operation: containers.list}
+    charts:
+      - title: Container state distribution
+        type: donut
+        rows: '[{"state":"Running","count":$count(data.containers[State="running"])},{"state":"Other","count":$count(data.containers[State!="running"])}]'
+        x: state
+        series: [{label: Containers, value: count}]
+      - title: Running containers
+        type: gauge
+        min: 0
+        max: 100
+        unit: '%'
+        rows: '[{"label":"Running share","value":$count(data.containers) > 0 ? 100 * $count(data.containers[State="running"]) / $count(data.containers) : null}]'
+        x: label
+        series: [{label: Running, value: value}]
+environments:
+  root:
+    pages: [example_charts]

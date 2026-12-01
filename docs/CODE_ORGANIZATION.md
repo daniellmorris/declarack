@@ -176,3 +176,9 @@ validation, `frontend/src/lib/action-output.mjs` for identity/extraction and res
 state transitions, `features/resources/use-resource-actions.js` for execution, and
 `components/ui/action-output.jsx` for shared viewers. `ResourceTable` anchors each
 result beneath its stable row; adapters do not own output JSX.
+
+Custom dashboard charts separate mapping and scale calculations in
+`frontend/src/lib/chart-data.mjs` from SVG geometry in
+`features/dashboards/chart-plot.jsx`. `dashboard-chart.jsx` owns source/mapping
+status, legends and the accessible data table. Chart schema belongs to
+`backend/custom_pages.py`; no adapter-specific behavior belongs in the renderer.

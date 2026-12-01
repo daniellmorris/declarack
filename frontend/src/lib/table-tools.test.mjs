@@ -108,3 +108,58 @@ test("auto refresh avoids hidden tabs and overlap and cancels cleanly", async ()
   assert.equal(reads, 1);
   assert.equal(cancelled, true);
 });
+
+test("stacked chart scales include positive and negative totals without filling missing values", async () => {
+  const { stackedValues, rangeValue } = await import("./chart-data.mjs");
+  const definition = {
+    type: "stacked_bar",
+    rows: "rows",
+    x: "name",
+    limit: 100,
+    series: [{ value: "a" }, { value: "b" }, { value: "c" }],
+  };
+  const result = await chartData(
+    definition,
+    {
+      rows: [
+        { name: "one", a: 4, b: 6, c: -3 },
+        { name: "two", a: -5, b: -7 },
+      ],
+    },
+    async (key, row) => row[key],
+  );
+  assert.equal(result.max, 10);
+  assert.equal(result.min, -12);
+  assert.equal(result.incomplete, true);
+  assert.deepEqual(stackedValues([4, -3, 6, null, -2]), [
+    [0, 4],
+    [0, -3],
+    [4, 10],
+    null,
+    [-3, -5],
+  ]);
+  assert.deepEqual(rangeValue(150), { value: 150, ratio: 1, outside: true });
+  assert.equal(rangeValue(null), null);
+});
+
+test("donuts reject negative distributions and retain unknown slices", async () => {
+  const definition = {
+    type: "donut",
+    rows: "rows",
+    x: "name",
+    limit: 100,
+    series: [{ value: "value" }],
+  };
+  const evaluate = async (key, row) => row[key];
+  await assert.rejects(
+    chartData(definition, { rows: [{ name: "bad", value: -1 }] }, evaluate),
+    /non-negative/,
+  );
+  const result = await chartData(
+    definition,
+    { rows: [{ name: "zero", value: 0 }, { name: "missing" }] },
+    evaluate,
+  );
+  assert.equal(result.points[1].values[0], null);
+  assert.equal(result.incomplete, true);
+});

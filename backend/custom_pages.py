@@ -1,4 +1,6 @@
 """Validated custom pages combining named operations across existing targets."""
+import math
+
 from backend.configuration_types import mapping, named
 from backend.errors import ConfigError, OperationError
 from backend.input_schema import arguments
@@ -97,8 +99,8 @@ def custom_pages(config, targets, operations, features):
         output_charts=[]
         for chart in charts:
             chart=mapping(chart,identifier)
-            if set(chart)-{'title','type','rows','x','series','sources','limit','wide'}:raise ConfigError(f'{identifier}: unsupported chart setting.')
-            if not isinstance(chart.get('title'),str) or chart.get('type') not in ('bar','line'):raise ConfigError(f'{identifier}: charts need title and bar/line type.')
+            if set(chart)-{'title','type','rows','x','series','sources','limit','wide','min','max','unit'}:raise ConfigError(f'{identifier}: unsupported chart setting.')
+            if not isinstance(chart.get('title'),str) or chart.get('type') not in ('bar','line','area','stacked_bar','donut','gauge','progress','sparkline'):raise ConfigError(f'{identifier}: charts need title and a supported chart type.')
             for key in ('rows','x'):expression(chart.get(key),identifier)
             series=chart.get('series')
             if not isinstance(series,list) or not 1<=len(series)<=8:raise ConfigError(f'{identifier}: charts need 1–8 series.')
@@ -106,6 +108,12 @@ def custom_pages(config, targets, operations, features):
                 item=mapping(item,identifier)
                 if set(item)-{'label','value'} or not isinstance(item.get('label'),str):raise ConfigError(f'{identifier}: invalid chart series.')
                 expression(item.get('value'),identifier)
+            if chart['type'] in ('donut','gauge','progress','sparkline') and len(series)!=1:raise ConfigError(f'{identifier}: this chart type needs exactly one series.')
+            if not isinstance(chart.get('unit',''),str) or len(chart.get('unit',''))>32:raise ConfigError(f'{identifier}: chart unit must be text up to 32 characters.')
+            for bound in ('min','max'):
+                value=chart.get(bound)
+                if bound in chart and (chart['type'] not in ('gauge','progress') or type(value) not in (int,float) or not math.isfinite(value)):raise ConfigError(f'{identifier}: finite min/max bounds apply only to gauge/progress.')
+            if chart['type'] in ('gauge','progress') and chart.get('max',100)<=chart.get('min',0):raise ConfigError(f'{identifier}: chart max must exceed min.')
             if type(chart.get('limit',100)) is not int or not 1<=chart.get('limit',100)<=200:raise ConfigError(f'{identifier}: chart limit must be 1–200.')
             if type(chart.get('wide',False)) is not bool:raise ConfigError(f'{identifier}: chart wide must be boolean.')
             output_charts.append({**chart,'sources':dependencies(chart),'limit':chart.get('limit',100)})

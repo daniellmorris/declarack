@@ -131,7 +131,7 @@
     "requires": [
       "10-local-docker"
     ],
-    "notes": "Mount the registry token file first. Credentials apply to this target’s image pulls and Compose operations by image hostname. Use docker.io for Docker Hub; Git tokens are separate."
+    "notes": "Mount the registry token file first. Credentials apply to this target\u2019s image pulls and Compose operations by image hostname. Use docker.io for Docker Hub; Git tokens are separate."
   },
   {
     "id": "20-swarm-source-credentials",
@@ -151,6 +151,16 @@
     "requires": [
       "10-local-docker"
     ],
-    "notes": "Use Settings → Credentials to paste/upload values or edit paths. Replace the example secret paths. Profiles are stored in configuration and history; inline values also appear in exports and write-back files."
+    "notes": "Use Settings \u2192 Credentials to paste/upload values or edit paths. Replace the example secret paths. Profiles are stored in configuration and history; inline values also appear in exports and write-back files."
+  },
+  {
+    "id": "45-inventory-charts",
+    "title": "Inventory charts",
+    "category": "Dashboards",
+    "description": "A donut distribution and a bounded gauge mapped from Docker inventory.",
+    "requires": [
+      "10-local-docker"
+    ],
+    "notes": "Adds the chart page to Home. The root pages list replaces earlier placement: include any other page IDs you want to retain. Empty inventory has no running percentage, rather than a misleading zero. Historical charts require an upstream history source."
   }
 ]

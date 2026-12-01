@@ -101,3 +101,14 @@ class CustomPages(unittest.TestCase):
         for change in [{'type':'pie'},{'limit':201},{'x':'[[ '},{'series':[]},{'sources':['unknown']}]:
             bad=copy.deepcopy(config);bad['pages']['operations']['charts'][0].update(change)
             with self.subTest(change=change),self.assertRaises(ConfigError):self.load(bad)
+
+    def test_chart_types_and_range_contracts(self):
+        for kind in ('line','area','bar','stacked_bar','donut','gauge','progress','sparkline'):
+            config=self.config();page=config['pages']['operations'];page['cards']=[];page['panels']=[]
+            chart={'title':'Chart','type':kind,'rows':'data.local','x':'Names[0]','series':[{'label':'Value','value':'SizeRw'}]}
+            page['charts']=[chart]
+            if kind in ('gauge','progress'):chart.update(min=-10,max=120,unit='MB')
+            with self.subTest(kind=kind):self.assertEqual(self.load(config).public()['pages'][0]['charts'][0]['type'],kind)
+        for patch in ({'min':10,'max':10},{'max':False},{'min':float('nan')},{'unit':12},{'series':[{'label':'A','value':'1'},{'label':'B','value':'2'}]}):
+            bad=copy.deepcopy(config);bad['pages']['operations']['charts'][0].update(type='gauge',**patch)
+            with self.subTest(patch=patch),self.assertRaises(ConfigError):self.load(bad)
