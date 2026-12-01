@@ -1,4 +1,5 @@
 import React from "react";
+import RolesPage from "../features/settings/roles-page";
 import UsersPage from "../features/auth/users-page";
 import IntegrationSetup from "../features/settings/integration-setup";
 import OperationRuns from "../features/operations/operation-runs";
@@ -142,6 +143,8 @@ export default function WorkspaceContent({ view, api, revision, reload }) {
               capabilities ? capabilities["system.users.manage"] : true
             }
           />
+        ) : section === "roles" ? (
+          <RolesPage api={api} revision={revision} onSaved={reload} />
         ) : section === "credentials" ? (
           <CredentialsPage api={api} saved={reload} />
         ) : section === "environments" ? (

@@ -65,3 +65,17 @@ test('restricted user administration hides configuration and mutation controls',
   assert.doesNotMatch(users, /href="#\/settings\/~credentials"/);
   assert.match(render('~credentials'), /Permission denied/);
 });
+
+
+test('roles have a dedicated settings tab and restricted users cannot open it', () => {
+  const render = sections => renderToString(React.createElement(WorkspaceContent, {
+    view: { settingsPage: true, featureId: '~roles', settingsSections: sections }, api: async () => ({}),
+  }));
+  const html = render(['configuration', 'users', 'roles']);
+  assert.match(html, /<h1>Roles<\/h1>/);
+  assert.match(html, /Configured roles/);
+  assert.match(html, /Role templates/);
+  assert.match(html, /href="#\/settings\/~roles"/);
+  assert.doesNotMatch(html, /Merged system configuration YAML/);
+  assert.match(render(['users']), /Permission denied/);
+});

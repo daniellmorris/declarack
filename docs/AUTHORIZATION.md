@@ -144,7 +144,7 @@ See [users and TLS](USERS_AND_TLS.md) for account workflows and recovery, and th
 
 ## Adapter role templates
 
-In **Settings → Configuration → Role templates**, choose a template, provide a
+In **Settings → Roles → Role templates**, choose a template, provide a
 new role ID and label, and select its target scope. Only targets that enable every
 operation in the template are offered. Review the source and merged configuration
 changes, save, then **Activate configuration**. Assign the role through

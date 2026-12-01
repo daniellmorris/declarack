@@ -15,8 +15,8 @@ export default function RoleChoices({
         {definitions.some((role) => role.protected) && (
           <>
             {" "}
-            <a className="view-link" href="#/settings">
-              Edit configuration
+            <a className="view-link" href="#/settings/~roles">
+              Manage roles
             </a>
           </>
         )}

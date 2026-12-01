@@ -126,7 +126,7 @@ export default function DashboardShell({
           <DashboardHeader
             refreshable={
               settingsPage &&
-              (featureId === "~users" ||
+              (["~users", "~roles"].includes(featureId) ||
                 (!featureId && settingsSections?.[0] === "users")) &&
               item !== "~new"
             }

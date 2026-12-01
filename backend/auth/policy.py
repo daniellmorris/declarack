@@ -151,6 +151,7 @@ class Policy:
                 "configuration",
                 "history",
                 "users",
+                "roles",
                 "credentials",
                 "environments",
             ]

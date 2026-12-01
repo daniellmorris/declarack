@@ -49,6 +49,10 @@ class RoleTemplateEditor:
         current, dashboard = self.snapshot()
         return {
             "revision": current["revision"],
+            "pending_activation": current.get("pending_activation", False),
+            "roles": [
+                {"id": key, **value} for key, value in dashboard.policy.roles.items()
+            ],
             "editable": bool(current.get("editable") or current.get("writable")),
             "directory": bool(current.get("directory")),
             "files": [f["path"] for f in current.get("files", [])],

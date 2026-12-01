@@ -11,6 +11,7 @@ export default function SettingsNavigation({ active, sections }) {
         ["configuration", "Configuration", "#/settings"],
         ["history", "History", "#/settings/~history"],
         ["users", "Users", "#/settings/~users"],
+        ["roles", "Roles", "#/settings/~roles"],
         ["credentials", "Credentials", "#/settings/~credentials"],
         ["environments", "Home & environments", "#/settings/~environments"],
       ]
