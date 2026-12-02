@@ -162,5 +162,15 @@
       "10-local-docker"
     ],
     "notes": "Adds the chart page to Home. The root pages list replaces earlier placement: include any other page IDs you want to retain. Empty inventory has no running percentage, rather than a misleading zero. Historical charts require an upstream history source."
+  },
+  {
+    "id": "46-grouped-dashboard",
+    "title": "Stacked metrics beside a chart",
+    "category": "Dashboards",
+    "description": "Use a nested group to stack smaller metric blocks beside one taller chart.",
+    "requires": [
+      "10-local-docker"
+    ],
+    "notes": "The group spans three outer columns and defaults to one inner column. Children fill the group width. Home pages replaces any earlier page list; retain other page IDs if needed."
   }
 ]

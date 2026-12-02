@@ -1,0 +1,30 @@
+pages:
+  grouped_inventory:
+    title: Grouped inventory
+    sources:
+      containers: {target: example_docker, operation: containers.list}
+    layout: {columns: 12, gap: normal}
+    blocks:
+      - id: summary
+        type: group
+        layout: {span: 3, gap: compact}
+        blocks:
+          - id: running
+            type: metric
+            title: Running
+            value: '$count(data.containers[State="running"])'
+          - id: stopped
+            type: metric
+            title: Other
+            value: '$count(data.containers[State!="running"])'
+      - id: distribution
+        type: chart
+        chart: donut
+        title: Container states
+        rows: '[{"state":"Running","count":$count(data.containers[State="running"])},{"state":"Other","count":$count(data.containers[State!="running"])}]'
+        x: state
+        series: [{label: Containers, value: count}]
+        layout: {span: 9, min_height: 360}
+environments:
+  root:
+    pages: [grouped_inventory]

@@ -195,7 +195,7 @@ fields in the `rows` expression before presenting records from dissimilar APIs.
 ## Cards and tables
 
 Custom pages use one ordered `blocks` list. Each block requires a unique stable
-`id`, `type` (`metric`, `chart`, or `table`), and non-empty `title`. The old page
+`id`, `type` (`metric`, `chart`, `table`, or `group`). Titles are required except on groups. The old page
 `cards`, `charts`, `panels` and `wide` settings are rejected, not translated.
 Feature-level environment summary cards and resource detail panels are separate
 contracts and remain unchanged.
@@ -215,7 +215,7 @@ Metrics and tables do not directly execute write actions.
 
 The page `layout` accepts `columns` (1–12, default 12) and `gap`
 (`compact`, `normal`, `spacious`, default `normal`). Gaps are 8, 16 and 24 pixels.
-Each block's `layout` accepts `span` (1 through the page column count, default
+Each leaf block's `layout` accepts `span` (1 through the page column count, default
 full width) and optional `min_height` (40–2000 pixels). Heights are minimums, not
 clipping bounds: content and expanded data tables can grow. Chart plots reserve
 extra vertical space when a taller minimum is requested.
@@ -224,8 +224,8 @@ At viewport widths below 1024 pixels every block occupies one full-width row.
 At 1024 pixels and above blocks flow left-to-right, then downward, in list order.
 The grid does not densely repack gaps or reorder blocks. A block that does not
 fit the remaining row starts the next row. Blocks sharing a row stretch to its
-height. There are no coordinates, row spans, nesting, drag-and-drop or per-block
-breakpoints. Use the configuration order to interleave metrics, charts and tables.
+height. There are no coordinates, row spans, drag-and-drop or per-block
+breakpoints. Use groups for nested layouts. Use the configuration order to interleave metrics, charts and tables.
 
 ```yaml
 layout: {columns: 12, gap: normal}
@@ -483,3 +483,64 @@ automatically. Back up the database and source files first. Historical revisions
 retain their original schema: convert an old restored draft before reviewing and
 saving it. There is no runtime translation of the old schema. Feature-level
 summary cards and resource panels are unaffected.
+
+
+## Groups: smaller blocks beside a taller block
+
+A `type: group` block contains a non-empty `blocks` list and optionally a `title`.
+It is a layout container without an extra card border and performs no queries of
+its own. Place a group beside a chart to stack smaller blocks vertically:
+
+```yaml
+blocks:
+  - id: summary
+    type: group
+    layout: {span: 3, columns: 1, gap: compact}
+    blocks:
+      - id: running
+        type: metric
+        title: Running
+        value: '$count(data.containers[State="running"])'
+      - id: stopped
+        type: metric
+        title: Other
+        value: '$count(data.containers[State!="running"])'
+  - id: distribution
+    type: chart
+    chart: donut
+    title: States
+    rows: data.states
+    x: name
+    series: [{label: Containers, value: count}]
+    layout: {span: 9, min_height: 360}
+```
+
+This fragment assumes configured sources supply `data.containers` and
+`data.states`. For a complete composable example, use **Stacked metrics beside a
+chart** in Settings → Example snippets, with its documented local-Docker prerequisite.
+
+* Group `layout.span` is measured in the **parent** grid, as for any other block.
+* Group `layout.columns` sets the **inner** grid (1–12, default 1).
+* Group `layout.gap` sets spacing between children, default `normal`. It does not
+  inherit the parent's gap. `layout.min_height` is the whole group's minimum.
+* Child spans are measured in the inner grid; omitted spans fill that grid.
+  Groups can contain metrics, charts, tables or further groups.
+* The group stretches to its outer row height. Its inner rows share available
+  height; children in each inner row stretch together. Two single-column metrics
+  can therefore split the height beside one tall chart. Content can still grow;
+  no clipping or fixed row-height allocation is imposed.
+* Below 1024px every grid, including inner grids, stacks to one column in
+  configuration order. Each block then sizes naturally with its own minimum.
+* A group's optional `sources` narrows its allowed source names. Children inherit
+  this list by default and may select a subset; referencing outside that scope is
+  rejected. Omitted group sources inherit the enclosing scope. Actual requests
+  remain page-level sources, shared across blocks rather than duplicated.
+* Block IDs remain unique across the **entire page**, including groups and all
+  descendants. The 64-block limit includes groups. Nesting is limited to four
+  block levels, counting a top-level block as level one.
+
+Groups do not grant permissions or create a new JSONata context: every expression
+still sees the existing page context. Source dependency gating applies to each
+leaf block, so a failed source does not hide unrelated children. Group source
+scope is dependency configuration, not a security boundary; backend operation
+permissions remain authoritative.

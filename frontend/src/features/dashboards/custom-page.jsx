@@ -383,44 +383,63 @@ export default function CustomPage({
             ))}
         </div>
       )}
-      <div
-        className="dashboard-grid"
-        style={{
-          "--dashboard-columns": definition.layout.columns,
-          gap: { compact: "0.5rem", normal: "1rem", spacious: "1.5rem" }[
-            definition.layout.gap
-          ],
-        }}
-      >
-        {definition.blocks.map((block) => (
-          <div
-            key={block.id}
-            className="dashboard-block"
-            data-block-id={block.id}
-            style={{
-              "--block-span": block.layout.span,
-              minHeight: block.layout.min_height,
-            }}
-          >
-            {block.type === "metric" ? (
-              <PageMetric
-                definition={block}
-                {...{ context, evaluate, display, link }}
-              />
-            ) : block.type === "table" ? (
-              <PagePanel
-                definition={block}
-                {...{ context, evaluate, display, link }}
-              />
-            ) : (
-              <DashboardChart
-                definition={block}
-                {...{ context, evaluate, display }}
-              />
-            )}
-          </div>
-        ))}
-      </div>
+      <BlockGrid
+        blocks={definition.blocks}
+        layout={definition.layout}
+        {...{ context, evaluate, display, link }}
+      />
     </>
+  );
+}
+
+function BlockGrid({ blocks, layout, context, evaluate, display, link }) {
+  return (
+    <div
+      className="dashboard-grid"
+      style={{
+        "--dashboard-columns": layout.columns,
+        gap: { compact: "0.5rem", normal: "1rem", spacious: "1.5rem" }[
+          layout.gap
+        ],
+      }}
+    >
+      {blocks.map((block) => (
+        <div
+          key={block.id}
+          className="dashboard-block"
+          data-block-id={block.id}
+          style={{
+            "--block-span": block.layout.span,
+            minHeight: block.layout.min_height,
+          }}
+        >
+          {block.type === "group" ? (
+            <div className="dashboard-group">
+              {block.title && <h2 className="mb-3">{block.title}</h2>}
+              <BlockGrid
+                blocks={block.blocks}
+                layout={block.layout}
+                {...{ context, evaluate, display, link }}
+              />
+            </div>
+          ) : block.type === "metric" ? (
+            <PageMetric
+              definition={block}
+              {...{ context, evaluate, display, link }}
+            />
+          ) : block.type === "table" ? (
+            <PagePanel
+              definition={block}
+              {...{ context, evaluate, display, link }}
+            />
+          ) : (
+            <DashboardChart
+              definition={block}
+              {...{ context, evaluate, display }}
+            />
+          )}
+        </div>
+      ))}
+    </div>
   );
 }

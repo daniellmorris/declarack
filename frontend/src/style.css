@@ -401,3 +401,12 @@
     grid-column: span var(--block-span);
   }
 }
+
+.dashboard-group {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.dashboard-group > .dashboard-grid {
+  flex: 1;
+}

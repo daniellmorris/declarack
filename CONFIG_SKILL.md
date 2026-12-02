@@ -113,14 +113,48 @@ example catalog: it contains alternative configurations and incomplete fragments
 4. Environments group target IDs; they do not own the targets' feature definitions.
    Explicit grouping can leave check-only targets outside environment navigation.
    Settings and auth remain top-level. Navigation visibility is not authorization.
-5. A custom page defines an ordered `blocks` list (metric/table/chart), unique block
-   IDs and shared `layout` settings; it defines named sources referring to enabled read operations on
-   specific targets. Page expressions receive `data.<source-name>` results;
+5. A custom page defines an ordered `blocks` list (metric/table/chart/group), unique block
+   IDs and shared `layout` settings. Groups nest blocks, default to one inner column,
+   and accept inner `columns`/`gap` alongside outer `span`/`min_height`. Named sources
+   refer to enabled read operations on specific targets. Page expressions receive `data.<source-name>` results;
    feature expressions receive that feature's result/rows. Inspect actual response
    envelopes before mapping. Action-only operations cannot become page read sources.
 6. Place pages through `environments.<id>.pages`; set `environments.root.pages`
    explicitly to control home placement. `top_level` is no longer supported. On-demand/manual sources remain explicit
    collection actions; opening a dashboard should not silently launch node metrics.
+
+### Dashboard layout and groups
+
+Use one ordered `blocks` list. Do not emit the removed custom-page `cards`,
+`panels`, `charts` or `wide` fields. Metrics use `type: metric`, `title` and `value`;
+charts use `type: chart` plus `chart: line|area|bar|stacked_bar|donut|gauge|progress|sparkline`.
+Feature-level environment summary cards and resource panels are separate schemas.
+
+Page layout defaults to 12 desktop columns and normal spacing. Blocks default to
+full parent width. `layout.span` selects columns and `layout.min_height` sets a
+minimum, not a clipping height. Blocks in one desktop row stretch together.
+
+When someone wants two small metrics stacked beside one taller chart, use a
+`type: group` with child `blocks`, rather than invented row spans or coordinates.
+Its title is optional. Outer `layout.span` refers to parent columns; group
+`layout.columns` controls the inner grid (default 1), and `layout.gap` controls
+child spacing (default normal, not inherited). Children default to full inner
+width. For example, a group spanning 3 of 12 page columns can stack two metrics
+beside a chart spanning 9 columns with `min_height: 360`. Inner rows share the
+available height and grow with content. Below 1024px all grids stack in order.
+
+Block IDs must be unique across the whole page. The total limit is 64 blocks,
+including groups; nesting is limited to four block levels including top-level
+blocks. A group's source list defaults to its enclosing scope; children inherit
+it or select a subset. Groups add no query, new JSONata context, authorization
+grant or storage. Specify leaf dependencies to avoid waiting on unrelated sources.
+
+Use `46-grouped-dashboard` from the shared snippet catalog with its
+`10-local-docker` prerequisite as a runnable starting point. Preserve other page
+IDs when replacing `environments.root.pages`. Read the
+[group guide](https://github.com/daniellmorris/declarack/blob/main/docs/CUSTOM_PAGES.md#groups-smaller-blocks-beside-a-taller-block)
+for the exact schema and responsive behavior. Validate the fully merged config;
+verify desktop grouping and phone stacking when changing layouts.
 
 ### Minimal HTTP integration example
 

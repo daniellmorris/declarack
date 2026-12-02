@@ -253,3 +253,21 @@ test("task views identify service attempts and nodes instead of displaying only 
   });
   assert.equal(detail.TaskName, tasks[0].TaskName);
 });
+
+test("demo normalizes nested groups and rejects duplicate IDs across the page", () => {
+  const state = initialState(),
+    page = Object.values(state.active.pages)[0];
+  const children = page.blocks.splice(0, 2);
+  for (const child of children) delete child.layout;
+  page.blocks.unshift({
+    id: "stack",
+    type: "group",
+    layout: { span: 3 },
+    blocks: children,
+  });
+  const group = publicConfig(state.active).pages[0].blocks[0];
+  assert.equal(group.layout.columns, 1);
+  assert.equal(group.blocks[0].layout.span, 1);
+  page.blocks.push(structuredClone(children[0]));
+  assert.throws(() => publicConfig(state.active), /unique block IDs/);
+});

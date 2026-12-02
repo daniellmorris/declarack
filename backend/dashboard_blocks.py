@@ -34,20 +34,25 @@ def page_layout(value, context):
     return {"columns": columns, "gap": value.get("gap", "normal")}
 
 
-def blocks(definitions, layout, sources, targets, context):
+def blocks(definitions, layout, sources, targets, context, *, _ids=None, _depth=1):
     if not isinstance(definitions, list) or not 1 <= len(definitions) <= 64:
         raise ConfigError(f"{context}: provide 1–64 blocks.")
-    output, ids = [], set()
+    if _depth > 4:
+        raise ConfigError(f"{context}: block nesting is limited to four levels.")
+    output, ids = [], set() if _ids is None else _ids
     for definition in definitions:
         block = mapping(definition, context)
         identifier = named(block.get("id"), context)
         if identifier in ids:
             raise ConfigError(f"{context}: duplicate block ID {identifier}.")
         ids.add(identifier)
+        if len(ids) > 64:
+            raise ConfigError(f"{context}: at most 64 blocks including groups.")
         where = f"{context}.{identifier}"
         kind = block.get("type")
         shared = {"id", "type", "title", "sources", "layout"}
         specific = {
+            "group": {"blocks"},
             "metric": {"value", "caption", "tone", "target", "feature"},
             "table": {
                 "rows",
@@ -66,14 +71,21 @@ def blocks(definitions, layout, sources, targets, context):
             or set(block) - shared - specific[kind]
         ):
             raise ConfigError(
-                f"{where}: choose metric/table/chart and supported block fields."
+                f"{where}: choose metric/table/chart/group and supported block fields."
             )
-        if not isinstance(block.get("title"), str) or not block["title"].strip():
+        if (kind != "group" or "title" in block) and (
+            not isinstance(block.get("title"), str) or not block["title"].strip()
+        ):
             raise ConfigError(f"{where}: title must be non-empty text.")
         placement = mapping(block.get("layout", {}), where)
         span = placement.get("span", layout["columns"])
         if (
-            set(placement) - {"span", "min_height"}
+            set(placement)
+            - (
+                {"span", "min_height", "columns", "gap"}
+                if kind == "group"
+                else {"span", "min_height"}
+            )
             or type(span) is not int
             or not 1 <= span <= layout["columns"]
         ):
@@ -91,6 +103,31 @@ def blocks(definitions, layout, sources, targets, context):
             or len(set(dependencies)) != len(dependencies)
         ):
             raise ConfigError(f"{where}: unknown or duplicate source dependency.")
+        if kind == "group":
+            inner = page_layout(
+                {key: placement[key] for key in ("columns", "gap") if key in placement},
+                where,
+            )
+            if "columns" not in placement:
+                inner["columns"] = 1
+            children = blocks(
+                block.get("blocks"),
+                inner,
+                {key: sources[key] for key in dependencies},
+                targets,
+                where,
+                _ids=ids,
+                _depth=_depth + 1,
+            )
+            output.append(
+                {
+                    **block,
+                    "sources": dependencies,
+                    "layout": {**placement, **inner, "span": span},
+                    "blocks": children,
+                }
+            )
+            continue
         target, feature = block.get("target"), block.get("feature")
         if target is not None or feature is not None:
             if (

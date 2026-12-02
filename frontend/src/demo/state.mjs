@@ -123,54 +123,85 @@ export function publicConfig(config) {
     )
       fail("Provide 1–64 blocks.");
     const ids = new Set();
-    const blocks = page.blocks.map((block) => {
-      if (
-        typeof block.id !== "string" ||
-        !block.id ||
-        ids.has(block.id) ||
-        !["metric", "chart", "table"].includes(block.type) ||
-        typeof block.title !== "string" ||
-        !block.title.trim()
-      )
-        fail("Provide unique block IDs, titles and supported types.");
-      ids.add(block.id);
-      const placement = { span: layout.columns, ...block.layout };
-      if (
-        !Number.isInteger(placement.span) ||
-        placement.span < 1 ||
-        placement.span > layout.columns ||
-        Object.keys(placement).some(
-          (key) => !["span", "min_height"].includes(key),
-        ) ||
-        (placement.min_height !== undefined &&
-          (!Number.isInteger(placement.min_height) ||
-            placement.min_height < 40 ||
-            placement.min_height > 2000))
-      )
-        fail("Invalid dashboard block placement.");
-      if (
-        block.type === "chart" &&
-        ![
-          "line",
-          "area",
-          "bar",
-          "stacked_bar",
-          "donut",
-          "gauge",
-          "progress",
-          "sparkline",
-        ].includes(block.chart)
-      )
-        fail("Unknown chart variant.");
-      return {
-        ...clone(block),
-        sources: dependencies(block),
-        layout: placement,
-        ...(block.type === "metric"
-          ? {}
-          : { limit: block.limit ?? (block.type === "table" ? 8 : 100) }),
-      };
-    });
+    function normalizeBlocks(items, grid, allowedSources, depth = 1) {
+      if (!Array.isArray(items) || !items.length || depth > 4)
+        fail("Provide group children within four block levels.");
+      return items.map((block) => {
+        if (
+          typeof block.id !== "string" ||
+          !block.id ||
+          ids.has(block.id) ||
+          !["metric", "chart", "table", "group"].includes(block.type) ||
+          ((block.type !== "group" || block.title !== undefined) &&
+            (typeof block.title !== "string" || !block.title.trim()))
+        )
+          fail("Provide unique block IDs, titles and supported types.");
+        ids.add(block.id);
+        if (ids.size > 64) fail("At most 64 blocks including groups.");
+        const placement = { span: grid.columns, ...block.layout };
+        if (
+          !Number.isInteger(placement.span) ||
+          placement.span < 1 ||
+          placement.span > grid.columns ||
+          Object.keys(placement).some(
+            (key) =>
+              !(
+                block.type === "group"
+                  ? ["span", "min_height", "columns", "gap"]
+                  : ["span", "min_height"]
+              ).includes(key),
+          ) ||
+          (placement.min_height !== undefined &&
+            (!Number.isInteger(placement.min_height) ||
+              placement.min_height < 40 ||
+              placement.min_height > 2000))
+        )
+          fail("Invalid dashboard block placement.");
+        const names = block.sources || allowedSources;
+        dependencies({ ...block, sources: names });
+        if (names.some((name) => !allowedSources.includes(name)))
+          fail("Child source is outside group scope.");
+        if (block.type === "group") {
+          const inner = { columns: 1, gap: "normal", ...placement };
+          if (
+            !Number.isInteger(inner.columns) ||
+            inner.columns < 1 ||
+            inner.columns > 12 ||
+            !["compact", "normal", "spacious"].includes(inner.gap)
+          )
+            fail("Invalid group grid.");
+          return {
+            ...clone(block),
+            sources: names,
+            layout: inner,
+            blocks: normalizeBlocks(block.blocks, inner, names, depth + 1),
+          };
+        }
+        if (
+          block.type === "chart" &&
+          ![
+            "line",
+            "area",
+            "bar",
+            "stacked_bar",
+            "donut",
+            "gauge",
+            "progress",
+            "sparkline",
+          ].includes(block.chart)
+        )
+          fail("Unknown chart variant.");
+        return {
+          ...clone(block),
+          sources: names,
+          layout: placement,
+          ...(block.type === "metric"
+            ? {}
+            : { limit: block.limit ?? (block.type === "table" ? 8 : 100) }),
+        };
+      });
+    }
+    const blocks = normalizeBlocks(page.blocks, layout, defaults);
     return {
       id,
       title: page.title,

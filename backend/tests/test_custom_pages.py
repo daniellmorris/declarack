@@ -127,3 +127,18 @@ class CustomPages(unittest.TestCase):
             with self.subTest(change=change),self.assertRaises(ConfigError):self.load(bad)
         bad=copy.deepcopy(config);bad['pages']['operations']['blocks'][1]['id']='workloads'
         with self.assertRaises(ConfigError):self.load(bad)
+
+    def test_group_defaults_children_and_global_limits(self):
+        config=self.config();page=config['pages']['operations']
+        children=page['blocks'];page['blocks']=[{'id':'summary','type':'group','layout':{'span':3},'blocks':children}]
+        group=self.load(config).public()['pages'][0]['blocks'][0]
+        self.assertEqual(group['layout']['columns'],1)
+        self.assertEqual(group['blocks'][0]['layout']['span'],1)
+        for patch in ({'blocks':[]},{'layout':{'columns':0}},{'title':''}):
+            bad=copy.deepcopy(config);bad['pages']['operations']['blocks'][0].update(patch)
+            with self.subTest(patch=patch),self.assertRaises(ConfigError):self.load(bad)
+        bad=copy.deepcopy(config);bad['pages']['operations']['blocks'].append(copy.deepcopy(children[0]))
+        with self.assertRaises(ConfigError):self.load(bad)
+        for i in range(4):
+            page['blocks']=[{'id':f'level-{i}','type':'group','blocks':page['blocks']}]
+        with self.assertRaises(ConfigError):self.load(config)
