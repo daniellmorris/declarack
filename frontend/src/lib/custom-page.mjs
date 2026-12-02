@@ -66,7 +66,7 @@ export function dependencyState(names, sources) {
   return "ready";
 }
 
-export async function mapPageCard(card, context, evaluate) {
+export async function mapPageMetric(card, context, evaluate) {
   const state = dependencyState(card.sources, context.sources);
   if (state !== "ready") return { state };
   try {

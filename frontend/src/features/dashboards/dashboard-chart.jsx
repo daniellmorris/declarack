@@ -41,7 +41,7 @@ export default function DashboardChart({
   const format = (value) =>
     `${display(value)}${definition.unit ? " " + definition.unit : ""}`;
   return (
-    <Card className={"p-4 " + (definition.wide ? "xl:col-span-2" : "")}>
+    <Card className="flex flex-col p-4">
       <h2>{definition.title}</h2>
       {state !== "ready" ? (
         <p className="mt-3 text-sm text-muted-foreground" role="status">
@@ -69,7 +69,7 @@ export default function DashboardChart({
             </p>
           )}
           {!["donut", "gauge", "progress", "sparkline"].includes(
-            definition.type,
+            definition.chart,
           ) && (
             <div className="mt-2 flex flex-wrap gap-3 text-xs">
               {definition.series.map((series, index) => (

@@ -103,8 +103,8 @@ it does not turn manager-local Docker operations into cluster-wide operations.
 
 ## Multi-source dashboard charts
 
-Custom pages can contain cards, panels, charts, or any combination. Chart `rows`
-receives `{data, sources}`, exactly like cards and panels. `x` and each series
+Custom pages use an ordered `blocks` list combining metric, table and chart blocks. Chart `rows`
+receives `{data, sources}`, exactly like metric and table blocks. `x` and each series
 `value` receive one mapped row. For example:
 
 ```yaml
@@ -113,34 +113,54 @@ pages:
     title: Workloads
     refresh_interval: 30
     sources:
-      containers: {target: local, operation: containers.list}
-      services: {target: production, operation: swarm.services.list}
-    charts:
-      - title: Workloads across targets
-        type: bar
-        sources: [containers, services]
-        rows: >-
-          [{"target":"Local Docker","count":$count(data.containers)},
-           {"target":"Production Swarm","count":$count(data.services)}]
-        x: target
-        series:
-          - {label: Workloads, value: count}
-      - title: Service replicas
-        type: bar
-        sources: [services]
-        rows: data.services
-        x: Spec.Name
-        series:
-          - {label: Running, value: ServiceStatus.RunningTasks}
-          - {label: Desired, value: ServiceStatus.DesiredTasks}
+      containers:
+        target: local
+        operation: containers.list
+      services:
+        target: production
+        operation: swarm.services.list
+    blocks:
+    - id: chart-1
+      type: chart
+      title: Workloads across targets
+      sources:
+      - containers
+      - services
+      rows: "[{\"target\":\"Local Docker\",\"count\":$count(data.containers)},\n {\"\
+        target\":\"Production Swarm\",\"count\":$count(data.services)}]"
+      x: target
+      series:
+      - label: Workloads
+        value: count
+      chart: bar
+      layout:
+        span: 6
+    - id: chart-2
+      type: chart
+      title: Service replicas
+      sources:
+      - services
+      rows: data.services
+      x: Spec.Name
+      series:
+      - label: Running
+        value: ServiceStatus.RunningTasks
+      - label: Desired
+        value: ServiceStatus.DesiredTasks
+      chart: bar
+      layout:
+        span: 6
 ```
 
 Sources must already be enabled inventory/detail/related reads. Existing target
-and environment page placement rules apply. `type` is `bar` or `line`; a page can
-have up to 24 charts, each with 1–8 series. `limit` is 1–200 (default 100), selecting
-the last mapped rows. Input order is preserved: sort timestamp rows in JSONata for
-line charts. `wide: true` spans both columns on wide screens. Native SVG tooltips
-show full labels/values. No new chart runtime dependency is needed.
+and environment page placement rules apply. Each block has `type: chart` and a
+`chart` variant such as `line`, `area`, `bar`, `stacked_bar`, `donut`, `gauge`,
+`progress` or `sparkline`. Pages have up to 64 blocks. Charts allow up to eight
+series; donut/gauge/progress/sparkline require one. `limit` is 1–200 (default 100),
+selecting the last mapped rows. Rows keep their input order and equally spaced
+categories. Use shared `layout.span` and `layout.min_height` to place/size blocks.
+See the [full chart and layout contract](CUSTOM_PAGES.md#layout). No chart runtime
+dependency is required.
 
 Only finite numeric values are plotted. Missing/null/string values remain gaps,
 not fabricated zeros; unavailable sources show an unavailable state. Negative and

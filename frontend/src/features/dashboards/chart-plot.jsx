@@ -17,7 +17,7 @@ export const chartColors = [
 ];
 
 export default function ChartPlot({ definition, data, format }) {
-  const type = definition.type;
+  const type = definition.chart;
   if (type === "gauge" || type === "progress") {
     const min = definition.min ?? 0,
       max = definition.max ?? 100;
@@ -177,6 +177,11 @@ export default function ChartPlot({ definition, data, format }) {
     <svg
       viewBox={`0 0 ${width} ${height}`}
       className="mt-3 w-full"
+      style={
+        definition.layout?.min_height
+          ? { height: Math.max(100, definition.layout.min_height - 150) }
+          : undefined
+      }
       role="img"
       aria-label={definition.title}
     >

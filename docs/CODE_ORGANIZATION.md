@@ -181,4 +181,5 @@ Custom dashboard charts separate mapping and scale calculations in
 `frontend/src/lib/chart-data.mjs` from SVG geometry in
 `features/dashboards/chart-plot.jsx`. `dashboard-chart.jsx` owns source/mapping
 status, legends and the accessible data table. Chart schema belongs to
-`backend/custom_pages.py`; no adapter-specific behavior belongs in the renderer.
+`backend/custom_pages.py` and typed layout/block validation in
+`backend/dashboard_blocks.py`; no adapter-specific behavior belongs in the renderer.

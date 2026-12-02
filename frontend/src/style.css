@@ -370,3 +370,34 @@
 .target-drawer summary > svg {
   flex-shrink: 0;
 }
+
+/* Dashboard order is configuration order; placement never uses dense packing. */
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.dashboard-block {
+  display: flex;
+  min-width: 0;
+}
+.dashboard-block > * {
+  width: 100%;
+  min-width: 0;
+}
+.dashboard-metric small {
+  display: block;
+  color: var(--color-muted-foreground);
+}
+.dashboard-metric strong {
+  display: block;
+  font-size: 1.75rem;
+  font-weight: 600;
+}
+@media (min-width: 1024px) {
+  .dashboard-grid {
+    grid-template-columns: repeat(var(--dashboard-columns), minmax(0, 1fr));
+  }
+  .dashboard-block {
+    grid-column: span var(--block-span);
+  }
+}

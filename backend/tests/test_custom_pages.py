@@ -20,8 +20,7 @@ class CustomPages(unittest.TestCase):
             'title':'Operations','sources': {
                 'local':{'target':'lab','operation':'containers.list'},
                 'services':{'target':'production','operation':'swarm.services.list'},
-            },'cards':[{'label':'Workloads','sources':['local','services'],'value':'$count(data.local) + $count(data.services)'}],
-            'panels':[{'title':'Production services','sources':['services'],'rows':'data.services','target':'production','feature':'services','row_id':'ID',
+            },'blocks':[{'id':'workloads','type':'metric','title':'Workloads','sources':['local','services'],'value':'$count(data.local) + $count(data.services)'}, {'id':'services','type':'table','title':'Production services','sources':['services'],'rows':'data.services','target':'production','feature':'services','row_id':'ID',
                        'columns':[{'label':'Name','value':'Spec.Name'}]}],
         }}}
 
@@ -32,7 +31,7 @@ class CustomPages(unittest.TestCase):
         dashboard=self.load(self.config()); page=dashboard.public()['pages'][0]
         self.assertEqual(page['sources']['local']['target'],'lab')
         self.assertEqual(page['sources']['services']['operation'],'swarm.services.list')
-        self.assertEqual(page['panels'][0]['limit'],8)
+        self.assertEqual(page['blocks'][1]['limit'],8)
         self.assertNotIn('/tmp/',str(dashboard.public()))
         self.assertFalse(page['sources']['local']['manual'])
 
@@ -54,10 +53,10 @@ class CustomPages(unittest.TestCase):
     def test_validates_inputs_dependencies_and_panel_destinations(self):
         cases=[]
         config=self.config();config['pages']['operations']['sources']['local']['inputs']={'extra':'value'};cases.append(config)
-        config=self.config();config['pages']['operations']['cards'][0]['sources']=['missing'];cases.append(config)
-        config=self.config();config['pages']['operations']['panels'][0]['feature']='images';cases.append(config)
-        config=self.config();config['pages']['operations']['panels'][0]['limit']=101;cases.append(config)
-        config=self.config();config['pages']['operations']['panels'][0].pop('row_id');cases.append(config)
+        config=self.config();config['pages']['operations']['blocks'][0]['sources']=['missing'];cases.append(config)
+        config=self.config();config['pages']['operations']['blocks'][1]['feature']='images';cases.append(config)
+        config=self.config();config['pages']['operations']['blocks'][1]['limit']=101;cases.append(config)
+        config=self.config();config['pages']['operations']['blocks'][1].pop('row_id');cases.append(config)
         for config in cases:
             with self.subTest(config=config),self.assertRaises(ConfigError):self.load(config)
 
@@ -93,22 +92,38 @@ class CustomPages(unittest.TestCase):
         self.assertEqual([environment['pages'] for environment in dashboard.environments],[[],['operations'],['operations']])
 
     def test_chart_only_pages_validate_mapping_series_limits_and_refresh(self):
-        config=self.config();page=config['pages']['operations'];page['cards']=[];page['panels']=[]
+        config=self.config();page=config['pages']['operations'];page['blocks']=[]
         page['refresh_interval']=30
-        page['charts']=[{'title':'Counts','type':'bar','sources':['local'],'rows':'[{"name":"local","value":$count(data.local)}]','x':'name','series':[{'label':'Resources','value':'value'}]}]
+        page['blocks']=[{'id':'counts','title':'Counts','type':'chart','chart':'bar','sources':['local'],'rows':'[{"name":"local","value":$count(data.local)}]','x':'name','series':[{'label':'Resources','value':'value'}]}]
         public=self.load(config).public()['pages'][0]
-        self.assertEqual(public['refresh_interval'],30);self.assertEqual(public['charts'][0]['limit'],100)
+        self.assertEqual(public['refresh_interval'],30);self.assertEqual(public['blocks'][0]['limit'],100)
         for change in [{'type':'pie'},{'limit':201},{'x':'[[ '},{'series':[]},{'sources':['unknown']}]:
-            bad=copy.deepcopy(config);bad['pages']['operations']['charts'][0].update(change)
+            bad=copy.deepcopy(config);bad['pages']['operations']['blocks'][0].update(change)
             with self.subTest(change=change),self.assertRaises(ConfigError):self.load(bad)
 
     def test_chart_types_and_range_contracts(self):
         for kind in ('line','area','bar','stacked_bar','donut','gauge','progress','sparkline'):
-            config=self.config();page=config['pages']['operations'];page['cards']=[];page['panels']=[]
-            chart={'title':'Chart','type':kind,'rows':'data.local','x':'Names[0]','series':[{'label':'Value','value':'SizeRw'}]}
-            page['charts']=[chart]
+            config=self.config();page=config['pages']['operations'];page['blocks']=[]
+            chart={'id':'example','title':'Chart','type':'chart','chart':kind,'rows':'data.local','x':'Names[0]','series':[{'label':'Value','value':'SizeRw'}]}
+            page['blocks']=[chart]
             if kind in ('gauge','progress'):chart.update(min=-10,max=120,unit='MB')
-            with self.subTest(kind=kind):self.assertEqual(self.load(config).public()['pages'][0]['charts'][0]['type'],kind)
+            with self.subTest(kind=kind):self.assertEqual(self.load(config).public()['pages'][0]['blocks'][0]['chart'],kind)
         for patch in ({'min':10,'max':10},{'max':False},{'min':float('nan')},{'unit':12},{'series':[{'label':'A','value':'1'},{'label':'B','value':'2'}]}):
-            bad=copy.deepcopy(config);bad['pages']['operations']['charts'][0].update(type='gauge',**patch)
+            bad=copy.deepcopy(config);bad['pages']['operations']['blocks'][0].update(chart='gauge',**patch)
             with self.subTest(patch=patch),self.assertRaises(ConfigError):self.load(bad)
+
+    def test_block_layout_defaults_order_and_strict_validation(self):
+        config=self.config();page=config['pages']['operations']
+        page['layout']={'columns':6,'gap':'compact'}
+        page['blocks'][0]['layout']={'span':2,'min_height':100}
+        public=self.load(config).public()['pages'][0]
+        self.assertEqual([b['id'] for b in public['blocks']],['workloads','services'])
+        self.assertEqual(public['blocks'][1]['layout']['span'],6)
+        for patch in ({'span':7},{'span':True},{'min_height':39},{'row_span':2}):
+            bad=copy.deepcopy(config);bad['pages']['operations']['blocks'][0]['layout']=patch
+            with self.subTest(patch=patch),self.assertRaises(ConfigError):self.load(bad)
+        for change in ({'cards':[]},{'wide':True},{'layout':{'columns':0}},{'layout':{'gap':'tiny'}}):
+            bad=copy.deepcopy(config);bad['pages']['operations'].update(change)
+            with self.subTest(change=change),self.assertRaises(ConfigError):self.load(bad)
+        bad=copy.deepcopy(config);bad['pages']['operations']['blocks'][1]['id']='workloads'
+        with self.assertRaises(ConfigError):self.load(bad)

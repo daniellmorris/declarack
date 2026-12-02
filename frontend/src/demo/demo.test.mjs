@@ -137,7 +137,7 @@ test("configuration rejects duplicate YAML keys and prototype pollution", () => 
 test("multi-target pages satisfy the existing JSONata renderer contract", async () => {
   const state = initialState(),
     page = publicConfig(state.active).pages[0];
-  const { mapPageCard, pageContext } = await import("../lib/custom-page.mjs");
+  const { mapPageMetric, pageContext } = await import("../lib/custom-page.mjs");
   const { default: jsonata } = await import("jsonata");
   const sources = Object.fromEntries(
     await Promise.all(
@@ -155,15 +155,15 @@ test("multi-target pages satisfy the existing JSONata renderer contract", async 
       ]),
     ),
   );
-  const mapped = await mapPageCard(
-    page.cards[0],
+  const mapped = await mapPageMetric(
+    page.blocks.find((block) => block.type === "metric"),
     pageContext(sources),
     (expression, data) => jsonata(expression).evaluate(data),
   );
   assert.equal(mapped.state, "ready");
   assert.equal(mapped.value, 8);
-  assert.equal(page.panels[0].limit, 8);
-  assert.deepEqual(page.charts, []);
+  assert.equal(page.blocks.find((block) => block.type === "table").limit, 8);
+  assert.equal(page.blocks.filter((block) => block.type === "chart").length, 0);
 });
 
 test("document merge uses filename order and later lists replace earlier ones", () => {

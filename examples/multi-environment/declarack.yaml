@@ -199,26 +199,43 @@ pages:
         label: Grafana dashboards
         target: grafana
         operation: grafana.dashboards.read
-    cards:
-    - label: Services across both Swarms
+    blocks:
+    - id: metric-1
+      type: metric
       sources:
       - a
       - b
       value: $count(data.a) + $count(data.b)
-    - label: Running host containers
+      title: Services across both Swarms
+      layout:
+        span: 3
+    - id: metric-2
+      type: metric
       sources:
       - host
       value: $count(data.host[State = "running"])
-    - label: Healthy scrape targets
+      title: Running host containers
+      layout:
+        span: 3
+    - id: metric-3
+      type: metric
       sources:
       - targets
       value: $count(data.targets.data.activeTargets[health = "up"])
-    - label: Grafana dashboards
+      title: Healthy scrape targets
+      layout:
+        span: 3
+    - id: metric-4
+      type: metric
       sources:
       - grafana
       value: $count(data.grafana)
-    panels:
-    - title: Swarm A services
+      title: Grafana dashboards
+      layout:
+        span: 3
+    - id: table-1
+      type: table
+      title: Swarm A services
       sources:
       - a
       rows: data.a
@@ -229,10 +246,17 @@ pages:
       - label: Service
         value: Spec.Name
       - label: Running / desired
-        value: '$exists(ServiceStatus.RunningTasks) and $exists(ServiceStatus.DesiredTasks) ? $string(ServiceStatus.RunningTasks) & "/" & $string(ServiceStatus.DesiredTasks) : "—"'
+        value: '$exists(ServiceStatus.RunningTasks) and $exists(ServiceStatus.DesiredTasks)
+          ? $string(ServiceStatus.RunningTasks) & "/" & $string(ServiceStatus.DesiredTasks)
+          : "—"'
         sort_value: ServiceStatus.RunningTasks
-        tone: 'ServiceStatus.RunningTasks < ServiceStatus.DesiredTasks ? "destructive" : "active"'
-    - title: Swarm B services
+        tone: 'ServiceStatus.RunningTasks < ServiceStatus.DesiredTasks ? "destructive"
+          : "active"'
+      layout:
+        span: 6
+    - id: table-2
+      type: table
+      title: Swarm B services
       sources:
       - b
       rows: data.b
@@ -243,14 +267,20 @@ pages:
       - label: Service
         value: Spec.Name
       - label: Running / desired
-        value: '$exists(ServiceStatus.RunningTasks) and $exists(ServiceStatus.DesiredTasks) ? $string(ServiceStatus.RunningTasks) & "/" & $string(ServiceStatus.DesiredTasks) : "—"'
+        value: '$exists(ServiceStatus.RunningTasks) and $exists(ServiceStatus.DesiredTasks)
+          ? $string(ServiceStatus.RunningTasks) & "/" & $string(ServiceStatus.DesiredTasks)
+          : "—"'
         sort_value: ServiceStatus.RunningTasks
-        tone: 'ServiceStatus.RunningTasks < ServiceStatus.DesiredTasks ? "destructive" : "active"'
-    - title: Monitoring targets
+        tone: 'ServiceStatus.RunningTasks < ServiceStatus.DesiredTasks ? "destructive"
+          : "active"'
+      layout:
+        span: 6
+    - id: table-3
+      type: table
+      title: Monitoring targets
       sources:
       - targets
       rows: data.targets.data.activeTargets
-      wide: true
       columns:
       - label: Job
         value: labels.job
@@ -264,6 +294,8 @@ pages:
       - label: Last error
         value: lastError
         truncate: true
+      layout:
+        span: 12
 environments:
   swarms:
     label: Both Swarms

@@ -13,39 +13,71 @@ pages:
   tutorial-overview:
     title: Application overview
     sources:
-      training: {target: training, operation: tutorial.apps.list}
-      staging: {target: staging, operation: tutorial.apps.list}
-    cards:
-      - label: Applications across targets
-        sources: [training, staging]
-        value: $count(data.training.items) + $count(data.staging.items)
-    charts:
-      - title: Running applications
-        type: bar
-        sources: [training, staging]
-        rows: '[{"target":"Training","running":$count(data.training.items[status="running"]),"total":$count(data.training.items)},{"target":"Staging","running":$count(data.staging.items[status="running"]),"total":$count(data.staging.items)}]'
-        x: target
-        series:
-          - {label: Running, value: running}
-          - {label: Total, value: total}
-    panels:
-      - title: Training applications
-        sources: [training]
-        rows: data.training.items
+      training:
         target: training
-        feature: tutorial.apps
-        row_id: id
-        columns:
-          - {label: Application, value: name}
-          - {label: Status, value: status}
-          - {label: Restarts, value: restarts}
-      - title: Staging applications
-        sources: [staging]
-        rows: data.staging.items
+        operation: tutorial.apps.list
+      staging:
         target: staging
-        feature: tutorial.apps
-        row_id: id
-        columns:
-          - {label: Application, value: name}
-          - {label: Status, value: status}
-          - {label: Restarts, value: restarts}
+        operation: tutorial.apps.list
+    blocks:
+    - id: metric-1
+      type: metric
+      sources:
+      - training
+      - staging
+      value: $count(data.training.items) + $count(data.staging.items)
+      title: Applications across targets
+      layout:
+        span: 3
+    - id: chart-1
+      type: chart
+      title: Running applications
+      sources:
+      - training
+      - staging
+      rows: '[{"target":"Training","running":$count(data.training.items[status="running"]),"total":$count(data.training.items)},{"target":"Staging","running":$count(data.staging.items[status="running"]),"total":$count(data.staging.items)}]'
+      x: target
+      series:
+      - label: Running
+        value: running
+      - label: Total
+        value: total
+      chart: bar
+      layout:
+        span: 6
+    - id: table-1
+      type: table
+      title: Training applications
+      sources:
+      - training
+      rows: data.training.items
+      target: training
+      feature: tutorial.apps
+      row_id: id
+      columns:
+      - label: Application
+        value: name
+      - label: Status
+        value: status
+      - label: Restarts
+        value: restarts
+      layout:
+        span: 6
+    - id: table-2
+      type: table
+      title: Staging applications
+      sources:
+      - staging
+      rows: data.staging.items
+      target: staging
+      feature: tutorial.apps
+      row_id: id
+      columns:
+      - label: Application
+        value: name
+      - label: Status
+        value: status
+      - label: Restarts
+        value: restarts
+      layout:
+        span: 6

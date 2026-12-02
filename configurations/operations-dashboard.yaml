@@ -118,19 +118,29 @@ pages:
         label: Prometheus alerts
         target: prometheus
         operation: prometheus.alerts.read
-    cards:
-    - label: Workloads across environments
+    refresh_interval: 30
+    blocks:
+    - id: metric-1
+      type: metric
       sources:
       - local_containers
       - production_services
       value: $count(data.local_containers) + $count(data.production_services)
-    - label: Running local containers
+      title: Workloads across environments
+      layout:
+        span: 3
+    - id: metric-2
+      type: metric
       sources:
       - local_containers
       value: $count(data.local_containers[State = "running"])
       target: lab
       feature: containers
-    - label: Services below desired replicas
+      title: Running local containers
+      layout:
+        span: 3
+    - id: metric-3
+      type: metric
       sources:
       - production_services
       value: $count(data.production_services[ServiceStatus.RunningTasks < ServiceStatus.DesiredTasks])
@@ -138,13 +148,51 @@ pages:
         > 0 ? "destructive" : null'
       target: production
       feature: services
-    - label: Firing alerts
+      title: Services below desired replicas
+      layout:
+        span: 3
+    - id: metric-4
+      type: metric
       sources:
       - alerts
       value: $count(data.alerts.data.alerts[state = "firing"])
       tone: '$count(data.alerts.data.alerts[state = "firing"]) > 0 ? "destructive" : null'
-    panels:
-    - title: Production services
+      title: Firing alerts
+      layout:
+        span: 3
+    - id: chart-1
+      type: chart
+      title: Workloads across targets
+      sources:
+      - local_containers
+      - production_services
+      rows: '[{"target":"Local Docker","count":$count(data.local_containers)},{"target":"Production
+        Swarm","count":$count(data.production_services)}]'
+      x: target
+      series:
+      - label: Workloads
+        value: count
+      chart: bar
+      layout:
+        span: 6
+    - id: chart-2
+      type: chart
+      title: Production service replicas
+      sources:
+      - production_services
+      rows: data.production_services
+      x: Spec.Name
+      series:
+      - label: Running
+        value: ServiceStatus.RunningTasks
+      - label: Desired
+        value: ServiceStatus.DesiredTasks
+      chart: bar
+      layout:
+        span: 6
+    - id: table-1
+      type: table
+      title: Production services
       sources:
       - production_services
       rows: data.production_services
@@ -155,10 +203,17 @@ pages:
       - label: Service
         value: Spec.Name
       - label: Running / desired
-        value: '$exists(ServiceStatus.RunningTasks) and $exists(ServiceStatus.DesiredTasks) ? $string(ServiceStatus.RunningTasks) & "/" & $string(ServiceStatus.DesiredTasks) : "—"'
+        value: '$exists(ServiceStatus.RunningTasks) and $exists(ServiceStatus.DesiredTasks)
+          ? $string(ServiceStatus.RunningTasks) & "/" & $string(ServiceStatus.DesiredTasks)
+          : "—"'
         sort_value: ServiceStatus.RunningTasks
-        tone: 'ServiceStatus.RunningTasks < ServiceStatus.DesiredTasks ? "destructive" : "active"'
-    - title: Local containers
+        tone: 'ServiceStatus.RunningTasks < ServiceStatus.DesiredTasks ? "destructive"
+          : "active"'
+      layout:
+        span: 6
+    - id: table-2
+      type: table
+      title: Local containers
       sources:
       - local_containers
       rows: data.local_containers
@@ -186,7 +241,11 @@ pages:
           exited: Stopped
           created: Created
           paused: Paused
-    - title: Active alerts
+      layout:
+        span: 6
+    - id: table-3
+      type: table
+      title: Active alerts
       sources:
       - alerts
       rows: data.alerts.data.alerts
@@ -201,28 +260,5 @@ pages:
       - label: Summary
         value: annotations.summary
         truncate: true
-      wide: true
-    refresh_interval: 30
-    charts:
-    - title: Workloads across targets
-      type: bar
-      sources:
-      - local_containers
-      - production_services
-      rows: '[{"target":"Local Docker","count":$count(data.local_containers)},{"target":"Production
-        Swarm","count":$count(data.production_services)}]'
-      x: target
-      series:
-      - label: Workloads
-        value: count
-    - title: Production service replicas
-      type: bar
-      sources:
-      - production_services
-      rows: data.production_services
-      x: Spec.Name
-      series:
-      - label: Running
-        value: ServiceStatus.RunningTasks
-      - label: Desired
-        value: ServiceStatus.DesiredTasks
+      layout:
+        span: 12

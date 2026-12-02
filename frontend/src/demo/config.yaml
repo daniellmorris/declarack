@@ -89,8 +89,8 @@ pages:
   fleet:
     title: Fleet dashboard
     description:
-      Interactive browser simulation. Changes stay in this browser; no
-      real infrastructure is connected.
+      Interactive browser simulation. Changes stay in this browser; no real
+      infrastructure is connected.
     sources:
       a:
         target: swarm_a
@@ -101,13 +101,22 @@ pages:
       docker:
         target: docker
         operation: containers.list
-    cards:
-      - label: Services across Swarms
+    blocks:
+      - id: metric-1
+        type: metric
         value: $count(data.a) + $count(data.b)
-      - label: Running containers
+        title: Services across Swarms
+        layout:
+          span: 3
+      - id: metric-2
+        type: metric
         value: $count(data.docker[State = "running"])
-    panels:
-      - title: Swarm A services
+        title: Running containers
+        layout:
+          span: 3
+      - id: table-1
+        type: table
+        title: Swarm A services
         sources:
           - a
         rows: data.a
@@ -116,6 +125,8 @@ pages:
             value: Spec.Name
           - label: Replicas
             value: $string(ServiceStatus.RunningTasks) & " / " & $string(ServiceStatus.DesiredTasks)
+        layout:
+          span: 6
 credentials:
   demo_ssh:
     type: ssh

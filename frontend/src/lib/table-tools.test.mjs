@@ -112,7 +112,7 @@ test("auto refresh avoids hidden tabs and overlap and cancels cleanly", async ()
 test("stacked chart scales include positive and negative totals without filling missing values", async () => {
   const { stackedValues, rangeValue } = await import("./chart-data.mjs");
   const definition = {
-    type: "stacked_bar",
+    chart: "stacked_bar",
     rows: "rows",
     x: "name",
     limit: 100,
@@ -144,7 +144,7 @@ test("stacked chart scales include positive and negative totals without filling 
 
 test("donuts reject negative distributions and retain unknown slices", async () => {
   const definition = {
-    type: "donut",
+    chart: "donut",
     rows: "rows",
     x: "name",
     limit: 100,

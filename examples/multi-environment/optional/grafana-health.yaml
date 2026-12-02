@@ -24,17 +24,33 @@ pages:
   grafana-health:
     title: Grafana status
     sources:
-      health: {target: grafana, operation: lab.grafana.health}
-    cards:
-      - label: Grafana database
-        value: data.health.database
-        tone: 'data.health.database != "ok" ? "destructive" : null'
-      - label: Grafana version
-        value: data.health.version
-    panels:
-      - title: Grafana health response
-        rows: '[data.health]'
-        columns:
-          - {label: Database, value: database}
-          - {label: Version, value: version}
-          - {label: Commit, value: commit}
+      health:
+        target: grafana
+        operation: lab.grafana.health
+    blocks:
+    - id: metric-1
+      type: metric
+      value: data.health.database
+      tone: 'data.health.database != "ok" ? "destructive" : null'
+      title: Grafana database
+      layout:
+        span: 3
+    - id: metric-2
+      type: metric
+      value: data.health.version
+      title: Grafana version
+      layout:
+        span: 3
+    - id: table-1
+      type: table
+      title: Grafana health response
+      rows: '[data.health]'
+      columns:
+      - label: Database
+        value: database
+      - label: Version
+        value: version
+      - label: Commit
+        value: commit
+      layout:
+        span: 6

@@ -106,25 +106,78 @@ export function publicConfig(config) {
         fail("Page references an unknown source.");
       return names;
     };
+    if (["cards", "panels", "charts", "wide"].some((key) => key in page))
+      fail("Use the unified blocks layout for custom pages.");
+    const layout = { columns: 12, gap: "normal", ...page.layout };
+    if (
+      !Number.isInteger(layout.columns) ||
+      layout.columns < 1 ||
+      layout.columns > 12 ||
+      !["compact", "normal", "spacious"].includes(layout.gap)
+    )
+      fail("Invalid dashboard grid.");
+    if (
+      !Array.isArray(page.blocks) ||
+      !page.blocks.length ||
+      page.blocks.length > 64
+    )
+      fail("Provide 1–64 blocks.");
+    const ids = new Set();
+    const blocks = page.blocks.map((block) => {
+      if (
+        typeof block.id !== "string" ||
+        !block.id ||
+        ids.has(block.id) ||
+        !["metric", "chart", "table"].includes(block.type) ||
+        typeof block.title !== "string" ||
+        !block.title.trim()
+      )
+        fail("Provide unique block IDs, titles and supported types.");
+      ids.add(block.id);
+      const placement = { span: layout.columns, ...block.layout };
+      if (
+        !Number.isInteger(placement.span) ||
+        placement.span < 1 ||
+        placement.span > layout.columns ||
+        Object.keys(placement).some(
+          (key) => !["span", "min_height"].includes(key),
+        ) ||
+        (placement.min_height !== undefined &&
+          (!Number.isInteger(placement.min_height) ||
+            placement.min_height < 40 ||
+            placement.min_height > 2000))
+      )
+        fail("Invalid dashboard block placement.");
+      if (
+        block.type === "chart" &&
+        ![
+          "line",
+          "area",
+          "bar",
+          "stacked_bar",
+          "donut",
+          "gauge",
+          "progress",
+          "sparkline",
+        ].includes(block.chart)
+      )
+        fail("Unknown chart variant.");
+      return {
+        ...clone(block),
+        sources: dependencies(block),
+        layout: placement,
+        ...(block.type === "metric"
+          ? {}
+          : { limit: block.limit ?? (block.type === "table" ? 8 : 100) }),
+      };
+    });
     return {
       id,
       title: page.title,
       description: page.description || "",
       sources,
-      cards: (page.cards || []).map((card) => ({
-        ...clone(card),
-        sources: dependencies(card),
-      })),
-      panels: (page.panels || []).map((panel) => ({
-        ...clone(panel),
-        sources: dependencies(panel),
-        limit: panel.limit || 8,
-      })),
-      charts: (page.charts || []).map((chart) => ({
-        ...clone(chart),
-        sources: dependencies(chart),
-        limit: chart.limit || 100,
-      })),
+      layout,
+      blocks,
       refresh_interval: page.refresh_interval || 0,
     };
   });

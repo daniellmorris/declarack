@@ -15,12 +15,25 @@ pages:
   workloads:
     title: Workload overview
     sources:
-      a: {target: engine_a, operation: containers.list}
-      b: {target: engine_b, operation: containers.list}
-    cards:
-      - {label: Engine A containers, value: '$count(data.a)'}
-      - {label: Engine B containers, value: '$count(data.b)'}
-
+      a:
+        target: engine_a
+        operation: containers.list
+      b:
+        target: engine_b
+        operation: containers.list
+    blocks:
+    - id: metric-1
+      type: metric
+      value: $count(data.a)
+      title: Engine A containers
+      layout:
+        span: 3
+    - id: metric-2
+      type: metric
+      value: $count(data.b)
+      title: Engine B containers
+      layout:
+        span: 3
 batches:
   inventory:
     title: Collect container inventory

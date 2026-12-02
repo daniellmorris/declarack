@@ -32,36 +32,61 @@ pages:
         label: Production services
         target: production
         operation: swarm.services.list
-    cards:
-      - label: Total workloads
-        sources: [containers, services]
-        value: '$count(data.containers) + $count(data.services)'
-      - label: Running local containers
-        sources: [containers]
-        value: '$count(data.containers[State = "running"])'
-        target: lab
-        feature: containers
-    panels:
-      - title: Production services
-        sources: [services]
-        rows: data.services
-        target: production
-        feature: services
-        row_id: ID
-        limit: 8
-        columns:
-          - {label: Service, value: Spec.Name}
-          - {label: Running, value: ServiceStatus.RunningTasks}
-          - {label: Desired, value: ServiceStatus.DesiredTasks}
-      - title: Local containers
-        sources: [containers]
-        rows: data.containers
-        target: lab
-        feature: containers
-        row_id: Id
-        columns:
-          - {label: Name, value: '$join(Names, ", ")'}
-          - {label: State, value: State}
+    blocks:
+    - id: metric-1
+      type: metric
+      sources:
+      - containers
+      - services
+      value: $count(data.containers) + $count(data.services)
+      title: Total workloads
+      layout:
+        span: 3
+    - id: metric-2
+      type: metric
+      sources:
+      - containers
+      value: $count(data.containers[State = "running"])
+      target: lab
+      feature: containers
+      title: Running local containers
+      layout:
+        span: 3
+    - id: table-1
+      type: table
+      title: Production services
+      sources:
+      - services
+      rows: data.services
+      target: production
+      feature: services
+      row_id: ID
+      limit: 8
+      columns:
+      - label: Service
+        value: Spec.Name
+      - label: Running
+        value: ServiceStatus.RunningTasks
+      - label: Desired
+        value: ServiceStatus.DesiredTasks
+      layout:
+        span: 6
+    - id: table-2
+      type: table
+      title: Local containers
+      sources:
+      - containers
+      rows: data.containers
+      target: lab
+      feature: containers
+      row_id: Id
+      columns:
+      - label: Name
+        value: $join(Names, ", ")
+      - label: State
+        value: State
+      layout:
+        span: 6
 ```
 
 This fragment assumes existing `lab` and `production` targets enable the
@@ -145,18 +170,23 @@ JSONata can join/append data as well as count it. For example, a panel can combi
 resource names and identify where each came from:
 
 ```yaml
-panels:
-  - title: Workloads from both environments
-    sources: [containers, services]
-    rows: >-
-      $append(
-        data.containers.{"name": $join(Names, ", "), "environment": "Lab"},
-        data.services.{"name": Spec.Name, "environment": "Production"}
-      )
-    wide: true
-    columns:
-      - {label: Name, value: name}
-      - {label: Environment, value: environment}
+blocks:
+- id: table-1
+  type: table
+  title: Workloads from both environments
+  sources:
+  - containers
+  - services
+  rows: "$append(\n  data.containers.{\"name\": $join(Names, \", \"), \"environment\"\
+    : \"Lab\"},\n  data.services.{\"name\": Spec.Name, \"environment\": \"Production\"\
+    }\n)"
+  columns:
+  - label: Name
+    value: name
+  - label: Environment
+    value: environment
+  layout:
+    span: 12
 ```
 
 Columns evaluate against each selected row, not the whole page context. Normalize
@@ -164,24 +194,61 @@ fields in the `rows` expression before presenting records from dissimilar APIs.
 
 ## Cards and tables
 
-Cards accept `label`, JSONata `value`, optional JSONata `caption`/`tone`, `sources`,
-and optional static `target`/`feature` navigation. A tone of `destructive` highlights
-an unhealthy count. A link requires a feature enabled on that destination target.
+Custom pages use one ordered `blocks` list. Each block requires a unique stable
+`id`, `type` (`metric`, `chart`, or `table`), and non-empty `title`. The old page
+`cards`, `charts`, `panels` and `wide` settings are rejected, not translated.
+Feature-level environment summary cards and resource detail panels are separate
+contracts and remain unchanged.
 
-Panels accept `title`, JSONata `rows`, `columns`, `sources`, `limit` (1–100, default
-8), and `wide: true` for full width. Columns support JSONata `value`, optional
-`sort_value`/`tone`, `badges`, and `truncate`. Header clicks sort all mapped rows
-before the display limit. These are compact dashboard panels, not upstream paging.
-Open the underlying feature for full search, paging, actions, and detail workflows.
+Metric blocks accept JSONata `value`, optional `caption`/`tone`, `sources`, and
+optional static `target`/`feature` navigation. A `tone` of `destructive` highlights
+an unhealthy count. Linked destinations must enable the named feature.
 
-A panel can set `target`, `feature`, and `row_id` together to link the first column
-to resource details. The destination is static per panel: a table that merges rows
-from different targets should omit that link or use separate linked panels.
-`row_id` is a direct row key. Cards and panels do not directly execute write actions.
+Table blocks accept JSONata `rows`, `columns`, `sources`, `filters`, `limit`
+(1–100, default 8), and optional `target`/`feature`/`row_id` together for detail links.
+Search, sorting, exports and paging apply to the returned dataset; this is not
+upstream pagination. Normalize dissimilar API responses in `rows` first. A mixed
+target table should omit the static destination or use separate linked blocks.
+Metrics and tables do not directly execute write actions.
 
-Limits are 16 pages per config, 24 sources per page, and 24 cards/24 panels per page.
-Charts use the SVG renderer described below. There is no arbitrary grid designer
-or persisted dashboard history.
+## Layout
+
+The page `layout` accepts `columns` (1–12, default 12) and `gap`
+(`compact`, `normal`, `spacious`, default `normal`). Gaps are 8, 16 and 24 pixels.
+Each block's `layout` accepts `span` (1 through the page column count, default
+full width) and optional `min_height` (40–2000 pixels). Heights are minimums, not
+clipping bounds: content and expanded data tables can grow. Chart plots reserve
+extra vertical space when a taller minimum is requested.
+
+At viewport widths below 1024 pixels every block occupies one full-width row.
+At 1024 pixels and above blocks flow left-to-right, then downward, in list order.
+The grid does not densely repack gaps or reorder blocks. A block that does not
+fit the remaining row starts the next row. Blocks sharing a row stretch to its
+height. There are no coordinates, row spans, nesting, drag-and-drop or per-block
+breakpoints. Use the configuration order to interleave metrics, charts and tables.
+
+```yaml
+layout: {columns: 12, gap: normal}
+blocks:
+  - id: total
+    type: metric
+    title: Total workloads
+    value: $count(data.containers)
+    layout: {span: 3}
+  - id: trend
+    type: chart
+    title: CPU
+    chart: area
+    rows: data.history.samples
+    x: time
+    series: [{label: CPU, value: cpu}]
+    layout: {span: 9, min_height: 320}
+```
+
+This fragment assumes the named sources already exist. Limits are 16 pages,
+24 sources per page and 64 blocks per page. IDs are unique within a page and
+preserve renderer state when blocks are reordered. Sources/operations remain the
+same trusted execution boundary. There is no persisted dashboard history.
 
 ## Refreshing, editing, and storage
 
@@ -305,12 +372,12 @@ and restoration are available through **YAML settings & history**.
 
 ## Charts
 
-Pages accept a `charts` list alongside cards and table panels. Charts reuse named
+Use `type: chart` blocks in the page `blocks` list. Charts reuse named
 read sources, dependency status, manual collection, refresh and authorization.
 No chart queries bypass adapters, and no historical samples are stored by this
 renderer. Use a history-capable upstream API for trends.
 
-| `type` | Presentation | Series |
+| `chart` | Presentation | Series |
 | --- | --- | --- |
 | `line` | Lines with points and gaps for unknown values | 1–8 |
 | `area` | Lines with translucent fills to zero; series overlap | 1–8 |
@@ -321,14 +388,13 @@ renderer. Use a history-capable upstream API for trends.
 | `progress` | Horizontal range indicator using the latest row | Exactly 1 |
 | `sparkline` | Compact line without axes or legend | Exactly 1 |
 
-Every chart needs `title`, `type`, JSONata `rows`, JSONata `x`, and `series` entries
+Every chart block needs `id`, `title`, `type: chart`, a `chart` variant, JSONata `rows`, JSONata `x`, and `series` entries
 with `label` and JSONata `value`. `rows` evaluates against page context (`data` and
 `status`); `x` and series values evaluate against each resulting row. `sources`
-selects dependencies, defaulting to all page sources. Optional `wide: true` spans
-two desktop columns. Optional `unit` (up to 32 characters) labels data values and
+selects dependencies, defaulting to all page sources. Use the shared block `layout.span` for width and `layout.min_height` for minimum height. Optional `unit` (up to 32 characters) labels data values and
 tooltips; expressions remain responsible for conversion (for example bytes to MB).
 
-The limit is 24 charts per page, eight series per chart, and 200 rows per chart.
+The page limit is 64 blocks, with eight series and 200 rows per chart.
 `limit` defaults to 100 and keeps the **last** rows. The renderer preserves row
 order and uses equally spaced categories, including when their labels are times.
 Sort and normalize rows in JSONata; irregular timestamp intervals are not drawn
@@ -364,30 +430,56 @@ This page fragment assumes an existing source named `history` returns
 Configure that source using a verified upstream read operation before adding it:
 
 ```yaml
-charts:
-  - title: CPU trend
-    type: area
-    sources: [history]
-    rows: data.history.samples
-    x: time
-    unit: '%'
-    series:
-      - {label: CPU, value: cpu}
-    limit: 120
-    wide: true
-  - title: CPU now
-    type: gauge
-    sources: [history]
-    rows: data.history.samples
-    x: time
-    series:
-      - {label: CPU, value: cpu}
-    min: 0
-    max: 100
-    unit: '%'
+blocks:
+- id: chart-1
+  type: chart
+  title: CPU trend
+  sources:
+  - history
+  rows: data.history.samples
+  x: time
+  unit: '%'
+  series:
+  - label: CPU
+    value: cpu
+  limit: 120
+  chart: area
+  layout:
+    span: 12
+- id: chart-2
+  type: chart
+  title: CPU now
+  sources:
+  - history
+  rows: data.history.samples
+  x: time
+  series:
+  - label: CPU
+    value: cpu
+  min: 0
+  max: 100
+  unit: '%'
+  chart: gauge
+  layout:
+    span: 6
 ```
 
 Use `line` or `sparkline` with the same mapping for alternate trend presentations,
 or `progress` for a horizontal latest-value indicator. For a stacked comparison,
 use `stacked_bar` and add explicit series such as running/stopped counts to each
 row. Chart types are generic across Docker, SSH, HTTP and custom adapter sources.
+
+## Moving from the previous page schema
+
+This is a breaking configuration change. Replace page-level `cards`, `charts` and
+`panels` with `blocks`, assigning a unique ID and a type to every item. Metrics use
+`title` instead of `label`; charts use `type: chart` with a separate `chart` variant.
+Replace `wide` with `layout.span` and choose the desired interleaving explicitly.
+The maintained presets, snippets, tutorial and demo use the new format.
+
+Update both database active/saved documents and any external import files when
+upgrading an existing installation; files do not overwrite database configuration
+automatically. Back up the database and source files first. Historical revisions
+retain their original schema: convert an old restored draft before reviewing and
+saving it. There is no runtime translation of the old schema. Feature-level
+summary cards and resource panels are unaffected.

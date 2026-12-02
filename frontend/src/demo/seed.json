@@ -126,18 +126,28 @@
             "operation": "containers.list"
           }
         },
-        "cards": [
+        "blocks": [
           {
-            "label": "Services across Swarms",
-            "value": "$count(data.a) + $count(data.b)"
+            "id": "metric-1",
+            "type": "metric",
+            "value": "$count(data.a) + $count(data.b)",
+            "title": "Services across Swarms",
+            "layout": {
+              "span": 3
+            }
           },
           {
-            "label": "Running containers",
-            "value": "$count(data.docker[State = \"running\"])"
-          }
-        ],
-        "panels": [
+            "id": "metric-2",
+            "type": "metric",
+            "value": "$count(data.docker[State = \"running\"])",
+            "title": "Running containers",
+            "layout": {
+              "span": 3
+            }
+          },
           {
+            "id": "table-1",
+            "type": "table",
             "title": "Swarm A services",
             "sources": [
               "a"
@@ -152,7 +162,10 @@
                 "label": "Replicas",
                 "value": "$string(ServiceStatus.RunningTasks) & \" / \" & $string(ServiceStatus.DesiredTasks)"
               }
-            ]
+            ],
+            "layout": {
+              "span": 6
+            }
           }
         ]
       }

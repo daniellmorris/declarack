@@ -4,10 +4,22 @@ pages:
   local-engine:
     title: Local engine overview
     sources:
-      containers: {target: host, operation: containers.list}
-    cards:
-      - {label: Containers, value: '$count(data.containers)'}
-      - {label: Running, value: '$count(data.containers[State = "running"])'}
+      containers:
+        target: host
+        operation: containers.list
+    blocks:
+    - id: metric-1
+      type: metric
+      value: $count(data.containers)
+      title: Containers
+      layout:
+        span: 3
+    - id: metric-2
+      type: metric
+      value: $count(data.containers[State = "running"])
+      title: Running
+      layout:
+        span: 3
 environments:
   root:
     pages: [lab]

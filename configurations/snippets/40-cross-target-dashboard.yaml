@@ -8,28 +8,46 @@ pages:
       swarm:
         target: example_swarm
         operation: swarm.services.list
-    cards:
-      - label: Running local containers
-        value: $count(data.local[State = "running"])
-      - label: Swarm services
-        value: $count(data.swarm)
-    panels:
-      - title: Swarm replicas
-        sources: [swarm]
-        rows: data.swarm
-        target: example_swarm
-        feature: services
-        row_id: ID
-        columns:
-          - {label: Service, value: Spec.Name}
-          - label: Running / desired
-            value: '$string(ServiceStatus.RunningTasks) & "/" & $string(ServiceStatus.DesiredTasks)'
-            sort_value: ServiceStatus.RunningTasks
-            tone: 'ServiceStatus.RunningTasks < ServiceStatus.DesiredTasks ? "destructive" : "active"'
-    charts:
-      - title: Workloads by target
-        type: bar
-        rows: '[{"target":"Docker","count":$count(data.local)},{"target":"Swarm","count":$count(data.swarm)}]'
-        x: target
-        series:
-          - {label: Workloads, value: count}
+    blocks:
+    - id: metric-1
+      type: metric
+      value: $count(data.local[State = "running"])
+      title: Running local containers
+      layout:
+        span: 3
+    - id: metric-2
+      type: metric
+      value: $count(data.swarm)
+      title: Swarm services
+      layout:
+        span: 3
+    - id: chart-1
+      type: chart
+      title: Workloads by target
+      rows: '[{"target":"Docker","count":$count(data.local)},{"target":"Swarm","count":$count(data.swarm)}]'
+      x: target
+      series:
+      - label: Workloads
+        value: count
+      chart: bar
+      layout:
+        span: 6
+    - id: table-1
+      type: table
+      title: Swarm replicas
+      sources:
+      - swarm
+      rows: data.swarm
+      target: example_swarm
+      feature: services
+      row_id: ID
+      columns:
+      - label: Service
+        value: Spec.Name
+      - label: Running / desired
+        value: $string(ServiceStatus.RunningTasks) & "/" & $string(ServiceStatus.DesiredTasks)
+        sort_value: ServiceStatus.RunningTasks
+        tone: 'ServiceStatus.RunningTasks < ServiceStatus.DesiredTasks ? "destructive"
+          : "active"'
+      layout:
+        span: 6

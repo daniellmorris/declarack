@@ -113,7 +113,8 @@ example catalog: it contains alternative configurations and incomplete fragments
 4. Environments group target IDs; they do not own the targets' feature definitions.
    Explicit grouping can leave check-only targets outside environment navigation.
    Settings and auth remain top-level. Navigation visibility is not authorization.
-5. A custom page defines named sources referring to enabled read operations on
+5. A custom page defines an ordered `blocks` list (metric/table/chart), unique block
+   IDs and shared `layout` settings; it defines named sources referring to enabled read operations on
    specific targets. Page expressions receive `data.<source-name>` results;
    feature expressions receive that feature's result/rows. Inspect actual response
    envelopes before mapping. Action-only operations cannot become page read sources.
@@ -134,7 +135,8 @@ targets:
     label: Example API
     connection: http
     base_url: https://api.example.invalid
-    features: [example.items]
+    features:
+    - example.items
 operations:
   example.items.list:
     bindings:
@@ -148,14 +150,18 @@ features:
     operation: example.items.list
     rows: items
     columns:
-      - {label: Name, value: name}
-      - label: Status
-        value: status
-        badges: {running: active, stopped: muted}
+    - label: Name
+      value: name
+    - label: Status
+      value: status
+      badges:
+        running: active
+        stopped: muted
 environments:
   example:
     label: Example environment
-    targets: [example_api]
+    targets:
+    - example_api
 pages:
   example-summary:
     title: Example summary
@@ -163,9 +169,13 @@ pages:
       inventory:
         target: example_api
         operation: example.items.list
-    cards:
-      - label: Items
-        value: $count(data.inventory.items)
+    blocks:
+    - id: metric-1
+      type: metric
+      value: $count(data.inventory.items)
+      title: Items
+      layout:
+        span: 3
 ```
 
 Read the linked workflow and page guides before extending this with forms,

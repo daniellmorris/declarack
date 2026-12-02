@@ -19,10 +19,10 @@ export async function chartData(definition, context, evaluate) {
   const known = points.flatMap((point) =>
     point.values.filter((value) => value !== null),
   );
-  if (definition.type === "donut" && known.some((value) => value < 0))
+  if (definition.chart === "donut" && known.some((value) => value < 0))
     throw new Error("Donut charts require non-negative values.");
   const totals =
-    definition.type === "stacked_bar"
+    definition.chart === "stacked_bar"
       ? points.flatMap((point) => [
           point.values.reduce((sum, value) => sum + (value > 0 ? value : 0), 0),
           point.values.reduce((sum, value) => sum + (value < 0 ? value : 0), 0),

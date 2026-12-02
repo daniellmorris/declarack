@@ -4,7 +4,7 @@ import jsonata from "jsonata";
 import {
   collectPageSources,
   dependencyState,
-  mapPageCard,
+  mapPageMetric,
   pageContext,
 } from "./custom-page.mjs";
 import { createLimiter } from "./environment-summary.mjs";
@@ -23,17 +23,17 @@ test("custom cards can combine results from different targets and unavailable da
       result: [{ State: "running" }, { State: "exited" }],
     },
   });
-  assert.equal((await mapPageCard(card, context, evaluate)).value, 4);
+  assert.equal((await mapPageMetric(card, context, evaluate)).value, 4);
   context = pageContext({
     services: { state: "error", error: "Disconnected" },
     containers: { state: "ready", result: [] },
   });
-  const mapped = await mapPageCard(card, context, evaluate);
+  const mapped = await mapPageMetric(card, context, evaluate);
   assert.equal(mapped.state, "error");
   assert.equal(mapped.value, undefined);
   assert.equal(
     (
-      await mapPageCard(
+      await mapPageMetric(
         { ...card, sources: ["containers"], value: "$count(data.containers)" },
         context,
         evaluate,

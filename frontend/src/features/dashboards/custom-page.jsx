@@ -19,7 +19,7 @@ import { createLimiter } from "../../lib/environment-summary.mjs";
 import {
   collectPageSources,
   dependencyState,
-  mapPageCard,
+  mapPageMetric,
   pageContext,
 } from "../../lib/custom-page.mjs";
 import DashboardChart from "./dashboard-chart";
@@ -39,11 +39,11 @@ const stateText = {
   error: "Source unavailable",
 };
 
-function PageCard({ definition, context, evaluate, display, link }) {
+function PageMetric({ definition, context, evaluate, display, link }) {
   const [mapped, setMapped] = useState({ state: "loading" });
   useEffect(() => {
     let active = true;
-    mapPageCard(definition, context, evaluate).then((value) => {
+    mapPageMetric(definition, context, evaluate).then((value) => {
       if (active) setMapped(value);
     });
     return () => {
@@ -55,7 +55,7 @@ function PageCard({ definition, context, evaluate, display, link }) {
   const ready = state === "ready" && mapped.state === "ready";
   const content = (
     <>
-      <small>{definition.label}</small>
+      <small>{definition.title}</small>
       <strong
         className={
           ready && mapped.tone === "destructive" ? "text-destructive" : ""
@@ -76,7 +76,7 @@ function PageCard({ definition, context, evaluate, display, link }) {
     </>
   );
   return (
-    <Card className="p-4">
+    <Card className="dashboard-metric p-4">
       {definition.feature ? (
         <a className="block" href={link(definition.target, definition.feature)}>
           {content}
@@ -126,11 +126,7 @@ function PagePanel({ definition, context, evaluate, display, link }) {
     index,
   }));
   return (
-    <Card
-      className={
-        "custom-page-panel " + (definition.wide ? "xl:col-span-2" : "")
-      }
-    >
+    <Card className="custom-page-panel">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2>{definition.title}</h2>
         {definition.feature && (
@@ -387,31 +383,42 @@ export default function CustomPage({
             ))}
         </div>
       )}
-      {definition.cards.length > 0 && (
-        <div className="snapshot-grid mb-4">
-          {definition.cards.map((card, index) => (
-            <PageCard
-              key={index}
-              definition={card}
-              {...{ context, evaluate, display, link }}
-            />
-          ))}
-        </div>
-      )}
-      <div className="grid gap-4 xl:grid-cols-2">
-        {(definition.charts || []).map((chart, index) => (
-          <DashboardChart
-            key={"chart-" + index}
-            definition={chart}
-            {...{ context, evaluate, display }}
-          />
-        ))}
-        {definition.panels.map((panel, index) => (
-          <PagePanel
-            key={index}
-            definition={panel}
-            {...{ context, evaluate, display, link }}
-          />
+      <div
+        className="dashboard-grid"
+        style={{
+          "--dashboard-columns": definition.layout.columns,
+          gap: { compact: "0.5rem", normal: "1rem", spacious: "1.5rem" }[
+            definition.layout.gap
+          ],
+        }}
+      >
+        {definition.blocks.map((block) => (
+          <div
+            key={block.id}
+            className="dashboard-block"
+            data-block-id={block.id}
+            style={{
+              "--block-span": block.layout.span,
+              minHeight: block.layout.min_height,
+            }}
+          >
+            {block.type === "metric" ? (
+              <PageMetric
+                definition={block}
+                {...{ context, evaluate, display, link }}
+              />
+            ) : block.type === "table" ? (
+              <PagePanel
+                definition={block}
+                {...{ context, evaluate, display, link }}
+              />
+            ) : (
+              <DashboardChart
+                definition={block}
+                {...{ context, evaluate, display }}
+              />
+            )}
+          </div>
         ))}
       </div>
     </>

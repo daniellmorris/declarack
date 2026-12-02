@@ -59,32 +59,62 @@ pages:
     title: Engine dashboard
     description: Containers and Compose projects in one view.
     sources:
-      containers: {target: lab, operation: containers.list}
-      projects: {target: lab, operation: compose.list}
-    cards:
-      - label: Running containers
-        sources: [containers]
-        value: '$count(data.containers[State = "running"])'
-      - label: Compose projects
-        sources: [projects]
-        value: '$count(data.projects.items)'
-    panels:
-      - title: Containers
-        sources: [containers]
-        rows: data.containers
+      containers:
         target: lab
-        feature: containers
-        row_id: Id
-        columns:
-          - {label: Name, value: '$join(Names, ", ")', truncate: true}
-          - {label: State, value: State}
-          - {label: Image, value: Image, truncate: true}
-      - title: Compose projects
-        sources: [projects]
-        rows: data.projects.items
+        operation: containers.list
+      projects:
         target: lab
-        feature: compose
-        row_id: name
-        columns:
-          - {label: Project, value: name}
-          - {label: Status, value: status}
+        operation: compose.list
+    blocks:
+    - id: metric-1
+      type: metric
+      sources:
+      - containers
+      value: $count(data.containers[State = "running"])
+      title: Running containers
+      layout:
+        span: 3
+    - id: metric-2
+      type: metric
+      sources:
+      - projects
+      value: $count(data.projects.items)
+      title: Compose projects
+      layout:
+        span: 3
+    - id: table-1
+      type: table
+      title: Containers
+      sources:
+      - containers
+      rows: data.containers
+      target: lab
+      feature: containers
+      row_id: Id
+      columns:
+      - label: Name
+        value: $join(Names, ", ")
+        truncate: true
+      - label: State
+        value: State
+      - label: Image
+        value: Image
+        truncate: true
+      layout:
+        span: 6
+    - id: table-2
+      type: table
+      title: Compose projects
+      sources:
+      - projects
+      rows: data.projects.items
+      target: lab
+      feature: compose
+      row_id: name
+      columns:
+      - label: Project
+        value: name
+      - label: Status
+        value: status
+      layout:
+        span: 6
