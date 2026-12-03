@@ -271,3 +271,25 @@ test("demo normalizes nested groups and rejects duplicate IDs across the page", 
   page.blocks.push(structuredClone(children[0]));
   assert.throws(() => publicConfig(state.active), /unique block IDs/);
 });
+
+test("demo cached children normalize page size and reject operation-based expansion", () => {
+  const state = initialState(),
+    table = Object.values(state.active.pages)[0].blocks.find(
+      (block) => block.type === "table",
+    );
+  table.row_id = "id";
+  table.children = {
+    title: "Items",
+    rows: "[]",
+    columns: [{ label: "Name", value: "name" }],
+  };
+  const normalized = publicConfig(state.active).pages[0].blocks.find(
+    (block) => block.type === "table",
+  );
+  assert.equal(normalized.children.limit, 10);
+  table.children.operation = "containers.list";
+  assert.throws(
+    () => publicConfig(state.active),
+    /operations\/nested children/,
+  );
+});

@@ -156,6 +156,21 @@ IDs when replacing `environments.root.pages`. Read the
 for the exact schema and responsive behavior. Validate the fully merged config;
 verify desktop grouping and phone stacking when changing layouts.
 
+### Expanding dashboard table rows
+
+For a parent table whose child data is already present in a page source, use
+`children` with a required stable parent `row_id`. Missing/duplicate parent IDs
+disable expansion. Child `rows` sees page `data`/`sources` plus `parent`; for
+example `($id := parent.id; data.inventory.items[owner_id=$id])`. Child columns see
+each selected child row. Use `identity` and `expand_label` for clear expander labels.
+Include all child data sources in the parent table's `sources` dependencies.
+
+Cached children need `title`, `rows`, `columns`; optional fields are `row_tone`,
+`row_id`, `limit` (1–100, default 10), `identity`, `expand_label`. They share related-table search, sorting, paging, formats and tones. They perform no new query.
+Do not emit `operation`, `inputs`, actions, resource links or nested `children` in
+this contract. API-backed feature related resources remain a different workflow.
+See the [expansion guide](https://github.com/daniellmorris/declarack/blob/main/docs/CUSTOM_PAGES.md#expandable-dashboard-table-rows).
+
 ### Numeric formats and tones
 
 Keep metric and column values numeric; use `format` for display instead of

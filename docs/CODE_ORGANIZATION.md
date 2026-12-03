@@ -189,3 +189,8 @@ status, legends and the accessible data table. Chart schema belongs to
 `FormattedValue`/`DisplayCell` render them across views. Raw row cells remain
 unchanged for sorting, search and exports. Metric/row/badge styling shares the
 semantic palette in `style.css`.
+
+Dashboard cached child tables reuse `ExpandableResourceRow` and `RelatedTable`
+from `features/resources/related-resources.jsx`. The page renderer supplies the
+existing page context plus `parent`; it does not invoke an adapter on expansion.
+`dashboard_blocks.py` validates this presentation-only child-table contract.

@@ -142,3 +142,14 @@ class CustomPages(unittest.TestCase):
         for i in range(4):
             page['blocks']=[{'id':f'level-{i}','type':'group','blocks':page['blocks']}]
         with self.assertRaises(ConfigError):self.load(config)
+
+    def test_cached_table_children_validate_without_new_operations(self):
+        config=self.config();table=config['pages']['operations']['blocks'][1]
+        table['children']={'title':'Items','rows':'($id := parent.ID; data.services[ID=$id])','identity':'ID','expand_label':'Show items','columns':[{'label':'Name','value':'Spec.Name'}]}
+        page=self.load(config).public()['pages'][0]
+        self.assertEqual(page['blocks'][1]['children']['limit'],10)
+        for patch in ({'operation':'containers.list'},{'children':{}},{'limit':101},{'title':''},{'columns':[]}):
+            bad=copy.deepcopy(config);bad['pages']['operations']['blocks'][1]['children'].update(patch)
+            with self.subTest(patch=patch),self.assertRaises(ConfigError):self.load(bad)
+        table.pop('row_id')
+        with self.assertRaises(ConfigError):self.load(config)

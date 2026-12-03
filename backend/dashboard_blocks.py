@@ -63,6 +63,7 @@ def blocks(definitions, layout, sources, targets, context, *, _ids=None, _depth=
                 "limit",
                 "filters",
                 "row_tone",
+                "children",
             },
             "chart": {"chart", "rows", "x", "series", "limit", "min", "max", "unit"},
         }
@@ -143,6 +144,7 @@ def blocks(definitions, layout, sources, targets, context, *, _ids=None, _depth=
         if kind == "metric":
             if "format" in block:
                 from backend.presentation_schema import value_format
+
                 value_format(block["format"], where)
             for key in ("value", "caption", "tone"):
                 if key == "value" or key in block:
@@ -165,6 +167,68 @@ def blocks(definitions, layout, sources, targets, context, *, _ids=None, _depth=
                 raise ConfigError(f"{where}: row_id must be text.")
             if feature and not block.get("row_id"):
                 raise ConfigError(f"{where}: linked table needs row_id.")
+            if "children" in block:
+                if not isinstance(block.get("row_id"), str) or not block["row_id"]:
+                    raise ConfigError(f"{where}: expandable tables need row_id.")
+                child = mapping(block["children"], where)
+                if set(child) - {
+                    "title",
+                    "rows",
+                    "columns",
+                    "row_tone",
+                    "row_id",
+                    "limit",
+                    "identity",
+                    "expand_label",
+                }:
+                    raise ConfigError(
+                        f"{where}: cached children accept table presentation only, not operations or nested children."
+                    )
+                if (
+                    not isinstance(child.get("title"), str)
+                    or not child["title"].strip()
+                ):
+                    raise ConfigError(f"{where}: children need a title.")
+                expression(child.get("rows"), where)
+                for key in ("identity",):
+                    if key in child:
+                        expression(child[key], where)
+                for key in ("expand_label", "row_id"):
+                    if key in child and (
+                        not isinstance(child[key], str) or not child[key]
+                    ):
+                        raise ConfigError(f"{where}: invalid child {key}.")
+                define_fields(child.get("columns"), where)
+                if not child["columns"] or any(
+                    set(column)
+                    - {
+                        "label",
+                        "value",
+                        "sort_value",
+                        "tone",
+                        "badges",
+                        "truncate",
+                        "format",
+                    }
+                    for column in child["columns"]
+                ):
+                    raise ConfigError(
+                        f"{where}: cached child columns support values and presentation, not resource links."
+                    )
+                for column in child["columns"]:
+                    for key in ("value", "sort_value", "tone"):
+                        if key in column:
+                            expression(column[key], where)
+                table_settings(child, where)
+                if (
+                    type(child.get("limit", 10)) is not int
+                    or not 1 <= child.get("limit", 10) <= 100
+                ):
+                    raise ConfigError(f"{where}: child table limit must be 1–100.")
+                block = {
+                    **block,
+                    "children": {**child, "limit": child.get("limit", 10)},
+                }
         if kind == "chart":
             chart = block.get("chart")
             if not isinstance(chart, str) or chart not in CHARTS:

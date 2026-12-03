@@ -102,3 +102,43 @@ test("cancelled pages cannot publish stale source results and dependency state r
     "loading",
   );
 });
+
+test("cached child rows scope the existing page data to their parent without refetching", async () => {
+  const { mapTableRows } = await import("./table-rows.mjs");
+  const definition = {
+    rows: "($id := parent.id; data.inventory.items[owner=$id])",
+    columns: [{ label: "Size", value: "size", format: "bytes" }],
+    row_tone: 'size > 1000 ? "warning" : "default"',
+  };
+  const context = pageContext({
+    inventory: {
+      state: "ready",
+      result: {
+        items: [
+          { owner: "a", size: 2049 },
+          { owner: "b", size: 0 },
+          { owner: "a", size: 1024 },
+        ],
+      },
+    },
+  });
+  const a = await mapTableRows(
+    definition,
+    { ...context, parent: { id: "a" } },
+    evaluate,
+  );
+  const b = await mapTableRows(
+    definition,
+    { ...context, parent: { id: "b" } },
+    evaluate,
+  );
+  assert.deepEqual(
+    a.map((row) => row.cells[0]),
+    [2049, 1024],
+  );
+  assert.deepEqual(
+    b.map((row) => row.cells[0]),
+    [0],
+  );
+  assert.equal(a[0].rowTone, "warning");
+});

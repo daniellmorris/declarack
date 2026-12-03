@@ -35,7 +35,7 @@ export function RelatedTable({
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState({ column: null, direction: "asc" });
   const [page, setPage] = useState(1);
-  const [size, setSize] = useState(25);
+  const [size, setSize] = useState(definition.limit || 25);
   useEffect(() => {
     let active = true;
     mapTableRows(definition, data, evaluate)
@@ -202,7 +202,7 @@ export function RelatedTable({
             })}
         </TableBody>
       </Table>
-      {filtered.length > 10 && (
+      {(filtered.length > 10 || filtered.length > size) && (
         <TablePagination
           label={"Rows per page " + (definition.title || "related resources")}
           total={filtered.length}
@@ -330,6 +330,8 @@ export function ExpandableResourceRow({
   rowEntry,
   rowTone,
   rowSelected,
+  renderExpanded,
+  canExpand = true,
   colSpan,
   output,
   children,
@@ -365,7 +367,11 @@ export function ExpandableResourceRow({
                 " for " +
                 identity
               }
-              aria-expanded={open}
+              disabled={!canExpand}
+              title={
+                !canExpand ? "Expansion needs a unique row ID." : undefined
+              }
+              aria-expanded={open && canExpand}
               onClick={() => setOpen(!open)}
             >
               {open ? <ChevronDown /> : <ChevronRight />}
@@ -379,14 +385,18 @@ export function ExpandableResourceRow({
           <TableCell colSpan={colSpan}>{output}</TableCell>
         </TableRow>
       )}
-      {definition && open && (
+      {definition && open && canExpand && (
         <TableRow>
           <TableCell colSpan={colSpan}>
-            <RelatedResources
-              definition={definition}
-              entry={rowEntry}
-              {...context}
-            />
+            {renderExpanded ? (
+              renderExpanded(rowEntry)
+            ) : (
+              <RelatedResources
+                definition={definition}
+                entry={rowEntry}
+                {...context}
+              />
+            )}
           </TableCell>
         </TableRow>
       )}

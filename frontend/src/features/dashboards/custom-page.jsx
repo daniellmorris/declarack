@@ -1,3 +1,8 @@
+import {
+  ExpandableResourceRow,
+  RelatedTable,
+} from "../resources/related-resources";
+import { rowKey } from "../../lib/table-tools.mjs";
 import FormattedValue from "../../components/ui/formatted-value";
 import DisplayCell from "../../components/ui/display-cell";
 import { toneName } from "../../lib/presentation-tones.mjs";
@@ -16,6 +21,7 @@ import {
   TableBody,
   TableCell,
   TableHeader,
+  TableHead,
   TableRow,
 } from "../../components/ui/primitives";
 import { createLimiter } from "../../lib/environment-summary.mjs";
@@ -94,6 +100,24 @@ function PageMetric({ definition, context, evaluate, display, link }) {
   );
 }
 
+function CachedChildTable({ definition, entry, context, evaluate, display }) {
+  const data = useMemo(() => ({ ...context, parent: entry }), [context, entry]);
+  return (
+    <section
+      className="w-0 min-w-full space-y-3 rounded-lg border border-border bg-canvas/40 p-3"
+      aria-label={definition.title}
+    >
+      <h3 className="text-sm font-semibold">{definition.title}</h3>
+      <RelatedTable
+        definition={definition}
+        data={data}
+        evaluate={evaluate}
+        display={display}
+      />
+    </section>
+  );
+}
+
 function PagePanel({ definition, context, evaluate, display, link }) {
   const [rows, setRows] = useState([]);
   const [error, setError] = useState("");
@@ -121,6 +145,14 @@ function PagePanel({ definition, context, evaluate, display, link }) {
       active = false;
     };
   }, [definition, context, evaluate, state]);
+  const identities = useMemo(() => {
+    const counts = new Map();
+    for (const row of rows) {
+      const key = rowKey(row, definition.row_id);
+      counts.set(key, (counts.get(key) || 0) + 1);
+    }
+    return counts;
+  }, [rows, definition.row_id]);
   const sorted = sortRows(
     filterRows(rows, search, filters),
     sort.column,
@@ -180,6 +212,9 @@ function PagePanel({ definition, context, evaluate, display, link }) {
           <Table>
             <TableHeader>
               <TableRow>
+                {definition.children && (
+                  <TableHead scope="col">Expand</TableHead>
+                )}
                 {definition.columns.map((column, index) => (
                   <SortableHeader
                     key={index}
@@ -197,50 +232,86 @@ function PagePanel({ definition, context, evaluate, display, link }) {
             <TableBody>
               {sorted
                 .slice((current - 1) * size, current * size)
-                .map((row, rowIndex) => (
-                  <TableRow key={rowIndex} data-tone={toneName(row.rowTone)}>
-                    {row.cells.map((value, columnIndex) => {
-                      const column = definition.columns[columnIndex];
-                      const content = (
-                        <DisplayCell
-                          column={column}
-                          value={value}
-                          overrideTone={row.tones[columnIndex]}
+                .map((row, rowIndex) => {
+                  const identity = rowKey(row, definition.row_id);
+                  const expandable = Boolean(
+                    identity && identities.get(identity) === 1,
+                  );
+                  return (
+                    <ExpandableResourceRow
+                      key={
+                        definition.children && expandable
+                          ? "row:" + identity
+                          : "index:" + rowIndex
+                      }
+                      definition={definition.children}
+                      rowEntry={row.entry}
+                      rowTone={row.rowTone}
+                      colSpan={
+                        definition.columns.length +
+                        (definition.children ? 1 : 0)
+                      }
+                      canExpand={expandable}
+                      evaluate={evaluate}
+                      display={display}
+                      renderExpanded={() => (
+                        <CachedChildTable
+                          definition={definition.children}
+                          entry={row.entry}
+                          context={context}
+                          {...{ evaluate, display }}
                         />
-                      );
-                      return (
-                        <TableCell key={columnIndex}>
-                          {columnIndex === 0 &&
-                          definition.feature &&
-                          row.entry?.[definition.row_id] ? (
-                            <a
-                              className="view-link"
-                              href={link(
-                                definition.target,
-                                definition.feature,
-                                row.entry[definition.row_id],
-                              )}
-                            >
-                              {content}
-                            </a>
-                          ) : (
-                            <span
-                              className={
-                                column.truncate ? "block max-w-64 truncate" : ""
-                              }
-                              title={display(value)}
-                            >
-                              {content}
-                            </span>
-                          )}
-                        </TableCell>
-                      );
-                    })}
-                  </TableRow>
-                ))}
+                      )}
+                    >
+                      {row.cells.map((value, columnIndex) => {
+                        const column = definition.columns[columnIndex];
+                        const content = (
+                          <DisplayCell
+                            column={column}
+                            value={value}
+                            overrideTone={row.tones[columnIndex]}
+                          />
+                        );
+                        return (
+                          <TableCell key={columnIndex}>
+                            {columnIndex === 0 &&
+                            definition.feature &&
+                            row.entry?.[definition.row_id] ? (
+                              <a
+                                className="view-link"
+                                href={link(
+                                  definition.target,
+                                  definition.feature,
+                                  row.entry[definition.row_id],
+                                )}
+                              >
+                                {content}
+                              </a>
+                            ) : (
+                              <span
+                                className={
+                                  column.truncate
+                                    ? "block max-w-64 truncate"
+                                    : ""
+                                }
+                                title={display(value)}
+                              >
+                                {content}
+                              </span>
+                            )}
+                          </TableCell>
+                        );
+                      })}
+                    </ExpandableResourceRow>
+                  );
+                })}
               {!sorted.length && (
                 <TableRow>
-                  <TableCell colSpan={definition.columns.length}>
+                  <TableCell
+                    colSpan={
+                      definition.columns.length + (definition.children ? 1 : 0)
+                    }
+                  >
                     No resources.
                   </TableCell>
                 </TableRow>

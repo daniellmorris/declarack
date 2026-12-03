@@ -144,6 +144,68 @@ export function publicConfig(config) {
         for (const column of block.columns || [])
           if (column.format !== undefined && !validFormat(column.format))
             fail("Invalid column format.");
+        if (block.children !== undefined) {
+          const child = block.children;
+          if (
+            block.type !== "table" ||
+            typeof block.row_id !== "string" ||
+            !block.row_id ||
+            !child ||
+            typeof child !== "object" ||
+            Array.isArray(child) ||
+            Object.keys(child).some(
+              (key) =>
+                ![
+                  "title",
+                  "rows",
+                  "columns",
+                  "row_tone",
+                  "row_id",
+                  "limit",
+                  "identity",
+                  "expand_label",
+                ].includes(key),
+            ) ||
+            typeof child.title !== "string" ||
+            !child.title.trim() ||
+            typeof child.rows !== "string" ||
+            !Array.isArray(child.columns) ||
+            !child.columns.length
+          )
+            fail(
+              "Cached child tables need row_id, title, rows and columns; operations/nested children are unavailable.",
+            );
+          if (
+            !Number.isInteger(child.limit ?? 10) ||
+            (child.limit ?? 10) < 1 ||
+            (child.limit ?? 10) > 100
+          )
+            fail("Invalid child table limit.");
+          for (const column of child.columns)
+            if (
+              !column ||
+              typeof column.value !== "string" ||
+              typeof column.label !== "string" ||
+              Object.keys(column).some(
+                (key) =>
+                  ![
+                    "label",
+                    "value",
+                    "sort_value",
+                    "tone",
+                    "badges",
+                    "truncate",
+                    "format",
+                  ].includes(key),
+              ) ||
+              (column.format !== undefined && !validFormat(column.format))
+            )
+              fail("Invalid cached child column.");
+          block = {
+            ...block,
+            children: { ...child, limit: child.limit ?? 10 },
+          };
+        }
         const placement = { span: grid.columns, ...block.layout };
         if (
           !Number.isInteger(placement.span) ||

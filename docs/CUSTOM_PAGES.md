@@ -614,3 +614,59 @@ This fragment assumes a configured `telemetry` read source. Tone expressions on
 metrics evaluate against the page context; row/cell tone expressions evaluate
 against the mapped row. Treat no recent observations as unknown, not healthy or
 zero, when defining domain-specific status expressions.
+
+## Expandable dashboard table rows
+
+A table block can use `children` to render a nested table from **already fetched
+page data**. No additional request, operation or credential is introduced by
+expansion. A stable, unique parent `row_id` is required; missing or duplicate IDs
+leave the expander disabled. Sorting keeps open rows attached to their identities.
+Expansion is session UI state and resets when the row unmounts (for example when
+leaving the page, filtering it out, or moving to another page of results).
+
+```yaml
+blocks:
+  - id: owners
+    type: table
+    title: Owners
+    rows: data.inventory.owners
+    row_id: id
+    columns:
+      - {label: Owner, value: name}
+    children:
+      title: Owned items
+      identity: name
+      expand_label: Show items
+      rows: '($owner := parent.id; data.inventory.items[owner_id=$owner])'
+      row_id: id
+      limit: 10
+      row_tone: 'status = "failed" ? "destructive" : "default"'
+      columns:
+        - {label: Name, value: name}
+        - {label: Size, value: size_bytes, format: bytes}
+        - {label: State, value: status, badges: {failed: destructive, ready: success}}
+```
+
+This fragment assumes an existing `inventory` source returns `owners` and `items`.
+Child `rows` receives the normal page context (`data`, `sources`) plus `parent`,
+the mapped parent row object. Bind `parent.id` to a JSONata variable before using
+it inside a predicate, as above. All sources used by child expressions must be
+included in the parent table's dependency list (or use its default of all sources).
+Child column, sort and row-tone expressions then evaluate against each child row.
+`identity` evaluates against the parent and supplies its accessible expander label;
+`expand_label` defaults to “Show related resources.” The optional child `row_id`
+keys child rows. Child titles are required.
+
+The child table shares search, sorting, paging, formatting, badges and row tones
+with related resource tables. `limit` sets its initial page size (1–100, default
+10); the loaded dataset is not truncated. Its expansion grows the parent row to
+fit content; it is not clipped by a block's minimum height. Source refreshes update
+open child tables from the refreshed data. Parent export controls continue to
+export parent rows; nested child rows are not added to those exports.
+
+This first version supports one cached child-table level, with presentation fields
+only: `title`, `rows`, `columns`, `row_tone`, `row_id`, `limit`, `identity`, and
+`expand_label`. Operations, inputs, nested children, write actions and resource
+links in child columns are rejected. API-backed resource feature expansion remains
+its separate existing workflow. Backend permissions on the original page sources
+remain authoritative; an expansion never broadens operation access.
