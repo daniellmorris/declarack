@@ -62,6 +62,7 @@ def blocks(definitions, layout, sources, targets, context, *, _ids=None, _depth=
                 "feature",
                 "limit",
                 "filters",
+                "exports",
                 "row_tone",
                 "children",
             },

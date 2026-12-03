@@ -331,3 +331,8 @@ saved or applied. Preserve existing unrelated definitions and runtime workloads.
 HTTP targets optionally accept `max_response_mib` (integer 1–64, default 2).
 Set it on the target when a legitimate inventory exceeds the default response limit;
 for example, `max_response_mib: 16`. This bounds bytes read before JSON parsing.
+
+Set `exports: false` on a dashboard table block or resource feature to hide both
+CSV and JSON export buttons for that table. Omit it or set `exports: true` to
+show them (the default). This is a presentation setting, not an access-control
+restriction; users can still access data they are permitted to view.

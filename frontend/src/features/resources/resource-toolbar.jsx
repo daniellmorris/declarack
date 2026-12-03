@@ -148,6 +148,7 @@ export default function ResourceToolbar({
             onChange={setFilters}
           />
           <ExportButtons
+            enabled={feature.exports}
             columns={visibleColumns}
             rows={filteredRows}
             name={feature.id}

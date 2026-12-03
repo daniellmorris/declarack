@@ -670,3 +670,8 @@ only: `title`, `rows`, `columns`, `row_tone`, `row_id`, `limit`, `identity`, and
 links in child columns are rejected. API-backed resource feature expansion remains
 its separate existing workflow. Backend permissions on the original page sources
 remain authoritative; an expansion never broadens operation access.
+
+Set `exports: false` on a dashboard table block or resource feature to hide both
+CSV and JSON export buttons for that table. Omit it or set `exports: true` to
+show them (the default). This is a presentation setting, not an access-control
+restriction; users can still access data they are permitted to view.

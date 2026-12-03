@@ -1,7 +1,12 @@
 import React from "react";
 import { Button, Select } from "./primitives";
 import { exportText } from "../../lib/table-tools.mjs";
-export function ExportButtons({ columns, rows, name = "resources" }) {
+export function ExportButtons({
+  columns,
+  rows,
+  name = "resources",
+  enabled = true,
+}) {
   function download(format) {
     const url = URL.createObjectURL(
       new Blob([exportText(format, columns, rows)], {
@@ -14,6 +19,7 @@ export function ExportButtons({ columns, rows, name = "resources" }) {
     anchor.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
+  if (!enabled) return null;
   return (
     <>
       <Button

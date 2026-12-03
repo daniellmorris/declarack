@@ -204,6 +204,7 @@ function PagePanel({ definition, context, evaluate, display, link }) {
               }}
             />
             <ExportButtons
+              enabled={definition.exports}
               {...{ columns }}
               rows={sorted}
               name={definition.title}

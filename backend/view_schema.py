@@ -12,6 +12,7 @@ def expression(value, context):
 
 
 def table_settings(definition, context):
+    if type(definition.get("exports", True)) is not bool:raise ConfigError(f"{context}: exports must be boolean.")
     if 'row_tone' in definition:expression(definition['row_tone'],context)
     filters=definition.get('filters',[])
     if not isinstance(filters,list) or len(filters)>12:raise ConfigError(f'{context}: configure at most 12 filters.')

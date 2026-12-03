@@ -12,6 +12,14 @@ from backend.errors import ConfigError, OperationError
 ROOT = Path(__file__).resolve().parents[2]
 
 class CustomPages(unittest.TestCase):
+    def test_table_exports_require_boolean(self):
+        from backend.view_schema import table_settings
+        for value in (True, False):
+            table_settings({'exports': value}, 'table')
+        for value in ('false', 0, None):
+            with self.subTest(value=value), self.assertRaises(ConfigError):
+                table_settings({'exports': value}, 'table')
+
     def config(self):
         return {'targets': {
             'lab': {'label':'Lab','connection':'docker_socket','socket':'/tmp/lab.sock','features':['containers','images']},

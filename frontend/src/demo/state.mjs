@@ -128,6 +128,8 @@ export function publicConfig(config) {
       if (!Array.isArray(items) || !items.length || depth > 4)
         fail("Provide group children within four block levels.");
       return items.map((block) => {
+        if ("exports" in block && typeof block.exports !== "boolean")
+          fail("exports must be boolean.");
         if (
           typeof block.id !== "string" ||
           !block.id ||
