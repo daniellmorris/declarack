@@ -14,7 +14,6 @@ from urllib.request import (
 )
 
 from backend.adapters_support import (
-    MAX_OUTPUT,
     decode_output,
     request_body,
     request_path,
@@ -30,6 +29,7 @@ class HTTPTarget:
     base: str
     authorization: str | None
     ssh_tunnel: TCPTunnelSpec | None = None
+    max_response_mib: int = 2
 
 
 class UnixHTTPConnection(http.client.HTTPConnection):
@@ -85,6 +85,9 @@ class NoRedirect(HTTPRedirectHandler):
 
 
 def prepare(settings):
+    limit = settings.get("max_response_mib", 2)
+    if type(limit) is not int or not 1 <= limit <= 64:
+        raise ConfigError("HTTP max_response_mib must be an integer from 1 to 64.")
     origin = settings.get("base_url")
     if not isinstance(origin, str) or any(character.isspace() for character in origin):
         raise ConfigError("HTTP target requires a valid base_url.")
@@ -110,11 +113,12 @@ def prepare(settings):
     if token and url.scheme != "https":
         raise ConfigError("Use HTTPS with an HTTP bearer credential.")
     tunnel = TCPTunnelSpec.from_settings({**settings["ssh_tunnel"], "_credentials": settings.get("_credentials") or settings["ssh_tunnel"].get("_credentials")}, remote_host=url.hostname, remote_port=destination_port) if "ssh_tunnel" in settings else None
-    return HTTPTarget(origin.rstrip("/"), token, tunnel)
+    return HTTPTarget(origin.rstrip("/"), token, tunnel, limit)
 
 
 def execute(target, binding, inputs):
     base, token = target.base, target.authorization
+    max_output = target.max_response_mib * 1024 * 1024
     headers = {"Accept": "application/json", "User-Agent": "Declarack"}
     body = request_body(binding, inputs)
     if body is not None:
@@ -125,15 +129,15 @@ def execute(target, binding, inputs):
     request = Request(base + request_path(binding, inputs), headers=headers, data=body, method=binding.get("method", "GET"))
     try:
         with opener(target).open(request, timeout=15) as response:
-            raw = response.read(MAX_OUTPUT + 1)
+            raw = response.read(max_output + 1)
     except HTTPError as exc:
         code = exc.code
         exc.close()
         raise OperationError(f"Upstream returned HTTP {code}.", 502) from exc
     except (URLError, OSError) as exc:
         raise OperationError("Could not reach the configured upstream API.", 502) from exc
-    if len(raw) > MAX_OUTPUT:
-        raise OperationError("Upstream result exceeds 2 MiB.", 502)
+    if len(raw) > max_output:
+        raise OperationError(f"Upstream result exceeds the configured {target.max_response_mib} MiB response limit (max_response_mib).", 502)
     return decode_output(raw, binding.get("output", "json")) if raw else None
 
 

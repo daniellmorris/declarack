@@ -323,6 +323,11 @@ credentials:
       file: /run/secrets/inventory_token
 ```
 
+`max_response_mib` sets the HTTP response limit per target (integer 1–64, default 2).
+For larger inventory responses, set `max_response_mib: 16` on that HTTP target.
+The adapter reads at most the limit plus one byte and rejects oversized responses
+before parsing. Higher limits allow larger memory use, including parsed JSON.
+
 `base_url` may have a path prefix. A binding path `/assets` is appended to it, giving
 `https://inventory.example.com/api/assets`. Userinfo, query strings, fragments, and
 whitespace are not accepted in `base_url`. Bearer credentials require HTTPS.

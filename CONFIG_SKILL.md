@@ -327,3 +327,7 @@ Return the exact filenames/YAML or minimal patch, required mounts/credential
 references, validated assumptions and steps to apply. State what was actually
 validated, which connections were tested, and whether changes were only drafted,
 saved or applied. Preserve existing unrelated definitions and runtime workloads.
+
+HTTP targets optionally accept `max_response_mib` (integer 1–64, default 2).
+Set it on the target when a legitimate inventory exceeds the default response limit;
+for example, `max_response_mib: 16`. This bounds bytes read before JSON parsing.
