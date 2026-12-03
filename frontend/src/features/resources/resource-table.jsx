@@ -129,11 +129,19 @@ export default function ResourceTable({
             </TableRow>
           )}
           {pagedRows.map(
-            ({ entry, cells, enabled, visible, tones, linkEnabled }, index) => (
+            (
+              { entry, cells, enabled, visible, tones, linkEnabled, rowTone },
+              index,
+            ) => (
               <ExpandableResourceRow
                 key={outputRowKey(feature, entry) || index}
                 definition={feature.children}
                 rowEntry={entry}
+                rowTone={rowTone}
+                rowSelected={Boolean(
+                  hasBulk &&
+                    selected?.includes(rowKey({ entry }, selectionKey)),
+                )}
                 colSpan={columnCount}
                 output={
                   inlineFormKey &&

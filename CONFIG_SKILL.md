@@ -156,6 +156,26 @@ IDs when replacing `environments.root.pages`. Read the
 for the exact schema and responsive behavior. Validate the fully merged config;
 verify desktop grouping and phone stacking when changing layouts.
 
+### Numeric formats and tones
+
+Keep metric and column values numeric; use `format` for display instead of
+stringifying/rounding JSONata values. Formats are `number`, `compact`, `bytes`
+(raw bytes, binary units), `duration` (seconds), `latency` (milliseconds), and
+`percent` (0–100 input, not a fraction). The object form accepts only `type` and
+`precision` (integer 0–6). Sorting and exports retain the raw mapped numeric value;
+full values remain in tooltips and accessible labels. Convert units explicitly in
+JSONata where necessary, and preserve unknown values rather than substituting zero.
+
+Metric `tone` and table `row_tone` accept static `success`, `warning`, `destructive`,
+`info`, `muted`, `default`, or JSONata returning one of these (`active` also means
+success). Row tones are evaluated per mapped row, metric tones against page context.
+Cell tones and badge mappings share the palette. Keep healthy rows neutral unless
+color adds meaning; use warning/critical row tints with explicit status text. Never
+classify an empty observation window as healthy solely because its latency is zero.
+See the [format and color contract](https://github.com/daniellmorris/declarack/blob/main/docs/CUSTOM_PAGES.md#value-formats-and-semantic-colors)
+for exact units and examples. These are generic presentation options: domain
+thresholds and labels belong in configuration, not React or core policy code.
+
 ### Minimal HTTP integration example
 
 This is a complete system-config example assuming `GET /items` returns

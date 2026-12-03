@@ -1,3 +1,5 @@
+import DisplayCell from "../../components/ui/display-cell";
+import { toneName } from "../../lib/presentation-tones.mjs";
 import SortableHeader from "../../components/ui/sortable-header";
 import { TablePagination } from "../../components/ui/table-tools";
 import { mapTableRows } from "../../lib/table-rows.mjs";
@@ -113,12 +115,12 @@ export function RelatedTable({
           )}
           {filtered
             .slice((current - 1) * size, current * size)
-            .map(({ entry, cells, linkEnabled }, index) => {
+            .map(({ entry, cells, linkEnabled, tones, rowTone }, index) => {
               const key =
                 entry[definition.row_id] || (current - 1) * size + index;
               return (
                 <React.Fragment key={key}>
-                  <TableRow>
+                  <TableRow data-tone={toneName(rowTone)}>
                     {definition.children && (
                       <TableCell>
                         <Button
@@ -159,7 +161,11 @@ export function RelatedTable({
                                 entry[definition.columns[i].row_id],
                             )}
                           >
-                            {display(value)}
+                            <DisplayCell
+                              column={definition.columns[i]}
+                              value={value}
+                              overrideTone={tones?.[i]}
+                            />
                           </a>
                         ) : (
                           <span
@@ -170,7 +176,11 @@ export function RelatedTable({
                             }
                             title={display(value)}
                           >
-                            {display(value)}
+                            <DisplayCell
+                              column={definition.columns[i]}
+                              value={value}
+                              overrideTone={tones?.[i]}
+                            />
                           </span>
                         )}
                       </TableCell>
@@ -318,6 +328,8 @@ export default function RelatedResources({
 export function ExpandableResourceRow({
   definition,
   rowEntry,
+  rowTone,
+  rowSelected,
   colSpan,
   output,
   children,
@@ -340,7 +352,10 @@ export function ExpandableResourceRow({
   }, [definition, rowEntry]);
   return (
     <>
-      <TableRow>
+      <TableRow
+        data-tone={toneName(rowTone)}
+        data-selected={rowSelected || undefined}
+      >
         {definition && (
           <TableCell>
             <Button

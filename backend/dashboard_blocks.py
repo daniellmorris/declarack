@@ -53,7 +53,7 @@ def blocks(definitions, layout, sources, targets, context, *, _ids=None, _depth=
         shared = {"id", "type", "title", "sources", "layout"}
         specific = {
             "group": {"blocks"},
-            "metric": {"value", "caption", "tone", "target", "feature"},
+            "metric": {"value", "caption", "tone", "target", "feature", "format"},
             "table": {
                 "rows",
                 "columns",
@@ -62,6 +62,7 @@ def blocks(definitions, layout, sources, targets, context, *, _ids=None, _depth=
                 "feature",
                 "limit",
                 "filters",
+                "row_tone",
             },
             "chart": {"chart", "rows", "x", "series", "limit", "min", "max", "unit"},
         }
@@ -140,6 +141,9 @@ def blocks(definitions, layout, sources, targets, context, *, _ids=None, _depth=
                     f"{where}: link target/feature must be enabled together."
                 )
         if kind == "metric":
+            if "format" in block:
+                from backend.presentation_schema import value_format
+                value_format(block["format"], where)
             for key in ("value", "caption", "tone"):
                 if key == "value" or key in block:
                     expression(block.get(key), where)

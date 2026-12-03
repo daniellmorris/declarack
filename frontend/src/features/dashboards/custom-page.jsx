@@ -1,3 +1,6 @@
+import FormattedValue from "../../components/ui/formatted-value";
+import DisplayCell from "../../components/ui/display-cell";
+import { toneName } from "../../lib/presentation-tones.mjs";
 import { loadRecord } from "../../lib/load-status.mjs";
 import { useReportLoads } from "../../app/page-load-status";
 import SortableHeader from "../../components/ui/sortable-header";
@@ -56,12 +59,12 @@ function PageMetric({ definition, context, evaluate, display, link }) {
   const content = (
     <>
       <small>{definition.title}</small>
-      <strong
-        className={
-          ready && mapped.tone === "destructive" ? "text-destructive" : ""
-        }
-      >
-        {ready ? display(mapped.value) : "—"}
+      <strong>
+        {ready ? (
+          <FormattedValue value={mapped.value} format={definition.format} />
+        ) : (
+          "—"
+        )}
       </strong>
       {!ready && (mapped.error || state === "error" || state === "idle") && (
         <span className="text-xs text-muted-foreground">
@@ -76,7 +79,10 @@ function PageMetric({ definition, context, evaluate, display, link }) {
     </>
   );
   return (
-    <Card className="dashboard-metric p-4">
+    <Card
+      className="dashboard-metric presentation-metric p-4"
+      data-tone={ready ? toneName(mapped.tone) : undefined}
+    >
       {definition.feature ? (
         <a className="block" href={link(definition.target, definition.feature)}>
           {content}
@@ -192,15 +198,15 @@ function PagePanel({ definition, context, evaluate, display, link }) {
               {sorted
                 .slice((current - 1) * size, current * size)
                 .map((row, rowIndex) => (
-                  <TableRow key={rowIndex}>
+                  <TableRow key={rowIndex} data-tone={toneName(row.rowTone)}>
                     {row.cells.map((value, columnIndex) => {
                       const column = definition.columns[columnIndex];
-                      const tone =
-                        row.tones[columnIndex] || column.badges?.[value];
-                      const content = tone ? (
-                        <Badge variant={tone}>{display(value)}</Badge>
-                      ) : (
-                        display(value)
+                      const content = (
+                        <DisplayCell
+                          column={column}
+                          value={value}
+                          overrideTone={row.tones[columnIndex]}
+                        />
                       );
                       return (
                         <TableCell key={columnIndex}>

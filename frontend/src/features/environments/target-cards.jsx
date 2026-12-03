@@ -1,3 +1,4 @@
+import FormattedValue from "../../components/ui/formatted-value";
 import { loadRecord } from "../../lib/load-status.mjs";
 import { useReportLoads } from "../../app/page-load-status";
 import { SummaryPanels } from "../resources/resource-summary";
@@ -79,7 +80,7 @@ export function EnvironmentCard({
                     card.tone === "destructive" ? "text-destructive" : ""
                   }
                 >
-                  {display(card.value)}
+                  <FormattedValue value={card.value} format={card.format} />
                 </strong>
                 {card.caption && <small>{display(card.caption)}</small>}
               </a>

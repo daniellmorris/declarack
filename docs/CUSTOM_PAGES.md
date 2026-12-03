@@ -201,8 +201,7 @@ Feature-level environment summary cards and resource detail panels are separate
 contracts and remain unchanged.
 
 Metric blocks accept JSONata `value`, optional `caption`/`tone`, `sources`, and
-optional static `target`/`feature` navigation. A `tone` of `destructive` highlights
-an unhealthy count. Linked destinations must enable the named feature.
+optional static `target`/`feature` navigation. Semantic `tone` values can tint metrics; see [presentation](#value-formats-and-semantic-colors). Linked destinations must enable the named feature.
 
 Table blocks accept JSONata `rows`, `columns`, `sources`, `filters`, `limit`
 (1–100, default 8), and optional `target`/`feature`/`row_id` together for detail links.
@@ -544,3 +543,74 @@ still sees the existing page context. Source dependency gating applies to each
 leaf block, so a failed source does not hide unrelated children. Group source
 scope is dependency configuration, not a security boundary; backend operation
 permissions remain authoritative.
+
+## Value formats and semantic colors
+
+Metric blocks and table columns accept `format`, either a name or a mapping with
+`type` and optional integer `precision` (0–6, default 1). The same column formats
+work in inventory, related and summary tables; formatted resource detail fields
+also retain their structured/raw view when no format is specified.
+
+| Format | Numeric input | Example display |
+| --- | --- | --- |
+| `number` | Number | `1,234.6` (locale dependent) |
+| `compact` | Count | `1.25M` with precision 2 |
+| `bytes` | Bytes | `98.7 GiB` (binary 1024-based units) |
+| `duration` | Seconds | `3d 4h` (up to two non-zero components) |
+| `latency` | Milliseconds | `215 ms` or `1.5 s` |
+| `percent` | Percentage on a 0–100 scale | `73.2%` |
+
+Formatting is presentation only. JSONata `value` still returns the raw numeric
+value; sorting, filtering, CSV and JSON exports retain unrounded values. Hover a
+formatted number for its exact value and input unit; accessible labels also expose
+it. Strings are not automatically converted to numbers. Missing values render an
+em dash; non-finite numbers are unavailable, never zero. For a fractional ratio,
+use `value: ratio * 100` with `format: percent`. For a duration supplied in
+milliseconds, divide by 1000 before applying `duration`. Latency takes milliseconds
+without that conversion. Do not pre-round or stringify numeric mappings if exact
+sorting/export values matter.
+
+Metrics accept `tone` as a static semantic name or a JSONata expression returning
+one. Palette: `success` (green), `warning` (amber), `destructive` (red), `info`
+(blue), `muted` (neutral gray), and `default` (no tint). Existing `active` maps to
+`success`. Metrics tint the background, border and value; badges share the same
+palette. Color supplements text and does not replace an explicit status label.
+Unknown dynamic tone results fall back to no tint; arbitrary CSS classes or colors
+are not accepted as presentation styles.
+
+Tables accept `row_tone`, using the same names or a JSONata expression evaluated
+against each mapped row. Tints are subtle; hover, keyboard focus and bulk selection
+remain distinguishable. Cell `tone` expressions and `badges` explain why a row is
+highlighted. Related/child tables and inventory tables share these rules. Expanded
+output rows stay neutral. A row tone does not change data, permissions or actions.
+
+```yaml
+blocks:
+  - id: usage
+    type: metric
+    title: Memory used
+    value: data.telemetry.memory_bytes
+    format: bytes
+    tone: info
+  - id: readings
+    type: table
+    title: Readings
+    rows: data.telemetry.readings
+    row_tone: 'severity = "critical" ? "destructive" : severity = "warning" ? "warning" : "default"'
+    columns:
+      - {label: Name, value: name}
+      - label: Size
+        value: size_bytes
+        format: {type: bytes, precision: 2}
+      - label: Load
+        value: load_percent
+        format: percent
+      - label: Status
+        value: severity
+        badges: {critical: destructive, warning: warning, healthy: success}
+```
+
+This fragment assumes a configured `telemetry` read source. Tone expressions on
+metrics evaluate against the page context; row/cell tone expressions evaluate
+against the mapped row. Treat no recent observations as unknown, not healthy or
+zero, when defining domain-specific status expressions.

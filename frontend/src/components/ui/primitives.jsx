@@ -1,3 +1,4 @@
+import { toneName } from "../../lib/presentation-tones.mjs";
 import React from "react";
 import { cva } from "class-variance-authority";
 import { clsx } from "clsx";
@@ -110,14 +111,9 @@ export function Badge({ className, variant = "muted", ...props }) {
   return (
     <span
       data-slot="badge"
+      data-tone={toneName(variant) || "muted"}
       className={cn(
-        "inline-flex w-fit items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-medium",
-        {
-          active: "border-primary/25 bg-primary/10 text-primary",
-          muted: "border-border bg-elevated text-muted-foreground",
-          destructive:
-            "border-destructive/25 bg-destructive/10 text-destructive",
-        }[variant],
+        "presentation-badge inline-flex w-fit items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-medium",
         className,
       )}
       {...props}
@@ -158,10 +154,13 @@ export function TableHeader(props) {
 export function TableBody(props) {
   return <tbody className="[&_tr:last-child]:border-0" {...props} />;
 }
-export function TableRow(props) {
+export function TableRow({ className, ...props }) {
   return (
     <tr
-      className="border-b border-border transition-colors hover:bg-elevated/45"
+      className={cn(
+        "presentation-row border-b border-border transition-colors hover:bg-elevated/45",
+        className,
+      )}
       {...props}
     />
   );

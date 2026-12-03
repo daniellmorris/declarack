@@ -410,3 +410,60 @@
 .dashboard-group > .dashboard-grid {
   flex: 1;
 }
+
+/* Whitelisted semantic tones shared by metrics, badges and data rows. */
+[data-tone="success"] {
+  --tone-rgb: 128 217 177;
+}
+[data-tone="warning"] {
+  --tone-rgb: 229 199 117;
+}
+[data-tone="destructive"] {
+  --tone-rgb: 255 145 145;
+}
+[data-tone="info"] {
+  --tone-rgb: 125 180 240;
+}
+[data-tone="muted"] {
+  --tone-rgb: 148 163 184;
+}
+.presentation-metric[data-tone] {
+  background:
+    linear-gradient(rgb(var(--tone-rgb) / 0.08), rgb(var(--tone-rgb) / 0.08)),
+    var(--color-surface);
+  border-color: rgb(var(--tone-rgb) / 0.3);
+}
+.presentation-metric[data-tone] strong {
+  color: rgb(var(--tone-rgb));
+}
+.presentation-badge[data-tone] {
+  color: rgb(var(--tone-rgb));
+  border-color: rgb(var(--tone-rgb) / 0.3);
+  background: rgb(var(--tone-rgb) / 0.1);
+}
+.presentation-row[data-tone] {
+  background-color: rgb(var(--tone-rgb) / 0.06);
+}
+.presentation-row[data-tone]:hover {
+  background-color: rgb(var(--tone-rgb) / 0.13);
+}
+.presentation-row[data-selected="true"] {
+  box-shadow: inset 3px 0 var(--color-primary);
+  background-color: color-mix(
+    in srgb,
+    var(--color-primary) 12%,
+    var(--color-surface)
+  );
+}
+.presentation-row:focus-within {
+  outline: 1px solid var(--color-primary);
+  outline-offset: -1px;
+}
+
+.presentation-row[data-selected="true"]:hover {
+  background-color: color-mix(
+    in srgb,
+    var(--color-primary) 18%,
+    var(--color-surface)
+  );
+}

@@ -1,3 +1,4 @@
+import FormattedValue from "../../components/ui/formatted-value";
 import { outputRowKey } from "../../lib/action-output.mjs";
 import { mapSummaryPanels } from "../../lib/summary-panels.mjs";
 import ResourceSession from "./resource-session";
@@ -459,7 +460,14 @@ export default function ResourcePage({
               <div key={index}>
                 <dt>{label}</dt>
                 <dd>
-                  <StructuredValue value={value} />
+                  {details.fields[index]?.format ? (
+                    <FormattedValue
+                      value={value}
+                      format={details.fields[index].format}
+                    />
+                  ) : (
+                    <StructuredValue value={value} />
+                  )}
                 </dd>
               </div>
             ))}

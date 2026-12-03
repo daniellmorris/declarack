@@ -1,3 +1,4 @@
+import { resolveTone } from "./presentation-tones.mjs";
 import { array } from "./view-values.mjs";
 
 export async function mapTableRows(definition, data, evaluate) {
@@ -11,6 +12,7 @@ export async function mapTableRows(definition, data, evaluate) {
       return {
         entry,
         cells,
+        rowTone: await resolveTone(definition.row_tone, entry, evaluate),
         filters: Object.fromEntries(
           await Promise.all(
             (definition.filters || []).map(async (filter) => [
@@ -27,9 +29,7 @@ export async function mapTableRows(definition, data, evaluate) {
           ),
         ),
         tones: await Promise.all(
-          columns.map((column) =>
-            column.tone ? evaluate(column.tone, entry) : undefined,
-          ),
+          columns.map((column) => resolveTone(column.tone, entry, evaluate)),
         ),
         linkEnabled: await Promise.all(
           columns.map((column) =>

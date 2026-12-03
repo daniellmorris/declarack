@@ -1,3 +1,4 @@
+import { resolveTone } from "./presentation-tones.mjs";
 export async function collectPageSources(
   definitions,
   { api, signal, limit, update, selected },
@@ -74,7 +75,7 @@ export async function mapPageMetric(card, context, evaluate) {
       state,
       value: await evaluate(card.value, context),
       caption: card.caption ? await evaluate(card.caption, context) : undefined,
-      tone: card.tone ? await evaluate(card.tone, context) : undefined,
+      tone: await resolveTone(card.tone, context, evaluate),
     };
   } catch (error) {
     return { state: "error", error: error.message };

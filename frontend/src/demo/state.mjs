@@ -1,3 +1,4 @@
+import { validFormat } from "../lib/value-format.mjs";
 import seed from "./seed.json" with { type: "json" };
 import { parseDocument, stringify } from "yaml";
 
@@ -138,6 +139,11 @@ export function publicConfig(config) {
           fail("Provide unique block IDs, titles and supported types.");
         ids.add(block.id);
         if (ids.size > 64) fail("At most 64 blocks including groups.");
+        if (block.format !== undefined && !validFormat(block.format))
+          fail("Invalid value format.");
+        for (const column of block.columns || [])
+          if (column.format !== undefined && !validFormat(column.format))
+            fail("Invalid column format.");
         const placement = { span: grid.columns, ...block.layout };
         if (
           !Number.isInteger(placement.span) ||

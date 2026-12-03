@@ -176,3 +176,10 @@ includes two charts, filters, paging and an opt-in 30-second refresh interval.
 Use [action output presentation](ROW_ACTION_OUTPUTS.md) to expand structured data,
 JSON or text beneath the originating row. Placement and viewers are configured
 in YAML and shared across adapters. Related-resource expansion remains separate.
+
+## Display formats and row colors
+
+Columns can set `format` for readable units without changing sort/export values.
+Tables can set `row_tone` for semantic row tints; badges and cell tones remain
+available. See [value formats and semantic colors](CUSTOM_PAGES.md#value-formats-and-semantic-colors)
+for schema, input units, precision and examples.

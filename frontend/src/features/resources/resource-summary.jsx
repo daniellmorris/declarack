@@ -1,3 +1,5 @@
+import { toneName } from "../../lib/presentation-tones.mjs";
+import FormattedValue from "../../components/ui/formatted-value";
 import React from "react";
 
 import { ArrowUpRight } from "lucide-react";
@@ -11,7 +13,6 @@ import {
   TableHeader,
   TableRow,
 } from "../../components/ui/primitives";
-import { display } from "../../lib/view-values.mjs";
 import { useWorkspaceLink } from "../../app/workspace-navigation";
 import FeatureIcon from "../../components/ui/feature-icon";
 import DisplayCell from "../../components/ui/display-cell";
@@ -68,7 +69,9 @@ export default function ResourceSummary({
               </div>
               <div>
                 <small>{card.label}</small>
-                <strong>{display(card.result)}</strong>
+                <strong>
+                  <FormattedValue value={card.result} format={card.format} />
+                </strong>
                 {card.detail && <small className="mt-1">{card.detail}</small>}
               </div>
             </a>
@@ -125,7 +128,7 @@ export function SummaryPanels({ panels, target, compact = false }) {
                   </TableHeader>
                   <TableBody>
                     {panel.items.map((row) => (
-                      <TableRow key={row.id}>
+                      <TableRow key={row.id} data-tone={toneName(row.rowTone)}>
                         {row.cells.map((value, index) => (
                           <TableCell key={index}>
                             {index === 0 && row.id ? (
@@ -133,7 +136,11 @@ export function SummaryPanels({ panels, target, compact = false }) {
                                 className="view-link"
                                 href={link(target.id, panel.feature, row.id)}
                               >
-                                {display(value)}
+                                <DisplayCell
+                                  value={value}
+                                  column={panel.columns[index]}
+                                  overrideTone={row.tones[index]}
+                                />
                               </a>
                             ) : (
                               <DisplayCell

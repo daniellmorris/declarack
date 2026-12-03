@@ -12,6 +12,7 @@ def expression(value, context):
 
 
 def table_settings(definition, context):
+    if 'row_tone' in definition:expression(definition['row_tone'],context)
     filters=definition.get('filters',[])
     if not isinstance(filters,list) or len(filters)>12:raise ConfigError(f'{context}: configure at most 12 filters.')
     keys=set()
@@ -97,6 +98,10 @@ def define_fields(fields, feature):
     if not isinstance(fields, list) or any(not isinstance(field, dict) or
             not all(isinstance(field.get(key), str) for key in ("label", "value")) for field in fields):
         raise ConfigError(f"{feature}: columns and fields require labels and JSONata expressions.")
+
+    from backend.presentation_schema import value_format
+    for field in fields:
+        if "format" in field:value_format(field["format"], feature)
 
 
 def related_operations(feature):

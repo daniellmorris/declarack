@@ -183,3 +183,9 @@ Custom dashboard charts separate mapping and scale calculations in
 status, legends and the accessible data table. Chart schema belongs to
 `backend/custom_pages.py` and typed layout/block validation in
 `backend/dashboard_blocks.py`; no adapter-specific behavior belongs in the renderer.
+
+`presentation_schema.py` validates value formats. `value-format.mjs` and
+`presentation-tones.mjs` own generic formatting and tone resolution;
+`FormattedValue`/`DisplayCell` render them across views. Raw row cells remain
+unchanged for sorting, search and exports. Metric/row/badge styling shares the
+semantic palette in `style.css`.
