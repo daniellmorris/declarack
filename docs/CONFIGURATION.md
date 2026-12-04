@@ -439,6 +439,9 @@ mechanisms without needing a visible resource page.
 
 ### Dispatch API
 
+See the [HTTP API reference](API.md) for authentication, all endpoints, the
+OpenAPI download and a runnable first-call tutorial.
+
 The UI calls `POST /api/v1/targets/TARGET/operations/OPERATION/run` with the input
 mapping as its JSON body. The response wraps executor output as `{"result": ...}`;
 JSONata view expressions receive the inner result. State-changing HTTP requests

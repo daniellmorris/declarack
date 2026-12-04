@@ -127,8 +127,8 @@ does not set `Secure`. Use HTTPS for remote access.
 | `POST /api/v1/auth/logout` | JSON `{}`; revokes current session and clears cookie |
 | `GET /api/v1/users` | Administrator list and `current_user_id` |
 | `GET /api/v1/users/activity` | Read-only account activity: `{"events":[...]}`, newest 100 retained events first |
-| `POST /api/v1/users` | Create with `username` and `password` |
-| `PATCH /api/v1/users/ID` | Change `password` or boolean `disabled` |
+| `POST /api/v1/users` | Create with `username`, `password` and optional `roles` |
+| `PATCH /api/v1/users/ID` | Change `password`, boolean `disabled` or `roles` |
 | `POST /api/v1/users/ID/revoke-sessions` | JSON `{}`; revoke all sessions for the account |
 
 Authenticated snapshots include `authenticated`, `demo`, `user`, `csrf_token` and
@@ -258,3 +258,5 @@ No HTTP Basic Auth requests are supported. Browser Basic Auth and scripts using
 with an empty users table, the bootstrap seeds the first account; thereafter
 manage it in the database. See [credentials](CREDENTIALS.md) for outbound HTTP
 Basic, Git and registry profiles, which remain separate supported uses of `basic`.
+
+See the [HTTP API reference](API.md) for the complete endpoint catalog and a first-call tutorial.

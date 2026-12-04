@@ -56,6 +56,8 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - name: Install documentation and tutorial dependencies
         run: python -m pip install -r docs/requirements.txt -r requirements.txt
+      - name: Verify generated HTTP API reference
+        run: python tools/api_reference.py --check
       - name: Exercise runnable tutorial
         run: python tools/check_tutorial.py
       - name: Check screenshot coverage

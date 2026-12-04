@@ -74,11 +74,14 @@ nav:
       - Integration setup: docs/TEMPLATES_AND_DYNAMIC_FORMS.md
       - Volume browsing and SSH fleets: docs/VOLUME_BROWSER_AND_BATCHES.md
   - Tutorials:
+      - Your first Declarack API call: tutorials/http-api.md
       - Your first API admin interface: tutorials/api-interface.md
       - A dashboard across targets: tutorials/dashboard.md
       - Scheduled checks: tutorials/checks.md
       - Real two-Swarm lab: examples/multi-environment/README.md
   - Reference:
+      - HTTP API: docs/API.md
+      - HTTP endpoint catalog: api/endpoints.md
       - System configuration: docs/CONFIGURATION.md
       - Configuration folders: docs/CONFIG_FOLDERS.md
       - Registry credentials and Git sources: docs/REGISTRIES_AND_GIT_SOURCES.md

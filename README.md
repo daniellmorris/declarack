@@ -35,6 +35,8 @@ portal without writing a new frontend for every integration.
 
 ## Documentation
 
+For automation, see the [HTTP API reference](docs/API.md), endpoint catalog and first-call tutorial.
+
 Read the [quickstart](docs/site/start/quickstart.md), follow the runnable
 [API interface tutorial](docs/site/tutorials/api-interface.md), or browse the
 [configuration reference](docs/CONFIGURATION.md). To preview the complete searchable

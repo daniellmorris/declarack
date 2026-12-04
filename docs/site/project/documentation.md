@@ -159,3 +159,26 @@ JavaScript or external services. Edit `tools/docs_diagrams.py` and regenerate wi
 `python3 tools/docs_diagrams.py`, then build the docs and inspect the diagrams.
 The complete example is `examples/configuration-overview.yaml`; keep the guide’s
 copy in sync and validate it with the installed backend before publishing.
+
+## API reference
+
+The HTTP API guide is maintained in `docs/API.md`. The endpoint catalog and
+OpenAPI 3.1 document are committed under `docs/site/api/`. Regenerate them using
+the backend development environment:
+
+```sh
+.venv/bin/python tools/api_reference.py
+.venv/bin/python tools/api_reference.py --check
+```
+
+The generator reads registered `/api/v1` Flask routes without starting a controller,
+connecting to targets or opening a database. Human descriptions and top-level
+request fields live in `tools/api_reference_data.py`. A new or removed endpoint
+without matching metadata fails generation; changed methods or paths make the
+committed output stale. CI checks both. This does not infer arbitrary nested
+request/response schemas from Python code: update the maintained fields and
+response descriptions when handler behavior changes.
+
+Run the backend API-reference tests, build the docs to validate links, and keep the
+first-call tutorial aligned with the runnable training API. No OpenAPI UI, external
+script, or schema-validation dependency is included in the runtime image.
