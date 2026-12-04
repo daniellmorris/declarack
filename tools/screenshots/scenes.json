@@ -171,7 +171,7 @@
     "id": "git-stack-source",
     "file": "docs/site/assets/screenshots/git-stack-source.jpg",
     "wait": "Stack name",
-    "route": "#/environments/production/targets/swarm_a/stacks/~new",
+    "route": "#/environments/production/targets/swarm_a/stacks/views/main/~new",
     "surface": "demo"
   },
   {
