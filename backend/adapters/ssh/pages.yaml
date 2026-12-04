@@ -1,0 +1,10 @@
+pages:
+  ssh_commands:
+    title: Commands
+    blocks:
+    - id: main
+      type: view
+      view: ssh_commands
+      target: $target
+    group: Host
+    icon: server

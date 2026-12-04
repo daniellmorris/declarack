@@ -1,12 +1,12 @@
-features:
+views:
   compose:
     icon: layers
     title: Compose projects
-    group: Workspace
     operation: compose.list
     environment:
       cards:
-      - {label: Compose projects, value: '$count(items)'}
+      - label: Compose projects
+        value: $count(items)
     rows: items
     columns:
     - label: Project
@@ -73,8 +73,8 @@ features:
           form.type: mountedfolder
         changes_source: true
         section: source
-        description: This folder must be mounted into the dashboard. Docker-reported
-          host paths are never imported automatically. Use . for the mount root.
+        description: This folder must be mounted into the dashboard. Docker-reported host paths are never imported automatically.
+          Use . for the mount root.
       - key: path
         label: Compose file relative to folder
         required: true
@@ -82,8 +82,8 @@ features:
           form.type: mountedfolder
         changes_source: true
         section: source
-        description: For example compose.yaml or docker-compose.yml. Relative env
-          files and .env resolve from this file's directory.
+        description: For example compose.yaml or docker-compose.yml. Relative env files and .env resolve from this file's
+          directory.
       - key: remove_orphans
         label: Remove orphaned project containers during up or down
         type: checkbox
@@ -147,10 +147,8 @@ features:
         confirmation_by:
           field: form.remove_orphans
           choices:
-            'false': Create or update the reviewed project? Containers may be recreated.
-              Volumes are retained.
-            'true': Create or update the reviewed project and remove orphaned project
-              containers? Volumes are retained.
+            'false': Create or update the reviewed project? Containers may be recreated. Volumes are retained.
+            'true': Create or update the reviewed project and remove orphaned project containers? Volumes are retained.
         output: output
         reload: true
         primary: true
@@ -165,8 +163,7 @@ features:
           entry.saved: true
         needs: results.preview.digest
         clean: true
-        confirmation: Stop the reviewed project's containers? Applications will become
-          unavailable. Volumes are retained.
+        confirmation: Stop the reviewed project's containers? Applications will become unavailable. Volumes are retained.
         output: output
         reload: true
         section: deployment
@@ -208,10 +205,9 @@ features:
         confirmation_by:
           field: form.remove_orphans
           choices:
-            'false': Remove the reviewed project's containers and non-external networks?
-              Volumes and saved source are retained.
-            'true': Remove the reviewed project's containers, orphaned project containers
-              and non-external networks? Volumes and saved source are retained.
+            'false': Remove the reviewed project's containers and non-external networks? Volumes and saved source are retained.
+            'true': Remove the reviewed project's containers, orphaned project containers and non-external networks? Volumes
+              and saved source are retained.
         output: output
         reload: true
         section: deployment
@@ -227,8 +223,8 @@ features:
       operation: compose.resources
       inputs:
         name: name
-      description: Resources carrying this Compose project label, including stopped
-        containers. External resources without the project label are not included.
+      description: Resources carrying this Compose project label, including stopped containers. External resources without
+        the project label are not included.
       sections:
       - title: Containers
         rows: containers
@@ -236,7 +232,7 @@ features:
         columns:
         - label: Name
           value: $join(Names, ", ")
-          feature: containers
+          view: containers
           row_id: Id
         - label: Service
           value: Labels."com.docker.compose.service"
@@ -251,7 +247,7 @@ features:
         columns:
         - label: Name
           value: Name
-          feature: networks
+          view: networks
           row_id: Id
         - label: Driver
           value: Driver

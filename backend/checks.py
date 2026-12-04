@@ -24,7 +24,7 @@ def definitions(config, dashboard):
     # Inventory/detail operations are reads; custom operations may opt in explicitly.
     reads = {
         op
-        for feature in dashboard.features.values()
+        for feature in dashboard.views.values()
         for op in (
             feature["operation"],
             feature.get("selector", {}).get("operation"),

@@ -222,14 +222,14 @@ class ComposeTests(unittest.TestCase):
         # Exercise the exact additions required in docker/adapter.py and adapter.yaml.
         if "docker.compose" not in registry.executors:
             compose.register(registry, {"docker_request": self.docker})
-        for kind, filename in (("operations", "compose-operations.yaml"), ("features", "compose-features.yaml")):
+        for kind, filename in (("operations", "compose-operations.yaml"), ("views", "compose-views.yaml")):
             getattr(registry, kind).update(load_yaml(ADAPTER / filename)[kind])
-        dashboard = Dashboard({"targets": {"local": {"connection": "docker_socket", "socket": "/tmp/mock.sock", "features": ["compose"]}}}, registry)
+        dashboard = Dashboard({"targets": {"local": {"connection": "docker_socket", "socket": "/tmp/mock.sock", "pages": ["compose"]}}}, registry)
         dashboard.run("local", "compose.save", {"name": "web", "type": "inline", "yaml": YAML})
         digest = dashboard.run("local", "compose.preview", {"name": "web"})["digest"]
         dashboard.run("local", "compose.up", {"name": "web", "digest": digest})
         dashboard.run("local", "compose.resources", {"name": "web"})
-        feature = registry.features["compose"]
+        feature = registry.views["compose"]
         for action in feature["workflow"]["actions"]:
             if action["operation"].split(".")[-1] in compose.WRITES:
                 self.assertTrue(action.get("confirmation") or action.get("confirmation_by"))

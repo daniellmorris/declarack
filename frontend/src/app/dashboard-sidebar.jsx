@@ -7,7 +7,7 @@ import FeatureIcon from "../components/ui/feature-icon";
 
 function TargetNavigation({ target, active, feature, link }) {
   const groups = new Map();
-  for (const entry of target.features) {
+  for (const entry of target.pages || []) {
     const group = entry.group || "Workspace";
     if (!groups.has(group)) groups.set(group, []);
     groups.get(group).push(entry);

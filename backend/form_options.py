@@ -7,9 +7,9 @@ def operations(workflow, provider=None):
     return [field['options_from']['operation'] for field in workflow.get('fields',[]) if field.get('options_from') and (provider is None or not field.get('when',{}).get('provider') or field['when']['provider']==provider)]
 
 
-def reads(features):
+def reads(views):
     result=set()
-    for feature in features.values():result.update([feature.get('operation'),feature.get('selector', {}).get('operation'),feature.get('details',{}).get('operation'),*related_operations(feature)])
+    for feature in views.values():result.update([feature.get('operation'),feature.get('selector', {}).get('operation'),feature.get('details',{}).get('operation'),*related_operations(feature)])
     return result
 
 
@@ -37,9 +37,9 @@ def dependencies(fields,context):
     for key in graph:visit(key,set())
 
 
-def validate_sources(workflows,features,definitions,context):
-    available_reads=reads(features)
-    manual_reads={feature['operation'] for feature in features.values() if feature.get('manual')}
+def validate_sources(workflows,views,definitions,context):
+    available_reads=reads(views) | {name for name, operation in definitions.items() if operation.get("read_only")}
+    manual_reads={feature['operation'] for feature in views.values() if feature.get('manual')}
     sources=[]
     for workflow in workflows:
         for field in workflow.get('fields',[]):

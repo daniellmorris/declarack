@@ -50,7 +50,7 @@ version, configure registry access where necessary, and preferably pin `agent_im
 to its digest. The sample `latest` reference is a starting point, not a guarantee
 that a private registry image is accessible to your workers.
 
-To combine solutions, merge their `targets`, `operations`, and `features` mappings
+To combine solutions, merge their `targets`, `operations`, and `views` mappings
 into one file. Do not repeat top-level keys. The monitoring definitions use namespaced
 IDs to avoid collisions. Multiple environments can reuse the same feature definitions.
 JSONata and request templates are explained in the [configuration guide](../docs/CONFIGURATION.md).

@@ -394,7 +394,7 @@ export default function SettingsPage({
               Relative file path
               <Input
                 aria-label="Relative file path"
-                placeholder="features/grafana-alerts.yaml"
+                placeholder="views/grafana-alerts.yaml"
                 value={newFile.path}
                 required
                 disabled={busy}

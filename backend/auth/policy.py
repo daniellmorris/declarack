@@ -162,8 +162,8 @@ class Policy:
             allowed = lambda op: self.allowed(user, op, target["id"]) and supported(
                 self.targets[target["id"]][3].get(op, {})
             )
-            features = []
-            for feature in target["features"]:
+            views = []
+            for feature in target["views"]:
                 if not allowed(feature["operation"]):
                     continue
                 if feature.get("selector") and not allowed(
@@ -216,19 +216,43 @@ class Policy:
                         feature[section], allowed
                     ):
                         feature.pop(section)
-                features.append(feature)
-            target["features"] = features
-            if features:
+                views.append(feature)
+            target["views"] = views
+            if views or any(allowed(op) for op in self.targets[target["id"]][3]):
                 targets.append(target)
+        from backend.form_options import operations as option_operations
+        from backend.page_composition import walk_blocks
+
+        visible = {target['id']: {view['id'] for view in target['views']} for target in targets}
+
+        def page_operation_allowed(owner, operation):
+            return self.allowed(user, operation, owner) and supported(
+                self.targets[owner][3].get(operation, {})
+            )
+
+        def page_allowed(page):
+            if any(not page_operation_allowed(source['target'], source['operation'])
+                   for source in page['sources'].values()):
+                return False
+            for block in walk_blocks(page['blocks']):
+                if block['type'] == 'view' and block['view'] not in visible.get(block['target'], set()):
+                    return False
+                if block['type'] == 'form':
+                    workflow = block['workflow']
+                    operations = [action['operation'] for action in workflow['actions']]
+                    operations.extend(option_operations(workflow))
+                    if any(not page_operation_allowed(block['target'], operation) for operation in operations):
+                        return False
+            return True
+
+        for target in targets:
+            target['pages'] = [page for page in target.get('pages', []) if page_allowed(page)]
         value["targets"] = targets
         ids = {t["id"] for t in targets}
         value["pages"] = [
             p
             for p in value.get("pages", [])
-            if all(
-                s["target"] in ids and self.allowed(user, s["operation"], s["target"])
-                for s in p["sources"].values()
-            )
+            if page_allowed(p)
         ]
         pages = {p["id"] for p in value["pages"]}
         value["batches"] = []

@@ -28,7 +28,7 @@ theme:
       primary: custom
       accent: custom
       toggle: {icon: material/weather-night, name: Switch to dark mode}
-  features:
+  views:
     - navigation.tabs
     - navigation.sections
     - navigation.top
@@ -84,6 +84,7 @@ nav:
       - Registry credentials and Git sources: docs/REGISTRIES_AND_GIT_SOURCES.md
       - Database storage and migration: docs/STORAGE.md
       - Targets, environments and checks: docs/ENVIRONMENTS_AND_CHECKS.md
+      - Pages and reusable views: docs/PAGES_AND_VIEWS.md
       - Custom pages: docs/CUSTOM_PAGES.md
       - Tables, bulk actions and charts: docs/TABLES_BULK_AND_CHARTS.md
       - Action output placement and viewers: docs/ROW_ACTION_OUTPUTS.md

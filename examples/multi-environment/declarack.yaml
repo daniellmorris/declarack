@@ -8,7 +8,7 @@ targets:
     connection: docker_socket
     socket: /var/run/docker.sock
     swarm: false
-    features:
+    pages:
     - compose
     - containers
     - images
@@ -24,7 +24,7 @@ targets:
       credential: tunnel_swarm_a
     agent_image: declarack-lab:local
     host_metrics: true
-    features: &id001
+    pages: &id001
     - overview
     - services
     - nodes
@@ -45,12 +45,12 @@ targets:
       credential: tunnel_swarm_a
     agent_image: declarack-lab:local
     host_metrics: true
-    features: *id001
+    pages: *id001
   prometheus:
     label: Prometheus
     connection: http
     base_url: http://prometheus:9090
-    features:
+    pages:
     - prometheus.targets
     - prometheus.alerts
     ssh_tunnel:
@@ -62,7 +62,7 @@ targets:
     label: Grafana dashboards
     connection: http
     base_url: http://grafana:3000
-    features:
+    pages:
     - grafana.dashboards
     ssh_tunnel:
       host: swarm-b-manager
@@ -91,7 +91,7 @@ operations:
           type: dash-db
           limit: 1000
           page: 1
-features:
+views:
   prometheus.targets:
     title: Scrape targets
     group: Monitoring
@@ -240,7 +240,7 @@ pages:
       - a
       rows: data.a
       target: swarm_a
-      feature: services
+      view: services
       row_id: ID
       columns:
       - label: Service
@@ -261,7 +261,7 @@ pages:
       - b
       rows: data.b
       target: swarm_b
-      feature: services
+      view: services
       row_id: ID
       columns:
       - label: Service

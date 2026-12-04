@@ -7,7 +7,7 @@ targets:
     connection: http
     base_url: https://grafana.example.com
     # bearer_token_file: /run/secrets/grafana_token
-    features: [grafana.dashboards]
+    pages: [grafana.dashboards]
 operations:
   grafana.dashboards.read:
     bindings:
@@ -15,7 +15,7 @@ operations:
         executor: http.request
         path: /api/search
         query: {type: dash-db, limit: 1000, page: 1}
-features:
+views:
   grafana.dashboards:
     title: Dashboards
     group: Monitoring

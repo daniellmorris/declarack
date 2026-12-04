@@ -44,6 +44,7 @@ export default function Workflow({
   back,
   open,
   api,
+  onCompleted,
 }) {
   const [form, setForm] = useState(() => ({
     ...workflowDefaults(definition, feature.provider),
@@ -277,6 +278,7 @@ export default function Workflow({
       setOutput(
         action.output ? response[action.output] || "" : action.success || "",
       );
+      await onCompleted?.(action);
       if (action.open_result && read(response, action.open_result))
         open(read(response, action.open_result));
       else if (action.back) back();

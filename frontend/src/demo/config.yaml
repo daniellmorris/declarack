@@ -1,11 +1,10 @@
-# Synthetic browser playground. No real connections are made.
 targets:
   swarm_a:
     connection: docker_socket
     socket: /var/run/docker.sock
     swarm: true
     label: Production Swarm A
-    features:
+    pages:
       - overview
       - services
       - nodes
@@ -22,7 +21,7 @@ targets:
     socket: /var/run/docker.sock
     swarm: true
     label: Production Swarm B
-    features:
+    pages:
       - overview
       - services
       - nodes
@@ -39,7 +38,7 @@ targets:
     socket: /var/run/docker.sock
     swarm: false
     label: Standalone Docker
-    features:
+    pages:
       - containers
       - networks
       - volumes
@@ -50,26 +49,27 @@ targets:
     host: demo.invalid
     credential: demo_ssh
     label: Example SSH host
-    features:
+    pages:
       - host_metrics
       - ssh_commands
   prometheus:
     connection: http
     base_url: https://prometheus.example.invalid
     label: Prometheus
-    features:
+    pages:
       - prometheus.targets
   grafana:
     connection: http
     base_url: https://grafana.example.invalid
     label: Grafana
-    features:
+    pages:
       - grafana.dashboards
 environments:
   root:
     label: Demo playground
     pages:
       - fleet
+      - management
   production:
     label: Production
     targets:
@@ -194,6 +194,58 @@ pages:
             - label: Container
               value: Status.ContainerStatus.ContainerID
               truncate: true
+  management:
+    title: Management composition
+    description:
+      A reusable Containers view and a standalone form share an explicit target. Successful writes refresh
+      the running-count source.
+    sources:
+      inventory:
+        target: docker
+        operation: containers.list
+    blocks:
+      - id: running
+        type: metric
+        title: Running containers
+        value: $count(data.inventory[State="running"])
+        tone: success
+        layout:
+          span: 4
+      - id: start
+        type: form
+        title: Start a container
+        target: docker
+        refresh:
+          - inventory
+          - containers
+        layout:
+          span: 8
+        workflow:
+          fields:
+            - key: id
+              label: Container
+              type: select
+              required: true
+              options_from:
+                operation: containers.list
+                rows: $
+                value: Id
+                label: $join(Names, ", ")
+          actions:
+            - label: Start container
+              operation: containers.start
+              bind:
+                id: form.id
+              validate: true
+              success: Container started.
+      - id: containers
+        type: view
+        view: containers
+        target: docker
+        refresh:
+          - inventory
+        layout:
+          span: 12
 credentials:
   demo_ssh:
     type: ssh
@@ -220,7 +272,7 @@ operations:
           type: dash-db
           limit: 1000
           page: 1
-features:
+views:
   prometheus.targets:
     title: Scrape targets
     group: Monitoring

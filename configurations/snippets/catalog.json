@@ -29,17 +29,17 @@
     "category": "Targets",
     "description": "Define an HTTP target that a custom feature or check can use.",
     "requires": [],
-    "notes": "Replace base_url with your API. This target intentionally has no navigation features until the table snippet is added. The examples assume JSON responses."
+    "notes": "Replace base_url with your API. This target intentionally has no navigation views until the table snippet is added. The examples assume JSON responses."
   },
   {
     "id": "20-api-table",
     "title": "API table with filters and details",
-    "category": "Features",
+    "category": "Views",
     "description": "Map a JSON items array into a searchable resource table with detail pages.",
     "requires": [
       "10-http-api"
     ],
-    "notes": "Assumes GET /items returns {\"items\":[{\"id\":\"1\",\"name\":\"Example\",\"status\":\"running\"}]} and GET /items/1 returns one item. Adapt paths and JSONata mappings. The features list replaces the earlier list."
+    "notes": "Assumes GET /items returns {\"items\":[{\"id\":\"1\",\"name\":\"Example\",\"status\":\"running\"}]} and GET /items/1 returns one item. Adapt paths and JSONata mappings. The views list replaces the earlier list."
   },
   {
     "id": "30-api-action",
@@ -60,7 +60,7 @@
       "10-local-docker",
       "10-http-api"
     ],
-    "notes": "Targets carry their features. An environment groups targets and can also reference custom pages. Replace IDs to group your existing targets."
+    "notes": "Targets carry their views. An environment groups targets and can also reference custom pages. Replace IDs to group your existing targets."
   },
   {
     "id": "40-cross-target-dashboard",

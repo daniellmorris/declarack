@@ -90,7 +90,7 @@ targets:
     ssh_tunnel:
       host: manager.example.com
       credential: manager
-    features: [services, stacks]
+    pages: [services, stacks]
     registry_credentials:
       ghcr.io: deployment
     git_credentials: [git_repository]
@@ -98,12 +98,12 @@ targets:
     connection: http
     base_url: https://inventory.example.com
     credential: api_token
-    features: []
+    pages: []
   ssh_host:
     connection: ssh
     host: manager.example.com
     credential: manager
-    features: [host_metrics, ssh_commands]
+    pages: [host_metrics, ssh_commands]
 ```
 
 These references assume the profiles above. HTTP credentials require HTTPS,

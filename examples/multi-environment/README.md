@@ -12,7 +12,7 @@ nodes share the outer Linux kernel; they are not separate VMs or physical hosts.
 Allow a few GB of free disk and memory for images and persistent engine volumes.
 
 The outer host's existing Swarm membership is left unchanged. No host Swarm init,
-join, or leave command is executed. Selecting standalone features for the host is
+join, or leave command is executed. Selecting standalone views for the host is
 a Declarack view choice, not a change to the daemon's actual operating mode.
 
 ## Start
@@ -208,7 +208,7 @@ grafana:
     known_hosts_file: /run/lab/known_hosts
     remote_host: grafana
     remote_port: 3000
-  features: [grafana.dashboards]
+  pages: [grafana.dashboards]
 ```
 
 Omit `ssh_tunnel` for direct access. The remote destination is resolved/reached from
@@ -238,7 +238,7 @@ managed internal tunnels.
 ## Configuration files
 
 - [declarack.yaml](declarack.yaml): complete checked-in config for all five targets,
-  existing monitoring features, and a cross-target custom page.
+  existing monitoring views, and a cross-target custom page.
 - `runtime/declarack.ssh.yaml`: generated container config with managed HTTP tunnels.
 - `runtime/declarack.direct.yaml`: generated container config with direct HTTP.
 - `runtime/declarack.yaml`: merged single-file copy of the selected transport.
@@ -252,7 +252,7 @@ it does not require shutting down the lab's Declarack container. Its data direct
 is selected separately with `DECLARACK_DATA`. Never commit runtime credentials.
 Settings can browse the individual files and merged config, then explicitly reload
 external edits. Folder GUI writes are not enabled yet. Try the
-[optional Grafana extension](../../docs/CONFIG_FOLDERS.md#try-a-new-grafana-feature-in-the-real-lab)
+[optional Grafana extension](../../docs/CONFIG_FOLDERS.md#try-a-new-grafana-view-in-the-real-lab)
 by copying one fragment into this folder and reloading.
 
 ## Verify and stop
@@ -288,7 +288,7 @@ Environment groups collect the two Swarms, local Docker, and monitoring targets.
 The top-level Targets page remains the complete connection inventory. Checks run
 on the server and keep their state/history in the existing Declarack data volume.
 
-For a check-only target without an environment or interactive features:
+For a check-only target without an environment or interactive views:
 
 ```sh
 cp examples/multi-environment/optional/checks.yaml \

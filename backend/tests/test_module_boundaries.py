@@ -25,7 +25,7 @@ class ModuleBoundaries(unittest.TestCase):
                 with patch.object(runtime.client,'request',return_value={'Swarm':{'ControlAvailable':manager}}):
                     config=runtime.default_configuration()
                 self.assertEqual(config['targets']['local']['swarm'],manager)
-                self.assertEqual('secrets' in config['targets']['local']['features'],manager)
+                self.assertEqual('secrets' in config['targets']['local']['pages'],manager)
 
     def test_cleanup_failure_logs_without_hiding_results_or_leaking_job_slots(self):
         jobs=NodeJobs(SimpleNamespace(agent_image='fixture',host_metrics=False),Mock())
@@ -49,8 +49,8 @@ class ModuleBoundaries(unittest.TestCase):
         from backend.dashboard_core import Dashboard
         from backend.tests.fixtures import memory_inventory
         registry,config=memory_inventory();status={'rows':'hosts','label':'name','error':'failure'}
-        config['features']['records']['collection_status']=status
-        self.assertEqual(Dashboard(config,registry).public()['targets'][0]['features'][0]['collection_status'],status)
+        config['views']['records']['collection_status']=status
+        self.assertEqual(Dashboard(config,registry).public()['targets'][0]['views'][0]['collection_status'],status)
 
     def test_composed_services_only_use_declared_collaborators_and_methods(self):
         for file in ['docker/client.py','docker/resources.py','docker/lifecycle.py','swarm/stacks.py','swarm/jobs.py','swarm/workflows.py']:

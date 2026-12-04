@@ -25,7 +25,7 @@ targets:
     connection: docker_socket
     socket: /var/run/docker.sock
     agent_image: ghcr.io/daniellmorris/declarack:latest
-    features: [volumes]
+    pages: [volumes]
 ```
 
 Use a pinned release/digest in production and make it available on the relevant
@@ -48,7 +48,7 @@ replace a volume while browsing it. A failure after helper creation, or a proces
 crash, can require normal Docker cleanup; browser helpers carry the label
 `io.declarack.volume-browser=1`.
 
-The feature YAML declares a `file_browser` action and hidden read operation.
+The view YAML declares a `file_browser` action and hidden read operation.
 The generic browser receives those operation names; Docker-specific execution and
 node selection remain in the adapter. Operations are `volumes.files.list` and
 `volumes.files.read`, with `name`, optional `path`/`offset`, and a required `node_id`
@@ -66,14 +66,14 @@ targets:
   server_a:
     connection: ssh
     host: server-a.example.com
-    features:
+    pages:
     - host_metrics
     - ssh_commands
     credential: ssh_server_a
   server_b:
     connection: ssh
     host: server-b.example.com
-    features:
+    pages:
     - host_metrics
     - ssh_commands
     credential: ssh_server_a

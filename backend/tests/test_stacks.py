@@ -118,12 +118,12 @@ targets:
     connection: docker_socket
     socket: /tmp/production.sock
     swarm: true
-    features: [stacks]
+    pages: [stacks]
   staging:
     connection: docker_socket
     socket: /tmp/staging.sock
     swarm: true
-    features: [stacks]
+    pages: [stacks]
 """)
             dashboard = server.load_dashboard(seed)
             self.assertEqual(dashboard.run("staging", "stacks.inspect", {"name": "frontend"})["saved"], False)

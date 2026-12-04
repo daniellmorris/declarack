@@ -33,7 +33,7 @@ def validate(definition,context):
             try:parameters([{**field,'required':False}],{field['key']:field['default']})
             except OperationError as error:raise ConfigError(f'{context}: {error}') from error
     document=mapping(definition.get('document'),context)
-    if set(document)-{'targets','operations','features','pages','checks','batches'}:raise ConfigError(f'{context}: templates may add targets, operations, features, pages, checks or batches.')
+    if set(document)-{'targets','operations','views','pages','checks','batches'}:raise ConfigError(f'{context}: templates may add targets, operations, views, pages, checks or batches.')
     if 'targets' not in document:raise ConfigError(f'{context}: template must create a target.')
     known={field['key'] for field in [*COMMON,*fields]}
     try:serialized=json.dumps(document,allow_nan=False)
@@ -122,7 +122,7 @@ def preview(dashboard,settings,body):
     for section,entries in fragment.items():
         entries=mapping(entries,section)
         existing=mapping(current.get(section,{}),section)
-        installed=getattr(dashboard.registry,section,{}) if section in ('features','operations') else {}
+        installed=getattr(dashboard.registry,section,{}) if section in ('views','operations') else {}
         if any(key in existing or key in installed for key in entries):raise OperationError(f'{section}: an identifier already exists. Choose a different target ID.',409)
     if environment:
         old=current.get('environments',{}).get(environment,{})
@@ -130,7 +130,7 @@ def preview(dashboard,settings,body):
     content=yaml.safe_dump(fragment,sort_keys=False,allow_unicode=True)
     path=body.get('path') or path_prefix(snapshot['files'])+identifier+'.yaml'
     candidate=settings.preview_new(path,content,snapshot['revision'],dashboard)
-    if candidate.targets[identifier][0]!=fragment['targets'][identifier]:raise OperationError('A later configuration file overrides this target. Choose a filename that sorts after it.',409)
+    if {key:value for key,value in candidate.targets[identifier][0].items() if key not in ('views','_page_operations')}!=fragment['targets'][identifier]:raise OperationError('A later configuration file overrides this target. Choose a filename that sorts after it.',409)
     if environment and not any(group['id']==environment and identifier in group['targets'] for group in candidate.environments):raise OperationError('A later file overrides environment membership. Choose a filename that sorts after it.',409)
     digest=hashlib.sha256(json.dumps([body.get('template'),path,snapshot['revision'],content],sort_keys=True).encode()).hexdigest()
     return {'yaml':content,'path':path,'revision':snapshot['revision'],'digest':digest,'target_id':identifier,'environment':environment},candidate

@@ -16,7 +16,7 @@ targets:
     connection: docker_socket
     socket: /var/run/docker.sock
     swarm: true
-    features:
+    pages:
     - overview
     - services
     - nodes
@@ -72,7 +72,7 @@ by image hostname. For Docker Hub use `docker.io`; it is normalized to Docker's
 `https://index.docker.io/v1/` authentication key. Include a port for a non-default
 registry port. Do not put paths or embedded credentials in registry hostnames.
 Registry TLS/trust and any insecure-registry policy remain Docker engine/client
-configuration; this feature does not disable certificate verification.
+configuration; this view does not disable certificate verification.
 
 ## Registry execution
 

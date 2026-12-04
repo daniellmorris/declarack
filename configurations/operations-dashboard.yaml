@@ -3,7 +3,7 @@ targets:
     label: Local Docker
     connection: docker_socket
     socket: /var/run/docker.sock
-    features:
+    pages:
     - compose
     - containers
     - images
@@ -15,7 +15,7 @@ targets:
     connection: docker_socket
     socket: /run/production-docker.sock
     swarm: true
-    features:
+    pages:
     - overview
     - services
     - nodes
@@ -24,7 +24,7 @@ targets:
     label: Prometheus
     connection: http
     base_url: https://prometheus.example.com
-    features:
+    pages:
     - prometheus.targets
     - prometheus.alerts
 operations:
@@ -40,7 +40,7 @@ operations:
       http:
         executor: http.request
         path: /api/v1/alerts
-features:
+views:
   prometheus.targets:
     title: Scrape targets
     group: Monitoring
@@ -135,7 +135,7 @@ pages:
       - local_containers
       value: $count(data.local_containers[State = "running"])
       target: lab
-      feature: containers
+      view: containers
       title: Running local containers
       layout:
         span: 3
@@ -147,7 +147,7 @@ pages:
       tone: '$count(data.production_services[ServiceStatus.RunningTasks < ServiceStatus.DesiredTasks])
         > 0 ? "destructive" : null'
       target: production
-      feature: services
+      view: services
       title: Services below desired replicas
       layout:
         span: 3
@@ -197,7 +197,7 @@ pages:
       - production_services
       rows: data.production_services
       target: production
-      feature: services
+      view: services
       row_id: ID
       columns:
       - label: Service
@@ -218,7 +218,7 @@ pages:
       - local_containers
       rows: data.local_containers
       target: lab
-      feature: containers
+      view: containers
       row_id: Id
       columns:
       - label: Name

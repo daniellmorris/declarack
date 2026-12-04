@@ -14,7 +14,7 @@ file provider, rather than a requirement to maintain live YAML files for DB mode
 `DECLARACK_CONFIG` accepts either one YAML file or a directory. A directory is
 simply **one large configuration merge**. Its files are not independent packages
 and their directory names have no special meaning. After merging, Declarack
-validates the same targets, operations, features, pages, and authentication model
+validates the same targets, operations, views, pages, and authentication model
 used by a single-file installation.
 
 ## Start with the example
@@ -68,7 +68,7 @@ targets:
     label: Original label
     connection: docker_socket
     socket: /var/run/docker.sock
-    features: [containers, images]
+    pages: [containers, images]
 ```
 
 ```yaml
@@ -76,16 +76,16 @@ targets:
 targets:
   host:
     label: My Docker host
-    features: [containers]
+    pages: [containers]
 ```
 
 The result retains the connection and socket, replaces the label, and enables
 only `containers`. Lists do **not** concatenate. Overriding columns, actions,
-cards, or feature lists means supplying the complete desired list.
+cards, or view lists means supplying the complete desired list.
 
 Each file is a normal root configuration fragment. A file under `targets/` still
 needs its `targets:` wrapper; no section is inferred from its filename. You can
-keep related target/operation/feature/page definitions together in one file or
+keep related target/operation/view/page definitions together in one file or
 split them among several. A commented-out/empty document contributes nothing.
 
 There is no include syntax, environment interpolation, deletion marker, or special
@@ -115,7 +115,7 @@ and retry. Parse errors identify the source filename; semantic validation errors
 identify affected configuration IDs/references. A read failure does not erase the
 currently running targets or pages.
 
-Reload supports changes to targets, operation definitions, feature definitions,
+Reload supports changes to targets, operation definitions, view definitions,
 and custom pages using the adapters already loaded at startup. Removed or changed
 SSH targets retire their old forwards. New connections are still opened lazily;
 a successful reload validates configuration, not upstream availability.
@@ -124,7 +124,7 @@ Changes to authentication, credential values used for installation login, or the
 legacy workspace identity/connection require a restart. New/changed adapter Python,
 process environment variables, ports, and mounts also require deployment/restart.
 Reload does not load new application code. Other open browser clients may need a
-page refresh to obtain changed navigation/feature definitions.
+page refresh to obtain changed navigation/view definitions.
 
 There is no filesystem watcher/background auto-apply in this version. Reload is
 explicit and revision-checked. This makes a safe foundation for a future GUI
@@ -180,7 +180,7 @@ A folder can still be delivered by your deployment pipeline from Git; that does
 not make it a GitHub Settings store. Packaging a folder into Swarm configs is a
 future capability, not an implicit behavior of this loader.
 
-## Try a new Grafana feature in the real lab
+## Try a new Grafana view in the real lab
 
 The [multi-environment lab](../examples/multi-environment/README.md) now generates
 its five-target configuration under `runtime/config/` and loads that directory.
@@ -192,12 +192,12 @@ cp examples/multi-environment/optional/grafana-health.yaml \
 ```
 
 Open Settings and select **Reload configuration**. You get a new **Grafana health**
-feature and a **Grafana status** custom page, backed by the real Grafana `/api/health`
+view and a **Grafana status** custom page, backed by the real Grafana `/api/health`
 response. No frontend rebuild is needed to load that definition. This is a complete
-example of one fragment adding an operation, feature, target capability, and page.
+example of one fragment adding an operation, view, target capability, and page.
 
 Delete that extra file and reload to remove the additions. The example's overridden
-Grafana feature list explicitly retains its existing dashboard inventory feature.
+Grafana view list explicitly retains its existing dashboard inventory view.
 `lab.py configure` regenerates the five base fragments but preserves extra files
 such as this one; later overrides continue to take precedence.
 

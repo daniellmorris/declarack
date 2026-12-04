@@ -21,10 +21,11 @@ product-facing text.
 - Keep the core generic. Resource-specific connections, execution, validation and
   coordination belong in adapters discovered under `backend/adapters/`.
 - Describe navigation, columns, mappings, forms, details, actions and layouts in
-  feature/operation YAML. Use JSONata for result mapping. Add React behavior only
+  page/view/operation YAML. Use JSONata for result mapping. Add React behavior only
   when it is a reusable renderer capability; avoid Docker/Swarm-specific JSX.
-- A feature belongs to a target. Environments group targets and reference pages;
-  pages can query multiple targets. Settings and authentication are installation-wide.
+- Views are reusable definitions. Pages bind view instances to explicit targets;
+  targets enable page templates. Environments group targets and reference pages.
+  Settings and authentication are installation-wide.
 - Keep backend modules cohesive and pass explicit collaborators. Organize frontend
   code by feature and reuse shared UI, table and workflow components. Avoid duplicate
   implementations, forwarding-only modules and splits driven solely by file length.

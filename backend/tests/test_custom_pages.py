@@ -22,13 +22,13 @@ class CustomPages(unittest.TestCase):
 
     def config(self):
         return {'targets': {
-            'lab': {'label':'Lab','connection':'docker_socket','socket':'/tmp/lab.sock','features':['containers','images']},
-            'production': {'connection':'docker_socket','socket':'/tmp/prod.sock','swarm':True,'features':['services','volumes','host_metrics']},
+            'lab': {'label':'Lab','connection':'docker_socket','socket':'/tmp/lab.sock','pages':['containers','images']},
+            'production': {'connection':'docker_socket','socket':'/tmp/prod.sock','swarm':True,'pages':['services','volumes','host_metrics']},
         }, 'pages': {'operations': {
             'title':'Operations','sources': {
                 'local':{'target':'lab','operation':'containers.list'},
                 'services':{'target':'production','operation':'swarm.services.list'},
-            },'blocks':[{'id':'workloads','type':'metric','title':'Workloads','sources':['local','services'],'value':'$count(data.local) + $count(data.services)'}, {'id':'services','type':'table','title':'Production services','sources':['services'],'rows':'data.services','target':'production','feature':'services','row_id':'ID',
+            },'blocks':[{'id':'workloads','type':'metric','title':'Workloads','sources':['local','services'],'value':'$count(data.local) + $count(data.services)'}, {'id':'services','type':'table','title':'Production services','sources':['services'],'rows':'data.services','target':'production','view':'services','row_id':'ID',
                        'columns':[{'label':'Name','value':'Spec.Name'}]}],
         }}}
 
@@ -52,7 +52,7 @@ class CustomPages(unittest.TestCase):
         config=self.config(); sources=config['pages']['operations']['sources']
         sources['metrics']={'target':'production','operation':'host.metrics','inputs':{'node_id':'all'},'manual':False}
         sources['volumes']={'target':'production','operation':'volumes.list','inputs':{'node_id':'all'}}
-        config['targets']['lab']['features'].append('disk_usage')
+        config['targets']['lab']['pages'].append('disk_usage')
         sources['disk']={'target':'lab','operation':'docker.disk_usage'}
         dashboard=self.load(config);page=dashboard.public()['pages'][0]
         self.assertTrue(page['sources']['metrics']['manual']);self.assertTrue(dashboard.operations['volumes.sizes']['on_demand'])
@@ -62,7 +62,7 @@ class CustomPages(unittest.TestCase):
         cases=[]
         config=self.config();config['pages']['operations']['sources']['local']['inputs']={'extra':'value'};cases.append(config)
         config=self.config();config['pages']['operations']['blocks'][0]['sources']=['missing'];cases.append(config)
-        config=self.config();config['pages']['operations']['blocks'][1]['feature']='images';cases.append(config)
+        config=self.config();config['pages']['operations']['blocks'][1]['view']='images';cases.append(config)
         config=self.config();config['pages']['operations']['blocks'][1]['limit']=101;cases.append(config)
         config=self.config();config['pages']['operations']['blocks'][1].pop('row_id');cases.append(config)
         for config in cases:

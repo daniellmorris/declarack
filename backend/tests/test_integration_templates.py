@@ -17,7 +17,7 @@ class IntegrationTemplates(unittest.TestCase):
     def setUp(self):
         self.directory=TemporaryDirectory();self.addCleanup(self.directory.cleanup);self.root=Path(self.directory.name)
         self.config=self.root/'config';self.config.mkdir();self.key=self.root/'identity';self.key.touch();self.hosts=self.root/'known_hosts';self.hosts.touch()
-        self.base={'targets':{'existing':{'connection':'docker_socket','socket':'/tmp/docker.sock','features':['containers']}},'environments':{'existing-group':{'label':'Existing environment','targets':['existing']}}}
+        self.base={'targets':{'existing':{'connection':'docker_socket','socket':'/tmp/docker.sock','pages':['containers']}},'environments':{'existing-group':{'label':'Existing environment','targets':['existing']}}}
         self.base['credentials']={'ssh':{'type':'ssh','username':'root','private_key':{'file':str(self.key)},'known_hosts':{'file':str(self.hosts)}}}
         (self.config/'00-base.yaml').write_text(yaml.safe_dump(self.base))
         self.registry=discover([Path('backend/adapters')],{})
@@ -39,7 +39,7 @@ class IntegrationTemplates(unittest.TestCase):
                 self.assertIn('existing',candidate.targets);self.assertIn('new-target',candidate.targets)
                 if 'remote_socket' in self.body(item['id'])['values']:self.assertEqual(target['ssh_tunnel']['remote_socket'],'/run/custom-docker.sock')
                 if item['id'].startswith('http.'):
-                    self.assertTrue(all(key.startswith('new-target.') for key in fragment['features']))
+                    self.assertTrue(all(key.startswith('new-target.') for key in fragment['views']))
         self.assertEqual(len(list(self.config.rglob('*.yaml'))),1)
     def test_preview_save_and_reload_are_separate_and_revision_checked(self):
         body=self.body();result,candidate=preview(self.dashboard,self.settings,body)

@@ -8,7 +8,7 @@ targets:
       remote_socket: /var/run/docker.sock
       credential: tunnel_example_swarm
     agent_image: ghcr.io/daniellmorris/declarack:latest
-    features:
+    pages:
     - overview
     - services
     - nodes

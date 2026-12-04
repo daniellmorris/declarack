@@ -34,14 +34,42 @@ def page_layout(value, context):
     return {"columns": columns, "gap": value.get("gap", "normal")}
 
 
-def blocks(definitions, layout, sources, targets, context, *, _ids=None, _depth=1):
+def blocks(
+    definitions,
+    layout,
+    sources,
+    targets,
+    context,
+    *,
+    _ids=None,
+    _depth=1,
+    views=None,
+    _refresh=None,
+):
     if not isinstance(definitions, list) or not 1 <= len(definitions) <= 64:
         raise ConfigError(f"{context}: provide 1–64 blocks.")
     if _depth > 4:
         raise ConfigError(f"{context}: block nesting is limited to four levels.")
+    if _refresh is None:
+        from backend.page_composition import walk_blocks
+
+        view_ids = {
+            block.get("id")
+            for block in walk_blocks(definitions)
+            if block.get("type") == "view"
+        }
+        if view_ids & sources.keys():
+            raise ConfigError(
+                f"{context}: view block IDs and source names must be distinct."
+            )
+        _refresh = view_ids | sources.keys()
     output, ids = [], set() if _ids is None else _ids
     for definition in definitions:
         block = mapping(definition, context)
+        if block.get("type") == "view" and views:
+            referenced = views.get(block.get("view"))
+            if referenced is not None:
+                block = {"title": referenced["title"], **block}
         identifier = named(block.get("id"), context)
         if identifier in ids:
             raise ConfigError(f"{context}: duplicate block ID {identifier}.")
@@ -53,13 +81,15 @@ def blocks(definitions, layout, sources, targets, context, *, _ids=None, _depth=
         shared = {"id", "type", "title", "sources", "layout"}
         specific = {
             "group": {"blocks"},
-            "metric": {"value", "caption", "tone", "target", "feature", "format"},
+            "view": {"target", "view", "refresh", "inputs"},
+            "form": {"target", "workflow", "refresh"},
+            "metric": {"value", "caption", "tone", "target", "view", "format"},
             "table": {
                 "rows",
                 "columns",
                 "row_id",
                 "target",
-                "feature",
+                "view",
                 "limit",
                 "filters",
                 "exports",
@@ -101,7 +131,7 @@ def blocks(definitions, layout, sources, targets, context, *, _ids=None, _depth=
         dependencies = block.get("sources", list(sources))
         if (
             not isinstance(dependencies, list)
-            or not dependencies
+            or (not dependencies and kind not in ("view", "form", "group"))
             or any(not isinstance(s, str) or s not in sources for s in dependencies)
             or len(set(dependencies)) != len(dependencies)
         ):
@@ -121,6 +151,8 @@ def blocks(definitions, layout, sources, targets, context, *, _ids=None, _depth=
                 where,
                 _ids=ids,
                 _depth=_depth + 1,
+                views=views,
+                _refresh=_refresh,
             )
             output.append(
                 {
@@ -131,13 +163,96 @@ def blocks(definitions, layout, sources, targets, context, *, _ids=None, _depth=
                 }
             )
             continue
-        target, feature = block.get("target"), block.get("feature")
+        if kind == "form":
+            owner = block.get("target")
+            if owner not in targets:
+                raise ConfigError(f"{where}: form needs a configured target.")
+            from backend.form_options import validate_sources
+            from backend.workflow_schema import validate_workflow
+
+            workflow = mapping(block.get("workflow"), where)
+            validate_workflow(workflow, where)
+            validate_sources([workflow], views or {}, {}, where)
+            actions = workflow.get("actions", [])
+            if not actions:
+                raise ConfigError(f"{where}: form needs at least one action.")
+            allowed = targets[owner][3]
+            for action in actions:
+                if any(action.get(key) for key in ("back", "open", "open_result")):
+                    raise ConfigError(
+                        f"{where}: record navigation requires a reusable view workflow."
+                    )
+                if action.get("operation") not in allowed:
+                    raise ConfigError(f"{where}: unavailable form operation.")
+            refresh = block.get("refresh", [])
+            if not isinstance(refresh, list) or any(
+                key not in sources and key not in _refresh for key in refresh
+            ):
+                raise ConfigError(f"{where}: refresh must name page sources.")
+            output.append(
+                {
+                    **block,
+                    "workflow": {
+                        **workflow,
+                        "actions": [
+                            dict(
+                                action,
+                                inputs=allowed[action["operation"]].get("inputs", {}),
+                            )
+                            for action in actions
+                        ],
+                    },
+                    "layout": {"span": span, **placement},
+                    "sources": dependencies,
+                }
+            )
+            continue
+        if kind == "view":
+            owner, reference = block.get("target"), block.get("view")
+            if owner not in targets or reference not in targets[owner][0].get(
+                "views", []
+            ):
+                raise ConfigError(
+                    f"{where}: view must be enabled for its configured target."
+                )
+            refresh = block.get("refresh", [])
+            if not isinstance(refresh, list) or any(
+                name not in sources and name not in _refresh for name in refresh
+            ):
+                raise ConfigError(f"{where}: refresh must name page sources.")
+            if not isinstance(block.get("inputs", {}), dict):
+                raise ConfigError(f"{where}: view inputs must be a mapping.")
+            from backend.errors import OperationError
+            from backend.input_schema import arguments
+
+            binding = targets[owner][3][views[reference]["operation"]]
+            supplied = block.get("inputs", {})
+            schema = binding.get("inputs", {})
+            try:
+                arguments(
+                    {
+                        key: {**value, "required": False}
+                        for key, value in schema.items()
+                    },
+                    supplied,
+                )
+            except OperationError as error:
+                raise ConfigError(f"{where}: invalid view inputs: {error}") from error
+            output.append(
+                {
+                    **block,
+                    "layout": {"span": span, **placement},
+                    "sources": dependencies,
+                }
+            )
+            continue
+        target, feature = block.get("target"), block.get("view")
         if target is not None or feature is not None:
             if (
                 not isinstance(target, str)
                 or target not in targets
                 or not isinstance(feature, str)
-                or feature not in targets[target][0].get("features", [])
+                or feature not in targets[target][0].get("views", [])
             ):
                 raise ConfigError(
                     f"{where}: link target/feature must be enabled together."

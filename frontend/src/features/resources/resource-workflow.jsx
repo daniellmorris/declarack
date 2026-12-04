@@ -26,6 +26,7 @@ export default function ResourceWorkflow({
   EMPTY,
   api,
   collect,
+  onChanged,
   back,
 }) {
   const link = useWorkspaceLink();
@@ -83,6 +84,7 @@ export default function ResourceWorkflow({
             display={display}
             api={api}
             reload={collect}
+            onCompleted={onChanged}
             back={back}
             open={(id) => {
               location.hash = link(target.id, feature.id, id);

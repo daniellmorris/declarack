@@ -146,17 +146,17 @@ export function RelatedTable({
                     {cells.map((value, i) => (
                       <TableCell key={i}>
                         {linkEnabled[i] &&
-                        definition.columns[i].feature &&
+                        definition.columns[i].view &&
                         entry[definition.columns[i].row_id] &&
-                        target.features.some(
+                        target.views.some(
                           (feature) =>
-                            feature.id === definition.columns[i].feature,
+                            feature.id === definition.columns[i].view,
                         ) ? (
                           <a
                             className="view-link"
                             href={link(
                               target.id,
-                              definition.columns[i].feature,
+                              definition.columns[i].view,
                               (definition.columns[i].route_prefix || "") +
                                 entry[definition.columns[i].row_id],
                             )}

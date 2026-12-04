@@ -9,12 +9,12 @@ import {
 const evaluate = (query, raw) => jsonata(query).evaluate(raw);
 const feature = (id, cards) => ({ id, operation: id, environment: { cards } });
 
-test("environment failures remain isolated and on-demand or parameterized features never run", async () => {
+test("environment failures remain isolated and on-demand or parameterized views never run", async () => {
   const updates = {};
   const called = [];
   const target = {
     id: "prod",
-    features: [
+    views: [
       feature("services", [{ label: "Count", value: "$count($)" }]),
       feature("broken", []),
       { ...feature("metrics", []), manual: true },
@@ -52,7 +52,7 @@ test("queue bounds concurrency across targets and cancellation prevents stale up
   };
   const targets = Array.from({ length: 6 }, (_, id) => ({
     id: String(id),
-    features: [feature("list", [])],
+    views: [feature("list", [])],
   }));
   await Promise.all(
     targets.map((target) =>
@@ -111,7 +111,7 @@ test("environment previews reuse summary panels with bounded rows and scoped res
   };
   let requests = 0;
   await collectEnvironment(
-    { id: "swarm_a", features: [overview] },
+    { id: "swarm_a", views: [overview] },
     {
       evaluate,
       limit: createLimiter(),

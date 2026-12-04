@@ -1,6 +1,6 @@
 # Targets, environments, and persisted checks
 
-A **target** is a connection with its enabled interactive features. An
+A **target** is a connection with its enabled interactive views. An
 **environment** groups targets and optionally links to custom pages. A target can
 belong to several environments or none. Environment membership does not grant or
 restrict execution permissions.
@@ -17,11 +17,11 @@ targets:
   host:
     connection: docker_socket
     socket: /var/run/docker.sock
-    features: [containers, images, volumes]
+    pages: [containers, images, volumes]
   public_api:
     connection: http
     base_url: https://status.example.com
-    features: []
+    pages: []
 
 environments:
   local:
@@ -55,9 +55,9 @@ checks:
     enabled: true
 ```
 
-The public API target is ungrouped and enables no visible features, but checks can
-still use it. Environment groups keep their targets' features; they cannot define
-or override features themselves. Grouped pages reference existing custom pages.
+The public API target is ungrouped and enables no visible views, but checks can
+still use it. Environment groups keep their targets' views; they cannot define
+or override views themselves. Grouped pages reference existing custom pages.
 
 ## Where checks are stored
 
@@ -94,7 +94,7 @@ coordination service. Use a local persistent filesystem with working file locks.
   operation explicitly marked `check_safe: true`. This is an administrator's
   assertion about custom operation behavior, not a sandbox. Do not mark modifying
   commands safe. Non-GET/HEAD HTTP/Docker bindings cannot be scheduled.
-- Checks do not need the operation's feature enabled on the target. This does not
+- Checks do not need the operation's view enabled on the target. This does not
   enable that operation in the general target operation API.
 - `inputs` uses the operation's existing input schema. `healthy` is JSONata evaluated
   directly against the operation result. It must return a boolean. Omission means

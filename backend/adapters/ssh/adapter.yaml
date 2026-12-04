@@ -3,9 +3,11 @@ api_version: 1
 entrypoint: adapter.py:register
 operations:
 - operations.yaml
-features:
-- features.yaml
+views:
+- views.yaml
 integration_templates:
 - integration-templates.yaml
 role_templates:
 - role-templates.yaml
+pages:
+- pages.yaml

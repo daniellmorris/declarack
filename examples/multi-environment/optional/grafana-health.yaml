@@ -6,7 +6,7 @@ operations:
       http:
         executor: http.request
         path: /api/health
-features:
+views:
   lab.grafana.health:
     title: Grafana health
     group: Monitoring
@@ -19,7 +19,7 @@ features:
 targets:
   grafana:
     # Lists replace earlier lists, so retain the existing dashboard feature too.
-    features: [grafana.dashboards, lab.grafana.health]
+    pages: [grafana.dashboards, lab.grafana.health]
 pages:
   grafana-health:
     title: Grafana status

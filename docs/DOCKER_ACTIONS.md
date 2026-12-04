@@ -20,7 +20,7 @@ The table distinguishes implemented actions from candidates for broader Docker C
 ## Configured actions
 
 An operation defines execution and validated inputs in `backend/adapters/docker/operations.yaml`.
-A feature defines its UI in `features.yaml`. For example:
+A view defines its UI in `views.yaml`. For example:
 
 ```yaml
 - label: Pause container
@@ -42,10 +42,10 @@ Dialogs focus Cancel initially, contain keyboard focus, and support Escape befor
 execution. Creation uses dedicated pages.
 `workflow.create_only` keeps create forms separate from inspect pages.
 
-Enabled features determine the backend operation allowlist. An action can be
-removed by overriding its feature definition in deployment configuration; hiding
+Enabled views determine the backend operation allowlist. An action can be
+removed by overriding its view definition in deployment configuration; hiding
 a button alone is not authorization. Internal terminal transport operations are
-explicitly listed as hidden feature actions so they remain part of that allowlist.
+explicitly listed as hidden view actions so they remain part of that allowlist.
 
 ## Interactive container terminals
 
@@ -105,7 +105,7 @@ the updated image for both the dashboard and `DECLARACK_AGENT_IMAGE` before usin
 this new node-agent operation. No worker SSH is used.
 
 The generic action renderer supports `immediate: true` for input-free read actions
-and `result: replace` to render their response using the feature's existing YAML
+and `result: replace` to render their response using the view's existing YAML
 mapping. Failed size collection preserves the previous snapshot.
 
 ## Compact inventories, paging, and full inspection
@@ -127,7 +127,7 @@ response for containers, images, networks, volumes, services, nodes, tasks, conf
 and secrets. JSON is unmasked, including environment variables, labels, and driver
 options. Docker itself does not return secret payloads. The summary APIs retain
 their projections. JSON inspection is a configured, on-demand action, subject to
-the enabled feature allowlist. Volume inspect in Swarm uses a single-node job.
+the enabled view allowlist. Volume inspect in Swarm uses a single-node job.
 
 The explorer supports expandable nested trees, key/value search, expand/collapse,
 plain JSON text, clipboard copy, and local JSON download. Copy/download always
@@ -163,16 +163,16 @@ show container IDs, node placement, slot, current and desired state, and errors,
 including historical and pending tasks. IDs link to task details; the manager API
 does not proxy inspect/exec for worker containers. No worker SSH is used.
 
-Features declare `children` and `related` definitions containing an operation,
+Views declare `children` and `related` definitions containing an operation,
 JSONata input mapping, rows and columns. Related sections can declare their own
-children. These operations are included in the feature allowlist and checked for
+children. These operations are included in the view allowlist and checked for
 provider compatibility. The renderer is generic; stack association logic stays in
 the Swarm backend. Related tables support search, sorting, and paging.
 
 
 ## Standalone Compose projects
 
-Standalone targets can enable `features: [compose, containers, images, networks,
+Standalone targets can enable `pages: [compose, containers, images, networks,
 volumes, disk_usage]`. The default target and example config include Compose.
 Discovery uses `docker compose ls --all --format json`, with a Docker project-label
 fallback if the CLI is unavailable. Stopped projects are included. Project detail
@@ -194,7 +194,7 @@ saved accessible source. Relative bind mounts resolve from the dashboard's sourc
 path; use matching absolute paths on the Docker host (or absolute bind paths in the
 Compose file). External resources without project labels are not enumerated by the
 project resource view. The runtime image includes the Compose CLI plugin.
-BuildKit-only Compose build features require a separately mounted Buildx CLI
+BuildKit-only Compose build views require a separately mounted Buildx CLI
 plugin; it is not bundled in the small default runtime. Standard deployments
 using published images do not need that plugin.
 

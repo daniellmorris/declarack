@@ -20,19 +20,19 @@ class FormOptions(unittest.TestCase):
         for field in [{'key':'x','pattern':'['},{'key':'x','min':10,'max':1},{'key':'x','max_length':0}]:
             with self.assertRaises(ConfigError):validate_workflow({'fields':[field],'actions':[]},'bad')
     def test_provider_options_are_enabled_without_requiring_resource_navigation(self):
-        dashboard=Dashboard({'targets':{'host':{'connection':'docker_socket','socket':'/tmp/docker.sock','features':['containers']}}},discover([Path('backend/adapters')],{}))
+        dashboard=Dashboard({'targets':{'host':{'connection':'docker_socket','socket':'/tmp/docker.sock','pages':['containers']}}},discover([Path('backend/adapters')],{}))
         self.assertIn('images.list',dashboard.targets['host'][3]);self.assertIn('networks.list',dashboard.targets['host'][3])
-        self.assertEqual([feature['id'] for feature in dashboard.public()['targets'][0]['features']],['containers'])
+        self.assertEqual([feature['id'] for feature in dashboard.public()['targets'][0]['views']],['containers'])
     def test_actions_cannot_be_automatic_option_sources(self):
         registry=discover([Path('backend/adapters')],{})
-        feature=deepcopy(registry.features['containers']);field=feature['workflow_by_provider']['docker_standalone']['fields'][1];field['options_from']['operation']='containers.remove'
-        registry.features['containers']=feature
-        with self.assertRaises(ConfigError):Dashboard({'targets':{'host':{'connection':'docker_socket','socket':'/tmp/docker.sock','features':['containers']}}},registry)
+        feature=deepcopy(registry.views['containers']);field=feature['workflow_by_provider']['docker_standalone']['fields'][1];field['options_from']['operation']='containers.remove'
+        registry.views['containers']=feature
+        with self.assertRaises(ConfigError):Dashboard({'targets':{'host':{'connection':'docker_socket','socket':'/tmp/docker.sock','pages':['containers']}}},registry)
     def test_on_demand_sources_require_manual_collection(self):
         registry=discover([Path('backend/adapters')],{})
         registry.operations['images.list']={**registry.operations['images.list'],'on_demand':True}
-        registry.features['images'].pop('environment',None)
-        config={'targets':{'host':{'connection':'docker_socket','socket':'/tmp/docker.sock','features':['containers']}}}
+        registry.views['images'].pop('environment',None)
+        config={'targets':{'host':{'connection':'docker_socket','socket':'/tmp/docker.sock','pages':['containers']}}}
         with self.assertRaises(ConfigError):Dashboard(config,registry)
-        registry.features['containers']['workflow_by_provider']['docker_standalone']['fields'][1]['options_from']['manual']=True
+        registry.views['containers']['workflow_by_provider']['docker_standalone']['fields'][1]['options_from']['manual']=True
         self.assertIn('images.list',Dashboard(config,registry).targets['host'][3])

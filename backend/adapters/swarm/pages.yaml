@@ -1,0 +1,80 @@
+pages:
+  services:
+    title: Services
+    blocks:
+    - id: main
+      type: view
+      view: services
+      target: $target
+    group: Swarm
+    icon: layers
+  nodes:
+    title: Nodes
+    blocks:
+    - id: main
+      type: view
+      view: nodes
+      target: $target
+    group: Swarm
+    icon: server
+  tasks:
+    title: Tasks
+    blocks:
+    - id: main
+      type: view
+      view: tasks
+      target: $target
+    group: Swarm
+    icon: checklist
+  host_metrics:
+    title: Host metrics
+    blocks:
+    - id: main
+      type: view
+      view: host_metrics
+      target: $target
+    group: Swarm
+    icon: activity
+  overview:
+    title: Cluster overview
+    blocks:
+    - id: main
+      type: view
+      view: overview
+      target: $target
+    group: Workspace
+    icon: dashboard
+  stacks:
+    title: Stacks
+    blocks:
+    - id: main
+      type: view
+      view: stacks
+      target: $target
+    group: Swarm
+    icon: box
+  configs:
+    title: Configs
+    blocks:
+    - id: main
+      type: view
+      view: configs
+      target: $target
+    group: Swarm
+    icon: file
+  secrets:
+    title: Secrets
+    blocks:
+    - id: main
+      type: view
+      view: secrets
+      target: $target
+    group: Swarm
+    icon: key
+  swarm.git_credentials:
+    title: Git credential lookup
+    blocks:
+    - id: main
+      type: view
+      view: swarm.git_credentials
+      target: $target

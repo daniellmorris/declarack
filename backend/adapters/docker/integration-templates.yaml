@@ -18,7 +18,7 @@ integration_templates:
           connection: docker_socket
           socket: '{{socket}}'
           host_root: '{{host_root}}'
-          features: &id001
+          pages: &id001
           - compose
           - containers
           - images
@@ -61,4 +61,4 @@ integration_templates:
             port: '{{port}}'
             remote_socket: '{{remote_socket}}'
             credential: '{{ssh_credential}}'
-          features: *id001
+          pages: *id001

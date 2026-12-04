@@ -10,7 +10,7 @@ from backend.dashboard_core import Dashboard
 ROOT=Path(__file__).resolve().parents[2]
 
 class ShippedConfigurations(unittest.TestCase):
-    def test_all_catalog_entries_load_with_their_declared_features(self):
+    def test_all_catalog_entries_load_with_their_declared_views(self):
         with TemporaryDirectory() as directory:
             credential=Path(directory)/'identity'; credential.write_text('fixture-only')
             for path in sorted((ROOT/'configurations').glob('*.yaml')):
@@ -23,4 +23,4 @@ class ShippedConfigurations(unittest.TestCase):
                     public=dashboard.public()
                     self.assertEqual(len(public['targets']),len(config['targets']))
                     for target in public['targets']:
-                        self.assertEqual([feature['id'] for feature in target['features']],config['targets'][target['id']]['features'])
+                        self.assertEqual([feature['id'] for feature in target['views']],config['targets'][target['id']]['pages'])

@@ -39,7 +39,7 @@ pages:
       - swarm
       rows: data.swarm
       target: example_swarm
-      feature: services
+      view: services
       row_id: ID
       columns:
       - label: Service

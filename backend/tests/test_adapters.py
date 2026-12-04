@@ -24,7 +24,7 @@ class Adapters(unittest.TestCase):
         })
         dashboard = Dashboard({"targets": {"local": {
             "connection": "docker_socket", "socket": "/tmp/docker.sock",
-            "features": ["containers", "images", "networks"],
+            "pages": ["containers", "images", "networks"],
         }}}, registry)
         dashboard.run("local", "images.remove", {"id": "sha256:" + "a" * 64})
         self.assertEqual(calls[-1][0][0], "/images/sha256%3A" + "a" * 64 + "?force=false")
@@ -41,7 +41,7 @@ class Adapters(unittest.TestCase):
             folder = Path(directory) / "custom"
             folder.mkdir()
             (folder / "adapter.yaml").write_text(
-                "id: custom\napi_version: 1\nentrypoint: adapter.py:register\noperations: [ops.yaml]\nfeatures: [views.yaml]\n"
+                "id: custom\napi_version: 1\nentrypoint: adapter.py:register\noperations: [ops.yaml]\nviews: [views.yaml]\n"
             )
             (folder / "adapter.py").write_text("""
 def register(registry, services):
@@ -54,8 +54,8 @@ def register(registry, services):
     bindings:
       custom: {executor: custom.echo, inputs: {value: {type: string}}}
 """)
-            (folder / "views.yaml").write_text("features: {echo: {title: Echo, operation: echo}}")
-            dashboard = Dashboard({"targets": {"local": {"connection": "custom", "prefix": "test:", "features": ["echo"]}}},
+            (folder / "views.yaml").write_text("views: {echo: {title: Echo, operation: echo}}")
+            dashboard = Dashboard({"targets": {"local": {"connection": "custom", "prefix": "test:", "pages": ["echo"]}}},
                                   discover([Path(directory)], {}))
             self.assertEqual(dashboard.run("local", "echo", {"value": "hello"}), "test:hello")
             with self.assertRaises(OperationError):
@@ -79,8 +79,8 @@ def register(registry, services):
             try:
                 config = {
                     "targets": {"http": {"connection": "http", "base_url": f"http://127.0.0.1:{upstream.server_port}",
-                                         "features": ["probe"]}},
-                    "features": {"probe": {"title": "Probe", "operation": "probe"}},
+                                         "pages": ["probe"]}},
+                    "views": {"probe": {"title": "Probe", "operation": "probe"}},
                     "operations": {"probe": {"bindings": {"http": {
                         "executor": "http.request", "path": "/items/{item}", "query": {"item": "{item}"},
                         "inputs": {"item": {"type": "string"}},
@@ -106,13 +106,13 @@ def register(registry, services):
 
         registry = discover([ROOT / "backend" / "adapters"], {"docker_request": lambda path, *args, **kwargs: responses[path], "swarm_exec": worker})
         config = {"targets": {"swarm": {"connection": "docker_socket", "socket": "/tmp/docker.sock", "swarm": True,
-                                       "features": ["volumes", "host_metrics"]}}}
-        registry.features["host_metrics"].pop("manual")
+                                       "pages": ["volumes", "host_metrics"]}}}
+        registry.views["host_metrics"].pop("manual")
         dashboard = Dashboard(config, registry)
         nodes = dashboard.run("swarm", "volumes.list", {"node_id": "all"})["nodes"]
         self.assertEqual(nodes[0]["result"]["items"][0]["node_id"], a)
         self.assertEqual(nodes[1]["error"], "Unavailable.")
-        self.assertTrue(dashboard.public()["targets"][0]["features"][1]["manual"])
+        self.assertTrue(dashboard.public()["targets"][0]['views'][1]["manual"])
         with self.assertRaises(OperationError):
             dashboard.run("swarm", "volumes.remove", {"node_id": "all", "name": "data"})
 

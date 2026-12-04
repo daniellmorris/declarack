@@ -69,9 +69,9 @@ class TerminalConfiguration(unittest.TestCase):
         from backend.adapter_registry import discover
         from backend.dashboard_core import Dashboard
         root = Path(__file__).resolve().parents[1] / "adapters"
-        dashboard = Dashboard({"targets": {"demo": {"connection": "docker_socket", "socket": "/tmp/docker.sock", "features": ["containers", "networks", "volumes"]}}}, discover([root], {"demo_mode": True}))
-        features = dashboard.public()["targets"][0]["features"]
-        self.assertTrue(all(feature["group"] == "Engine" for feature in features))
+        dashboard = Dashboard({"targets": {"demo": {"connection": "docker_socket", "socket": "/tmp/docker.sock", "pages": ["containers", "networks", "volumes"]}}}, discover([root], {"demo_mode": True}))
+        views = dashboard.public()["targets"][0]['pages']
+        self.assertTrue(all(feature["group"] == "Engine" for feature in views))
         with self.assertRaisesRegex(OperationError, "demo mode"):
             dashboard.run("demo", "containers.terminal.open", {"id": "a" * 64, "shell": "/bin/sh", "cols": 80, "rows": 24})
         with self.assertRaises(OperationError):

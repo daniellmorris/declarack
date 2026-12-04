@@ -13,16 +13,16 @@ class EnvironmentSummaries(unittest.TestCase):
 
     def config(self):
         return {'targets': {
-            'lab': {'label': 'Local Docker', 'connection':'docker_socket', 'socket':'/tmp/lab.sock', 'features':['images']},
-            'prod': {'label': 'Production', 'connection':'docker_socket', 'socket':'/tmp/prod.sock', 'swarm':True, 'features':['overview']},
+            'lab': {'label': 'Local Docker', 'connection':'docker_socket', 'socket':'/tmp/lab.sock', 'pages':['images']},
+            'prod': {'label': 'Production', 'connection':'docker_socket', 'socket':'/tmp/prod.sock', 'swarm':True, 'pages':['overview']},
         }}
 
-    def test_public_summaries_follow_enabled_features_without_exposing_connection_settings(self):
+    def test_public_summaries_follow_enabled_views_without_exposing_connection_settings(self):
         dashboard = Dashboard(self.config(), self.registry())
         targets = dashboard.public()['targets']
         self.assertEqual([target['id'] for target in targets], ['lab','prod'])
-        self.assertEqual(targets[0]['features'][0]['environment']['cards'][0]['value'], '$count($)')
-        self.assertEqual(targets[1]['features'][0]['operation'], 'overview.read')
+        self.assertEqual(targets[0]['views'][0]['environment']['cards'][0]['value'], '$count($)')
+        self.assertEqual(targets[1]['views'][0]['operation'], 'overview.read')
         self.assertNotIn('/tmp/', str(targets))
         with self.assertRaises(OperationError):
             dashboard.run('prod','images.list',{})
@@ -30,7 +30,7 @@ class EnvironmentSummaries(unittest.TestCase):
     def test_rejects_automatic_expensive_or_parameterized_summaries(self):
         for mode in ('manual','on_demand','inputs','cards'):
             registry = self.registry()
-            feature = registry.features['images']
+            feature = registry.views['images']
             if mode == 'manual': feature['manual'] = True
             elif mode == 'on_demand': registry.operations['images.list']['on_demand'] = True
             elif mode == 'inputs':

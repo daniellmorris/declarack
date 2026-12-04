@@ -1,3 +1,7 @@
+import { viewBlocks, viewRoute } from "../../lib/page-composition.mjs";
+import Workflow from "../workflows/workflow";
+import ResourcePage from "../resources/resource-page";
+import { ViewNavigation } from "../../app/workspace-navigation";
 import {
   ExpandableResourceRow,
   RelatedTable,
@@ -89,8 +93,8 @@ function PageMetric({ definition, context, evaluate, display, link }) {
       className="dashboard-metric presentation-metric p-4"
       data-tone={ready ? toneName(mapped.tone) : undefined}
     >
-      {definition.feature ? (
-        <a className="block" href={link(definition.target, definition.feature)}>
+      {definition.view ? (
+        <a className="block" href={link(definition.target, definition.view)}>
           {content}
         </a>
       ) : (
@@ -167,10 +171,10 @@ function PagePanel({ definition, context, evaluate, display, link }) {
     <Card className="custom-page-panel">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2>{definition.title}</h2>
-        {definition.feature && (
+        {definition.view && (
           <a
             className="view-link"
-            href={link(definition.target, definition.feature)}
+            href={link(definition.target, definition.view)}
           >
             Open view <ArrowUpRight className="size-3" aria-hidden="true" />
           </a>
@@ -276,13 +280,13 @@ function PagePanel({ definition, context, evaluate, display, link }) {
                         return (
                           <TableCell key={columnIndex}>
                             {columnIndex === 0 &&
-                            definition.feature &&
+                            definition.view &&
                             row.entry?.[definition.row_id] ? (
                               <a
                                 className="view-link"
                                 href={link(
                                   definition.target,
-                                  definition.feature,
+                                  definition.view,
                                   row.entry[definition.row_id],
                                 )}
                               >
@@ -344,8 +348,20 @@ export default function CustomPage({
   display,
   link,
   revision,
+  routeBase,
+  routeTail = [],
 }) {
   const [sources, setSources] = useState({});
+  const [viewRevisions, setViewRevisions] = useState({});
+  async function refresh(names) {
+    const reads = names.filter((name) => definition.sources[name]);
+    const views = names.filter((name) => !definition.sources[name]);
+    setViewRevisions((previous) => ({
+      ...previous,
+      ...Object.fromEntries(views.map((id) => [id, (previous[id] || 0) + 1])),
+    }));
+    await Promise.all(reads.map((name) => collect(name)));
+  }
   const [refreshInterval, setRefreshInterval] = useState(
     definition.refresh_interval || 0,
   );
@@ -414,55 +430,91 @@ export default function CustomPage({
       ),
     ),
   );
+  const singleView =
+    definition.blocks.length === 1 &&
+    definition.blocks[0].type === "view" &&
+    !Object.keys(definition.sources).length &&
+    definition.title === definition.blocks[0].title;
+  const active = viewRoute(definition.blocks, routeTail);
+  if (active?.error)
+    return <Alert>View route is unavailable on this page.</Alert>;
+  const visibleBlocks = active?.item
+    ? [
+        {
+          ...active.block,
+          layout: { ...active.block.layout, span: definition.layout.columns },
+        },
+      ]
+    : definition.blocks;
   return (
     <>
-      <div className="page-head">
-        <div>
-          <h1>{definition.title}</h1>
-          {definition.description && (
-            <p className="mt-2 text-sm text-muted-foreground">
-              {definition.description}
-            </p>
-          )}
-        </div>
-        <RefreshControl value={refreshInterval} onChange={setRefreshInterval} />
-        <Badge>
-          {
-            new Set(
-              Object.values(definition.sources).map((source) => source.target),
-            ).size
-          }{" "}
-          targets
-        </Badge>
-      </div>
-      {Object.entries(definition.sources).some(
-        ([, source]) => source.manual,
-      ) && (
-        <div
-          className="mb-4 flex flex-wrap gap-2"
-          aria-label="On-demand sources"
-        >
-          {Object.entries(definition.sources)
-            .filter(([, source]) => source.manual)
-            .map(([name, source]) => (
-              <Button
-                key={name}
-                variant="outline"
-                disabled={
-                  sources[name]?.state === "loading" ||
-                  sources[name]?.refreshing
-                }
-                onClick={() => collect(name)}
-                aria-label={"Collect source " + name}
-              >
-                <Play aria-hidden="true" />
-                Collect {source.label || name}
-              </Button>
-            ))}
+      {!active?.item && !singleView && (
+        <div className="page-head">
+          <div>
+            <h1>{definition.title}</h1>
+            {definition.description && (
+              <p className="mt-2 text-sm text-muted-foreground">
+                {definition.description}
+              </p>
+            )}
+          </div>
+          <RefreshControl
+            value={refreshInterval}
+            onChange={setRefreshInterval}
+          />
+          <Badge>
+            {
+              new Set([
+                ...Object.values(definition.sources).map(
+                  (source) => source.target,
+                ),
+                ...viewBlocks(definition.blocks).map((block) => block.target),
+              ]).size
+            }{" "}
+            targets
+          </Badge>
         </div>
       )}
+      {!active?.item &&
+        Object.entries(definition.sources).some(
+          ([, source]) => source.manual,
+        ) && (
+          <div
+            className="mb-4 flex flex-wrap gap-2"
+            aria-label="On-demand sources"
+          >
+            {Object.entries(definition.sources)
+              .filter(([, source]) => source.manual)
+              .map(([name, source]) => (
+                <Button
+                  key={name}
+                  variant="outline"
+                  disabled={
+                    sources[name]?.state === "loading" ||
+                    sources[name]?.refreshing
+                  }
+                  onClick={() => collect(name)}
+                  aria-label={"Collect source " + name}
+                >
+                  <Play aria-hidden="true" />
+                  Collect {source.label || name}
+                </Button>
+              ))}
+          </div>
+        )}
       <BlockGrid
-        blocks={definition.blocks}
+        runtime={{
+          targets,
+          api,
+          revision,
+          routeBase,
+          routeTail,
+          collect,
+          refresh,
+          viewRevisions,
+          blocks: definition.blocks,
+        }}
+        blocks={visibleBlocks}
         layout={definition.layout}
         {...{ context, evaluate, display, link }}
       />
@@ -470,7 +522,15 @@ export default function CustomPage({
   );
 }
 
-function BlockGrid({ blocks, layout, context, evaluate, display, link }) {
+function BlockGrid({
+  blocks,
+  layout,
+  context,
+  evaluate,
+  display,
+  link,
+  runtime,
+}) {
   return (
     <div
       className="dashboard-grid"
@@ -491,13 +551,22 @@ function BlockGrid({ blocks, layout, context, evaluate, display, link }) {
             minHeight: block.layout.min_height,
           }}
         >
-          {block.type === "group" ? (
+          {block.type === "form" ? (
+            <PageForm
+              block={block}
+              runtime={runtime}
+              evaluate={evaluate}
+              display={display}
+            />
+          ) : block.type === "view" ? (
+            <ComposedView block={block} runtime={runtime} link={link} />
+          ) : block.type === "group" ? (
             <div className="dashboard-group">
               {block.title && <h2 className="mb-3">{block.title}</h2>}
               <BlockGrid
                 blocks={block.blocks}
                 layout={block.layout}
-                {...{ context, evaluate, display, link }}
+                {...{ context, evaluate, display, link, runtime }}
               />
             </div>
           ) : block.type === "metric" ? (
@@ -519,5 +588,91 @@ function BlockGrid({ blocks, layout, context, evaluate, display, link }) {
         </div>
       ))}
     </div>
+  );
+}
+
+function ComposedView({ block, runtime, link }) {
+  const target = runtime.targets.find((entry) => entry.id === block.target);
+  const original = target?.views.find((entry) => entry.id === block.view);
+  const feature = useMemo(
+    () => original && { ...original, title: block.title || original.title },
+    [original, block.title],
+  );
+  const selected =
+    runtime.routeTail[0] === "views" && runtime.routeTail[1] === block.id;
+  const item = selected ? runtime.routeTail[2] : undefined;
+  const ownLink = (owner, view, record) => {
+    const instance =
+      owner === block.target && view === block.view
+        ? block
+        : viewBlocks(runtime.blocks).find(
+            (entry) => entry.target === owner && entry.view === view,
+          );
+    if (!instance) return link(owner, view, record);
+    if (record === undefined) return runtime.routeBase;
+    return (
+      runtime.routeBase +
+      "/views/" +
+      encodeURIComponent(instance.id) +
+      "/" +
+      encodeURIComponent(record)
+    );
+  };
+  if (!feature) return <Alert>View unavailable for this target.</Alert>;
+  return (
+    <ViewNavigation link={ownLink}>
+      <section className="composed-view" aria-label={block.title}>
+        <ResourcePage
+          key={JSON.stringify([target.id, feature.id, item])}
+          target={target}
+          feature={feature}
+          item={item}
+          selectedValue={selected ? runtime.routeTail[3] : undefined}
+          api={runtime.api}
+          revision={runtime.revision + (runtime.viewRevisions[block.id] || 0)}
+          initialInputs={block.inputs}
+          onChanged={() => runtime.refresh(block.refresh || [])}
+        />
+      </section>
+    </ViewNavigation>
+  );
+}
+
+const EMPTY_ENTRY = Object.freeze({});
+
+function PageForm({ block, runtime, evaluate, display }) {
+  const target = runtime.targets.find((target) => target.id === block.target);
+  if (!target) return <Alert>Form target unavailable.</Alert>;
+  const refresh = () => runtime.refresh(block.refresh || []);
+  const run = (operation, inputs) =>
+    runtime
+      .api(
+        "v1/targets/" +
+          encodeURIComponent(target.id) +
+          "/operations/" +
+          encodeURIComponent(operation) +
+          "/run",
+        "POST",
+        inputs,
+      )
+      .then((response) => response.result);
+  return (
+    <Card className="p-4">
+      <h2>{block.title}</h2>
+      <Workflow
+        definition={block.workflow}
+        feature={{ provider: target.provider, targetLabel: target.label }}
+        creating
+        entry={EMPTY_ENTRY}
+        run={run}
+        evaluate={evaluate}
+        display={display}
+        api={runtime.api}
+        onCompleted={refresh}
+        reload={() => runtime.collect()}
+        back={() => {}}
+        open={() => {}}
+      />
+    </Card>
   );
 }

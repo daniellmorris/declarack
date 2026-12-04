@@ -19,7 +19,7 @@ The protected built-in `administrator` role retains full installation access.
 
 For a complete standalone example, use
 [configurations/roles.yaml](../configurations/roles.yaml). In an existing config,
-replace `engine` below with an actual target ID and enable the referenced features:
+replace `engine` below with an actual target ID and enable the referenced views:
 
 ```yaml
 roles:
@@ -69,7 +69,7 @@ non-admin admission independently of metadata. Scoped service principals and
 non-admin background delegation are deferred, not silently elevated.
 
 Granting `containers.list` shows inventory but does not grant details, logs,
-inspection, removal or shells. A feature appears when its inventory and required
+inspection, removal or shells. A view appears when its inventory and required
 selector operation are allowed. A detail link needs its inspect operation. Forms
 need permitted actions and lookups; unavailable workflows are omitted. On a Swarm,
 a node-selector view also needs `swarm.nodes.list`. Hidden transport actions for
@@ -138,7 +138,7 @@ synchronization and scoped background identities are not implemented.
 * User creation accepts `roles: [role_id, ...]`. User updates accept `roles` alongside
   existing password/disabled changes. Empty or unknown assignments are rejected.
 * Session and target metadata return an authorization revision; target metadata
-  contains filtered features, actions, pages, environments and settings sections.
+  contains filtered views, actions, pages, environments and settings sections.
 * Unclassified installation endpoints and legacy paths deny non-admin requests.
 
 See [users and TLS](USERS_AND_TLS.md) for account workflows and recovery, and the
@@ -169,7 +169,7 @@ account; it is not a read-only metrics role. Templates omit raw inspection,
 secret contents and shells unless their operation list explicitly includes them.
 
 Adapter authors can declare a `role_templates` list of YAML files in `adapter.yaml`,
-using the same discovery mechanism as features and operations:
+using the same discovery mechanism as views and operations:
 
 ```yaml
 role_templates:

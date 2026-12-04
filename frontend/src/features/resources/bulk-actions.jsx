@@ -34,7 +34,7 @@ export default function BulkActions({
   const endpoint =
     "v1/targets/" +
     encodeURIComponent(target.id) +
-    "/features/" +
+    "/views/" +
     encodeURIComponent(feature.id) +
     "/bulk/";
   async function review(action) {

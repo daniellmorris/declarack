@@ -108,8 +108,8 @@ container instead of this host-process loopback address.
 ## Understand the merge
 
 Paths sort case-sensitively. Mappings merge recursively. Lists and scalar values
-are replaced by later values. For example, a later `features: [containers]`
-replaces an earlier feature list; it does not append to it.
+are replaced by later values. For example, a later `pages: [containers]`
+replaces an earlier view list; it does not append to it.
 
 A simple convention is system settings first, targets next, pages/checks afterward,
 and deliberate overrides last. Generated integration files use sequential names
@@ -157,7 +157,7 @@ mapping. **Review new file** validates the entire proposed merge and displays so
 and effective-config diffs. **Save configuration** creates a logical document without overwriting an
 existing path; activate afterward to apply it.
 The empty mapping shown below is a harmless starting point; replace it with your
-actual definitions before creating a useful feature, page or check.
+actual definitions before creating a useful view, page or check.
 
 <figure class="docs-screenshot" markdown="1">
 

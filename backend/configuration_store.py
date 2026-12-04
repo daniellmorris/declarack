@@ -41,7 +41,7 @@ class FileSettings:
         try:
             data = mapping(yaml.load(content, Loader=UniqueKeys), "dashboard")
             original = yaml.load(previous, Loader=UniqueKeys)
-            if any(data.get(key) != original.get(key) for key in ("operations", "features", "integration_templates", "auth", "legacy_workspace")):
+            if any(data.get(key) != original.get(key) for key in ("operations", "views", "integration_templates", "auth", "legacy_workspace")):
                 raise ConfigError("Operation definitions, feature definitions, and authentication are managed through deployment.")
             updated = Dashboard(data, dashboard.registry)
             if updated.legacy_workspace and updated.targets[updated.legacy_workspace][0] != dashboard.targets[dashboard.legacy_workspace][0]:

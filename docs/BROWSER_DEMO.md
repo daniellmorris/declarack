@@ -39,18 +39,21 @@ only; entered values are browser-local data, not a secure credential vault.
    and JSON exports. Inspect `pages.fleet.blocks` in Settings to copy the pattern.
    Monitoring includes simulated Grafana dashboards and Prometheus scrape targets;
    the SSH host supports sample metrics and simulated command output.
-4. Open **Settings**, select `dashboard.yaml`, change a page title or columns,
+4. Open **Management composition** to try a reusable Containers view next to a
+   standalone Start form. Starting or stopping a synthetic container refreshes
+   the running-count source; the form also refreshes the Containers view.
+5. Open **Settings**, select `dashboard.yaml`, change a page title or columns,
    then **Review & save file → Save configuration → Activate configuration**.
    Saving and activation remain separate, just as in the real application.
-5. Try the Credentials editor using synthetic values, or copy example snippets.
-6. Reset the playground when finished.
+6. Try the Credentials editor using synthetic values, or copy example snippets.
+7. Reset the playground when finished.
 
 This is a curated simulation, not a Docker emulator. Unsupported actions return
 an explicit demo error. Terminals, real connection tests, stack deployments,
 arbitrary command/HTTP execution, scheduled check execution and source-provider
 import/publication require the real backend. Configuration validation checks the
 demo’s supported structure; it does not execute Python adapter validators. New
-custom pages/features can reuse simulated operations, but new operation definitions
+custom pages/views can reuse simulated operations, but new operation definitions
 do not automatically gain an executable simulation. Configuration containing
 scheduled checks does not start a scheduler in the browser.
 
@@ -113,7 +116,7 @@ root hosting; no Python server, Functions or database binding is required.
 ## Maintain the simulation
 
 - `frontend/src/demo/config.yaml`: editable default configuration; uses production
-  schemas, features, operations and JSONata mappings.
+  schemas, views, operations and JSONata mappings.
 - `frontend/src/demo/seed.json`: generated, checked-in adapter contracts and
   synthetic Docker fixtures. No real environment snapshots or credentials.
 - `state.mjs`, `api.mjs`, `operations.mjs`: demo-only state, API contracts and
@@ -124,7 +127,7 @@ root hosting; no Python server, Functions or database binding is required.
 - `bootstrap.js`: registers the worker before the renderer mounts and adds the
   demo banner/reset control.
 
-After changing built-in feature/operation YAML, fixtures or default demo config:
+After changing built-in view/operation YAML, fixtures or default demo config:
 
 ```sh
 .venv/bin/python -m tools.demo_seed
@@ -149,7 +152,7 @@ latest fixtures, including nested groups, the replica chart and task expansion.
 Reset discards only this playground's local changes. Save any synthetic configuration
 you want to retain first. The normal production build does not include demo fixtures.
 
-HTTP targets accept `max_response_mib` (integer 1–64, default 2), and table/feature
+HTTP targets accept `max_response_mib` (integer 1–64, default 2), and table/view
 `exports` accepts a boolean, matching production validation for those settings.
 The playground never makes upstream HTTP calls, so the byte limit is only validated
 here; real response collection and enforcement require the Python backend.

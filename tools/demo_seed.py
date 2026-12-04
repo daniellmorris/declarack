@@ -26,7 +26,8 @@ def main():
     Dashboard(config, registry)  # Validate against the actual production schema.
     seed = {
         "config": config,
-        "features": registry.features,
+        "views": registry.views,
+        "pages": registry.pages,
         "operations": registry.operations,
         "resources": {
             "nodes": NODES,

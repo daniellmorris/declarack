@@ -4,5 +4,5 @@ targets:
     label: Local Docker
     connection: docker_socket
     socket: /var/run/docker.sock
-    features: [compose, containers, images, networks, volumes, disk_usage]
+    pages: [compose, containers, images, networks, volumes, disk_usage]
     # host_root: /mnt/host  # Requires a matching read-only filesystem mount.

@@ -31,9 +31,9 @@ provision Docker engines, Swarm clusters or monitoring servers. SSH keys,
 known_hosts and optional bearer-token files must already be mounted in Declarack.
 HTTP bearer/basic credentials require HTTPS, as they do for manually configured targets.
 
-Generated operation and feature IDs use the new target ID as a namespace, allowing
+Generated operation and view IDs use the new target ID as a namespace, allowing
 multiple copies of an integration. Existing targets, files, operation definitions
-and feature definitions are never overwritten. Sequential default filenames such
+and view definitions are never overwritten. Sequential default filenames such
 as `zz-integrations/000001-staging.yaml` preserve the order of successive additions.
 If another later source overrides the target or environment membership, review
 fails with a filename-ordering error rather than silently losing the new target.
@@ -54,9 +54,9 @@ integration_templates: [integration-templates.yaml]
 ```
 
 Those files contain an `integration_templates` mapping, just like adapter operation
-and feature files. Trusted system configuration can also add templates under the
+and view files. Trusted system configuration can also add templates under the
 same top-level key. Duplicate IDs are rejected. Changes to deployment-managed
-single-file template definitions follow the same restrictions as operation/feature
+single-file template definitions follow the same restrictions as operation/view
 definitions; folder configuration authors can edit their source files and reload.
 
 Here is a complete additional template fragment, using the installed Docker adapter:
@@ -78,7 +78,7 @@ integration_templates:
           label: '{{label}}'
           connection: docker_socket
           socket: '{{socket}}'
-          features: [disk_usage]
+          pages: [disk_usage]
 ```
 
 `id` and `label` are common fields supplied by the framework; environment placement
@@ -92,14 +92,14 @@ parameter's type. Embedded placeholders interpolate text, including mapping keys
 such as `{{id}}.resources`. YAML is serialized after expansion; parameter text is
 never evaluated as YAML, shell commands or JavaScript. Empty optional mapping
 values are omitted; `false` and `0` are preserved. A template must create exactly
-the requested target ID. It may additionally add namespaced operations, features,
+the requested target ID. It may additionally add namespaced operations, views,
 pages, checks or batches. It cannot modify auth or configuration-storage settings.
 
 Installed definitions are examples under
 `backend/adapters/{docker,swarm,ssh,http}/integration-templates.yaml`. Templates are
 trusted configuration, not remotely downloaded packages or an installer mechanism.
 The HTTP API preset supplies a generic one-column JSON view; customize the saved
-feature columns, actions and mappings in YAML to fit the actual API.
+view columns, actions and mappings in YAML to fit the actual API.
 
 API endpoints use existing application authentication/action-request protection:
 
@@ -183,7 +183,7 @@ fields:
 ```
 
 The example operation names must be defined as compatible reads in your own
-features. Missing parent values block collection. Changing a parent clears its
+views. Missing parent values block collection. Changing a parent clears its
 transitive dependents and invalidates reviewed results. Reset maps also clear
 fields depending on the values they change. Unknown parents and dependency cycles
 are rejected at configuration load. Query input changes start a fresh read;

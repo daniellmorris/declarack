@@ -44,7 +44,7 @@ def operation_guard(get_dashboard, accounts, principal):
     def guard(target_id, operation, inputs, *response):
         dashboard = get_dashboard()
         opens, transports = {}, {}
-        for feature in dashboard.features.values():
+        for feature in dashboard.views.values():
             for action in feature.get("actions", []):
                 terminal = action.get("terminal")
                 if terminal:

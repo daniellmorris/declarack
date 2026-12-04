@@ -38,7 +38,7 @@ DECLARACK_PASSWORD='choose-a-local-tutorial-password' \
 PORT=9081 .venv/bin/python -m backend.server
 ```
 
-The new fragment adds `staging` and reuses the existing `tutorial.apps` feature.
+The new fragment adds `staging` and reuses the existing `tutorial.apps` view.
 Its environment target list replaces the original one with `[training, staging]`.
 The [complete fragment](../examples/tutorial-api/dashboard.yaml) is ready to inspect.
 

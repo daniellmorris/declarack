@@ -23,7 +23,7 @@ class EnvironmentEditing(unittest.TestCase):
         self.config.mkdir()
         self.source = self.config / "00-base.yaml"
         self.source.write_text(
-            "targets:\n  host:\n    connection: docker_socket\n    socket: /tmp/docker.sock\n    features: [containers]\n"
+            "targets:\n  host:\n    connection: docker_socket\n    socket: /tmp/docker.sock\n    pages: [containers]\n"
         )
         self.settings = FolderSettings(self.config, True)
         self.dashboard = server.load_dashboard(self.config)

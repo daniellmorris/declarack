@@ -40,7 +40,7 @@ export default function ResourceSummary({
           <Card asChild key={card.label}>
             <a
               className="group grid gap-4 p-5 transition-colors hover:border-primary/45"
-              href={link(target.id, card.feature)}
+              href={link(target.id, card.view)}
             >
               <div className="flex items-center justify-between">
                 <span
@@ -56,9 +56,8 @@ export default function ResourceSummary({
                   <FeatureIcon
                     name={
                       card.icon ||
-                      target.features.find(
-                        (feature) => feature.id === card.feature,
-                      )?.icon
+                      target.views.find((feature) => feature.id === card.view)
+                        ?.icon
                     }
                   />
                 </span>
@@ -104,7 +103,7 @@ export function SummaryPanels({ panels, target, compact = false }) {
             >
               <div className="flex items-center justify-between gap-2">
                 <h2>{panel.title}</h2>
-                <a className="view-link" href={link(target.id, panel.feature)}>
+                <a className="view-link" href={link(target.id, panel.view)}>
                   View all{" "}
                   <ArrowUpRight className="size-4" aria-hidden="true" />
                 </a>
@@ -134,7 +133,7 @@ export function SummaryPanels({ panels, target, compact = false }) {
                             {index === 0 && row.id ? (
                               <a
                                 className="view-link"
-                                href={link(target.id, panel.feature, row.id)}
+                                href={link(target.id, panel.view, row.id)}
                               >
                                 <DisplayCell
                                   value={value}

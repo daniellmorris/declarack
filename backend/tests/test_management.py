@@ -58,7 +58,7 @@ class Management(unittest.TestCase):
         calls=[]
         def call(path,method='GET',body=None,**kwargs):calls.append((path,method,body));return {}
         registry=discover([Path('backend/adapters')],{'docker_request':call})
-        dashboard=Dashboard({'targets':{'host':{'connection':'docker_socket','socket':'/tmp/docker.sock','features':['containers','networks']}}},registry)
+        dashboard=Dashboard({'targets':{'host':{'connection':'docker_socket','socket':'/tmp/docker.sock','pages':['containers','networks']}}},registry)
         dashboard.run('host','containers.create',{'name':'demo','image':'app:v1','options':{'Image':'cannot-override','Env':['MODE=test'],'HostConfig':{'Memory':16777216}}})
         self.assertEqual(calls[-1][2]['Image'],'app:v1');self.assertEqual(calls[-1][2]['HostConfig']['Memory'],16777216)
         dashboard.run('host','networks.create',{'name':'demo','internal':False})
@@ -74,11 +74,11 @@ class Management(unittest.TestCase):
         def call(path,method='GET',body=None,**kwargs):
             calls.append((path,method,body))
             return {'Swarm':{'ControlAvailable':True}} if path=='/info' else {}
-        dashboard=Dashboard({'targets':{'swarm':{'connection':'docker_socket','socket':'/tmp/docker.sock','swarm':True,'features':['services','nodes','networks']}}},discover([Path('backend/adapters')],{'docker_request':call}))
+        dashboard=Dashboard({'targets':{'swarm':{'connection':'docker_socket','socket':'/tmp/docker.sock','swarm':True,'pages':['services','nodes','networks']}}},discover([Path('backend/adapters')],{'docker_request':call}))
         dashboard.run('swarm','networks.create',{'name':'overlay-demo','internal':False,'attachable':True,'options':{'Labels':{'purpose':'test'},'IPAM':{'Config':[{'Subnet':'10.223.0.0/24'}]}}})
         self.assertEqual(calls[-1][2]['Driver'],'overlay');self.assertTrue(calls[-1][2]['Attachable'])
         self.assertEqual(calls[-1][2]['IPAM']['Config'][0]['Subnet'],'10.223.0.0/24')
-        service=next(feature for feature in dashboard.public()['targets'][0]['features'] if feature['id']=='services')
+        service=next(feature for feature in dashboard.public()['targets'][0]['views'] if feature['id']=='services')
         self.assertTrue(service['workflow']['embedded'])
         self.assertIn('swarm.services.apply',dashboard.targets['swarm'][3])
 

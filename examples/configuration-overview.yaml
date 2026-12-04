@@ -4,12 +4,12 @@ targets:
     label: Engine A
     connection: docker_socket
     socket: /var/run/docker.sock
-    features: [containers]
+    pages: [containers]
   engine_b:
     label: Engine B
     connection: docker_socket
     socket: /run/engine-b/docker.sock
-    features: [containers]
+    pages: [containers]
 
 pages:
   workloads:

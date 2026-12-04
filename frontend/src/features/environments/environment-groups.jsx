@@ -100,7 +100,7 @@ export default function EnvironmentGroups({
                     <a
                       href={resourceLink(
                         id,
-                        target?.features[0]?.id,
+                        target?.pages?.[0]?.id,
                         undefined,
                         entry.id,
                       )}

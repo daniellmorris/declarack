@@ -1,0 +1,64 @@
+pages:
+  networks:
+    title: Networks
+    blocks:
+    - id: main
+      type: view
+      view: networks
+      target: $target
+    group: Swarm
+    group_by_provider:
+      docker_standalone: Engine
+      docker_swarm: Swarm
+    icon: network
+  containers:
+    title: Containers
+    blocks:
+    - id: main
+      type: view
+      view: containers
+      target: $target
+    group: Engine
+    group_by_provider:
+      docker_standalone: Engine
+      docker_swarm: Swarm
+    icon: box
+  images:
+    title: Images
+    blocks:
+    - id: main
+      type: view
+      view: images
+      target: $target
+    group: Engine
+    icon: layers
+  disk_usage:
+    title: Docker disk usage
+    blocks:
+    - id: main
+      type: view
+      view: disk_usage
+      target: $target
+    group: Engine
+    icon: gauge
+  volumes:
+    title: Volumes
+    blocks:
+    - id: main
+      type: view
+      view: volumes
+      target: $target
+    group: Swarm
+    group_by_provider:
+      docker_standalone: Engine
+      docker_swarm: Swarm
+    icon: drive
+  compose:
+    title: Compose projects
+    blocks:
+    - id: main
+      type: view
+      view: compose
+      target: $target
+    group: Workspace
+    icon: layers

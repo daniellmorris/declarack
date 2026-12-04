@@ -64,7 +64,7 @@ Use the same decision function for rendering hints and actual execution:
 
 | UI element | Required access |
 | --- | --- |
-| Target/navigation group | At least one accessible feature on that target |
+| Target/navigation group | At least one accessible view on that target |
 | Resource list | Its inventory operation |
 | Resource detail | Its inspect operation and any explicit detail dependencies |
 | Action | Its operation and applicable target/resource scope |
@@ -73,7 +73,7 @@ Use the same decision function for rendering hints and actual execution:
 | Settings section | Its installation permission |
 | Terminal | Open permission plus matching session ownership and transport access |
 
-A feature is a presentation bundle, not the security unit. A user might view
+A view is a presentation bundle, not the security unit. A user might view
 services but lack scale or delete, or view a summary but lack sensitive inspect.
 Role editing should explain required dependencies and offer maintained capability
 bundles instead of requiring administrators to discover every transport operation.

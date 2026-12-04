@@ -3,7 +3,7 @@ targets:
     label: Training API
     connection: http
     base_url: http://127.0.0.1:9010
-    features: [tutorial.apps]
+    pages: [tutorial.apps]
 environments:
   tutorial:
     label: Tutorial
@@ -41,7 +41,7 @@ operations:
     check_safe: true
     bindings:
       http: {executor: http.request, path: /health}
-features:
+views:
   tutorial.teams:
     title: Team lookup
     operation: tutorial.teams.list

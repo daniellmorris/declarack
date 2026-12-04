@@ -1,6 +1,6 @@
 ---
 name: configure-declarack
-description: Create, adapt, validate, or troubleshoot Declarack system configuration for targets, environments, custom features, dashboards, actions, checks, and credential references. Use for operator configuration rather than implementing framework or adapter code.
+description: Create, adapt, validate, or troubleshoot Declarack system configuration for targets, environments, custom views, dashboards, actions, checks, and credential references. Use for operator configuration rather than implementing framework or adapter code.
 ---
 
 # Configure Declarack
@@ -40,7 +40,7 @@ accessed, request the relevant configuration/schema instead of inventing fields.
 
 | Task | Reference in this repository |
 | --- | --- |
-| Schema, operation bindings, features, auth and storage | [docs/CONFIGURATION.md](https://github.com/daniellmorris/declarack/blob/main/docs/CONFIGURATION.md) |
+| Schema, operation bindings, views, auth and storage | [docs/CONFIGURATION.md](https://github.com/daniellmorris/declarack/blob/main/docs/CONFIGURATION.md) |
 | Folder merge, GUI editing, review, history and reload | [docs/CONFIG_FOLDERS.md](https://github.com/daniellmorris/declarack/blob/main/docs/CONFIG_FOLDERS.md) |
 | Ready-made fragments and prerequisites | [configurations/snippets](https://github.com/daniellmorris/declarack/tree/main/configurations/snippets) and its `catalog.json` |
 | Multi-target page layouts and JSONata context | [docs/CUSTOM_PAGES.md](https://github.com/daniellmorris/declarack/blob/main/docs/CUSTOM_PAGES.md) |
@@ -75,13 +75,13 @@ real deployment destinations. Stay within the user's requested setup scope.
 
 - **Deployment/bootstrap:** container mounts, Docker socket, environment variables,
   Docker secrets, selected config path and data-volume persistence.
-- **System YAML:** `targets`, `operations`, `features`, `environments`, `pages`,
+- **System YAML:** `targets`, `operations`, `views`, `environments`, `pages`,
   `checks`, `batches`, `integration_templates`, `roles` and optional installation `auth`.
   At least one target is required.
 - **Application source:** a managed application's Compose YAML and its saved
   stack/project source. This is different from Declarack's own system config.
 - **Runtime state:** saved application-source metadata, checks, operation history
-  and configuration revisions. Persist the selected database for those features (SQLite by default, or PostgreSQL).
+  and configuration revisions. Persist the selected database for those views (SQLite by default, or PostgreSQL).
 
 Prefer a configuration folder for editable installations. `DECLARACK_CONFIG`
 selects one file or a recursively merged folder. Every fragment needs its root
@@ -101,23 +101,23 @@ example catalog: it contains alternative configurations and incomplete fragments
 
 1. Choose the supported connection: `docker_socket` for Docker/Swarm, `ssh` for
    host operations, or `http` for an upstream API. Explicit Docker targets use
-   `swarm: true` or `false` to choose mode. Inspect built-in YAML for feature IDs
+   `swarm: true` or `false` to choose mode. Inspect built-in YAML for view IDs
    available on that provider. Docker standalone has no native Swarm configs/secrets.
-2. Reuse built-in features before defining custom ones. A custom feature names an
+2. Reuse built-in views before defining custom ones. A custom view names an
    inventory operation, JSONata rows/columns and optional details/forms/actions;
-   the target enables it in its `features` list. Custom IDs must not collide with
+   the target enables it in its `views` list. Custom IDs must not collide with
    built-ins. New execution mechanisms require adapter work, not invented YAML.
 3. An operation selects a registered executor in a provider binding, with declared
-   inputs and execution definitions. Feature/action bindings pass inputs to named
+   inputs and execution definitions. View/action bindings pass inputs to named
    operations. Use the installed schema for allowed request fields and validation.
-4. Environments group target IDs; they do not own the targets' feature definitions.
+4. Environments group target IDs; they do not own the targets' view definitions.
    Explicit grouping can leave check-only targets outside environment navigation.
    Settings and auth remain top-level. Navigation visibility is not authorization.
 5. A custom page defines an ordered `blocks` list (metric/table/chart/group), unique block
    IDs and shared `layout` settings. Groups nest blocks, default to one inner column,
    and accept inner `columns`/`gap` alongside outer `span`/`min_height`. Named sources
    refer to enabled read operations on specific targets. Page expressions receive `data.<source-name>` results;
-   feature expressions receive that feature's result/rows. Inspect actual response
+   view expressions receive that view's result/rows. Inspect actual response
    envelopes before mapping. Action-only operations cannot become page read sources.
 6. Place pages through `environments.<id>.pages`; set `environments.root.pages`
    explicitly to control home placement. `top_level` is no longer supported. On-demand/manual sources remain explicit
@@ -128,7 +128,7 @@ example catalog: it contains alternative configurations and incomplete fragments
 Use one ordered `blocks` list. Do not emit the removed custom-page `cards`,
 `panels`, `charts` or `wide` fields. Metrics use `type: metric`, `title` and `value`;
 charts use `type: chart` plus `chart: line|area|bar|stacked_bar|donut|gauge|progress|sparkline`.
-Feature-level environment summary cards and resource panels are separate schemas.
+View-level environment summary cards and resource panels are separate schemas.
 
 Page layout defaults to 12 desktop columns and normal spacing. Blocks default to
 full parent width. `layout.span` selects columns and `layout.min_height` sets a
@@ -168,7 +168,7 @@ Include all child data sources in the parent table's `sources` dependencies.
 Cached children need `title`, `rows`, `columns`; optional fields are `row_tone`,
 `row_id`, `limit` (1–100, default 10), `identity`, `expand_label`. They share related-table search, sorting, paging, formats and tones. They perform no new query.
 Do not emit `operation`, `inputs`, actions, resource links or nested `children` in
-this contract. API-backed feature related resources remain a different workflow.
+this contract. API-backed view related resources remain a different workflow.
 See the [expansion guide](https://github.com/daniellmorris/declarack/blob/main/docs/CUSTOM_PAGES.md#expandable-dashboard-table-rows).
 
 ### Numeric formats and tones
@@ -204,7 +204,7 @@ targets:
     label: Example API
     connection: http
     base_url: https://api.example.invalid
-    features:
+    pages:
     - example.items
 operations:
   example.items.list:
@@ -212,7 +212,7 @@ operations:
       http:
         executor: http.request
         path: /items
-features:
+views:
   example.items:
     title: Items
     group: Applications
@@ -332,7 +332,26 @@ HTTP targets optionally accept `max_response_mib` (integer 1–64, default 2).
 Set it on the target when a legitimate inventory exceeds the default response limit;
 for example, `max_response_mib: 16`. This bounds bytes read before JSON parsing.
 
-Set `exports: false` on a dashboard table block or resource feature to hide both
+Set `exports: false` on a dashboard table block or resource view to hide both
 CSV and JSON export buttons for that table. Omit it or set `exports: true` to
 show them (the default). This is a presentation setting, not an access-control
 restriction; users can still access data they are permitted to view.
+
+## Pages and reusable views
+
+The UI contract is `views` plus `pages`; do not produce the removed `features`
+key. Targets enable `pages`, not `views`. Reusable views keep inventory, selectors,
+details, workflow forms and action bindings. Adapters register view files and
+optional page-template files. A view supplies an implicit same-ID one-view page
+unless a page template overrides it. Bind template view blocks with `$target`;
+global pages bind concrete target IDs.
+
+Pages support `type: view` blocks (`view`, `target`, optional static `inputs`,
+`refresh`, title and placement) and `type: form` blocks (`target`, `workflow`,
+`refresh` and placement). After successful writes, refresh destinations can name
+page sources or view block IDs; those namespaces must not overlap. View actions
+also reload their own inventory. Sources are optional for view/form-only pages.
+Operation `read_only: true` enables a view-independent page read; optional JSONata
+`map` normalizes raw results before presentation. Do not put writes in read sources.
+See [the complete page/view guide](https://github.com/daniellmorris/declarack/blob/main/docs/PAGES_AND_VIEWS.md)
+for route, authorization, migration and data ownership rules.

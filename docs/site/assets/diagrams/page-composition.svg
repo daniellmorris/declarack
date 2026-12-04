@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 540" role="img" aria-labelledby="title desc">
+<title id="title">Pages compose reusable management views and independent forms</title><desc id="desc">An environment exposes pages. Pages bind views and forms to targets. Operations execute through adapters.</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8" fill="#94a3b8"/></marker></defs>
+<rect width="1120" height="540" rx="12" fill="#0f172a"/>
+<g font-family="system-ui, sans-serif" font-size="15" text-anchor="middle">
+<polyline points="335,92 405,92" fill="none" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="370" y="75" fill="#cbd5e1" font-size="13">exposes</text>
+<polyline points="705,92 775,92" fill="none" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="740" y="75" fill="#cbd5e1" font-size="13">binds</text>
+<polyline points="455,140 455,175 185,175 185,230" fill="none" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="310" y="163" fill="#cbd5e1" font-size="13">contains</text>
+<polyline points="555,140 555,230" fill="none" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="185,340 185,365 755,365 755,315 775,315" fill="none" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="520" y="390" fill="#cbd5e1" font-size="13">calls operations</text>
+<polyline points="705,285 775,285" fill="none" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="740" y="268" fill="#cbd5e1" font-size="13">calls</text>
+<polyline points="925,340 925,405" fill="none" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="970" y="377" fill="#cbd5e1" font-size="13">executes</text>
+<rect x="35" y="45" width="300" height="95" rx="8" fill="#1e293b" stroke="#5ee0b2"/>
+<text x="185.0" y="72" fill="#a7f3d0" font-weight="600">Environment</text>
+<text x="185.0" y="96" fill="#f1f5f9" font-size="13">Target groups and navigation</text>
+<text x="185.0" y="117" fill="#f1f5f9" font-size="13">Exposes pages</text>
+<rect x="405" y="45" width="300" height="95" rx="8" fill="#1e293b" stroke="#5ee0b2"/>
+<text x="555.0" y="72" fill="#a7f3d0" font-weight="600">Page</text>
+<text x="555.0" y="96" fill="#f1f5f9" font-size="13">Layout, routes and sources</text>
+<text x="555.0" y="117" fill="#f1f5f9" font-size="13">Explicit target bindings</text>
+<rect x="775" y="45" width="300" height="95" rx="8" fill="#1e293b" stroke="#5ee0b2"/>
+<text x="925.0" y="72" fill="#a7f3d0" font-weight="600">Target</text>
+<text x="925.0" y="96" fill="#f1f5f9" font-size="13">Connection settings</text>
+<text x="925.0" y="117" fill="#f1f5f9" font-size="13">Credential references</text>
+<rect x="35" y="230" width="300" height="110" rx="8" fill="#1e293b" stroke="#5ee0b2"/>
+<text x="185.0" y="257" fill="#a7f3d0" font-weight="600">Reusable view</text>
+<text x="185.0" y="281" fill="#f1f5f9" font-size="13">Inventory, details and forms</text>
+<text x="185.0" y="302" fill="#f1f5f9" font-size="13">Actions and selectors</text>
+<rect x="405" y="230" width="300" height="110" rx="8" fill="#1e293b" stroke="#5ee0b2"/>
+<text x="555.0" y="257" fill="#a7f3d0" font-weight="600">Standalone form / data block</text>
+<text x="555.0" y="281" fill="#f1f5f9" font-size="13">A page needs no reusable view</text>
+<text x="555.0" y="302" fill="#f1f5f9" font-size="13">Metrics, charts, tables, actions</text>
+<rect x="775" y="230" width="300" height="110" rx="8" fill="#1e293b" stroke="#5ee0b2"/>
+<text x="925.0" y="257" fill="#a7f3d0" font-weight="600">Operations</text>
+<text x="925.0" y="281" fill="#f1f5f9" font-size="13">Typed reads and writes</text>
+<text x="925.0" y="302" fill="#f1f5f9" font-size="13">Optional result normalization</text>
+<rect x="775" y="405" width="300" height="90" rx="8" fill="#1e293b" stroke="#5ee0b2"/>
+<text x="925.0" y="432" fill="#a7f3d0" font-weight="600">Adapters</text>
+<text x="925.0" y="456" fill="#f1f5f9" font-size="13">Docker, Swarm, SSH, HTTP</text>
+<text x="925.0" y="477" fill="#f1f5f9" font-size="13">Execution mechanisms</text>
+<text x="35" y="440" fill="#cbd5e1" font-size="13">After successful actions, refresh named page sources or view instances.</text>
+<text x="35" y="470" fill="#cbd5e1" font-size="13">Backend operation permissions remain authoritative on every call.</text>
+</g>
+</svg>

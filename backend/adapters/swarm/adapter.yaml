@@ -7,10 +7,12 @@ operations:
 - operations.yaml
 - workspace-operations.yaml
 - management-operations.yaml
-features:
-- features.yaml
-- workspace-features.yaml
+views:
+- views.yaml
+- workspace-views.yaml
 integration_templates:
 - integration-templates.yaml
 role_templates:
 - role-templates.yaml
+pages:
+- pages.yaml

@@ -27,8 +27,8 @@ def evaluate(query,data):
 def prepare(dashboard,target_id,feature_id,body):
     if target_id not in dashboard.targets:raise OperationError('Unknown target.',404)
     settings,_,_,allowed=dashboard.targets[target_id]
-    if feature_id not in settings.get('features',[]):raise OperationError('Unknown feature on this target.',404)
-    feature=dashboard.features[feature_id]
+    if feature_id not in settings.get('views',[]):raise OperationError('Unknown feature on this target.',404)
+    feature=dashboard.views[feature_id]
     actions=[item for item in feature.get('actions',[]) if item.get('bulk') and item['operation']==body.get('operation') and item['operation'] in allowed]
     if len(actions)!=1:raise OperationError('Choose a configured bulk action.')
     action=actions[0];keys=body.get('keys')
@@ -67,7 +67,7 @@ def prepare(dashboard,target_id,feature_id,body):
         if label is None or label=='':label=key
         if not isinstance(label,str):label=json.dumps(label,ensure_ascii=False)
         prepared.append({'key':key,'label':label[:300],'inputs':params})
-    snapshot={'target':target_id,'feature':feature_id,'operation':action['operation'],'items':prepared,'skipped':skipped,'inputs':source_inputs}
+    snapshot={'target':target_id,'view':feature_id,'operation':action['operation'],'items':prepared,'skipped':skipped,'inputs':source_inputs}
     digest=hashlib.sha256(json.dumps(snapshot,sort_keys=True,allow_nan=False).encode()).hexdigest()
     return {**snapshot,'digest':digest,'confirmation':action['confirmation'],'eligible':len(prepared),'selected':len(keys)}
 
@@ -93,5 +93,5 @@ def run(dashboard,store,target_id,feature_id,body):
         return Step('resource-'+str(index),item['label'],execute)
     return store.start(target=target_id,resource='bulk:'+target_id+':'+feature_id,
         steps=[step(index,item) for index,item in enumerate(preview['items'])],continue_on_error=True,execution_context=isolated_tunnels,
-        metadata={'operation':preview['operation'],'feature':feature_id,'selected':preview['selected'],'eligible':preview['eligible'],'skipped':preview['skipped']},
+        metadata={'operation':preview['operation'],'view':feature_id,'selected':preview['selected'],'eligible':preview['eligible'],'skipped':preview['skipped']},
         result=lambda ctx:{'selected':preview['selected'],'attempted':preview['eligible'],'passed':sum('resource-'+str(index) in ctx for index in range(len(preview['items']))),'skipped':preview['skipped']})

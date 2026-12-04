@@ -70,7 +70,7 @@ into a container deployment. Use a reachable container-network/host address ther
 <figcaption>Expected result: three applications, two running and one stopped. Search, Status, column sorting, exports and page size are above/below the rows. The screenshots follow the combined tutorial configuration, so later captures may also show Staging API in the workspace. Select the image to open it at full size.</figcaption>
 </figure>
 
-The checked-in file connects the target to an enabled feature:
+The checked-in file connects the target to an enabled view:
 
 ```yaml
 targets:
@@ -78,7 +78,7 @@ targets:
     label: Training API
     connection: http
     base_url: http://127.0.0.1:9010
-    features: [tutorial.apps]
+    pages: [tutorial.apps]
 ```
 
 A named operation supplies data. The provider binding says how to retrieve it:
@@ -90,7 +90,7 @@ operations:
       http: {executor: http.request, path: /apps}
 ```
 
-The feature extracts rows with JSONata and chooses their columns:
+The view extracts rows with JSONata and chooses their columns:
 
 ```yaml
 operation: tutorial.apps.list
@@ -134,7 +134,7 @@ needed: its restart counter should increase by one.
 </figure>
 
 The operation maps a validated `id` into an encoded path and sends a POST request.
-The feature's `row: {id: id}` supplies the selected record's identity. The installed
+The view's `row: {id: id}` supplies the selected record's identity. The installed
 example also enables `bulk: true`: select two rows and review the eligible resources
 before confirming. Results appear in the global Operations view.
 
@@ -173,7 +173,7 @@ Choose **Restart by team** above the table:
 </figure>
 
 The field definitions use `options_from`, with the second field depending on
-`team` and mapping `form.team` into a read-operation input. The lookup features
+`team` and mapping `form.team` into a read-operation input. The lookup views
 establish read roles but are not enabled in navigation. This shows how a form can
 query supporting resources without adding extra sidebar views.
 

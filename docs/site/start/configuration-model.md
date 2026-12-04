@@ -13,8 +13,8 @@ Compose files used to deploy your applications.
 | Layer | What you configure | Where it lives |
 | --- | --- | --- |
 | Deployment / bootstrap | Config source, database connection, mounts, process settings and mounted secrets | Compose or Swarm service specification and environment variables |
-| System configuration | Targets, environments, navigation, pages, features, operations, batches, checks and auth references | Active database revision containing logical YAML documents |
-| Adapter definitions | Connection types, executors and bundled features/operations | Trusted adapter folders loaded at startup |
+| System configuration | Targets, environments, navigation, pages, views, operations, batches, checks and auth references | Active database revision containing logical YAML documents |
+| Adapter definitions | Connection types, executors and bundled views/operations | Trusted adapter folders loaded at startup |
 | Application sources | Compose YAML, Git repository/ref and deployment inputs | External folders/repositories or adapter source records |
 | Runtime state | Check history, tracked runs, saved source metadata and configuration revisions | SQLite by default, or PostgreSQL |
 
@@ -26,9 +26,9 @@ See [deployment](../guides/deployment.md) and [storage](../docs/STORAGE.md).
 
 ## Definitions reference each other
 
-[![Root and other environments place pages and fleet tools; targets enable features, and operations use adapter executors. These are references, not inherited settings.](../assets/diagrams/configuration-references.svg)](../assets/diagrams/configuration-references.svg)
+[![Root and other environments place pages and fleet tools; targets enable pages, and operations use adapter executors. These are references, not inherited settings.](../assets/diagrams/configuration-references.svg)](../assets/diagrams/configuration-references.svg)
 
-- **Target:** where you connect, and which features that connection exposes.
+- **Target:** where you connect, and which page templates are enabled for that connection.
 - **Environment:** a group of existing targets with page, fleet-tool and navigation
   placement. A target can belong to several environments or none.
 - **Root:** the reserved environment named `root`, normally labelled Home. It owns
@@ -41,7 +41,7 @@ See [deployment](../guides/deployment.md) and [storage](../docs/STORAGE.md).
   `targets` list is omitted, eligible targets are inferred from environments that
   assign it. The UI limits selection to the current environment's targets and
   the batch's eligible list. Every inferred target must support the operation.
-- **Feature and operation:** a feature describes a resource view and its actions;
+- **View and operation:** a view describes a resource view and its actions;
   named operations describe requests or commands, with provider bindings that
   select adapter execution. JSONata maps returned data into the view.
 - **Check:** a scheduled connection test or safe read operation naming a target.
@@ -97,12 +97,12 @@ targets:
     label: Engine A
     connection: docker_socket
     socket: /var/run/docker.sock
-    features: [containers]
+    pages: [containers]
   engine_b:
     label: Engine B
     connection: docker_socket
     socket: /run/engine-b/docker.sock
-    features: [containers]
+    pages: [containers]
 
 pages:
   workloads:
@@ -203,7 +203,7 @@ for those transport prerequisites and execution limits.
 
 ![Review exposes generated YAML and the precise source-file change.](../assets/screenshots/environment-editor-review.jpg)
 
-The form does not create new dashboard layouts, feature schemas or operation
+The form does not create new dashboard layouts, view schemas or operation
 bindings. Define those through the appropriate YAML/deployment workflow, then
 select them in the environment editor. Existing environment IDs cannot be renamed
 there, and deleting definitions remains a YAML operation. Split-file environment
@@ -227,28 +227,28 @@ explain defaults, flags, exports and write-back recovery.
 ## Browsing an environment
 
 Select an environment to keep its targets and shared workflows together. Each
-member target has a collapsible sidebar group populated from its enabled feature
+member target has a collapsible sidebar group populated from its enabled view
 definitions. Opening a resource, detail, terminal or deployment workflow keeps the
-same environment selected. Breadcrumbs show environment, target and feature.
+same environment selected. Breadcrumbs show environment, target and view.
 Changing environments is explicit through the selector or Home.
 
 The environment overview collects each target’s configured summary cards and
 existing summary panels together. Panels show up to five rows, with **View all**
 opening the target’s full resource page inside the same environment. Requests are
-bounded and failures remain isolated by target/feature. Manual operations such as
+bounded and failures remain isolated by target/view. Manual operations such as
 host metrics are not automatically triggered. No cross-target mutation is implied
 by displaying resources together.
 
 Environment `batches` expose shared operations such as SSH fleet metrics or fleet
 commands. Their eligible targets are intersected with the environment membership;
 the execution page lets the operator choose a subset and reports each target’s
-result separately. These workflows remain alongside individual target features.
+result separately. These workflows remain alongside individual target views.
 `navigation` continues to control labels, grouping and ordering; target membership
 determines the collapsible resource groups. Installation settings remain at Home.
 
 Scoped resource URLs use
-`#/environments/<environment>/targets/<target>/<feature>` and retain this prefix for
-details and workflows. Direct `#/<target>/<feature>` bookmarks still work without
+`#/environments/<environment>/targets/<target>/<view>` and retain this prefix for
+details and workflows. Direct `#/<target>/<page>` links work without
 implicitly selecting an environment. An explicit scoped URL cannot open a target
 outside that environment. Environment membership controls presentation, not user
 permissions. Accounts can have multiple configured roles; operation permissions

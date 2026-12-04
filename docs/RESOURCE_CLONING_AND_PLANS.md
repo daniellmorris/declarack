@@ -65,7 +65,7 @@ fields:
 
 The selected value is already in `form` when `reset_map` runs. JSONata expressions
 also receive the usual workflow context. `changes_source` invalidates the preview.
-A feature can use `workflow_by_provider` to replace its workflow for a particular
+A view can use `workflow_by_provider` to replace its workflow for a particular
 provider. All variants are validated; only the selected variant's operations are
 exposed for that target. This keeps standalone replacement off Swarm task pages.
 
@@ -143,5 +143,5 @@ automatic retry, or crash recovery. Existing rename/network-connect/start action
 and the retained run metadata support explicit manual recovery after inspection.
 
 Implementation examples: `backend/adapters/docker/recreate-operations.yaml`,
-`backend/adapters/docker/features.yaml`, `backend/adapters/docker/recreate.py`,
+`backend/adapters/docker/views.yaml`, `backend/adapters/docker/recreate.py`,
 and `backend/operation_runs.py`.

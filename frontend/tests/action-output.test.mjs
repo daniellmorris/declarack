@@ -48,7 +48,7 @@ test("inline results remain beneath their matching row after reordering", () => 
   const html = renderToString(
     React.createElement(ResourceTable, {
       feature,
-      target: { id: "example", features: [feature] },
+      target: { id: "example", views: [feature] },
       visibleColumns: [{ ...feature.columns[0], index: 0 }],
       pagedRows: rows,
       filteredRows: rows,
@@ -107,7 +107,7 @@ test("row forms share the stable row anchor with inline inspection", () => {
   const feature = { id: "items", selection_key: "id", columns: [{ label: "Name", value: "name" }], actions: [] };
   const rows = ["b", "a", "c"].map(id => ({ entry: { id }, cells: ["Resource " + id], enabled: [] }));
   const html = renderToString(React.createElement(ResourceTable, {
-    feature, target: { id: "example", features: [feature] },
+    feature, target: { id: "example", views: [feature] },
     visibleColumns: [{ ...feature.columns[0], index: 0 }],
     pagedRows: rows, filteredRows: rows, actions: [], selected: [],
     sort: { column: null, direction: "asc" }, currentPage: 1, pageSize: 25,
@@ -121,7 +121,7 @@ test("main inventory tables apply configured tones and conditional detail links"
   const feature = { id: "items", details: { row_id: "id" }, columns: [{ label: "Replicas", value: "replicas" }], actions: [] };
   const rows = [{ entry: { id: "a" }, cells: ["1/2"], tones: ["destructive"], linkEnabled: [false], enabled: [] }];
   const html = renderToString(React.createElement(ResourceTable, {
-    feature, target: { id: "example", features: [feature] },
+    feature, target: { id: "example", views: [feature] },
     visibleColumns: [{ ...feature.columns[0], index: 0 }],
     pagedRows: rows, filteredRows: rows, actions: [], selected: [],
     sort: { column: null, direction: "asc" }, currentPage: 1, pageSize: 25,

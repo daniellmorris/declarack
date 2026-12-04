@@ -31,7 +31,7 @@ def default_configuration():
         )
     except ApiError:
         swarm = True
-    features = (
+    views = (
         [
             "overview",
             "services",
@@ -54,7 +54,7 @@ def default_configuration():
                 "connection": "docker_socket",
                 "socket": context.socket,
                 "swarm": swarm,
-                "features": features,
+                "pages": views,
                 "label": "Production Swarm" if context.demo else "Local Docker",
                 "agent_image": context.agent_image,
                 "host_metrics": context.host_metrics,

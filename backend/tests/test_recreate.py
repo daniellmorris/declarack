@@ -103,9 +103,9 @@ class Recreate(unittest.TestCase):
         with self.assertRaises(OperationError):build_review(self.docker.items[self.docker.id],request)
         self.assertFalse(any(method!='GET' for _,method,_ in self.docker.calls))
     def test_provider_workflow_keeps_swarm_capabilities_unchanged(self):
-        dashboard=Dashboard({'targets':{'local':{'connection':'docker_socket','socket':'/tmp/local','features':['containers']},'swarm':{'connection':'docker_socket','socket':'/tmp/swarm','swarm':True,'features':['containers']}}},discover([Path('backend/adapters')],{}))
+        dashboard=Dashboard({'targets':{'local':{'connection':'docker_socket','socket':'/tmp/local','pages':['containers']},'swarm':{'connection':'docker_socket','socket':'/tmp/swarm','swarm':True,'pages':['containers']}}},discover([Path('backend/adapters')],{}))
         targets=dashboard.public()['targets']
-        self.assertTrue(targets[0]['features'][0]['workflow']['embedded']);self.assertTrue(targets[1]['features'][0]['workflow']['create_only'])
+        self.assertTrue(targets[0]['views'][0]['workflow']['embedded']);self.assertTrue(targets[1]['views'][0]['workflow']['create_only'])
         self.assertIn('containers.recreate.apply',dashboard.targets['local'][3]);self.assertNotIn('containers.recreate.apply',dashboard.targets['swarm'][3])
     def test_volume_selinux_marker_does_not_reject_non_bind_mounts(self):
         self.docker.items[self.docker.id]['Mounts'][0]['Mode']='z'

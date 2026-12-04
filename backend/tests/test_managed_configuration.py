@@ -25,7 +25,7 @@ class ManagedConfiguration(unittest.TestCase):
         self.folder = self.root / "config"
         self.folder.mkdir()
         self.path = self.folder / "00-system.yaml"
-        self.original = "# Preserve this comment\ntargets:\n  host:\n    connection: docker_socket\n    socket: /tmp/docker.sock\n    features: [containers]\n"
+        self.original = "# Preserve this comment\ntargets:\n  host:\n    connection: docker_socket\n    socket: /tmp/docker.sock\n    pages: [containers]\n"
         self.path.write_text(self.original)
         self.dashboard = server.load_dashboard(self.folder)
         self.storage = Storage(self.root / "data")

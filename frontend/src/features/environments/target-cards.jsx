@@ -8,7 +8,7 @@ import { Badge, Button, Card, Input } from "../../components/ui/primitives";
 import {
   collectEnvironment,
   createLimiter,
-  summaryFeatures,
+  summaryViews,
 } from "../../lib/environment-summary.mjs";
 
 export function EnvironmentCard({
@@ -21,12 +21,12 @@ export function EnvironmentCard({
   limit,
 }) {
   const [sections, setSections] = useState({});
-  const features = summaryFeatures(target);
+  const views = summaryViews(target);
   useEffect(() => {
     const controller = new AbortController();
     setSections(
       Object.fromEntries(
-        features.map((feature) => [feature.id, { state: "loading" }]),
+        views.map((feature) => [feature.id, { state: "loading" }]),
       ),
     );
     collectEnvironment(target, {
@@ -40,15 +40,15 @@ export function EnvironmentCard({
     return () => controller.abort();
   }, [target, revision, api, limit, evaluate]);
   useReportLoads(
-    features.map((feature) =>
+    views.map((feature) =>
       loadRecord(
         { target: target.id, label: target.label, source: feature.title },
         sections[feature.id] || { state: "loading" },
       ),
     ),
   );
-  const noSummary = !features.length;
-  const enabled = new Set(target.features.map((feature) => feature.id));
+  const noSummary = !views.length;
+  const enabled = new Set(target.views.map((feature) => feature.id));
   return (
     <Card className="environment-card" aria-label={target.label}>
       <div className="flex items-start justify-between gap-3">
@@ -63,10 +63,10 @@ export function EnvironmentCard({
         </div>
       </div>
       <div className="environment-metrics">
-        {target.features.flatMap((feature) =>
+        {target.views.flatMap((feature) =>
           (sections[feature.id]?.cards || []).map((card, index) => {
-            const featureId = enabled.has(card.feature || feature.id)
-              ? card.feature || feature.id
+            const featureId = enabled.has(card.view || feature.id)
+              ? card.view || feature.id
               : feature.id;
             return (
               <a
@@ -93,7 +93,7 @@ export function EnvironmentCard({
           Open a target or shared workflow to collect on-demand data.
         </p>
       )}
-      {target.features.map((feature) => (
+      {target.views.map((feature) => (
         <SummaryPanels
           key={feature.id}
           panels={sections[feature.id]?.panels || []}
@@ -101,8 +101,8 @@ export function EnvironmentCard({
           compact
         />
       ))}
-      <div className="flex flex-wrap gap-1.5" aria-label="Target features">
-        {target.features.map((feature) => (
+      <div className="flex flex-wrap gap-1.5" aria-label="Target views">
+        {target.views.map((feature) => (
           <a
             className="environment-feature"
             key={feature.id}
@@ -115,7 +115,7 @@ export function EnvironmentCard({
       <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
         <div className="flex gap-2">
           <Button asChild variant="outline">
-            <a href={link(target.id, target.features[0]?.id)}>
+            <a href={link(target.id, target.pages?.[0]?.id)}>
               Open target
               <ArrowUpRight aria-hidden="true" />
             </a>

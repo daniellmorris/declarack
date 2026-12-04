@@ -28,7 +28,7 @@
     "id": "api-detail",
     "file": "docs/site/assets/screenshots/api-detail.jpg",
     "wait": "Catalog API",
-    "route": "#/environments/tutorial/targets/training/tutorial.apps/api"
+    "route": "#/environments/tutorial/targets/training/tutorial.apps/views/main/api"
   },
   {
     "id": "api-table",
@@ -241,5 +241,12 @@
     "file": "docs/site/assets/screenshots/roles.jpg",
     "wait": "Administrator",
     "route": "#/settings/~roles"
+  },
+  {
+    "id": "page-composition",
+    "file": "docs/site/assets/screenshots/page-composition.jpg",
+    "wait": "/nightly-backup",
+    "route": "#/environments/root/pages/management",
+    "surface": "demo"
   }
 ]

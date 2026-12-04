@@ -37,7 +37,7 @@ integration_templates:
             port: '{{port}}'
             remote_socket: '{{remote_socket}}'
             credential: '{{ssh_credential}}'
-          features:
+          pages:
           - overview
           - services
           - nodes

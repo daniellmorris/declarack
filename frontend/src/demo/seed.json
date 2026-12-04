@@ -6,7 +6,7 @@
         "socket": "/var/run/docker.sock",
         "swarm": true,
         "label": "Production Swarm A",
-        "features": [
+        "pages": [
           "overview",
           "services",
           "nodes",
@@ -25,7 +25,7 @@
         "socket": "/var/run/docker.sock",
         "swarm": true,
         "label": "Production Swarm B",
-        "features": [
+        "pages": [
           "overview",
           "services",
           "nodes",
@@ -44,7 +44,7 @@
         "socket": "/var/run/docker.sock",
         "swarm": false,
         "label": "Standalone Docker",
-        "features": [
+        "pages": [
           "containers",
           "networks",
           "volumes",
@@ -57,7 +57,7 @@
         "host": "demo.invalid",
         "credential": "demo_ssh",
         "label": "Example SSH host",
-        "features": [
+        "pages": [
           "host_metrics",
           "ssh_commands"
         ]
@@ -66,7 +66,7 @@
         "connection": "http",
         "base_url": "https://prometheus.example.invalid",
         "label": "Prometheus",
-        "features": [
+        "pages": [
           "prometheus.targets"
         ]
       },
@@ -74,7 +74,7 @@
         "connection": "http",
         "base_url": "https://grafana.example.invalid",
         "label": "Grafana",
-        "features": [
+        "pages": [
           "grafana.dashboards"
         ]
       }
@@ -83,7 +83,8 @@
       "root": {
         "label": "Demo playground",
         "pages": [
-          "fleet"
+          "fleet",
+          "management"
         ]
       },
       "production": {
@@ -262,6 +263,80 @@
             }
           }
         ]
+      },
+      "management": {
+        "title": "Management composition",
+        "description": "A reusable Containers view and a standalone form share an explicit target. Successful writes refresh the running-count source.",
+        "sources": {
+          "inventory": {
+            "target": "docker",
+            "operation": "containers.list"
+          }
+        },
+        "blocks": [
+          {
+            "id": "running",
+            "type": "metric",
+            "title": "Running containers",
+            "value": "$count(data.inventory[State=\"running\"])",
+            "tone": "success",
+            "layout": {
+              "span": 4
+            }
+          },
+          {
+            "id": "start",
+            "type": "form",
+            "title": "Start a container",
+            "target": "docker",
+            "refresh": [
+              "inventory",
+              "containers"
+            ],
+            "layout": {
+              "span": 8
+            },
+            "workflow": {
+              "fields": [
+                {
+                  "key": "id",
+                  "label": "Container",
+                  "type": "select",
+                  "required": true,
+                  "options_from": {
+                    "operation": "containers.list",
+                    "rows": "$",
+                    "value": "Id",
+                    "label": "$join(Names, \", \")"
+                  }
+                }
+              ],
+              "actions": [
+                {
+                  "label": "Start container",
+                  "operation": "containers.start",
+                  "bind": {
+                    "id": "form.id"
+                  },
+                  "validate": true,
+                  "success": "Container started."
+                }
+              ]
+            }
+          },
+          {
+            "id": "containers",
+            "type": "view",
+            "view": "containers",
+            "target": "docker",
+            "refresh": [
+              "inventory"
+            ],
+            "layout": {
+              "span": 12
+            }
+          }
+        ]
       }
     },
     "credentials": {
@@ -303,7 +378,7 @@
         }
       }
     },
-    "features": {
+    "views": {
       "prometheus.targets": {
         "title": "Scrape targets",
         "group": "Monitoring",
@@ -400,7 +475,7 @@
       }
     }
   },
-  "features": {
+  "views": {
     "networks": {
       "icon": "network",
       "title": "Networks",
@@ -481,7 +556,6 @@
           }
         ]
       },
-      "group": "Swarm",
       "actions": [
         {
           "label": "Remove network",
@@ -643,10 +717,6 @@
             "driver": "overlay"
           }
         }
-      },
-      "group_by_provider": {
-        "docker_standalone": "Engine",
-        "docker_swarm": "Swarm"
       },
       "filters": [
         {
@@ -1151,11 +1221,6 @@
           "hidden": true
         }
       ],
-      "group": "Engine",
-      "group_by_provider": {
-        "docker_standalone": "Engine",
-        "docker_swarm": "Swarm"
-      },
       "workflow": {
         "create_only": true,
         "create_label": "Create container",
@@ -1637,7 +1702,6 @@
           "sort_value": "Created"
         }
       ],
-      "group": "Engine",
       "actions": [
         {
           "label": "Remove image",
@@ -1793,8 +1857,7 @@
           "label": "Volumes",
           "value": "$count(Volumes)"
         }
-      ],
-      "group": "Engine"
+      ]
     },
     "volumes": {
       "icon": "drive",
@@ -1951,17 +2014,11 @@
           }
         ]
       },
-      "group": "Swarm",
-      "group_by_provider": {
-        "docker_standalone": "Engine",
-        "docker_swarm": "Swarm"
-      },
       "selection_key": "_selection_key"
     },
     "compose": {
       "icon": "layers",
       "title": "Compose projects",
-      "group": "Workspace",
       "operation": "compose.list",
       "environment": {
         "cards": [
@@ -2283,7 +2340,7 @@
               {
                 "label": "Name",
                 "value": "$join(Names, \", \")",
-                "feature": "containers",
+                "view": "containers",
                 "row_id": "Id"
               },
               {
@@ -2309,7 +2366,7 @@
               {
                 "label": "Name",
                 "value": "Name",
-                "feature": "networks",
+                "view": "networks",
                 "row_id": "Id"
               },
               {
@@ -2341,7 +2398,6 @@
     "ssh_commands": {
       "icon": "server",
       "title": "Commands",
-      "group": "Host",
       "operation": "ssh.info",
       "manual": true,
       "rows": "[$]",
@@ -2539,7 +2595,6 @@
           "help": "Restore the previous Docker service specification using its current version."
         }
       ],
-      "group": "Swarm",
       "children": {
         "expand_label": "Show containers",
         "identity": "Spec.Name",
@@ -2555,7 +2610,7 @@
           {
             "label": "Container",
             "value": "container_id ? $substring(container_id,0,12) : \"Not created\"",
-            "feature": "tasks",
+            "view": "tasks",
             "row_id": "task_id"
           },
           {
@@ -2582,7 +2637,7 @@
           {
             "label": "Terminal",
             "value": "state = \"running\" and $exists(container_id) ? \"Open terminal\" : \"Unavailable\"",
-            "feature": "tasks",
+            "view": "tasks",
             "row_id": "task_id",
             "route_prefix": "~terminal:",
             "link_when": "state = \"running\" and $exists(container_id)"
@@ -3032,7 +3087,6 @@
           }
         ]
       },
-      "group": "Swarm",
       "workflow": {
         "embedded": true,
         "defaults": {
@@ -3313,7 +3367,6 @@
           }
         ]
       },
-      "group": "Swarm",
       "actions": [
         {
           "label": "Inspect JSON",
@@ -3505,8 +3558,7 @@
           "label": "All nodes"
         }
       },
-      "manual": true,
-      "group": "Swarm"
+      "manual": true
     },
     "overview": {
       "icon": "dashboard",
@@ -3517,23 +3569,23 @@
           {
             "label": "Services",
             "value": "services",
-            "feature": "services"
+            "view": "services"
           },
           {
             "label": "Nodes ready",
             "value": "ready",
-            "feature": "nodes",
+            "view": "nodes",
             "caption": "$string(nodes) & \" total nodes\""
           },
           {
             "label": "Stacks",
             "value": "stacks",
-            "feature": "stacks"
+            "view": "stacks"
           },
           {
             "label": "Below desired replicas",
             "value": "behind",
-            "feature": "services",
+            "view": "services",
             "tone": "behind > 0 ? \"destructive\" : null"
           }
         ]
@@ -3542,34 +3594,34 @@
         {
           "label": "Services",
           "value": "services",
-          "feature": "services",
+          "view": "services",
           "caption": "$string(behind) & \" below desired replicas\"",
           "tone": "mint"
         },
         {
           "label": "Nodes",
           "value": "nodes",
-          "feature": "nodes",
+          "view": "nodes",
           "caption": "$string(ready) & \" ready\"",
           "tone": "blue"
         },
         {
           "label": "Stacks",
           "value": "stacks",
-          "feature": "stacks",
+          "view": "stacks",
           "tone": "purple"
         },
         {
           "label": "Running tasks",
           "value": "running",
-          "feature": "tasks",
+          "view": "tasks",
           "tone": "amber"
         }
       ],
       "panels": [
         {
           "title": "Services",
-          "feature": "services",
+          "view": "services",
           "rows": "workloads",
           "row_id": "id",
           "columns": [
@@ -3586,7 +3638,7 @@
         },
         {
           "title": "Nodes",
-          "feature": "nodes",
+          "view": "nodes",
           "rows": "members",
           "row_id": "id",
           "columns": [
@@ -3610,7 +3662,7 @@
         },
         {
           "title": "Recent tasks",
-          "feature": "tasks",
+          "view": "tasks",
           "rows": "recent_tasks",
           "row_id": "id",
           "wide": true,
@@ -3638,8 +3690,7 @@
             }
           ]
         }
-      ],
-      "group": "Workspace"
+      ]
     },
     "stacks": {
       "icon": "box",
@@ -4025,7 +4076,6 @@
           }
         ]
       },
-      "group": "Swarm",
       "related": {
         "title": "Stack resources",
         "operation": "stacks.resources",
@@ -4042,7 +4092,7 @@
               {
                 "label": "Service",
                 "value": "Spec.Name",
-                "feature": "services",
+                "view": "services",
                 "row_id": "ID"
               },
               {
@@ -4070,7 +4120,7 @@
                 {
                   "label": "Container",
                   "value": "container_id ? $substring(container_id,0,12) : \"Not created\"",
-                  "feature": "tasks",
+                  "view": "tasks",
                   "row_id": "task_id"
                 },
                 {
@@ -4097,7 +4147,7 @@
                 {
                   "label": "Terminal",
                   "value": "state = \"running\" and $exists(container_id) ? \"Open terminal\" : \"Unavailable\"",
-                  "feature": "tasks",
+                  "view": "tasks",
                   "row_id": "task_id",
                   "route_prefix": "~terminal:",
                   "link_when": "state = \"running\" and $exists(container_id)"
@@ -4114,7 +4164,7 @@
               {
                 "label": "Container",
                 "value": "container_id ? $substring(container_id,0,12) : \"Not created\"",
-                "feature": "tasks",
+                "view": "tasks",
                 "row_id": "task_id"
               },
               {
@@ -4141,7 +4191,7 @@
               {
                 "label": "Terminal",
                 "value": "state = \"running\" and $exists(container_id) ? \"Open terminal\" : \"Unavailable\"",
-                "feature": "tasks",
+                "view": "tasks",
                 "row_id": "task_id",
                 "route_prefix": "~terminal:",
                 "link_when": "state = \"running\" and $exists(container_id)"
@@ -4157,7 +4207,7 @@
               {
                 "label": "Name",
                 "value": "name",
-                "feature": "networks",
+                "view": "networks",
                 "row_id": "id"
               },
               {
@@ -4175,7 +4225,7 @@
               {
                 "label": "Name",
                 "value": "name",
-                "feature": "configs",
+                "view": "configs",
                 "row_id": "id"
               },
               {
@@ -4193,7 +4243,7 @@
               {
                 "label": "Name",
                 "value": "name",
-                "feature": "secrets",
+                "view": "secrets",
                 "row_id": "id"
               },
               {
@@ -4325,7 +4375,6 @@
           }
         ]
       },
-      "group": "Swarm",
       "actions": [
         {
           "label": "Inspect JSON",
@@ -4451,7 +4500,6 @@
           }
         ]
       },
-      "group": "Swarm",
       "actions": [
         {
           "label": "Inspect JSON",
@@ -4491,6 +4539,226 @@
         {
           "label": "Credential",
           "value": "label"
+        }
+      ]
+    }
+  },
+  "pages": {
+    "networks": {
+      "title": "Networks",
+      "blocks": [
+        {
+          "id": "main",
+          "type": "view",
+          "view": "networks",
+          "target": "$target"
+        }
+      ],
+      "group": "Swarm",
+      "group_by_provider": {
+        "docker_standalone": "Engine",
+        "docker_swarm": "Swarm"
+      },
+      "icon": "network"
+    },
+    "containers": {
+      "title": "Containers",
+      "blocks": [
+        {
+          "id": "main",
+          "type": "view",
+          "view": "containers",
+          "target": "$target"
+        }
+      ],
+      "group": "Engine",
+      "group_by_provider": {
+        "docker_standalone": "Engine",
+        "docker_swarm": "Swarm"
+      },
+      "icon": "box"
+    },
+    "images": {
+      "title": "Images",
+      "blocks": [
+        {
+          "id": "main",
+          "type": "view",
+          "view": "images",
+          "target": "$target"
+        }
+      ],
+      "group": "Engine",
+      "icon": "layers"
+    },
+    "disk_usage": {
+      "title": "Docker disk usage",
+      "blocks": [
+        {
+          "id": "main",
+          "type": "view",
+          "view": "disk_usage",
+          "target": "$target"
+        }
+      ],
+      "group": "Engine",
+      "icon": "gauge"
+    },
+    "volumes": {
+      "title": "Volumes",
+      "blocks": [
+        {
+          "id": "main",
+          "type": "view",
+          "view": "volumes",
+          "target": "$target"
+        }
+      ],
+      "group": "Swarm",
+      "group_by_provider": {
+        "docker_standalone": "Engine",
+        "docker_swarm": "Swarm"
+      },
+      "icon": "drive"
+    },
+    "compose": {
+      "title": "Compose projects",
+      "blocks": [
+        {
+          "id": "main",
+          "type": "view",
+          "view": "compose",
+          "target": "$target"
+        }
+      ],
+      "group": "Workspace",
+      "icon": "layers"
+    },
+    "ssh_commands": {
+      "title": "Commands",
+      "blocks": [
+        {
+          "id": "main",
+          "type": "view",
+          "view": "ssh_commands",
+          "target": "$target"
+        }
+      ],
+      "group": "Host",
+      "icon": "server"
+    },
+    "services": {
+      "title": "Services",
+      "blocks": [
+        {
+          "id": "main",
+          "type": "view",
+          "view": "services",
+          "target": "$target"
+        }
+      ],
+      "group": "Swarm",
+      "icon": "layers"
+    },
+    "nodes": {
+      "title": "Nodes",
+      "blocks": [
+        {
+          "id": "main",
+          "type": "view",
+          "view": "nodes",
+          "target": "$target"
+        }
+      ],
+      "group": "Swarm",
+      "icon": "server"
+    },
+    "tasks": {
+      "title": "Tasks",
+      "blocks": [
+        {
+          "id": "main",
+          "type": "view",
+          "view": "tasks",
+          "target": "$target"
+        }
+      ],
+      "group": "Swarm",
+      "icon": "checklist"
+    },
+    "host_metrics": {
+      "title": "Host metrics",
+      "blocks": [
+        {
+          "id": "main",
+          "type": "view",
+          "view": "host_metrics",
+          "target": "$target"
+        }
+      ],
+      "group": "Swarm",
+      "icon": "activity"
+    },
+    "overview": {
+      "title": "Cluster overview",
+      "blocks": [
+        {
+          "id": "main",
+          "type": "view",
+          "view": "overview",
+          "target": "$target"
+        }
+      ],
+      "group": "Workspace",
+      "icon": "dashboard"
+    },
+    "stacks": {
+      "title": "Stacks",
+      "blocks": [
+        {
+          "id": "main",
+          "type": "view",
+          "view": "stacks",
+          "target": "$target"
+        }
+      ],
+      "group": "Swarm",
+      "icon": "box"
+    },
+    "configs": {
+      "title": "Configs",
+      "blocks": [
+        {
+          "id": "main",
+          "type": "view",
+          "view": "configs",
+          "target": "$target"
+        }
+      ],
+      "group": "Swarm",
+      "icon": "file"
+    },
+    "secrets": {
+      "title": "Secrets",
+      "blocks": [
+        {
+          "id": "main",
+          "type": "view",
+          "view": "secrets",
+          "target": "$target"
+        }
+      ],
+      "group": "Swarm",
+      "icon": "key"
+    },
+    "swarm.git_credentials": {
+      "title": "Git credential lookup",
+      "blocks": [
+        {
+          "id": "main",
+          "type": "view",
+          "view": "swarm.git_credentials",
+          "target": "$target"
         }
       ]
     }

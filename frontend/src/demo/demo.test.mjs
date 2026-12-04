@@ -189,15 +189,15 @@ test("multi-target pages satisfy the existing JSONata renderer contract", async 
 
 test("document merge uses filename order and later lists replace earlier ones", () => {
   const merged = configuration([
-    { path: "20.yaml", yaml: "targets: {docker: {features: [images]}}" },
+    { path: "20.yaml", yaml: "targets: {docker: {views: [images]}}" },
     {
       path: "10.yaml",
-      yaml: "targets: {docker: {label: Example, features: [containers]}}",
+      yaml: "targets: {docker: {label: Example, views: [containers]}}",
     },
   ]);
   assert.deepEqual(merged.targets.docker, {
     label: "Example",
-    features: ["images"],
+    views: ["images"],
   });
 });
 
@@ -206,7 +206,7 @@ test("every shipped demo inventory maps rows through the real table renderer", a
   const { mapTableRows } = await import("../lib/table-rows.mjs");
   const { default: jsonata } = await import("jsonata");
   for (const target of publicConfig(state.active).targets) {
-    for (const feature of target.features) {
+    for (const feature of target.views) {
       const input = Object.hasOwn(feature.inputs, "node_id")
         ? { node_id: "all" }
         : {};
@@ -322,6 +322,29 @@ test("demo rejects invalid response limits and export visibility settings", () =
     assert.throws(() => publicConfig(state.active), /max_response_mib/);
   }
   const state = initialState();
-  state.active.features["grafana.dashboards"].exports = "false";
+  state.active.views["grafana.dashboards"].exports = "false";
   assert.throws(() => publicConfig(state.active), /exports must be boolean/);
+});
+
+test("management composition exposes typed forms and refreshes scoped destinations", async () => {
+  const state = initialState();
+  const publicValue = publicConfig(state.active);
+  const page = publicValue.pages.find((page) => page.id === "management");
+  const form = page.blocks.find((block) => block.type === "form");
+  assert.equal(form.target, "docker");
+  assert.equal(form.workflow.actions[0].inputs.id.type, "string");
+  assert.deepEqual(form.refresh, ["inventory", "containers"]);
+  const untouched = structuredClone(state.resources.swarm_a);
+  const before = await run(state, "docker", "containers.list");
+  const stopped = before.find((container) => container.State === "exited");
+  const count = before.filter(
+    (container) => container.State === "running",
+  ).length;
+  await run(state, "docker", "containers.start", { id: stopped.Id });
+  const after = await run(state, "docker", "containers.list");
+  assert.equal(
+    after.filter((container) => container.State === "running").length,
+    count + 1,
+  );
+  assert.deepEqual(state.resources.swarm_a, untouched);
 });

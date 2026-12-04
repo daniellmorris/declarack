@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 610" role="img" aria-labelledby="title desc">
-<title id="title">Definitions and references, not inherited settings</title><desc id="desc">Root and other environments place dashboards and fleet tools and group targets. Targets enable features. Dashboards query targets. Operations execute through adapters.</desc>
+<title id="title">Definitions and references, not inherited settings</title><desc id="desc">Root and other environments place dashboards and fleet tools and group targets. Targets enable views. Dashboards query targets. Operations execute through adapters.</desc>
 <defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8" fill="#94a3b8"/></marker></defs>
 <rect width="960" height="610" rx="12" fill="#0f172a"/>
 <g font-family="system-ui, sans-serif" font-size="15" text-anchor="middle">
@@ -38,12 +38,12 @@
 <text x="480.0" y="246" fill="#f1f5f9" font-size="13">Run across assigned environment targets</text>
 <rect x="665" y="195" width="270" height="85" rx="8" fill="#1e293b" stroke="#5ee0b2"/>
 <text x="800.0" y="222" fill="#a7f3d0" font-weight="600">Target definitions</text>
-<text x="800.0" y="246" fill="#f1f5f9" font-size="13">Connection + enabled features</text>
+<text x="800.0" y="246" fill="#f1f5f9" font-size="13">Connection + enabled views</text>
 <rect x="25" y="375" width="270" height="85" rx="8" fill="#1e293b" stroke="#5ee0b2"/>
 <text x="160.0" y="402" fill="#a7f3d0" font-weight="600">Installation tools</text>
 <text x="160.0" y="426" fill="#f1f5f9" font-size="13">Settings, Targets, Checks, Operations</text>
 <rect x="345" y="375" width="270" height="85" rx="8" fill="#1e293b" stroke="#5ee0b2"/>
-<text x="480.0" y="402" fill="#a7f3d0" font-weight="600">Features and operations</text>
+<text x="480.0" y="402" fill="#a7f3d0" font-weight="600">Views and operations</text>
 <text x="480.0" y="426" fill="#f1f5f9" font-size="13">Views invoke typed operations</text>
 <rect x="665" y="375" width="270" height="85" rx="8" fill="#1e293b" stroke="#5ee0b2"/>
 <text x="800.0" y="402" fill="#a7f3d0" font-weight="600">Adapter executors</text>

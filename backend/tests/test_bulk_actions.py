@@ -19,7 +19,7 @@ class BulkActions(unittest.TestCase):
             if inputs['id']=='b':raise OperationError('Resource is in use.',409)
             return {'changed':inputs['id']}
         feature={'operation':'list','rows':'$','selection_key':'id','actions':[{'label':'Change','operation':'change','row':{'id':'id'},'bulk':True,'confirmation':'Change selected resources?','enabled_when':'state="ready"'}]}
-        self.dashboard=SimpleNamespace(targets={'test':({'features':['items']},None,None,{'list':{'inputs':{}},'change':{'inputs':{'id':{'type':'string'}}}})},features={'items':feature},run=execute)
+        self.dashboard=SimpleNamespace(targets={'test':({'views':['items']},None,None,{'list':{'inputs':{}},'change':{'inputs':{'id':{'type':'string'}}}})},views={'items':feature},run=execute)
         self.body={'operation':'change','keys':['a','b','c','missing','run_id']}
         self.directory=TemporaryDirectory();self.addCleanup(self.directory.cleanup);self.store=RunStore(self.directory.name)
     def test_preview_reads_fresh_inventory_and_skips_ineligible_or_missing(self):
@@ -44,13 +44,13 @@ class BulkActions(unittest.TestCase):
         self.items.append(self.items[0])
         with self.assertRaises(OperationError):prepare(self.dashboard,'test','items',self.body)
     def test_table_schema_validates_expressions_refresh_choices_and_confirmation(self):
-        feature_settings(self.dashboard.features['items'],'items')
+        feature_settings(self.dashboard.views['items'],'items')
         for definition in [{'refresh_interval':1},{'refresh_interval':True},{'filters':[{'key':'state','label':'State','value':'$','choices':{1:'one'}}]},{'filters':[{'key':'state','label':'State','value':'[[','choices':{'ready':'Ready'}}]}]:
             with self.assertRaises(ConfigError):table_settings(definition,'table')
-        feature=deepcopy(self.dashboard.features['items']);feature['actions'][0].pop('confirmation')
+        feature=deepcopy(self.dashboard.views['items']);feature['actions'][0].pop('confirmation')
         with self.assertRaises(ConfigError):feature_settings(feature,'items')
     def test_provider_specific_row_inputs_ignore_unavailable_fields(self):
-        self.dashboard.features['items']['actions'][0]['row']['node_id']='node'
+        self.dashboard.views['items']['actions'][0]['row']['node_id']='node'
         preview=prepare(self.dashboard,'test','items',self.body)
         self.assertEqual(preview['eligible'],3)
         self.assertEqual(preview['items'][0]['inputs'],{'id':'a'})
@@ -74,7 +74,7 @@ class BulkActions(unittest.TestCase):
         self.assertEqual(preview['skipped'][0]['reason'],'Invalid input id.')
 
     def test_preview_excludes_rows_where_action_is_not_visible(self):
-        self.dashboard.features['items']['actions'][0]['visible_when']='id="a"'
+        self.dashboard.views['items']['actions'][0]['visible_when']='id="a"'
         result=prepare(self.dashboard,'test','items',self.body)
         self.assertEqual(result['eligible'],1)
         self.assertEqual(result['items'][0]['key'],'a')

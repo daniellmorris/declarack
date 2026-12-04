@@ -3,7 +3,7 @@ targets:
     label: Example Linux host
     connection: ssh
     host: host.example.com
-    features:
+    pages:
     - host_metrics
     - ssh_commands
     credential: ssh_example_ssh

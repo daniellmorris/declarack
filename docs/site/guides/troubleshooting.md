@@ -34,7 +34,7 @@ docker compose -f examples/multi-environment/compose.yaml logs --tail=100 declar
 ```
 
 Use **Settings → Test all connections** to probe configured targets, or the wizard's
-**Test connection** for one draft. A transport probe is not a test of every feature.
+**Test connection** for one draft. A transport probe is not a test of every view.
 Do not retry destructive operations simply because a response timed out: a remote
 write may have completed. Re-read inventory first.
 

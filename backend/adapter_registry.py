@@ -29,7 +29,8 @@ class Registry:
         self.connectors = {}
         self.executors = {}
         self.operations = {}
-        self.features = {}
+        self.views = {}
+        self.pages = {}
         self.integration_templates = {}
         self.role_templates = {}
 
@@ -55,6 +56,8 @@ def discover(roots, services):
             continue
         for path in sorted(root.glob("*/adapter.yaml")):
             manifest = load_yaml(path)
+            if 'features' in manifest:
+                raise ConfigError(f'{path}: register views and pages, not features.')
             adapter_id = named(manifest.get("id"), str(path))
             if (
                 type(manifest.get("api_version")) is not int
@@ -98,7 +101,8 @@ def discover(roots, services):
             raise ConfigError(f"{adapter_id}: {exc}") from exc
         for kind in (
             "operations",
-            "features",
+            "views",
+            "pages",
             "integration_templates",
             "role_templates",
         ):
