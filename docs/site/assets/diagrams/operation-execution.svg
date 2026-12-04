@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 850" role="img" aria-labelledby="title desc">
+<title id="title">From a configured action to a refreshed page</title><desc id="desc">A page view or form calls a named operation on a target. The backend checks permission and inputs, then executes the compatible adapter binding using that target connection and credential references. Results return to the interface; successful writes refresh configured destinations. Reads and scheduled checks share the same operation boundary.</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8" fill="#94a3b8"/></marker></defs>
+<rect width="900" height="850" rx="12" fill="#0f172a"/>
+<g font-family="system-ui, sans-serif" font-size="15" text-anchor="middle">
+<polyline points="450,120 450,175" fill="none" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="500" y="151" fill="#cbd5e1" font-size="13">request</text>
+<polyline points="450,265 450,320" fill="none" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="510" y="296" fill="#cbd5e1" font-size="13">authorized</text>
+<polyline points="450,410 450,465" fill="none" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="500" y="441" fill="#cbd5e1" font-size="13">execute</text>
+<polyline points="450,555 450,610" fill="none" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="500" y="586" fill="#cbd5e1" font-size="13">result</text>
+<rect x="90" y="30" width="720" height="90" rx="8" fill="#1e293b" stroke="#5ee0b2"/>
+<text x="450.0" y="57" fill="#a7f3d0" font-weight="600">1. Page view or standalone form</text>
+<text x="450.0" y="81" fill="#f1f5f9" font-size="13">Calls an operation ID + explicit target ID + inputs</text>
+<rect x="90" y="175" width="720" height="90" rx="8" fill="#1e293b" stroke="#5ee0b2"/>
+<text x="450.0" y="202" fill="#a7f3d0" font-weight="600">2. Backend permission and input checks</text>
+<text x="450.0" y="226" fill="#f1f5f9" font-size="13">User role grants, enabled target capabilities and typed inputs</text>
+<rect x="90" y="320" width="720" height="90" rx="8" fill="#1e293b" stroke="#5ee0b2"/>
+<text x="450.0" y="347" fill="#a7f3d0" font-weight="600">3. Operation binding → adapter executor</text>
+<text x="450.0" y="371" fill="#f1f5f9" font-size="13">Compatible provider binding defines the request, command or workflow</text>
+<rect x="90" y="465" width="720" height="90" rx="8" fill="#1e293b" stroke="#5ee0b2"/>
+<text x="450.0" y="492" fill="#a7f3d0" font-weight="600">4. Target connection → upstream system</text>
+<text x="450.0" y="516" fill="#f1f5f9" font-size="13">Resolve credential references; connect via socket, SSH or HTTP</text>
+<rect x="90" y="610" width="720" height="110" rx="8" fill="#1e293b" stroke="#5ee0b2"/>
+<text x="450.0" y="637" fill="#a7f3d0" font-weight="600">5. Result → page</text>
+<text x="450.0" y="661" fill="#f1f5f9" font-size="13">Optional operation map normalizes data; UI expressions render it</text>
+<text x="450.0" y="682" fill="#f1f5f9" font-size="13">Successful writes refresh own inventory and named sources / view instances</text>
+<text x="450" y="770" fill="#cbd5e1" font-size="13">Page placement and hidden buttons do not replace backend authorization.</text>
+<text x="450" y="800" fill="#cbd5e1" font-size="13">Checks and batches reuse operations; Swarm node-local work uses jobs, never worker SSH.</text>
+</g>
+</svg>

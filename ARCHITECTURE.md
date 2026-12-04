@@ -65,7 +65,7 @@ An adapter can also bundle operation, view and page definitions. Its manifest li
 
 To add an adapter, put its directory under one of the discovery roots, make its dependencies available in the image if it has any, reference its registered connection or execution method in config, and restart the dashboard. The core and generic UI renderer require no changes. View definitions can use the shared UI components. A bespoke React page still needs a frontend build.
 
-Adapter Python runs inside the dashboard process with its credentials and connection permissions. Treat an adapter directory like application code and restrict who can modify it. The Settings UI edits supported target settings. Top-level operation, view, authentication, and legacy-workspace changes happen through deployment; see the configuration guide for the exact restriction. Adapter installation also happens through deployment.
+Adapter Python runs inside the dashboard process with its credentials and connection permissions. Treat an adapter directory like application code and restrict who can modify it. The Settings UI edits supported target settings. Top-level operation, view, and authentication changes in the single-document editor are managed through deployment; see the configuration guide for the exact restriction. Adapter installation also happens through deployment.
 
 The initial implementation includes Docker socket, Swarm node jobs, SSH, and HTTP adapters. Stack, config, and secret views use the same renderer as other views. Target IDs scope saved resource metadata; no target aliases or default-scope compatibility mapping are supported. See [README.md](README.md) for deployment switches.
 

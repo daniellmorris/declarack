@@ -34,6 +34,17 @@ uses “system configuration” to describe their scope; it does not rename thos
 
 ## The configuration layers
 
+The main relationships are references between named definitions, rather than a
+hierarchy of inherited settings. Open any diagram for a full-size view.
+
+[![System configuration relationships: environments expose pages and group targets; pages bind views, forms and sources to targets; operations execute through adapters. Credentials, roles, checks and batches reference those definitions.](site/assets/diagrams/configuration-references.svg)](site/assets/diagrams/configuration-references.svg)
+
+**Read this from the page outward:** targets enable page templates, while a page
+binds each view instance, form or read source to a target. Reusable views describe
+UI; operations describe calls and reusable data normalization. Credentials provide
+connection authentication, and roles grant operation permissions. Environments
+organize navigation without owning those definitions or granting access.
+
 | Layer | Examples | Where it lives |
 | --- | --- | --- |
 | Deployment/bootstrap | Port mapping, socket/host mounts, config source, process environment, Docker secrets | Docker Compose, Swarm service spec, environment variables |
@@ -107,6 +118,12 @@ default to off. GUI editing defaults to enabled; disable it with
 `DECLARACK_CONFIG_EDIT=0`. See [configuration authority and recovery](STORAGE.md#active-system-configuration)
 for exact flag combinations, publication providers and write-back recovery.
 
+[![Edit a draft, validate and review it, save an immutable database revision, then explicitly activate it. Saving alone does not change the running configuration.](site/assets/diagrams/configuration-editing.svg)](site/assets/diagrams/configuration-editing.svg)
+
+The diagram follows GUI editing. Importing changed source files is an explicit
+workflow; it does not make files a second active configuration store. Restoring
+history loads a draft that must be reviewed and saved before activation.
+
 ## Loading and validating configuration
 
 Without `DECLARACK_CONFIG`, Declarack generates a single local Docker target. It
@@ -137,8 +154,7 @@ docker compose -f compose.yaml -f compose.config.yaml up -d --build
 The base Compose deployment supplies its existing socket and data mounts. Change
 the example API addresses before using those environments. Settings load at startup. Local files and folders can also be explicitly reloaded
 from top-level Settings after external edits. Reload validates before swapping the
-running model; invalid changes retain the previous model. Authentication and
-legacy-workspace changes still need restart. There is no automatic file/Git watcher.
+running model; invalid changes retain the previous model. Authentication changes still need restart. There is no automatic file/Git watcher.
 See the [folder merge/reload guide](CONFIG_FOLDERS.md) for exact rules and limits.
 
 For a local schema check from the repository, with backend dependencies installed:
@@ -410,6 +426,17 @@ and page expressions then handle presentation. `read_only: true` is a trusted
 configuration declaration permitting use as a page read source; it is not inferred
 from the HTTP method. Put writes in actions, not automatic sources.
 
+### How a configured call executes
+
+[![An explicit operation and target pass backend permission and input checks, select an adapter binding, reach the upstream system with credential references, and return results to the page.](site/assets/diagrams/operation-execution.svg)](site/assets/diagrams/operation-execution.svg)
+
+The page/view/form chooses the operation, target and input values; the backend
+resolves and authorizes the call. An operation's optional `map` normalizes the
+response before the UI applies its display expressions. A successful write can
+refresh configured page sources and view instances; a data read does not imply a
+write or continuous reconciliation. Checks and batches use the same operation
+mechanisms without needing a visible resource page.
+
 ### Dispatch API
 
 The UI calls `POST /api/v1/targets/TARGET/operations/OPERATION/run` with the input
@@ -633,6 +660,8 @@ a node selection and may launch jobs. The same custom view can summarize
 multiple HTTP or SSH environments without JSX changes.
 
 ## Pages, templates, and composition
+
+[![A page composes reusable views, independent forms and data blocks, binds them to explicit targets, and calls operations through adapters.](site/assets/diagrams/page-composition.svg)](site/assets/diagrams/page-composition.svg)
 
 Top-level `pages` is the common presentation system, not a separate read-only
 dashboard feature. Pages arrange ordered `blocks`:

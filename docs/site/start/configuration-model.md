@@ -14,7 +14,7 @@ Compose files used to deploy your applications.
 | --- | --- | --- |
 | Deployment / bootstrap | Config source, database connection, mounts, process settings and mounted secrets | Compose or Swarm service specification and environment variables |
 | System configuration | Targets, environments, navigation, pages, views, operations, batches, checks and auth references | Active database revision containing logical YAML documents |
-| Adapter definitions | Connection types, executors and bundled views/operations | Trusted adapter folders loaded at startup |
+| Adapter definitions | Connection types, executors and bundled pages/views/operations | Trusted adapter folders loaded at startup |
 | Application sources | Compose YAML, Git repository/ref and deployment inputs | External folders/repositories or adapter source records |
 | Runtime state | Check history, tracked runs, saved source metadata and configuration revisions | SQLite by default, or PostgreSQL |
 
@@ -26,7 +26,7 @@ See [deployment](../guides/deployment.md) and [storage](../docs/STORAGE.md).
 
 ## Definitions reference each other
 
-[![Root and other environments place pages and fleet tools; targets enable pages, and operations use adapter executors. These are references, not inherited settings.](../assets/diagrams/configuration-references.svg)](../assets/diagrams/configuration-references.svg)
+[![Environments group targets and expose pages. Targets enable page templates; pages bind reusable views, forms and sources to targets. Operations use adapters; roles, credentials, checks and batches reference the same definitions.](../assets/diagrams/configuration-references.svg)](../assets/diagrams/configuration-references.svg)
 
 - **Target:** where you connect, and which page templates are enabled for that connection.
 - **Environment:** a group of existing targets with page, fleet-tool and navigation
@@ -34,9 +34,10 @@ See [deployment](../guides/deployment.md) and [storage](../docs/STORAGE.md).
 - **Root:** the reserved environment named `root`, normally labelled Home. It owns
   links to installation-wide tools. It is not an inheritance parent for other
   environments, and it does not automatically contain every target.
-- **Page:** a reusable dashboard whose sources explicitly name targets and read
-  operations. Placing a page in an environment does not filter its sources to
-  that environment; it may intentionally query several environments.
+- **Page:** a layout of reusable view instances, standalone forms, or data blocks.
+  Target-bound templates use `$target`; global pages bind explicit target IDs.
+  Read sources name targets and operations. Placing a page in an environment does
+  not filter its bindings to that environment; it may query several environments.
 - **Batch / fleet tool:** a reusable operation run across selected targets. If its
   `targets` list is omitted, eligible targets are inferred from environments that
   assign it. The UI limits selection to the current environment's targets and

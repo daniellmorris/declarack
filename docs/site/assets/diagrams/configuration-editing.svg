@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 440" role="img" aria-labelledby="title desc">
-<title id="title">Local configuration editing workflow</title><desc id="desc">Edit a draft, validate the full merge, review diffs, save with a revision check, then reload to change the running system. Source history can restore a draft.</desc>
+<title id="title">Local configuration editing workflow</title><desc id="desc">Edit a draft, validate the full merge, review diffs, save with a revision check, then activate to change the running system. Source history can restore a draft.</desc>
 <defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8" fill="#94a3b8"/></marker></defs>
 <rect width="900" height="440" rx="12" fill="#0f172a"/>
 <g font-family="system-ui, sans-serif" font-size="15" text-anchor="middle">
