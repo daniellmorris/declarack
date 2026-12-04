@@ -177,7 +177,7 @@ export default function RolesPage({ api, revision, onSaved }) {
                 {template.targets.length === 0 && (
                   <Alert>
                     No targets enable every operation in this template. Enable
-                    the required features first.
+                    the required views first.
                   </Alert>
                 )}
                 {template.targets.map((target) => (

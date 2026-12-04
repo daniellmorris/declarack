@@ -15,12 +15,14 @@ class Dashboard:
     def __init__(self, config, registry):
         from backend.credentials import Credentials
         self.credentials = Credentials(config.get("credentials", {}))
+        from backend.page_composition import compose
+        config, global_pages, bound_pages = compose(config, registry)
         self.registry = registry
         self.operations = dict(registry.operations)
-        self.features = dict(registry.features)
+        self.views = dict(registry.views)
         self.integration_templates = dict(registry.integration_templates)
         self.targets = {}
-        for kind in ("operations", "features", "integration_templates"):
+        for kind in ("operations", "views", "integration_templates"):
             store = getattr(self, kind)
             for name, definition in mapping(config.get(kind, {}), kind).items():
                 registry.add(store, name, mapping(definition, name))
@@ -29,6 +31,11 @@ class Dashboard:
         for name, definition in self.integration_templates.items():
             validate_template(definition, name)
         for name, operation in self.operations.items():
+            if type(operation.get('read_only', False)) is not bool:
+                raise ConfigError(f'{name}: read_only must be boolean.')
+            if 'map' in operation:
+                from backend.view_schema import expression
+                expression(operation['map'], name)
             bindings = mapping(operation.get("bindings"), name)
             if not bindings:
                 raise ConfigError(f"{name}: define at least one binding.")
@@ -44,7 +51,7 @@ class Dashboard:
                     raise ConfigError(f"{name}: execution must be foreground or background.")
                 schema = input_schema(binding.get("inputs", {}), name)
                 executor.validate(binding, schema)
-        for name, feature in self.features.items():
+        for name, feature in self.views.items():
             if not isinstance(feature.get("title"), str):
                 raise ConfigError(f"{name}: expected a title.")
             actions = feature.get("actions", [])
@@ -76,7 +83,7 @@ class Dashboard:
             from backend.form_options import validate_sources
 
             option_sources = validate_sources(
-                all_workflows, self.features, self.operations, name
+                all_workflows, self.views, self.operations, name
             )
             references = [
                 *option_sources,
@@ -136,9 +143,9 @@ class Dashboard:
                 )
             state = connector.prepare({**settings, "_credentials": self.credentials})
             provider = connector.describe(state)
-            features = settings.get("features", [])
-            if not isinstance(features, list):
-                raise ConfigError(f"{name}: features must be a list.")
+            views = settings.get("views", [])
+            if not isinstance(views, list):
+                raise ConfigError(f"{name}: views must be a list.")
             if connector.bind is not None:
                 state = connector.bind(state, name, config)
             available = {
@@ -154,10 +161,10 @@ class Dashboard:
                     raise ConfigError(
                         f"{name}: {operation} uses an incompatible executor."
                     )
-            for feature in features:
-                if not isinstance(feature, str) or feature not in self.features:
+            for feature in views:
+                if not isinstance(feature, str) or feature not in self.views:
                     raise ConfigError(f"{name}: unknown feature {feature!r}.")
-                definition = self.features[feature]
+                definition = self.views[feature]
                 if definition["operation"] not in available:
                     raise ConfigError(
                         f"{name}: feature {feature} has no compatible operation."
@@ -167,8 +174,8 @@ class Dashboard:
                     raise ConfigError(
                         f"{name}: feature {feature} has no compatible detail operation."
                     )
-            for feature_id in features:
-                for action in self.features[feature_id].get("actions", []):
+            for feature_id in views:
+                for action in self.views[feature_id].get("actions", []):
                     if action["operation"] not in available:
                         continue
                     for capability, roles in [
@@ -183,16 +190,16 @@ class Dashboard:
                             )
             allowed = {
                 operation
-                for feature in features
+                for feature in views
                 for operation in [
-                    self.features[feature]["operation"],
+                    self.views[feature]["operation"],
                     *(
                         action["operation"]
-                        for action in self.features[feature].get("actions", [])
+                        for action in self.views[feature].get("actions", [])
                     ),
                 ]
             }
-            for feature in (self.features[key] for key in features):
+            for feature in (self.views[key] for key in views):
                 allowed.update(
                     [
                         feature.get("selector", {}).get("operation"),
@@ -218,6 +225,10 @@ class Dashboard:
                         f"{name}: feature has an incompatible related operation."
                     )
                 allowed.update(related)
+            for operation in settings.get('_page_operations', []):
+                if operation not in available:
+                    raise ConfigError(f'{name}: page operation {operation!r} is unavailable.')
+                allowed.add(operation)
             self.targets[name] = (
                 settings,
                 state,
@@ -230,7 +241,11 @@ class Dashboard:
         self.policy = Policy(config.get("roles"), self.targets)
         from backend.custom_pages import custom_pages
 
-        self.pages = custom_pages(config, self.targets, self.operations, self.features)
+        self.pages = custom_pages({**config, 'pages': global_pages}, self.targets, self.operations, self.views)
+        self.target_pages = {
+            target: custom_pages({**config, 'pages': dict(definitions)}, self.targets, self.operations, self.views)
+            for target, definitions in bound_pages.items()
+        }
         from backend.batches import definitions as batch_definitions
         from backend.checks import definitions
         from backend.environments import environments
@@ -238,12 +253,6 @@ class Dashboard:
         self.batches = batch_definitions(config, self)
         self.environments = environments(config, self.targets, self.pages, self.batches)
         self.checks = definitions(config, self)
-        self.legacy_workspace = config.get("legacy_workspace")
-        if self.legacy_workspace is not None and (
-            not isinstance(self.legacy_workspace, str)
-            or self.legacy_workspace not in self.targets
-        ):
-            raise ConfigError("legacy_workspace must name a configured target.")
         auth = mapping(config.get("auth", {}), "auth")
         self.auth_config = dict(auth)
         if auth.get("provider", "local") != "local":
@@ -256,12 +265,23 @@ class Dashboard:
         if type(hours) is not int or not 1 <= hours <= 168:
             raise ConfigError("auth.session_hours must be 1–168.")
 
+    def page_metadata(self, page, provider):
+        """Resolve navigation presentation for a target-bound page instance."""
+        value = {**page}
+        if provider in page.get('group_by_provider', {}):
+            value['group'] = page['group_by_provider'][provider]
+        blocks = page['blocks']
+        if len(blocks) == 1 and blocks[0]['type'] == 'view':
+            view = self.views[blocks[0]['view']]
+            value['manual'] = bool(view.get('manual') or self.operations[view['operation']].get('on_demand'))
+        return value
+
     def public(self):
         targets = []
         for name, (settings, _, provider, operations) in self.targets.items():
-            features = []
-            for key in settings.get("features", []):
-                info = self.features[key]
+            views = []
+            for key in settings.get("views", []):
+                info = self.views[key]
                 feature = {
                     field: info[field]
                     for field in (
@@ -283,6 +303,7 @@ class Dashboard:
                         "selection_key",
                         "refresh_interval",
                         "collection_status",
+                        "exports",
                     )
                     if field in info
                 }
@@ -322,18 +343,18 @@ class Dashboard:
                     for action in info.get("actions", [])
                     if action["operation"] in operations
                 ]
-                features.append(feature)
+                views.append(feature)
             targets.append(
                 {
                     "id": name,
                     "label": settings.get("label", name),
                     "provider": provider,
-                    "features": features,
+                    "views": views,
+                    "pages": [self.page_metadata(page, provider) for page in self.target_pages[name]],
                 }
             )
         return {
             "targets": targets,
-            "legacy_workspace": self.legacy_workspace,
             "pages": self.pages,
             "environments": self.environments,
             "batches": self.batches,
@@ -368,6 +389,12 @@ class Dashboard:
             result = self.registry.executors[binding["executor"]].execute(target, binding, inputs)
             if guard:
                 guard(target_id, operation, params, result)
+            if 'map' in self.operations[operation]:
+                import jsonata
+                try:
+                    result = jsonata.Jsonata(self.operations[operation]['map'], timeout=1000, stack=100, sequence=10000).evaluate(result)
+                except Exception as error:
+                    raise OperationError('Operation result mapping failed.', 502) from error
             return result
         finally:
             CURRENT_TARGET.reset(token)

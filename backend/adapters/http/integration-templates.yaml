@@ -21,7 +21,7 @@ integration_templates:
           label: '{{label}}'
           connection: http
           base_url: '{{base_url}}'
-          features:
+          pages:
           - '{{id}}.dashboards'
           credential: '{{credential}}'
       operations:
@@ -34,7 +34,7 @@ integration_templates:
                 type: dash-db
                 limit: 1000
                 page: 1
-      features:
+      views:
         '{{id}}.dashboards':
           title: Dashboards
           group: Monitoring
@@ -79,7 +79,7 @@ integration_templates:
           label: '{{label}}'
           connection: http
           base_url: '{{base_url}}'
-          features:
+          pages:
           - '{{id}}.targets'
           - '{{id}}.alerts'
           credential: '{{credential}}'
@@ -96,7 +96,7 @@ integration_templates:
             http:
               executor: http.request
               path: /api/v1/alerts
-      features:
+      views:
         '{{id}}.targets':
           title: Scrape targets
           group: Monitoring
@@ -190,7 +190,7 @@ integration_templates:
           label: '{{label}}'
           connection: http
           base_url: '{{base_url}}'
-          features:
+          pages:
           - '{{id}}.resources'
           credential: '{{credential}}'
       operations:
@@ -199,7 +199,7 @@ integration_templates:
             http:
               executor: http.request
               path: '{{path}}'
-      features:
+      views:
         '{{id}}.resources':
           title: '{{label}}'
           group: Workspace
@@ -247,7 +247,7 @@ integration_templates:
           label: '{{label}}'
           connection: http
           base_url: '{{base_url}}'
-          features:
+          pages:
           - '{{id}}.dashboards'
           ssh_tunnel:
             host: '{{host}}'
@@ -264,7 +264,7 @@ integration_templates:
                 type: dash-db
                 limit: 1000
                 page: 1
-      features:
+      views:
         '{{id}}.dashboards':
           title: Dashboards
           group: Monitoring
@@ -326,7 +326,7 @@ integration_templates:
           label: '{{label}}'
           connection: http
           base_url: '{{base_url}}'
-          features:
+          pages:
           - '{{id}}.targets'
           - '{{id}}.alerts'
           ssh_tunnel:
@@ -347,7 +347,7 @@ integration_templates:
             http:
               executor: http.request
               path: /api/v1/alerts
-      features:
+      views:
         '{{id}}.targets':
           title: Scrape targets
           group: Monitoring
@@ -459,7 +459,7 @@ integration_templates:
           label: '{{label}}'
           connection: http
           base_url: '{{base_url}}'
-          features:
+          pages:
           - '{{id}}.resources'
           ssh_tunnel:
             host: '{{host}}'
@@ -472,7 +472,7 @@ integration_templates:
             http:
               executor: http.request
               path: '{{path}}'
-      features:
+      views:
         '{{id}}.resources':
           title: '{{label}}'
           group: Workspace

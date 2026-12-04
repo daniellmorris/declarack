@@ -200,19 +200,19 @@ Existing `provider: basic` / `credential` configuration must migrate to
 `local` / `bootstrap_credential`; HTTP Basic Auth clients must use login cookies
 and CSRF/action headers. Accounts are stored separately from YAML.
 
-The example enables standalone Docker. Add a Swarm manager, an SSH host, or an upstream HTTP API as another target. Swarm never uses SSH to reach workers. SSH host metrics require `python3` on the remote Linux host and an OpenSSH-format identity readable by the dashboard. Enable `stacks`, `configs`, and `secrets` in each applicable Swarm target. The same YAML renderer serves configured targets and single-manager installs. Use `legacy_workspace: <swarm-target-id>` to associate pre-existing saved stacks and bookmark routes with that target. Other targets keep source records in separate logical database scopes. SQLite is the default; PostgreSQL is optional. See [storage and migration](docs/STORAGE.md).
+The example enables standalone Docker. Add a Swarm manager, an SSH host, or an upstream HTTP API as another target. Swarm never uses SSH to reach workers. SSH host metrics require `python3` on the remote Linux host and an OpenSSH-format identity readable by the dashboard. Enable `stacks`, `configs`, and `secrets` in each applicable Swarm target. The same YAML renderer serves configured targets and single-manager installs. Each target keeps source records in its own logical database scope. SQLite is the default; PostgreSQL is optional. See [storage and migration](docs/STORAGE.md).
 
-The app discovers built-in adapters in `/app/backend/adapters` and additional packages in `/etc/declarack/adapters` or `DECLARACK_ADAPTER_DIR`. Mount additional adapters read-only and restart to load them. An adapter can register a connection, operation executor, and optional YAML files with operations and features. See the [architecture writeup](ARCHITECTURE.md) for the boundaries and the existing `backend/adapters/` packages for the actual config schema.
+The app discovers built-in adapters in `/app/backend/adapters` and additional packages in `/etc/declarack/adapters` or `DECLARACK_ADAPTER_DIR`. Mount additional adapters read-only and restart to load them. An adapter can register a connection, operation executor, and optional YAML files with operations and views. See the [architecture writeup](ARCHITECTURE.md) for the boundaries and the existing `backend/adapters/` packages for the actual config schema.
 
 ### Settings storage
 
-Settings can validate supported target changes and test a target connection. Changes to top-level operations, features, authentication, or legacy-workspace settings currently require deployment and restart; see the configuration guide. Choose how supported edits apply:
+Settings can validate supported target changes and test a target connection. Changes to top-level operations, views, authentication, or legacy-workspace settings currently require deployment and restart; see the configuration guide. Choose how supported edits apply:
 
 - **File** is the default. Set `DECLARACK_CONFIG_EDIT=1` and mount the enclosing directory writable for atomic saves. The preceding revision is retained next to it with a `.previous` suffix.
 - **Swarm** uses `DECLARACK_CONFIG_STORE=swarm` and `DECLARACK_CONFIG_SERVICE` to select the dashboard service. The mount target defaults to `DECLARACK_CONFIG` and can be overridden with `DECLARACK_CONFIG_MOUNT`. The service update uses the manager socket, optionally overridden by `DECLARACK_CONFIG_SOCKET`. Docker service rollback can restore the prior config attachment while its config still exists.
 - **GitHub** uses `DECLARACK_CONFIG_STORE=git` with `DECLARACK_CONFIG_GIT_REPO` in `owner/repo` format. Set `DECLARACK_CONFIG_GIT_BRANCH` and `DECLARACK_CONFIG_GIT_PATH` as needed. `DECLARACK_CONFIG_GIT_TOKEN_FILE` is a mounted credential. Creating pull requests requires repository Contents and Pull Requests write access. The running dashboard still boots from the mounted file, so arrange for merged revisions to update that mount and restart or redeploy it.
 
-Authentication provider/session configuration, adapter packages, and operation and feature definitions are deployment settings. They cannot be changed from the dashboard's Settings editor.
+Authentication provider/session configuration, adapter packages, and operation and view definitions are deployment settings. They cannot be changed from the dashboard's Settings editor.
 
 Run the adapter and storage tests with `python -m unittest discover -s backend/tests` after installing the Python dependencies.
 
@@ -229,7 +229,7 @@ targets:
       host: swarm-manager.example.com
       remote_socket: /var/run/docker.sock
       credential: tunnel_production
-    features:
+    pages:
     - overview
     - services
     - nodes
@@ -296,14 +296,14 @@ For custom pages with cross-target queries, shared JSONata context, cards, and
 tables, see the [custom pages guide](docs/CUSTOM_PAGES.md). The Environments page
 below remains the navigation view for individual targets.
 
-The home page (`#/environments`) summarizes all configured targets. Each environment
-has its own snapshot, refresh button, feature links, and **Open workspace** action.
-Search by label, target ID, or provider. Existing target and resource bookmarks
-continue to work. Add environments under `targets` in the configured dashboard;
-this page does not discover or create remote connections automatically.
+Home and environment navigation expose configured pages and target page groups.
+Define connections under `targets`, grouping under `environments`, and reusable UI
+under `views`. Pages select and bind those views; they do not discover or create
+remote connections automatically. Data collection uses the shared top-level
+Refresh control. See [pages and reusable views](docs/PAGES_AND_VIEWS.md).
 
 Standalone Docker summaries show Compose projects, total/running/not-running
-containers, and image counts when those features are enabled. Swarm overview
+containers, and image counts when those views are enabled. Swarm overview
 summaries show services, ready nodes, stacks, and services below desired replicas.
 A failed summary is isolated to its environment; partial results remain usable.
 **Loaded** means summary requests succeeded, rather than a health guarantee.
@@ -316,11 +316,11 @@ pending browser requests; it does not guarantee cancellation of work already
 started on a remote server. No host-metric or volume-inventory jobs are started by
 this dashboard.
 
-Adapters and custom features opt in using the existing feature operation and
+Adapters and custom views opt in using the existing view operation and
 JSONata expressions, for example:
 
 ```yaml
-features:
+views:
   asset_inventory:
     title: Assets
     operation: inventory.list
@@ -335,9 +335,9 @@ features:
 ```
 
 Each card supports `label`, JSONata `value`, optional JSONata `caption` and `tone`,
-and an optional destination `feature`. Environment summaries must use operations
+and an optional destination `view`. Environment summaries must use operations
 without inputs and cannot be marked manual or on demand. Declare summaries only
-for inexpensive read operations. They inherit each target's enabled features and
+for inexpensive read operations. They inherit each target's enabled pages and
 operation permissions; connection settings and credentials are not sent to the UI.
 
 See [Targets, environments, and persisted checks](docs/ENVIRONMENTS_AND_CHECKS.md) for grouping connections and scheduled monitoring.

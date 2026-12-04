@@ -2,11 +2,11 @@
 
 A custom page can query several configured targets and combine their responses in
 one layout. It uses the same named operations, JSONata mappings, shared cards,
-tables, badges, and detail routes as normal features. No resource-specific JSX or
+tables, badges, and detail routes as normal views. No resource-specific JSX or
 new adapter is needed for sources using existing execution mechanisms.
 
-A **feature** describes a capability on one target. An **environment summary**
-shows feature cards grouped by target. A **custom page** composes named sources
+A **view** describes a capability on one target. An **environment summary**
+shows view cards grouped by target. A **custom page** composes named sources
 from multiple targets and can calculate values across them.
 
 See the full [operations dashboard preset](../configurations/operations-dashboard.yaml)
@@ -16,7 +16,7 @@ for a Docker + Swarm + Prometheus example. The normal
 ## Page definition
 
 Add a `pages` mapping at the top level of the main system config, alongside
-`targets`, `operations`, and `features`:
+`targets`, `operations`, and `views`:
 
 ```yaml
 pages:
@@ -48,7 +48,7 @@ pages:
       - containers
       value: $count(data.containers[State = "running"])
       target: lab
-      feature: containers
+      view: containers
       title: Running local containers
       layout:
         span: 3
@@ -59,7 +59,7 @@ pages:
       - services
       rows: data.services
       target: production
-      feature: services
+      view: services
       row_id: ID
       limit: 8
       columns:
@@ -78,7 +78,7 @@ pages:
       - containers
       rows: data.containers
       target: lab
-      feature: containers
+      view: containers
       row_id: Id
       columns:
       - label: Name
@@ -90,7 +90,7 @@ pages:
 ```
 
 This fragment assumes existing `lab` and `production` targets enable the
-`containers` and `services` features respectively. Different target IDs and
+`containers` and `services` views respectively. Different target IDs and
 custom HTTP operations work in exactly the same way. Pages appear under the
 **Custom pages** sidebar group and have routes such as `#/~pages/workloads`.
 Settings is a global/system page and does not appear in environment navigation.
@@ -103,16 +103,16 @@ exist. Source inputs are checked against that target's binding schema at config
 validation and again by the operation API when executed.
 
 A page does not grant new operation permissions. Sources must be operations used
-by enabled features' inventory, details, selectors, or related-resource views.
+by enabled pages' inventory, details, selectors, or related-resource views.
 Operations exposed **only as action buttons** cannot be used as page sources.
 New execution definitions still belong to the deployment-managed `operations` and
-`features` config, not to the page layout.
+`views` config, not to the page layout.
 
 These are trusted read conventions, not proof that every custom inventory request
 is side-effect-free. Define custom inventory/detail operations as reads. There is
 no ad-hoc request URL or command field in a page source.
 
-Operations marked `on_demand`, and manual feature inventory operations, are always
+Operations marked `on_demand`, and manual view inventory operations, are always
 manual on custom pages even if `manual: false` is supplied. For example:
 
 ```yaml
@@ -197,18 +197,20 @@ fields in the `rows` expression before presenting records from dissimilar APIs.
 Custom pages use one ordered `blocks` list. Each block requires a unique stable
 `id`, `type` (`metric`, `chart`, `table`, or `group`). Titles are required except on groups. The old page
 `cards`, `charts`, `panels` and `wide` settings are rejected, not translated.
-Feature-level environment summary cards and resource detail panels are separate
+View-level environment summary cards and resource detail panels are separate
 contracts and remain unchanged.
 
 Metric blocks accept JSONata `value`, optional `caption`/`tone`, `sources`, and
-optional static `target`/`feature` navigation. Semantic `tone` values can tint metrics; see [presentation](#value-formats-and-semantic-colors). Linked destinations must enable the named feature.
+optional static `target`/`view` navigation. Semantic `tone` values can tint metrics; see [presentation](#value-formats-and-semantic-colors). Linked destinations must enable the named view.
+
+Reusable `type: view` and standalone `type: form` blocks can be mixed with the following data blocks; see [composition](PAGES_AND_VIEWS.md).
 
 Table blocks accept JSONata `rows`, `columns`, `sources`, `filters`, `limit`
-(1–100, default 8), and optional `target`/`feature`/`row_id` together for detail links.
+(1–100, default 8), and optional `target`/`view`/`row_id` together for detail links.
 Search, sorting, exports and paging apply to the returned dataset; this is not
 upstream pagination. Normalize dissimilar API responses in `rows` first. A mixed
 target table should omit the static destination or use separate linked blocks.
-Metrics and tables do not directly execute write actions.
+Metrics and plain table blocks display data. Use a reusable view block for row/detail actions, or a standalone form block for page actions; see [pages and views](PAGES_AND_VIEWS.md).
 
 ## Layout
 
@@ -265,7 +267,7 @@ authentication, or legacy-workspace settings remains deployment-managed. Removin
 a target requires updating any pages referencing it in the same config change.
 
 Definitions live in system YAML; response snapshots live in browser memory. No
-new database is needed for this feature. Persistent health history or a scheduler
+new database is needed for this view. Persistent health history or a scheduler
 is a separate capability described in [HEALTH_CHECKS.md](HEALTH_CHECKS.md).
 
 ## Global and environment placement
@@ -337,7 +339,7 @@ Open **Settings → Home & environments**. Select Home or an existing environmen
 or choose **Create environment** and supply a unique ID and display name.
 
 1. Select existing targets, dashboards and fleet tools. Selecting a dashboard or
-   fleet tool also adds its navigation link. Targets retain their own features.
+   fleet tool also adds its navigation link. Targets retain their own views.
 2. Arrange navigation with the up/down controls. Set optional labels and group
    headings, remove links, or add previously hidden links. Installation-wide tools
    are available only when editing root. Hiding a link does not restrict access.
@@ -480,7 +482,7 @@ Update both database active/saved documents and any external import files when
 upgrading an existing installation; files do not overwrite database configuration
 automatically. Back up the database and source files first. Historical revisions
 retain their original schema: convert an old restored draft before reviewing and
-saving it. There is no runtime translation of the old schema. Feature-level
+saving it. There is no runtime translation of the old schema. View-level
 summary cards and resource panels are unaffected.
 
 
@@ -667,11 +669,11 @@ export parent rows; nested child rows are not added to those exports.
 This first version supports one cached child-table level, with presentation fields
 only: `title`, `rows`, `columns`, `row_tone`, `row_id`, `limit`, `identity`, and
 `expand_label`. Operations, inputs, nested children, write actions and resource
-links in child columns are rejected. API-backed resource feature expansion remains
+links in child columns are rejected. API-backed resource view expansion remains
 its separate existing workflow. Backend permissions on the original page sources
 remain authoritative; an expansion never broadens operation access.
 
-Set `exports: false` on a dashboard table block or resource feature to hide both
+Set `exports: false` on a dashboard table block or resource view to hide both
 CSV and JSON export buttons for that table. Omit it or set `exports: true` to
 show them (the default). This is a presentation setting, not an access-control
 restriction; users can still access data they are permitted to view.

@@ -1,3 +1,4 @@
+import { composePages } from "../lib/page-composition.mjs";
 import { validFormat } from "../lib/value-format.mjs";
 import seed from "./seed.json" with { type: "json" };
 import { parseDocument, stringify } from "yaml";
@@ -56,7 +57,8 @@ export function publicConfig(config) {
       fail("Unknown credential profile.");
   }
   const operations = { ...seed.operations, ...config.operations };
-  const definitions = { ...seed.features, ...config.features };
+  const composition = composePages(config, seed, fail);
+  const definitions = composition.views;
   const targets = Object.entries(config.targets || {}).map(([id, target]) => {
     const provider =
       target.connection === "docker_socket"
@@ -66,7 +68,7 @@ export function publicConfig(config) {
         : target.connection === "ssh"
           ? "ssh"
           : "http";
-    const features = (target.features || []).map((key) => {
+    const views = [...composition.enabled[id]].map((key) => {
       const info = definitions[key];
       if (!info) fail(`Unknown feature: ${key}`);
       if ("exports" in info && typeof info.exports !== "boolean")
@@ -91,10 +93,10 @@ export function publicConfig(config) {
         delete feature.selector;
       return feature;
     });
-    return { id, label: target.label || id, provider, features };
+    return { id, label: target.label || id, provider, views };
   });
   if (!targets.length) fail("Keep at least one demo target configured.");
-  const pages = Object.entries(config.pages || {}).map(([id, page]) => {
+  function normalizePage([id, page]) {
     const sources = Object.fromEntries(
       Object.entries(page.sources || {}).map(([key, source]) => {
         if (!config.targets[source.target])
@@ -111,10 +113,20 @@ export function publicConfig(config) {
         ];
       }),
     );
+    const refreshViews = new Set();
+    const visit = (blocks) => {
+      for (const block of blocks || []) {
+        if (block.type === "view") refreshViews.add(block.id);
+        if (block.blocks) visit(block.blocks);
+      }
+    };
+    visit(page.blocks);
+    if ([...refreshViews].some((id) => sources[id]))
+      fail("View block IDs and source names must be distinct.");
     const defaults = Object.keys(sources);
     const dependencies = (item) => {
       const names = item.sources || defaults;
-      if (!names.length || names.some((key) => !sources[key]))
+      if (names.some((key) => !sources[key]))
         fail("Page references an unknown source.");
       return names;
     };
@@ -145,7 +157,9 @@ export function publicConfig(config) {
           typeof block.id !== "string" ||
           !block.id ||
           ids.has(block.id) ||
-          !["metric", "chart", "table", "group"].includes(block.type) ||
+          !["metric", "chart", "table", "group", "view", "form"].includes(
+            block.type,
+          ) ||
           ((block.type !== "group" || block.title !== undefined) &&
             (typeof block.title !== "string" || !block.title.trim()))
         )
@@ -242,6 +256,49 @@ export function publicConfig(config) {
         dependencies({ ...block, sources: names });
         if (names.some((name) => !allowedSources.includes(name)))
           fail("Child source is outside group scope.");
+        if (block.type === "form") {
+          const target = targets.find((target) => target.id === block.target);
+          if (
+            !target ||
+            !block.workflow?.actions?.length ||
+            !Array.isArray(block.workflow.fields || [])
+          )
+            fail("Invalid form block.");
+          const actions = block.workflow.actions.map((action) => {
+            const binding =
+              operations[action.operation]?.bindings?.[target.provider];
+            if (!binding) fail("Unavailable form operation.");
+            return { ...clone(action), inputs: binding.inputs || {} };
+          });
+          if (
+            !Array.isArray(block.refresh || []) ||
+            (block.refresh || []).some(
+              (name) => !sources[name] && !refreshViews.has(name),
+            )
+          )
+            fail("Unknown refresh source.");
+          return {
+            ...clone(block),
+            workflow: { ...clone(block.workflow), actions },
+            layout: placement,
+            sources: names,
+          };
+        }
+        if (!["view", "group"].includes(block.type) && !names.length)
+          fail("Data blocks require source dependencies.");
+        if (block.type === "view") {
+          const target = targets.find((target) => target.id === block.target);
+          if (!target?.views.some((view) => view.id === block.view))
+            fail("Unavailable view block.");
+          if (
+            !Array.isArray(block.refresh || []) ||
+            (block.refresh || []).some(
+              (name) => !sources[name] && !refreshViews.has(name),
+            )
+          )
+            fail("Unknown refresh source.");
+          return { ...clone(block), layout: placement, sources: names };
+        }
         if (block.type === "group") {
           const inner = { columns: 1, gap: "normal", ...placement };
           if (
@@ -286,13 +343,35 @@ export function publicConfig(config) {
     return {
       id,
       title: page.title,
+      icon: page.icon,
+      group: page.group,
+      group_by_provider: page.group_by_provider,
       description: page.description || "",
       sources,
       layout,
       blocks,
       refresh_interval: page.refresh_interval || 0,
     };
-  });
+  }
+  const pages = composition.globals.map(normalizePage);
+  for (const target of targets)
+    target.pages = composition.bound[target.id].map(([id, definition]) => {
+      const page = normalizePage([id, definition]);
+      const first =
+        page.blocks.length === 1 && page.blocks[0].type === "view"
+          ? target.views.find((view) => view.id === page.blocks[0].view)
+          : null;
+      return {
+        ...page,
+        ...(first
+          ? {
+              icon: page.icon || first.icon,
+              group: page.group_by_provider?.[target.provider] || page.group,
+              manual: first.manual,
+            }
+          : {}),
+      };
+    });
   const environments = Object.entries({ root: {}, ...config.environments }).map(
     ([id, value]) => {
       const pagesHere =
@@ -326,7 +405,6 @@ export function publicConfig(config) {
     environments,
     batches: [],
     settings: true,
-    legacy_workspace: null,
   };
 }
 export function initialState() {

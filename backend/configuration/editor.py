@@ -33,8 +33,6 @@ def difference(previous, proposed, label):
 def activation(candidate, active):
     reasons=[]
     if candidate.auth_config!=active.auth_config:reasons.append('Authentication changes require a restart.')
-    legacy=active.legacy_workspace
-    if candidate.legacy_workspace!=legacy or (legacy and candidate.targets[legacy][0]!=active.targets[legacy][0]):reasons.append('Legacy workspace changes require a restart.')
     return reasons
 
 
@@ -63,7 +61,7 @@ class ConfigurationEditor:
             before=current['yaml'];original=yaml.load(before,Loader=UniqueKeys);merged=yaml.load(content,Loader=UniqueKeys)
         if self.settings.read()['revision']!=current['revision']:raise OperationError('The source changed during review. Read it again.',409)
         sections=[]
-        for key in ('roles','credentials','targets','environments','features','operations','pages','checks','batches','integration_templates'):
+        for key in ('roles','credentials','targets','environments','views','operations','pages','checks','batches','integration_templates'):
             old=original.get(key,{}) or {};new=merged.get(key,{}) or {}
             sections.append({'section':key,'added':sorted(set(new)-set(old)), 'removed':sorted(set(old)-set(new)),
                              'changed':sorted(name for name in set(new)&set(old) if new[name]!=old[name])})

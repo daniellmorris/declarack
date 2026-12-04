@@ -7,7 +7,7 @@ targets:
     # host_root: /mnt/host  # Optional read-only mapping for reported Compose file paths.
     connection: docker_socket
     socket: /var/run/docker.sock
-    features: [compose, containers, images, networks, volumes, disk_usage]
+    pages: [compose, containers, images, networks, volumes, disk_usage]
 
   # production:
   #   connection: docker_socket
@@ -15,7 +15,7 @@ targets:
   #   swarm: true
   #   agent_image: registry.example.com/declarack:0.3
   #   host_metrics: true
-  #   features: [overview, services, nodes, tasks, stacks, configs, secrets, networks, volumes, host_metrics]
+  #   views: [overview, services, nodes, tasks, stacks, configs, secrets, networks, volumes, host_metrics]
 
   # backup:
   #   connection: ssh
@@ -23,7 +23,7 @@ targets:
   #   user: dashboard
   #   identity_file: /run/secrets/backup_ssh_key
   #   known_hosts_file: /etc/declarack/known_hosts
-  #   features: [host_metrics]
+  #   views: [host_metrics]
 
 # auth:
 #   provider: basic
@@ -31,7 +31,6 @@ targets:
 #   password_file: /run/secrets/declarack_admin_password
 
 # Associate existing SQLite stack records and old bookmarks with a configured target:
-# legacy_workspace: production
 
 # Generic upstream example. Add the target inside "targets", then add these at
 # the top level:
@@ -39,7 +38,7 @@ targets:
 #   inventory.list:
 #     bindings:
 #       http: {executor: http.request, method: GET, path: /assets}
-# features:
+# views:
 #   asset_inventory:
 #     title: Assets
 #     operation: inventory.list
@@ -50,7 +49,7 @@ targets:
 #   connection: http
 #   base_url: https://inventory.example.com
 #   bearer_token_file: /run/secrets/inventory_token
-#   features: [asset_inventory]
+#   views: [asset_inventory]
 
 # Custom pages can query several targets; this local example uses two reads.
 # See configurations/operations-dashboard.yaml for a cross-target example.
@@ -89,7 +88,7 @@ pages:
       - containers
       rows: data.containers
       target: lab
-      feature: containers
+      view: containers
       row_id: Id
       columns:
       - label: Name
@@ -109,7 +108,7 @@ pages:
       - projects
       rows: data.projects.items
       target: lab
-      feature: compose
+      view: compose
       row_id: name
       columns:
       - label: Project

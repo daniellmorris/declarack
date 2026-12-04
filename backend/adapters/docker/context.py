@@ -13,7 +13,6 @@ class DockerContext:
     def __init__(self):
         self.demo = setting("DECLARACK_MODE") == "demo"
         self.socket = os.environ.get("DOCKER_SOCKET", "/var/run/docker.sock")
-        self.legacy_target = None
         self.stack_root = Path(setting("DECLARACK_STACK_ROOT", "/stacks")).resolve()
         self.data = data_directory()
         self.agent_image = setting("DECLARACK_AGENT_IMAGE", "")

@@ -1,6 +1,6 @@
 # Manage Docker and Swarm
 
-Choose the connection and feature set that matches the engine. A standalone view
+Choose the connection and view set that matches the engine. A standalone view
 of an engine does not initialize, leave or otherwise change its Swarm membership.
 
 ## Scope matters

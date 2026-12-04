@@ -7,11 +7,11 @@ and SSH hosts.
 
 ## Resource selectors
 
-A feature can obtain choices from a read operation, map its response with JSONata,
+A view can obtain choices from a read operation, map its response with JSONata,
 and bind the selection to a declared string/choice input of its inventory operation:
 
 ```yaml
-features:
+views:
   tutorial.team-applications:
     title: Applications by team
     operation: tutorial.team-apps.list
@@ -41,7 +41,7 @@ integer identities (converted to strings for the selected operation input). At m
 1,000 choices are loaded. An invalid lookup is shown as an error.
 
 Use `all: {value: all, label: All nodes}` only when the inventory operation implements
-that value. A provider's published feature omits this option if its input constraints
+that value. A provider's published view omits this option if its input constraints
 reject the value. The renderer does not implement aggregation; that belongs to the
 operation executor. Lookup operations cannot be on-demand or use mutating HTTP
 methods. The lookup must be available on the target for its selector to appear.
@@ -100,7 +100,7 @@ actions:
   - {label: Terminal close, operation: ssh.terminal.close, hidden: true}
 ```
 
-The built-in `ssh_commands` feature includes this action. Enable that feature on an
+The built-in `ssh_commands` view includes this action. Enable that view on an
 SSH target to use it. The session runs as the configured SSH user, with the mounted
 identity and known-host validation already used by the SSH adapter. Shell choices
 are declared in the open operation's schema; opening a terminal is manual.
@@ -111,7 +111,7 @@ The renderer builds connection fields from the open operation's inputs, using
 become connection controls. `cols` and `rows` are reserved for terminal geometry.
 No shell, user, container-name or Docker path is built into the terminal component.
 
-All five operations must be declared and enabled on the same feature/target:
+All five operations must be declared and enabled on the same view/target:
 
 | Operation | Protocol |
 | --- | --- |
@@ -132,7 +132,7 @@ adapter; they do not SSH into workers.
 ## File browsing
 
 An action maps any required resource inputs and binds a list operation plus
-`file_browser.read`. Both operations must be declared as feature actions. The
+`file_browser.read`. Both operations must be declared as view actions. The
 shared view understands file-tree responses rather than Docker volume records.
 `file_browser.title` customizes its heading.
 
@@ -164,7 +164,7 @@ file writes.
 a JSONata expression for its parent title. Defaults say “Show related resources.”
 No Docker `Spec.Name` or container label is inferred by the shared row component.
 
-A feature with per-resource collection results can map a status summary:
+A view with per-resource collection results can map a status summary:
 
 ```yaml
 collection_status:
@@ -201,7 +201,7 @@ This is a pre-release schema cleanup. Update custom definitions directly:
 - Rebuild and load the same updated agent image on Swarm nodes when updating the
   controller. Node helpers must have the matching module paths.
 
-Feature navigation icons use an explicit `icon` setting (for example `server`,
-`layers`, `drive`, `activity` or `file`) rather than interpreting feature IDs.
+View navigation icons use an explicit `icon` setting (for example `server`,
+`layers`, `drive`, `activity` or `file`) rather than interpreting view IDs.
 
 No runtime package dependencies or Docker image stages were added.

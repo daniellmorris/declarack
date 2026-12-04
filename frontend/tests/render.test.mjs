@@ -5,7 +5,7 @@ import {renderToString} from 'react-dom/server';
 import {createServer} from 'vite';
 let vite,DashboardShell,ResourceTable;
 const feature={id:'items',title:'Items',group:'Workspace',operation:'items.list',inputs:{},columns:[{label:'Name',value:'name'}],actions:[],details:{row_id:'id',input:'id',operation:'items.inspect',title:'name',fields:[{label:'Name',value:'name'}]}};
-const target={id:'engine',label:'Test engine',provider:'docker_standalone',features:[feature]};
+const target={id:'engine',label:'Test engine',provider:'docker_standalone',views:[feature],pages:[{id:'items',title:'Items',sources:{},layout:{columns:12,gap:'normal'},blocks:[{id:'main',type:'view',view:'items',target:'engine',title:'Items',layout:{span:12}}]}]};
 const configuration={targets:[target],environments:[{id:'production',label:'Production',targets:['engine'],pages:[]}],pages:[],batches:[],settings:true,api:async()=>({}),reload:async()=>{}};
 before(async()=>{
  globalThis.localStorage={getItem:()=>null,setItem:()=>{}};
@@ -25,7 +25,7 @@ test('environment and settings routes render their own feature modules',()=>{
 });
 test('workflow view composes field editor and title without collecting inventory',()=>{
  const configured={...feature,workflow:{create_label:'Create item',fields:[{key:'name',label:'Name'}],actions:[],defaults:{}}};
- const html=render('#/engine/items/~new',{targets:[{...target,features:[configured]}]});assert.match(html,/Create item/);assert.match(html,/Name/);
+ const html=render('#/engine/items/views/main/~new',{targets:[{...target,views:[configured]}]});assert.match(html,/Create item/);assert.match(html,/Name/);
 });
 test('unavailable custom pages remain explicit errors',()=>{assert.match(render('#/environments/missing/pages/missing'),/Custom page is unavailable/);});
 test('resource table composes sorting, selection, detail links and edge pagination',()=>{
@@ -102,7 +102,7 @@ test('scoped resource navigation keeps both target drawers, environment selectio
 
 test('scoped creation workflows keep their return path inside the environment',()=>{
  const configured={...feature,workflow:{create_label:'Create item',fields:[{key:'name',label:'Name'}],actions:[],defaults:{}}};
- const html=render('#/environments/production/targets/engine/items/~new',{targets:[{...target,features:[configured]}]});
+ const html=render('#/environments/production/targets/engine/items/views/main/~new',{targets:[{...target,views:[configured]}]});
  assert.match(html,/Create item/);
  assert.match(html,/href="#\/environments\/production\/targets\/engine\/items"/);
  assert.doesNotMatch(html,/href="#\/engine\/items"/);

@@ -68,7 +68,7 @@ async function review(state, body) {
   const old = configuration(state.files);
   const sections = [
     "targets",
-    "features",
+    "views",
     "operations",
     "pages",
     "environments",

@@ -5,10 +5,12 @@ operations:
 - operations.yaml
 - compose-operations.yaml
 - recreate-operations.yaml
-features:
-- features.yaml
-- compose-features.yaml
+views:
+- views.yaml
+- compose-views.yaml
 integration_templates:
 - integration-templates.yaml
 role_templates:
 - role-templates.yaml
+pages:
+- pages.yaml

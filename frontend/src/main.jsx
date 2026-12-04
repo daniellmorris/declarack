@@ -103,7 +103,6 @@ function Bootstrap() {
       batches={configuration.batches || []}
       api={api}
       settings={configuration.settings}
-      legacyWorkspace={configuration.legacy_workspace}
       reload={reload}
     />
   );

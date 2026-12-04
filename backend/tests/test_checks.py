@@ -15,7 +15,7 @@ class CheckConfiguration(unittest.TestCase):
     def setUp(self):
         self.directory = TemporaryDirectory(); self.addCleanup(self.directory.cleanup)
         self.path = Path(self.directory.name)/'config.yaml'
-        self.config = {'targets': {'host': {'connection': 'docker_socket', 'socket': '/tmp/docker.sock', 'features': []}}}
+        self.config = {'targets': {'host': {'connection': 'docker_socket', 'socket': '/tmp/docker.sock', 'pages': []}}}
 
     def load(self):
         self.path.write_text(yaml.safe_dump(self.config))
@@ -31,12 +31,12 @@ class CheckConfiguration(unittest.TestCase):
         with self.assertRaises(ConfigError): self.load()
 
     def test_environment_references_and_feature_ownership(self):
-        self.config['environments'] = {'prod': {'targets': ['host'], 'features': ['containers']}}
+        self.config['environments'] = {'prod': {'targets': ['host'], 'pages': ['containers']}}
         with self.assertRaises(ConfigError): self.load()
         self.config['environments'] = {'prod': {'pages': ['missing']}}
         with self.assertRaises(ConfigError): self.load()
 
-    def test_connection_and_operation_checks_need_no_visible_features(self):
+    def test_connection_and_operation_checks_need_no_visible_views(self):
         self.config['environments'] = {}
         self.config['checks'] = {'socket': {'target': 'host', 'every': '1m'}, 'inventory': {'target': 'host', 'operation': 'containers.list', 'healthy': '$count($) >= 0'}}
         dashboard = self.load()

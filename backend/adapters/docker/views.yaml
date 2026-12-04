@@ -1,12 +1,19 @@
-features:
+views:
   networks:
     icon: network
     title: Networks
-    description: Swarm shows network instances reported by each node, including node-local bridge networks. Overlay networks may appear on several nodes. Changes and detail links operate through the connected manager; inspection is pinned to the row node.
+    description: Swarm shows network instances reported by each node, including node-local bridge networks. Overlay networks
+      may appear on several nodes. Changes and detail links operate through the connected manager; inspection is pinned to
+      the row node.
     operation: networks.list
-    rows: '($items := $exists(nodes) ? [nodes.result.items] : $exists(items) ? items : $; $items.($merge([$,{"_selection_key": $exists(node_id) ? node_id & ":" & Id : Id,"_detail_id": $exists(node_id) and manager_engine != true ? null : Id}])))'
+    rows: '($items := $exists(nodes) ? [nodes.result.items] : $exists(items) ? items : $; $items.($merge([$,{"_selection_key":
+      $exists(node_id) ? node_id & ":" & Id : Id,"_detail_id": $exists(node_id) and manager_engine != true ? null : Id}])))'
     selection_key: _selection_key
-    collection_status: {rows: nodes, label: node_name, error: error, title: nodes}
+    collection_status:
+      rows: nodes
+      label: node_name
+      error: error
+      title: nodes
     selector:
       operation: swarm.nodes.list
       input: node_id
@@ -14,14 +21,18 @@ features:
       rows: $
       value: ID
       text: Description.Hostname
-      all: {value: all, label: All nodes}
+      all:
+        value: all
+        label: All nodes
     columns:
     - label: Name
       value: Name
       truncate: true
     - label: Node
       value: node_name
-      optional_by_provider: {docker_standalone: true, docker_swarm: false}
+      optional_by_provider:
+        docker_standalone: true
+        docker_swarm: false
     - label: Driver
       value: Driver
     - label: Scope
@@ -44,7 +55,6 @@ features:
         value: $join(services.name, ", ")
       - label: Local endpoints
         value: 'containers ? containers : Containers'
-    group: Swarm
     actions:
     - label: Remove network
       operation: networks.remove
@@ -73,7 +83,9 @@ features:
         id: Id
       confirmation: Change this container network attachment?
     - label: Inspect JSON
-      presentation: {placement: row, viewer: json}
+      presentation:
+        placement: row
+        viewer: json
       operation: networks.node.raw
       icon: json
       help: Show the complete, unmasked Docker inspect response.
@@ -142,8 +154,8 @@ features:
         label: Advanced network options (Docker create JSON)
         type: json
         rows: 10
-        description: Set IPAM (subnets/gateways), Labels, Options, or EnableIPv6. Name, Driver,
-          Internal and Attachable are supplied by the fields above.
+        description: Set IPAM (subnets/gateways), Labels, Options, or EnableIPv6. Name, Driver, Internal and Attachable are
+          supplied by the fields above.
       actions:
       - label: Create network
         operation: networks.create
@@ -161,9 +173,6 @@ features:
       defaults_by_provider:
         docker_swarm:
           driver: overlay
-    group_by_provider:
-      docker_standalone: Engine
-      docker_swarm: Swarm
     filters:
     - key: driver
       label: Driver
@@ -176,11 +185,18 @@ features:
   containers:
     icon: box
     title: Containers
-    description: Standalone shows this engine. Swarm inventories every selected node using short-lived jobs. Lifecycle actions and editable detail links apply to the connected manager engine; worker containers can be inspected here and managed through their service or task.
+    description: Standalone shows this engine. Swarm inventories every selected node using short-lived jobs. Lifecycle actions
+      and editable detail links apply to the connected manager engine; worker containers can be inspected here and managed
+      through their service or task.
     operation: containers.list
-    rows: '($items := $exists(nodes) ? [nodes.result.items] : $exists(items) ? items : $; $items.($merge([$,{"_selection_key": $exists(node_id) ? node_id & ":" & Id : Id,"_detail_id": $exists(node_id) and manager_engine != true ? null : Id}])))'
+    rows: '($items := $exists(nodes) ? [nodes.result.items] : $exists(items) ? items : $; $items.($merge([$,{"_selection_key":
+      $exists(node_id) ? node_id & ":" & Id : Id,"_detail_id": $exists(node_id) and manager_engine != true ? null : Id}])))'
     selection_key: _selection_key
-    collection_status: {rows: nodes, label: node_name, error: error, title: nodes}
+    collection_status:
+      rows: nodes
+      label: node_name
+      error: error
+      title: nodes
     selector:
       operation: swarm.nodes.list
       input: node_id
@@ -188,14 +204,18 @@ features:
       rows: $
       value: ID
       text: Description.Hostname
-      all: {value: all, label: All nodes}
+      all:
+        value: all
+        label: All nodes
     columns:
     - label: Name
       value: $join(Names, ", ")
       truncate: true
     - label: Node
       value: node_name
-      optional_by_provider: {docker_standalone: true, docker_swarm: false}
+      optional_by_provider:
+        docker_standalone: true
+        docker_swarm: false
     - label: Image
       value: Image
       truncate: true
@@ -215,8 +235,7 @@ features:
     - label: Status
       value: Status
     - label: Ports
-      value: '$join(Ports[PrivatePort].($string(PublicPort ? PublicPort : PrivatePort) & "/"
-        & Type), ", ")'
+      value: '$join(Ports[PrivatePort].($string(PublicPort ? PublicPort : PrivatePort) & "/" & Type), ", ")'
       truncate: true
     - label: Created
       value: $fromMillis(Created * 1000)
@@ -254,8 +273,8 @@ features:
       - label: Mounts
         value: Mounts
       - label: Resource limits
-        value: '{"Memory": HostConfig.Memory, "NanoCpus": HostConfig.NanoCpus, "CpuShares":
-          HostConfig.CpuShares, "RestartPolicy": HostConfig.RestartPolicy}'
+        value: '{"Memory": HostConfig.Memory, "NanoCpus": HostConfig.NanoCpus, "CpuShares": HostConfig.CpuShares, "RestartPolicy":
+          HostConfig.RestartPolicy}'
     actions:
     - label: Load logs
       immediate: true
@@ -300,8 +319,7 @@ features:
       operation: containers.remove
       row:
         id: Id
-      confirmation: Remove this stopped container? Its writable layer will be deleted; volumes
-        are retained.
+      confirmation: Remove this stopped container? Its writable layer will be deleted; volumes are retained.
       icon: trash
       help: Remove this stopped container? Its writable layer will be deleted; volumes are retained.
       variant: destructive
@@ -338,7 +356,9 @@ features:
       confirmation: Change the Docker container name.
     - label: Container stats
       immediate: true
-      presentation: {placement: row, viewer: structured}
+      presentation:
+        placement: row
+        viewer: structured
       operation: containers.stats
       visible_when: $not($exists(node_id)) or manager_engine = true
       icon: activity
@@ -349,8 +369,7 @@ features:
     - label: Open terminal
       operation: containers.terminal.open
       icon: terminal
-      help: Open an interactive shell in this engine-local container. The shell must exist in
-        its image.
+      help: Open an interactive shell in this engine-local container. The shell must exist in its image.
       row:
         id: Id
       terminal:
@@ -382,7 +401,9 @@ features:
       help: Terminal session transport.
       hidden: true
     - label: Inspect JSON
-      presentation: {placement: row, viewer: json}
+      presentation:
+        placement: row
+        viewer: json
       operation: containers.node.raw
       icon: json
       help: Show the complete, unmasked Docker inspect response.
@@ -519,8 +540,6 @@ features:
     - label: Terminal close
       operation: swarm.tasks.terminal.close
       hidden: true
-    group: Engine
-    group_by_provider: {docker_standalone: Engine, docker_swarm: Swarm}
     workflow:
       create_only: true
       create_label: Create container
@@ -531,15 +550,13 @@ features:
       - key: image
         label: Local image reference
         required: true
-        description: Pull the image first. The container is created stopped; advanced options
-          can override image defaults.
+        description: Pull the image first. The container is created stopped; advanced options can override image defaults.
       - key: options
         label: Advanced container options (Docker create JSON)
         type: json
         rows: 14
-        description: Set Env, Cmd, Entrypoint, Labels, ExposedPorts, Healthcheck, HostConfig
-          (binds, ports, restart policy and limits), or NetworkingConfig. Image is supplied
-          above.
+        description: Set Env, Cmd, Entrypoint, Labels, ExposedPorts, Healthcheck, HostConfig (binds, ports, restart policy
+          and limits), or NetworkingConfig. Image is supplied above.
       actions:
       - label: Create container
         operation: containers.create
@@ -611,8 +628,7 @@ features:
         - key: image
           label: Local image reference
           required: true
-          description: Pull the image first. The container is created stopped; advanced options
-            can override image defaults.
+          description: Pull the image first. The container is created stopped; advanced options can override image defaults.
           section: basic
           changes_source: true
           type: select
@@ -632,7 +648,7 @@ features:
           options_from:
             operation: networks.list
             inputs:
-              node_id: 'feature.provider = "docker_swarm" ? "manager"'
+              node_id: feature.provider = "docker_swarm" ? "manager"
             rows: '$exists(nodes) ? [nodes[manager_engine = true].result.items] : $exists(items) ? items : $'
             value: Id
             label: Name
@@ -641,9 +657,8 @@ features:
           label: Advanced container options (Docker create JSON)
           type: json
           rows: 14
-          description: Set Env, Cmd, Entrypoint, Labels, ExposedPorts, Healthcheck, HostConfig
-            (binds, ports, restart policy and limits), or NetworkingConfig. Image is supplied
-            above.
+          description: Set Env, Cmd, Entrypoint, Labels, ExposedPorts, Healthcheck, HostConfig (binds, ports, restart policy
+            and limits), or NetworkingConfig. Image is supplied above.
           section: advanced
           when:
             creating: true
@@ -726,8 +741,7 @@ features:
           type: json
           section: advanced
           rows: 12
-          description: Image, Env, Labels and Cmd are controlled by the fields above. Other
-            config fields are preserved.
+          description: Image, Env, Labels and Cmd are controlled by the fields above. Other config fields are preserved.
           when:
             creating: false
           locked:
@@ -738,8 +752,8 @@ features:
           type: json
           section: advanced
           rows: 12
-          description: Normalized explicit Mounts, resource limits and ports. Use Mounts rather
-            than Binds/VolumesFrom. PortBindings are controlled by the published-port rows.
+          description: Normalized explicit Mounts, resource limits and ports. Use Mounts rather than Binds/VolumesFrom. PortBindings
+            are controlled by the published-port rows.
           when:
             creating: false
           locked:
@@ -750,8 +764,7 @@ features:
           type: json
           section: advanced
           rows: 10
-          description: Endpoint settings for existing networks. Duplicate drops copied static
-            addresses and aliases by default.
+          description: Endpoint settings for existing networks. Duplicate drops copied static addresses and aliases by default.
           when:
             creating: false
           locked:
@@ -815,9 +828,8 @@ features:
             creating: true
           section: review
           map:
-            options: '$merge([form.options,form.network_id != "" and $exists(form.network_id)
-              ? {"HostConfig":$merge([form.options.HostConfig ? form.options.HostConfig : {},{"NetworkMode":form.network_id}])}
-              : {}])'
+            options: '$merge([form.options,form.network_id != "" and $exists(form.network_id) ? {"HostConfig":$merge([form.options.HostConfig
+              ? form.options.HostConfig : {},{"NetworkMode":form.network_id}])} : {}])'
         - label: Preview clone / replacement
           operation: containers.recreate.preview
           map:
@@ -837,8 +849,8 @@ features:
             digest: results.preview.digest
           needs: results.preview
           clean: true
-          confirmation: Execute this reviewed container plan? Replacement stops the original
-            and keeps it as a backup. Shared storage changes cannot be undone.
+          confirmation: Execute this reviewed container plan? Replacement stops the original and keeps it as a backup. Shared
+            storage changes cannot be undone.
           await_run: true
           open_result: container_id
           when:
@@ -873,14 +885,13 @@ features:
       value: Id
       truncate: true
     - label: Local size
-      value: '($exists(Size) ? ($string($round(Size / (Size >= 1000000000 ? 1000000000 : 1000000),
-        2)) & (Size >= 1000000000 ? " GB" : " MB")) : "—")'
+      value: "($exists(Size) ? ($string($round(Size / (Size >= 1000000000 ? 1000000000 : 1000000), 2)) & (Size >= 1000000000\
+        \ ? \" GB\" : \" MB\")) : \"\u2014\")"
       sort_value: Size
     - label: Created
       value: $fromMillis(Created * 1000)
       optional: true
       sort_value: Created
-    group: Engine
     actions:
     - label: Remove image
       operation: images.remove
@@ -898,7 +909,9 @@ features:
       row:
         id: Id
     - label: Inspect JSON
-      presentation: {placement: row, viewer: json}
+      presentation:
+        placement: row
+        viewer: json
       operation: images.raw
       icon: json
       help: Show the complete, unmasked Docker inspect response.
@@ -957,8 +970,7 @@ features:
       - key: reference
         label: Image reference
         required: true
-        description: Repository with tag or digest, for example alpine:3.22. Uses the dashboard
-          Docker CLI registry credentials.
+        description: Repository with tag or digest, for example alpine:3.22. Uses the dashboard Docker CLI registry credentials.
       actions:
       - label: Pull image
         operation: images.pull
@@ -976,8 +988,8 @@ features:
     rows: '[$]'
     columns:
     - label: Local image layers
-      value: '($exists(LayersSize) ? ($string($round(LayersSize / (LayersSize >= 1000000000
-        ? 1000000000 : 1000000), 2)) & (LayersSize >= 1000000000 ? " GB" : " MB")) : "—")'
+      value: "($exists(LayersSize) ? ($string($round(LayersSize / (LayersSize >= 1000000000 ? 1000000000 : 1000000), 2)) &\
+        \ (LayersSize >= 1000000000 ? \" GB\" : \" MB\")) : \"\u2014\")"
       sort_value: LayersSize
     - label: Images
       value: $count(Images)
@@ -985,22 +997,19 @@ features:
       value: $count(Containers)
     - label: Volumes
       value: $count(Volumes)
-    group: Engine
   volumes:
     icon: drive
     title: Volumes
     operation: volumes.list
-    rows: '($items := nodes ? [nodes.result.items] : items; $items.($merge([$,{"_selection_key":node_id
-      & ":" & name}])))'
+    rows: '($items := nodes ? [nodes.result.items] : items; $items.($merge([$,{"_selection_key":node_id & ":" & name}])))'
     columns:
     - label: Name
       value: name
       truncate: true
     - label: Size
-      value: 'size_status = "available" ? (size_bytes > 0 and size_bytes < 10000 ? "<0.01 MB"
-        : ($string($round(size_bytes / (size_bytes >= 1000000000 ? 1000000000 : 1000000), 2))
-        & (size_bytes >= 1000000000 ? " GB" : " MB"))) : (size_status = "unavailable" ? "Unavailable"
-        : "Not collected")'
+      value: 'size_status = "available" ? (size_bytes > 0 and size_bytes < 10000 ? "<0.01 MB" : ($string($round(size_bytes
+        / (size_bytes >= 1000000000 ? 1000000000 : 1000000), 2)) & (size_bytes >= 1000000000 ? " GB" : " MB"))) : (size_status
+        = "unavailable" ? "Unavailable" : "Not collected")'
       sort_value: size_bytes
     - label: Node
       value: node_name
@@ -1015,15 +1024,21 @@ features:
     - label: Size collected at
       value: sampled_at
       optional: true
-    collection_status: {rows: nodes, label: node_name, error: error, title: nodes}
+    collection_status:
+      rows: nodes
+      label: node_name
+      error: error
+      title: nodes
     selector:
       operation: swarm.nodes.list
       input: node_id
       label: Node
-      rows: '$'
+      rows: $
       value: ID
       text: 'Description.Hostname ? Description.Hostname : ID'
-      all: {value: all, label: All nodes}
+      all:
+        value: all
+        label: All nodes
     actions:
     - label: Browse files
       operation: volumes.files.list
@@ -1037,8 +1052,7 @@ features:
     - label: Collect volume sizes
       operation: volumes.sizes
       icon: activity
-      help: Measure volume disk usage on the selected node or all nodes. This can take longer
-        than inventory collection.
+      help: Measure volume disk usage on the selected node or all nodes. This can take longer than inventory collection.
       immediate: true
       result: replace
     - label: Remove volume
@@ -1053,7 +1067,9 @@ features:
       variant: destructive
       bulk: true
     - label: Inspect JSON
-      presentation: {placement: row, viewer: json}
+      presentation:
+        placement: row
+        viewer: json
       operation: volumes.raw
       icon: json
       help: Inspect this volume on its node, including driver options and labels.
@@ -1076,7 +1092,7 @@ features:
         type: select
         options_from:
           operation: swarm.nodes.list
-          rows: '$'
+          rows: $
           value: ID
           label: 'Description.Hostname ? Description.Hostname : ID'
         required: true
@@ -1093,8 +1109,4 @@ features:
         back: true
         icon: plus
         help: Create volume
-    group: Swarm
-    group_by_provider:
-      docker_standalone: Engine
-      docker_swarm: Swarm
     selection_key: _selection_key

@@ -56,7 +56,7 @@ class SwarmInventory(unittest.TestCase):
         root = Path(__file__).resolve().parents[1] / 'adapters'
         registry = discover([root], {})
         dashboard = Dashboard({'targets': {'local': {'connection': 'docker_socket', 'socket': '/tmp/socket',
-                                                     'swarm': True, 'features': ['stacks']}}}, registry)
+                                                     'swarm': True, 'pages': ['stacks']}}}, registry)
         allowed = dashboard.targets['local'][3]
         self.assertIn('stacks.resources', allowed)
         self.assertIn('swarm.services.containers', allowed)

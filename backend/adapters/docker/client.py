@@ -24,7 +24,7 @@ class DockerClient:
         self.context = context
 
     def manager_socket(self):
-        target = self.context.current_target.get() or self.context.legacy_target
+        target = self.context.current_target.get()
         return docker_socket(target) if target is not None else self.context.socket
 
     def request(self, path, method="GET", body=None, *, binary=False, socket_path=None, headers=None):

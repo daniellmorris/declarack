@@ -5,8 +5,8 @@ targets:
     label: Prometheus
     connection: http
     base_url: https://prometheus.example.com
-    # bearer_token_file: /run/secrets/prometheus_token
-    features: [prometheus.targets, prometheus.alerts]
+    # credential: prometheus_token  # Define a bearer profile in credentials; see docs/CREDENTIALS.md.
+    pages: [prometheus.targets, prometheus.alerts]
 operations:
   prometheus.targets.read:
     bindings:
@@ -19,7 +19,7 @@ operations:
       http:
         executor: http.request
         path: /api/v1/alerts
-features:
+views:
   prometheus.targets:
     title: Scrape targets
     group: Monitoring

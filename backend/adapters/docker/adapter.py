@@ -35,7 +35,7 @@ def register(registry, services):
             raise OperationError("This target must be an active Swarm manager.", 409)
 
     def bind_target(target, name, config):
-        return {**target, '_storage': None if name == config.get('legacy_workspace') else name}
+        return {**target, '_storage': name}
     registry.connection("docker_socket", prepare, lambda target: "docker_swarm" if target.get("swarm") else "docker_standalone", probe, bind=bind_target)
 
     def execute(target, binding, inputs):

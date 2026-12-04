@@ -20,6 +20,7 @@ export default function useResourceActions({
   run,
   updateResult,
   collect,
+  onChanged,
   setBusy,
   setError,
 }) {
@@ -97,6 +98,7 @@ export default function useResourceActions({
         location.hash = link(target.id, feature.id);
       else if (!action.output && (details || result !== undefined))
         await collect();
+      if (!action.output) await onChanged?.();
     } catch (err) {
       if (action.output)
         dispatchOutput({

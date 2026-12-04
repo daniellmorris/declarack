@@ -87,7 +87,7 @@ diagram(
             260,
             100,
             "Adapter definitions",
-            ["Trusted code and bundled YAML", "Connections, operations and features"],
+            ["Trusted code and bundled YAML", "Connections, operations and views"],
         ),
         (
             575,
@@ -117,7 +117,7 @@ diagram(
 diagram(
     "configuration-references",
     "Definitions and references, not inherited settings",
-    "Root and other environments place dashboards and fleet tools and group targets. Targets enable features. Dashboards query targets. Operations execute through adapters.",
+    "Root and other environments place dashboards and fleet tools and group targets. Targets enable views. Dashboards query targets. Operations execute through adapters.",
     960,
     610,
     [
@@ -149,7 +149,7 @@ diagram(
             "Fleet tool definitions",
             ["Run across assigned environment targets"],
         ),
-        (665, 195, 270, 85, "Target definitions", ["Connection + enabled features"]),
+        (665, 195, 270, 85, "Target definitions", ["Connection + enabled views"]),
         (
             25,
             375,
@@ -163,7 +163,7 @@ diagram(
             375,
             270,
             85,
-            "Features and operations",
+            "Views and operations",
             ["Views invoke typed operations"],
         ),
         (665, 375, 270, 85, "Adapter executors", ["HTTP, Docker, SSH, Swarm jobs"]),
@@ -266,4 +266,31 @@ diagram(
             "File write-back uses recovery journaling. External source publication and imports are explicit.",
         ),
     ],
+)
+
+diagram(
+    'page-composition',
+    'Pages compose reusable management views and independent forms',
+    'An environment exposes pages. Pages bind views and forms to targets. Operations execute through adapters.',
+    1120, 540,
+    [
+        (35, 45, 300, 95, 'Environment', ['Target groups and navigation', 'Exposes pages']),
+        (405, 45, 300, 95, 'Page', ['Layout, routes and sources', 'Explicit target bindings']),
+        (775, 45, 300, 95, 'Target', ['Connection settings', 'Credential references']),
+        (35, 230, 300, 110, 'Reusable view', ['Inventory, details and forms', 'Actions and selectors']),
+        (405, 230, 300, 110, 'Standalone form / data block', ['A page needs no reusable view', 'Metrics, charts, tables, actions']),
+        (775, 230, 300, 110, 'Operations', ['Typed reads and writes', 'Optional result normalization']),
+        (775, 405, 300, 90, 'Adapters', ['Docker, Swarm, SSH, HTTP', 'Execution mechanisms']),
+    ],
+    [
+        ('335,92 405,92', 'exposes', 370, 75),
+        ('705,92 775,92', 'binds', 740, 75),
+        ('455,140 455,175 185,175 185,230', 'contains', 310, 163),
+        ('555,140 555,230', '', 0, 0),
+        ('185,340 185,365 755,365 755,315 775,315', 'calls operations', 520, 390),
+        ('705,285 775,285', 'calls', 740, 268),
+        ('925,340 925,405', 'executes', 970, 377),
+    ],
+    [(35, 440, 'After successful actions, refresh named page sources or view instances.'),
+     (35, 470, 'Backend operation permissions remain authoritative on every call.')],
 )

@@ -1,7 +1,7 @@
 # Code organization and development checks
 
 Declarack separates framework mechanisms from adapter semantics and groups UI
-code by the feature a contributor is changing. Prefer cohesive modules with
+code by the view a contributor is changing. Prefer cohesive modules with
 explicit dependencies over file-size targets, forwarding wrappers, or a generic
 service locator.
 
@@ -16,9 +16,10 @@ service locator.
 | `adapter_registry.py` | Package discovery, dependencies and connection/executor registration |
 | `configuration_types.py` | YAML parsing and shared configuration values |
 | `input_schema.py` | Operation input declarations and execution-time validation |
-| `dashboard_core.py` | Assemble enabled features, target capabilities, public metadata and operation dispatch |
+| `page_composition.py` | Bind reusable page templates to targets and derive enabled view/operation capabilities |
+| `dashboard_core.py` | Assemble enabled pages, target capabilities, public metadata and operation dispatch |
 | `view_schema.py`, `workflow_schema.py`, `form_options.py` | Renderer/workflow contracts and permitted lookup operations |
-| `checks.py`, `operation_runs.py`, `batches.py`, `bulk_actions.py` | Distinct framework execution features |
+| `checks.py`, `operation_runs.py`, `batches.py`, `bulk_actions.py` | Distinct framework execution views |
 | `terminal_sessions.py`, `file_tree.py` | Bounded PTY sessions and rooted read-only filesystem mechanisms |
 | `adapters/docker/context.py` | Deployment settings and request-local Docker target context |
 | `adapters/docker/client.py` | Socket transport and manager checks |
@@ -46,7 +47,7 @@ adapters still use the same manifest and registration interface.
 ```text
 frontend/src/
   app/                    # Shell, navigation, header and workspace view selection
-  features/
+  views/
     resources/            # Generic inventory, details, actions, related rows,
                           # terminal/file views and action state
     dashboards/           # Configured multi-target pages and charts
@@ -60,7 +61,7 @@ frontend/src/
   lib/                    # Pure mapping, sorting, routing and execution helpers
 ```
 
-Within the resource feature, `resource-page.jsx` coordinates collection and view
+Within the resource view, `resource-page.jsx` coordinates collection and view
 state. `resource-table.jsx`, `resource-toolbar.jsx`, `resource-action-dialog.jsx`,
 `resource-summary.jsx`, `resource-workflow.jsx` and `resource-session.jsx` render
 specific parts. `use-resource-actions.js` owns action review, execution and output
@@ -75,7 +76,7 @@ column definitions, operation bindings and resource-specific wording in YAML.
 
 An extraction should have a recognizable responsibility. Do not split a function
 into several files just to reduce line counts or pass the whole application as a
-mutable dependency object. Prefer passing the collaborators or props a feature
+mutable dependency object. Prefer passing the collaborators or props a view
 uses, and keep state close to its owner.
 
 ## Local verification
@@ -105,7 +106,7 @@ The Build workflow runs the static checks, formatting check and tests before its
 image build. The Documentation workflow separately verifies the runnable tutorial
 and documentation links. Tests cover target context isolation, service dependency
 boundaries, cleanup failures, default Docker mode detection, shared table mapping,
-and server-rendered feature compositions. Browser globals that can hide missing
+and server-rendered view compositions. Browser globals that can hide missing
 props (such as bare `navigation`) are rejected by the frontend lint configuration.
 
 After changing integration execution, also run the relevant live workflow: a unit
@@ -115,7 +116,7 @@ relay can reach a running worker task. The helper image must match the controlle
 Configuration editing is grouped in `backend/configuration/`: `editor.py`
 validates reviews and revision-checked saves, `history.py` stores bounded local
 snapshots, and `routes.py` exposes their HTTP boundary without owning active
-configuration state. The frontend settings feature composes separate review
+configuration state. The frontend settings view composes separate review
 and revision-history components.
 
 `backend/sources/git.py` isolates Git fetch/ref resolution and bounded source
@@ -134,7 +135,7 @@ checks retain monitoring definitions and execution, and batches retain bounded f
 
 `backend/configuration/environments.py` projects structured environment forms into
 source-file drafts for the shared configuration editor. The dedicated frontend
-settings page is `features/settings/environment-editor.jsx`.
+settings page is `views/settings/environment-editor.jsx`.
 
 `configuration/managed.py` owns immutable YAML document revisions and saved/active
 database pointers. `configuration/writeback.py` handles journal recovery and local
@@ -144,7 +145,7 @@ reading state; PostgreSQL uses normal transactional locking.
 ## Account and transport boundaries
 
 `configuration/role_templates.py` converts adapter role templates into ordinary
-reviewed configuration drafts; `features/settings/roles-page.jsx` owns its picker.
+reviewed configuration drafts; `views/settings/roles-page.jsx` owns its picker.
 `auth/policy.py` validates configured roles and filters presentation metadata.
 `auth/authorization.py` enforces operation grants and terminal ownership;
 `storage/locks.py` coordinates policy activation and account writes across processes.
@@ -163,7 +164,7 @@ audit log; direct calls do not all produce recorded plans.
 
 `serving.py` loads TLS certificates at startup, persists self-signed files under
 `<DECLARACK_DATA>/tls`, and accepts forwarded proto/client information only from
-explicit immediate-proxy IPs/CIDRs. The frontend `features/auth/session-gate.jsx`
+explicit immediate-proxy IPs/CIDRs. The frontend `views/auth/session-gate.jsx`
 unmounts protected children after logout, the session expiry timer or an API 401;
 the header owns the signed-in username and sign-out control. `users-page.jsx` owns the dedicated
 `#/settings/~users` list, `~new` creation and user-ID detail routes,
@@ -173,13 +174,13 @@ the shared refresh button; users/activity data subscribe to its revision. See
 
 Action output presentation uses `backend/view_schema.py` for configuration
 validation, `frontend/src/lib/action-output.mjs` for identity/extraction and result
-state transitions, `features/resources/use-resource-actions.js` for execution, and
+state transitions, `views/resources/use-resource-actions.js` for execution, and
 `components/ui/action-output.jsx` for shared viewers. `ResourceTable` anchors each
 result beneath its stable row; adapters do not own output JSX.
 
 Custom dashboard charts separate mapping and scale calculations in
 `frontend/src/lib/chart-data.mjs` from SVG geometry in
-`features/dashboards/chart-plot.jsx`. `dashboard-chart.jsx` owns source/mapping
+`views/dashboards/chart-plot.jsx`. `dashboard-chart.jsx` owns source/mapping
 status, legends and the accessible data table. Chart schema belongs to
 `backend/custom_pages.py` and typed layout/block validation in
 `backend/dashboard_blocks.py`; no adapter-specific behavior belongs in the renderer.
@@ -191,6 +192,6 @@ unchanged for sorting, search and exports. Metric/row/badge styling shares the
 semantic palette in `style.css`.
 
 Dashboard cached child tables reuse `ExpandableResourceRow` and `RelatedTable`
-from `features/resources/related-resources.jsx`. The page renderer supplies the
+from `views/resources/related-resources.jsx`. The page renderer supplies the
 existing page context plus `parent`; it does not invoke an adapter on expansion.
 `dashboard_blocks.py` validates this presentation-only child-table contract.

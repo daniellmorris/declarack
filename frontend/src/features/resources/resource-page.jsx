@@ -39,16 +39,20 @@ export default function ResourcePage({
   api,
   revision,
   selectedValue,
+  onChanged,
+  initialInputs = EMPTY,
 }) {
   const link = useWorkspaceLink();
   const [options, setOptions] = useState([]);
   const selector = feature.selector;
   const selectorInput = selector?.input;
   const [selection, setSelection] = useState(
-    selectedValue || selector?.all?.value || "",
+    selectedValue ?? initialInputs[selectorInput] ?? selector?.all?.value ?? "",
   );
-  const selectionInputs =
-    selectorInput && selection ? { [selectorInput]: selection } : {};
+  const selectionInputs = {
+    ...initialInputs,
+    ...(selectorInput && selection ? { [selectorInput]: selection } : {}),
+  };
   const [result, setResult] = useState();
   const [rows, setRows] = useState([]);
 
@@ -203,6 +207,7 @@ export default function ResourcePage({
     run,
     updateResult,
     collect,
+    onChanged,
     setBusy,
     setError,
   });
@@ -306,6 +311,7 @@ export default function ResourcePage({
   if (workflow && (creating || !feature.workflow.embedded))
     return (
       <ResourceWorkflow
+        onChanged={onChanged}
         {...{
           target,
           feature,
@@ -405,7 +411,10 @@ export default function ResourcePage({
             disabled={busy}
             onBusyChange={setBulkBusy}
             onClear={() => setSelected([])}
-            onComplete={collect}
+            onComplete={async () => {
+              await collect();
+              await onChanged?.();
+            }}
           />
         )}
         {!inlineFormKey && actionForm}

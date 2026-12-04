@@ -1,7 +1,7 @@
 # Reusable workflows for resource management
 
 This expansion closes management gaps through reusable framework capabilities.
-Docker resource rules remain in adapter executors and feature/operation YAML; the
+Docker resource rules remain in adapter executors and view/operation YAML; the
 React workflow renderer does not contain service, node, or network update logic.
 
 ## What the built-in Docker configurations now provide
@@ -102,10 +102,10 @@ diff by itself does not authorize or validate a write.
 This is a configuration fragment for an existing standalone Docker target. It
 reuses shipped operations to turn a friendly memory field into Docker's byte count.
 No new Python executor or JSX branch is required. Enable `container_launcher` in
-the target's feature list (lists replace earlier lists when merging).
+the target's view list (lists replace earlier lists when merging).
 
 ```yaml
-features:
+views:
   container_launcher:
     title: Container launcher
     operation: containers.list

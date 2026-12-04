@@ -4,7 +4,7 @@ targets:
     label: Local Docker
     connection: docker_socket
     socket: /var/run/docker.sock
-    features: [containers, images, networks, volumes]
+    pages: [containers, images, networks, volumes]
 roles:
   observer:
     label: Observer

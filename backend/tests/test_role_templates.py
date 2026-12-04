@@ -24,7 +24,7 @@ class RoleTemplates(unittest.TestCase):
         self.folder.mkdir()
         self.source = self.folder / "00-system.yaml"
         self.source.write_text(
-            "targets:\n  engine:\n    connection: docker_socket\n    socket: /tmp/no-socket\n    features: [containers, images, networks, volumes]\n"
+            "targets:\n  engine:\n    connection: docker_socket\n    socket: /tmp/no-socket\n    pages: [containers, images, networks, volumes]\n"
         )
         self.dashboard = server.load_dashboard(self.folder)
         self.editor = ConfigurationEditor(

@@ -6,7 +6,7 @@ import os
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from backend import server
 from backend.adapters.docker.credentials import (
@@ -131,7 +131,7 @@ class DeploymentCredentialTests(unittest.TestCase):
     def test_stack_deploy_forwards_registry_auth_and_cli_cleans_up(self):
         stack = server.runtime.stacks
         with (
-            patch.object(stack.context, "legacy_target", self.target),
+            patch.object(stack.context, "current_target", Mock(get=Mock(return_value=self.target))),
             patch.object(stack, "run_cli", return_value="ok") as cli,
         ):
             stack.deploy_stack("example", "update", self.root, "services: {}")
@@ -145,7 +145,7 @@ class DeploymentCredentialTests(unittest.TestCase):
             return type("Result", (), {"returncode": 0})()
 
         with (
-            patch.object(stack.context, "legacy_target", self.target),
+            patch.object(stack.context, "current_target", Mock(get=Mock(return_value=self.target))),
             patch.object(stack.client, "manager_socket", return_value="/tmp/mock.sock"),
             patch("backend.adapters.swarm.stacks.subprocess.run", side_effect=execute),
         ):
@@ -255,7 +255,7 @@ class DeploymentCredentialTests(unittest.TestCase):
             return type("Result", (), {"returncode": 0})()
 
         with (
-            patch.object(stack.context, "legacy_target", self.target),
+            patch.object(stack.context, "current_target", Mock(get=Mock(return_value=self.target))),
             patch.object(stack.client, "manager_socket", return_value="/tmp/mock.sock"),
             patch("backend.adapters.swarm.stacks.subprocess.run", side_effect=execute),
         ):

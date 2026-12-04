@@ -134,7 +134,7 @@ class CredentialForms(unittest.TestCase):
         self.root = Path(self.temp.name)
         self.folder = self.root / "config"
         self.folder.mkdir()
-        self.original = "targets:\n  host:\n    connection: docker_socket\n    socket: /tmp/docker.sock\n    features: [containers]\n"
+        self.original = "targets:\n  host:\n    connection: docker_socket\n    socket: /tmp/docker.sock\n    pages: [containers]\n"
         (self.folder / "00-system.yaml").write_text(self.original)
         self.settings = FolderSettings(self.folder, True)
         self.dashboard = server.load_dashboard(self.folder)
@@ -184,7 +184,7 @@ class CredentialForms(unittest.TestCase):
     def test_used_credentials_cannot_be_removed_and_splits_are_blocked(self):
         self.save(self.body())
         (self.folder / "20-api.yaml").write_text(
-            "targets:\n  api:\n    connection: http\n    base_url: https://example.com\n    credential: api\n    features: []\n"
+            "targets:\n  api:\n    connection: http\n    base_url: https://example.com\n    credential: api\n    pages: []\n"
         )
         self.assertEqual(
             self.service.catalog()["credentials"][0]["references"], ["Target api"]

@@ -168,7 +168,7 @@ try {
   await click("Restart example app selected");
   await capture("api-bulk-review");
   await click("Cancel");
-  await goto("#/environments/tutorial/targets/training/tutorial.apps/~new");
+  await goto("#/environments/tutorial/targets/training/tutorial.apps/views/main/~new");
   await page.getByRole("combobox", { name: /Team/ }).selectOption("platform");
   await page.getByRole("combobox", { name: /Application/ }).selectOption("api");
   await capture("api-dependent-platform");
@@ -294,6 +294,7 @@ try {
   await capture("config-connections");
   // The static playground supplies isolated synthetic Docker/SSH inventories.
   await page.goto(runtime.demo);
+  await capture("page-composition", true);
   await wait("Reset demo");
   await wait("Environments");
   await capture("root-environment", true);

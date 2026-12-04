@@ -15,7 +15,7 @@ class ConfigurationEditorTests(unittest.TestCase):
     def setUp(self):
         self.temp=TemporaryDirectory();self.addCleanup(self.temp.cleanup)
         self.root=Path(self.temp.name);self.config=self.root/'config';self.config.mkdir()
-        self.original='targets:\n  host:\n    connection: docker_socket\n    socket: /tmp/docker.sock\n    features: [containers]\n'
+        self.original='targets:\n  host:\n    connection: docker_socket\n    socket: /tmp/docker.sock\n    pages: [containers]\n'
         (self.config/'00-base.yaml').write_text(self.original)
         self.store=FolderSettings(self.config,True)
         self.dashboard=server.load_dashboard(self.config)
@@ -70,7 +70,7 @@ class ConfigurationEditorTests(unittest.TestCase):
     def test_restore_draft_is_revalidated_against_current_other_files(self):
         self.save(self.body())
         old=self.history.list(self.store)[-1]
-        (self.config/'10-override.yaml').write_text('targets:\n  host:\n    features: [does-not-exist]\n')
+        (self.config/'10-override.yaml').write_text('targets:\n  host:\n    pages: [does-not-exist]\n')
         draft=self.history.draft(self.store,old['id'],'00-base.yaml')
         with self.assertRaises(OperationError):self.editor.review(self.body(draft['yaml']))
 

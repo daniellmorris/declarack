@@ -1,8 +1,8 @@
 # Optional fragment: merge with declarack.yaml to add a non-Docker resource selector.
 targets:
   training:
-    features: [tutorial.apps, tutorial.team-applications]
-features:
+    pages: [tutorial.apps, tutorial.team-applications]
+views:
   tutorial.team-applications:
     title: Applications by team
     operation: tutorial.team-apps.list

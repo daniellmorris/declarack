@@ -51,7 +51,7 @@ class Batches(unittest.TestCase):
 
     def test_definitions_require_enabled_operations_matching_schemas_and_confirmation(self):
         feature={'operation':'read'}
-        dashboard=SimpleNamespace(targets={'a':({},None,None,{'command':{'inputs':{'command':{'type':'text'}}}})},features={'read':feature})
+        dashboard=SimpleNamespace(targets={'a':({},None,None,{'command':{'inputs':{'command':{'type':'text'}}}})},views={'read':feature})
         config={'batches':{'test':{'title':'Fleet','targets':['a'],'operation':'command'}}}
         with self.assertRaises(ConfigError):definitions(config,dashboard)
         config['batches']['test']['confirmation']='Run this?'
@@ -62,19 +62,19 @@ class Batches(unittest.TestCase):
     def test_ssh_commands_feature_and_batch_discovery(self):
         with TemporaryDirectory() as directory:
             identity=Path(directory)/'key';identity.touch()
-            config={'targets':{'ssh':{'connection':'ssh','host':'example.com','credential':'ssh','features':['ssh_commands','host_metrics']}},
+            config={'targets':{'ssh':{'connection':'ssh','host':'example.com','credential':'ssh','pages':['ssh_commands','host_metrics']}},
                     'credentials':{'ssh':{'type':'ssh','username':'test','private_key':{'file':str(identity)},'known_hosts':{'file':str(identity)}}},'batches':{'commands':{'title':'Commands','targets':['ssh'],'operation':'ssh.command','confirmation':'Run?'}}}
             dashboard=Dashboard(config,discover([Path('backend/adapters')],{}))
             self.assertEqual(dashboard.public()['batches'][0]['operation'],'ssh.command')
             self.assertIn('ssh.command',dashboard.targets['ssh'][3])
 
     def test_adding_an_editor_does_not_turn_inventory_batches_into_actions(self):
-        dashboard=SimpleNamespace(targets={'a':({},None,None,{'read':{'inputs':{}}})},features={'inventory':{'operation':'read','workflow':{'embedded':True,'actions':[]}}})
+        dashboard=SimpleNamespace(targets={'a':({},None,None,{'read':{'inputs':{}}})},views={'inventory':{'operation':'read','workflow':{'embedded':True,'actions':[]}}})
         config={'batches':{'inventory':{'title':'Inventory','targets':['a'],'operation':'read'}}}
         self.assertIsNone(definitions(config,dashboard)[0]['confirmation'])
 
     def test_environment_membership_supplies_reusable_fleet_targets(self):
-        dashboard=SimpleNamespace(targets={key:({},None,None,{'read':{'inputs':{}}}) for key in ['a','b','c']},features={'inventory':{'operation':'read'}})
+        dashboard=SimpleNamespace(targets={key:({},None,None,{'read':{'inputs':{}}}) for key in ['a','b','c']},views={'inventory':{'operation':'read'}})
         config={'environments':{'one':{'targets':['a','b'],'batches':['fleet']},'two':{'targets':['b','c'],'batches':['fleet']}},
                 'batches':{'fleet':{'title':'Metrics','operation':'read'}}}
         self.assertEqual(definitions(config,dashboard)[0]['targets'],['a','b','c'])

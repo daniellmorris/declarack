@@ -27,9 +27,9 @@ export async function collectEnvironment(
   target,
   { api, evaluate, limit, signal, update },
 ) {
-  const features = summaryFeatures(target);
+  const views = summaryViews(target);
   await Promise.all(
-    features.map(async (feature) => {
+    views.map(async (feature) => {
       try {
         const summary = await limit(async () => {
           signal.throwIfAborted();
@@ -94,8 +94,8 @@ export function environmentStatus(sections) {
   return "Loaded";
 }
 
-export function summaryFeatures(target) {
-  return target.features.filter(
+export function summaryViews(target) {
+  return target.views.filter(
     (feature) =>
       feature.environment &&
       !feature.manual &&

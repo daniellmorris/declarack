@@ -88,7 +88,7 @@ def main():
             config = merge_config(config, load_yaml(ROOT/'examples/tutorial-api/selectors.yaml'))
             config['targets']['training']['base_url'] = f'http://127.0.0.1:{apis[0].server_port}'
             config['operations']['tutorial.metrics'] = {'bindings': {'http': {'executor': 'http.request', 'path': '/apps/{id}/metrics', 'inputs': {'id': {'type': 'string'}}}}}
-            config['features']['tutorial.apps']['actions'].append({'label': 'Metrics', 'operation': 'tutorial.metrics', 'row': {'id': 'id'}, 'output': '$', 'presentation': {'placement': 'row', 'viewer': 'structured'}})
+            config['views']['tutorial.apps']['actions'].append({'label': 'Metrics', 'operation': 'tutorial.metrics', 'row': {'id': 'id'}, 'output': '$', 'presentation': {'placement': 'row', 'viewer': 'structured'}})
             config['credentials'] = {'example_ssh': {'type': 'ssh', 'label': 'Example SSH profile', 'username': 'demo', 'private_key': {'file': '/run/secrets/example-ssh-key'}, 'known_hosts': {'file': '/run/secrets/example-known-hosts'}}}
             (folder/'00-api.yaml').write_text(yaml.safe_dump(config, sort_keys=False))
             dashboard = load_yaml(ROOT/'examples/tutorial-api/dashboard.yaml')

@@ -3,7 +3,7 @@ targets:
     label: Local Docker
     connection: docker_socket
     socket: /var/run/docker.sock
-    features:
+    pages:
     - compose
     - containers
     - images
@@ -20,7 +20,7 @@ targets:
       credential: tunnel_production
     agent_image: ghcr.io/daniellmorris/declarack:latest
     host_metrics: true
-    features:
+    pages:
     - overview
     - services
     - nodes

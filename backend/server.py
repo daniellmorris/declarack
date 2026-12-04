@@ -70,7 +70,7 @@ install_auth(app, accounts, lambda: DEMO, authorization_dashboard, CONFIGURATION
 
 @app.before_request
 def authorize():
-    if DASHBOARD is not None and not (DASHBOARD.legacy_workspace or runtime.context.legacy_target is not None) and request.path.startswith("/api/") and not request.path.startswith("/api/v1/"):
+    if DASHBOARD is not None and request.path.startswith("/api/") and not request.path.startswith("/api/v1/"):
         raise ApiError("Use operations configured for this dashboard.", 404)
     if request.method in ("POST", "PUT", "DELETE", "PATCH"):
         if request.headers.get("X-Declarack-Action", request.headers.get(LEGACY_ACTION_HEADER)) != "1" or request.headers.get("Sec-Fetch-Site") == "cross-site":
@@ -142,9 +142,6 @@ def reload_settings():
             candidate = Dashboard(snapshot["config"], DASHBOARD.registry)
             if candidate.auth_config != DASHBOARD.auth_config:
                 raise OperationError("Authentication changes require restarting Declarack.", 409)
-            legacy = DASHBOARD.legacy_workspace
-            if candidate.legacy_workspace != legacy or (legacy and candidate.targets[legacy][0] != DASHBOARD.targets[legacy][0]):
-                raise OperationError("Legacy workspace changes require restarting Declarack.", 409)
             # Detect an external edit during validation before applying the candidate.
             if (SETTINGS.read() if isinstance(SETTINGS,DatabaseSettings) else configuration_snapshot(SETTINGS.path))["revision"] != snapshot["revision"]:
                 raise OperationError("The source configuration changed during validation. Retry reload.", 409)
@@ -259,7 +256,7 @@ def operation_runs():
     return OPERATION_RUNS
 
 
-@app.post('/api/v1/targets/<target_id>/features/<feature_id>/bulk/<action>')
+@app.post('/api/v1/targets/<target_id>/views/<feature_id>/bulk/<action>')
 def bulk_action(target_id,feature_id,action):
     if DASHBOARD is None:raise ApiError('Configure named targets first.',404)
     from backend import bulk_actions
@@ -411,7 +408,7 @@ def load_dashboard(path=None, adapter_directory=None):
         config = configuration_snapshot(path)["config"]
     else:
         config = runtime.default_configuration()
-    return Dashboard(runtime.prepare_configuration(config), discover(roots, services))
+    return Dashboard(config, discover(roots, services))
 
 
 def initialize_configuration(path=None, adapter_directory=None):
@@ -455,16 +452,6 @@ if __name__ == "__main__":
             ACCOUNTS.bootstrap(initial_administrator)
         except (ConfigError, OperationError) as error:
             raise SystemExit(str(error)) from error
-    if DASHBOARD.legacy_workspace:
-        runtime.context.legacy_target=DASHBOARD.targets[DASHBOARD.legacy_workspace][1]
-        target=runtime.context.legacy_target
-        runtime.context.agent_image=target.get('agent_image','')
-        runtime.context.host_metrics=target.get('host_metrics',False)
-        runtime.context.worker_socket=target.get('worker_socket',runtime.context.worker_socket)
-        runtime.context.metrics_disk_path=target.get('metrics_disk_path',runtime.context.metrics_disk_path)
-    if DASHBOARD is None:
-        DASHBOARD = load_dashboard()
-        runtime.context.legacy_target = DASHBOARD.targets["local"][1]
     runtime.lifecycle.ensure_cleanup(DASHBOARD)
     check_engine().start()
     from backend.serving import serve_application

@@ -11,7 +11,6 @@ from backend.adapters.swarm.stacks import StackService
 from backend.adapters.swarm.workflows import SwarmWorkflows
 from backend.api_support import ApiError
 from backend.demo_data import demo_docker
-from backend.errors import ConfigError
 from backend.storage import get_storage
 
 context = DockerContext()
@@ -31,7 +30,7 @@ def default_configuration():
         )
     except ApiError:
         swarm = True
-    features = (
+    views = (
         [
             "overview",
             "services",
@@ -54,26 +53,13 @@ def default_configuration():
                 "connection": "docker_socket",
                 "socket": context.socket,
                 "swarm": swarm,
-                "features": features,
+                "pages": views,
                 "label": "Production Swarm" if context.demo else "Local Docker",
                 "agent_image": context.agent_image,
                 "host_metrics": context.host_metrics,
             }
         }
     }
-    if swarm:
-        config["legacy_workspace"] = "local"
-    return config
-
-
-def prepare_configuration(config):
-    legacy = config.get("legacy_workspace")
-    if legacy is not None:
-        if not isinstance(legacy, str):
-            raise ConfigError("legacy_workspace must name a configured Swarm target.")
-        target = config.get("targets", {}).get(legacy, {})
-        if target.get("connection") != "docker_socket" or not target.get("swarm"):
-            raise ConfigError("legacy_workspace must name a configured Swarm target.")
     return config
 
 

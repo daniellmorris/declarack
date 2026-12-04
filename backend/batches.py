@@ -45,7 +45,7 @@ def definitions(config, dashboard):
         confirmation=value.get('confirmation')
         if confirmation is not None and (not isinstance(confirmation,str) or not confirmation.strip()): raise ConfigError(f'{key}: confirmation must be text.')
         # Unreviewed actions cannot accidentally turn into fan-out changes.
-        reads={feature['operation'] for feature in dashboard.features.values()}
+        reads={feature['operation'] for feature in dashboard.views.values()}
         if operation not in reads and not confirmation: raise ConfigError(f'{key}: batch actions require a confirmation message.')
         columns=value.get('columns',[]);define_fields(columns,key)
         result.append({'id':key,'title':value['title'],'targets':targets,'operation':operation,'inputs':schema,

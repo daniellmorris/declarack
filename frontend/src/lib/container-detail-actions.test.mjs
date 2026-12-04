@@ -6,10 +6,10 @@ import YAML from "yaml";
 
 const actions = YAML.parse(
   readFileSync(
-    new URL("../../../backend/adapters/docker/features.yaml", import.meta.url),
+    new URL("../../../backend/adapters/docker/views.yaml", import.meta.url),
     "utf8",
   ),
-).features.containers.actions;
+).views.containers.actions;
 test("container detail lifecycle actions follow inspect state and preserve removal navigation", async () => {
   const details = actions.filter((action) => action.detail);
   for (const state of ["created", "running", "paused", "exited"]) {
@@ -49,17 +49,14 @@ test("container detail lifecycle actions follow inspect state and preserve remov
 });
 
 test("node-qualified inventories map both fanout and selected-node envelopes", async () => {
-  const features = YAML.parse(
+  const views = YAML.parse(
     readFileSync(
-      new URL(
-        "../../../backend/adapters/docker/features.yaml",
-        import.meta.url,
-      ),
+      new URL("../../../backend/adapters/docker/views.yaml", import.meta.url),
       "utf8",
     ),
-  ).features;
+  ).views;
   for (const key of ["containers", "networks"]) {
-    const map = (input) => jsonata(features[key].rows).evaluate(input);
+    const map = (input) => jsonata(views[key].rows).evaluate(input);
     const item = { Id: "id", node_id: "worker", manager_engine: false };
     const result = await map({ items: [item] });
     const row = Array.isArray(result) ? result[0] : result;

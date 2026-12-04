@@ -27,6 +27,6 @@ integration_templates:
           connection: ssh
           host: '{{host}}'
           port: '{{port}}'
-          features:
+          pages:
           - host_metrics
           credential: '{{ssh_credential}}'

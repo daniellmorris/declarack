@@ -1,7 +1,7 @@
 # Upgrading to Declarack
 
 Declarack is the new name for the application and its configurable administration
-framework. Existing Docker/Swarm features remain part of Declarack. There is no
+framework. Existing Docker/Swarm views remain part of Declarack. There is no
 separate framework package to install.
 
 ## New names
@@ -18,8 +18,10 @@ separate framework package to install.
 | Action request header | `X-Declarack-Action: 1` |
 | New job labels / names | `io.declarack.worker-job`, `declarack-*` |
 
-The main YAML can still be named `dashboard.yaml`. Its keys (`targets`, `features`,
-`operations`, `auth`, `legacy_workspace`) and resource routes have not been renamed.
+The main YAML can still be named `dashboard.yaml`. The product rename retained
+configuration and routes at that time. The newer [page/view migration](PAGES_AND_VIEWS.md#breaking-configuration-change)
+removes `features`, enables target `pages`, and changes detail/workflow routes.
+`targets`, `operations`, and `auth` retain their responsibilities. Saved resource metadata is scoped by target ID.
 `DOCKER_SOCKET`, `HOST`, and `PORT` remain unchanged.
 
 ## Existing settings and data

@@ -5,7 +5,7 @@ targets:
     label: SSH manager A host
     connection: ssh
     host: swarm-a-manager
-    features:
+    pages:
     - host_metrics
     - ssh_commands
     credential: ssh_ssh_a
@@ -13,7 +13,7 @@ targets:
     label: SSH manager B host
     connection: ssh
     host: swarm-b-manager
-    features:
+    pages:
     - host_metrics
     - ssh_commands
     credential: ssh_ssh_a

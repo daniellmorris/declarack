@@ -46,7 +46,7 @@ Combine independent targets into a dashboard with cards, charts and tables. Keep
 <div class="docs-card" markdown>
 <span class="docs-number">04 / Go deeper</span>
 ### Configure the framework
-Understand targets, operations, features, pages, checks, templates and adapters, with the current schemas and limits.
+Understand targets, operations, views, pages, checks, templates and adapters, with the current schemas and limits.
 
 [Understand configuration →](start/configuration-model.md)
 </div>

@@ -33,7 +33,7 @@ class NodeInventory(unittest.TestCase):
             if node == worker: raise OperationError("Worker unavailable", 503)
             return {"items": [{"Id": "c" * 64}]}
         registry = discover([ROOT / "backend/adapters"], {"docker_request": call, "swarm_exec": execute})
-        dashboard = Dashboard({"targets": {"test": {"connection": "docker_socket", "socket": "/tmp/unused.sock", "swarm": True, "features": ["containers", "networks"]}}}, registry)
+        dashboard = Dashboard({"targets": {"test": {"connection": "docker_socket", "socket": "/tmp/unused.sock", "swarm": True, "pages": ["containers", "networks"]}}}, registry)
         for operation in ("containers.list", "networks.list"):
             result = dashboard.run("test", operation, {"node_id": "all"})
             self.assertTrue(result["nodes"][0]["result"]["items"][0]["manager_engine"])

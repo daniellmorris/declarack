@@ -20,7 +20,6 @@ export default function DashboardShell({
   api,
   settings,
   reload,
-  legacyWorkspace,
 }) {
   const [currentRoute, setRoute] = useState(workspaceRoute);
   const {
@@ -38,10 +37,8 @@ export default function DashboardShell({
     window.addEventListener("hashchange", update);
     return () => window.removeEventListener("hashchange", update);
   }, []);
-  const selected = targets.find(
-    (target) => target.id === (targetId || legacyWorkspace),
-  ) ||
-    targets[0] || { id: "", label: "Installation", features: [] };
+  const selected = targets.find((target) => target.id === targetId) ||
+    targets[0] || { id: "", label: "Installation", views: [] };
   const environmentsPage = targetId === "environments" && !item;
   const environmentPageRoute = targetId === "environments" && item === "pages";
   const environmentBatchRoute =
@@ -90,16 +87,17 @@ export default function DashboardShell({
     batchPage ||
     runsPage ||
     integrationsPage;
-  const feature = featureId
-    ? selected.features.find((feature) => feature.id === featureId)
-    : selected.features[0];
+  const targetPage = featureId
+    ? selected.pages?.find((page) => page.id === featureId)
+    : selected.pages?.[0];
+  const feature = targetPage;
   const invalidScope =
     environmentId &&
     routeTarget !== "environments" &&
     (!environment || !environment.targets.includes(routeTarget));
   return (
     <PageLoadStatusProvider key={JSON.stringify(currentRoute)}>
-      <WorkspaceNavigation environment={environment}>
+      <WorkspaceNavigation environment={environment} targets={targets}>
         <DashboardSidebar
           {...{
             rootEnvironment,
@@ -173,6 +171,8 @@ export default function DashboardShell({
                   capabilities,
                   feature,
                   featureId,
+                  targetPage,
+                  routeParts: currentRoute.parts,
                   selected,
                   item,
                   selectedValue,
@@ -181,7 +181,6 @@ export default function DashboardShell({
                   pages,
                   settings,
                   batches,
-                  legacyWorkspace,
                 }}
                 {...{ api, revision, reload }}
               />

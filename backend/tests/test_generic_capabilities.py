@@ -15,15 +15,15 @@ from backend.input_schema import arguments, input_schema
 class GenericCapabilities(unittest.TestCase):
     def test_arbitrary_selector_and_provider_scoped_all_choice(self):
         registry,config=memory_inventory();dashboard=Dashboard(config,registry)
-        selector=dashboard.public()['targets'][0]['features'][0]['selector']
+        selector=dashboard.public()['targets'][0]['views'][0]['selector']
         self.assertEqual(selector['input'],'team');self.assertEqual(selector['rows'],'payload.teams')
         self.assertNotIn('all',selector)
         self.assertEqual(dashboard.run('workspace','records',{'team':'product'}),{'team':'product'})
         with self.assertRaises(OperationError):dashboard.run('workspace','records',{'team':'all'})
 
     def test_selector_validation_rejects_undeclared_inputs_bad_mappings_and_mutating_lookups(self):
-        for mutate in [lambda c:c['features']['records']['selector'].update(input='host'),
-                       lambda c:c['features']['records']['selector'].update(rows='('),
+        for mutate in [lambda c:c['views']['records']['selector'].update(input='host'),
+                       lambda c:c['views']['records']['selector'].update(rows='('),
                        lambda c:c['operations']['teams']['bindings']['memory'].update(method='POST')]:
             registry,config=memory_inventory();mutate(config)
             with self.assertRaises(ConfigError):Dashboard(config,registry)
@@ -44,7 +44,7 @@ class GenericCapabilities(unittest.TestCase):
 
     def test_terminal_transport_roles_must_be_declared(self):
         registry,config=memory_inventory()
-        config['features']['records']['actions']=[{'label':'Terminal','operation':'records','terminal':{'read':'teams','write':'teams','resize':'teams','close':'teams'}}]
+        config['views']['records']['actions']=[{'label':'Terminal','operation':'records','terminal':{'read':'teams','write':'teams','resize':'teams','close':'teams'}}]
         with self.assertRaisesRegex(ConfigError,'transport operations'):Dashboard(config,registry)
 
     def test_ssh_terminal_command_and_sessions_are_target_scoped(self):

@@ -3,7 +3,7 @@
 Reviewed 2026-11-20 against Portainer's current online Docker documentation and
 Declarack's adapter definitions, execution code, and UI. This is a capability
 review, not a claim that every supported operation has a dedicated end-to-end
-integration test. Portainer documentation spans Community and Business features;
+integration test. Portainer documentation spans Community and Business views;
 items explicitly documented as Business-only are noted. Kubernetes, Podman, and
 Edge fleet management are outside this Docker/Swarm comparison.
 
@@ -19,7 +19,7 @@ options. These improvements do not make the overall product equivalent to Portai
 Legend: **Covered** = a shipped operation/UI handles the stated scope;
 **Partial** = narrower scope or less complete UI; **Missing** = no first-class
 shipped workflow. A Docker API endpoint being technically callable from custom
-YAML does not count as a finished management feature.
+YAML does not count as a finished management view.
 
 ## Docker Standalone
 
@@ -193,11 +193,11 @@ node scope, source modes, and governance separately.
 
 ## Repository evidence
 
-- `backend/adapters/docker/{features,operations,compose-features,compose-operations}.yaml`
+- `backend/adapters/docker/{views,operations,compose-views,compose-operations}.yaml`
 - `backend/adapters/docker/{adapter,compose,volume_files}.py`
-- `backend/adapters/swarm/{features,operations,workspace-features,workspace-operations}.yaml`
+- `backend/adapters/swarm/{views,operations,workspace-views,workspace-operations}.yaml`
 - `backend/adapters/swarm/{adapter,inventory,terminal,terminal_relay}.py`
-- `backend/adapters/ssh/{adapter.py,features.yaml,operations.yaml}`
+- `backend/adapters/ssh/{adapter.py,views.yaml,operations.yaml}`
 - `backend/server.py` (source persistence, Docker requests, job lifecycle)
 - `backend/{terminal_sessions,file_tree,batches,checks}.py and backend/adapters/docker/node_agent.py`
 - `frontend/src/{configured,workflow,terminal,related-resources,file-browser,batch-page}.jsx`

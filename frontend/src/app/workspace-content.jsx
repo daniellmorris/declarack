@@ -11,7 +11,6 @@ import { Alert, Button } from "../components/ui/primitives";
 
 import { display, evaluate } from "../lib/view-values.mjs";
 import { useWorkspaceLink } from "./workspace-navigation";
-import ResourcePage from "../features/resources/resource-page";
 import CredentialsPage from "../features/settings/credentials-page";
 import EnvironmentEditor from "../features/settings/environment-editor";
 import SettingsNavigation from "../features/settings/settings-navigation";
@@ -36,9 +35,10 @@ export default function WorkspaceContent({ view, api, revision, reload }) {
     capabilities,
     feature,
     featureId,
+    targetPage,
+    routeParts,
     selected,
     item,
-    selectedValue,
     environments,
     targets,
     pages,
@@ -57,6 +57,13 @@ export default function WorkspaceContent({ view, api, revision, reload }) {
       <CustomPage
         key={JSON.stringify([environment?.id, customPage.id])}
         definition={customPage}
+        routeBase={
+          "#/environments/" +
+          encodeURIComponent(environment?.id || "root") +
+          "/pages/" +
+          encodeURIComponent(customPage.id)
+        }
+        routeTail={routeParts.slice(routeParts[0] === "environments" ? 4 : 2)}
         {...{ targets, api, evaluate, display, link, revision }}
       />
     ) : (
@@ -113,6 +120,8 @@ export default function WorkspaceContent({ view, api, revision, reload }) {
           batches,
           environment,
           featureId,
+          targetPage,
+          routeParts,
           targets,
           pages,
           api,
@@ -161,12 +170,15 @@ export default function WorkspaceContent({ view, api, revision, reload }) {
       </>
     );
   }
-  if (feature)
+  if (feature && targetPage)
     return (
-      <ResourcePage
-        key={JSON.stringify([selected.id, feature.id, item, selectedValue])}
-        {...{ target: selected, feature, item, api, revision, selectedValue }}
+      <CustomPage
+        key={JSON.stringify([selected.id, targetPage.id])}
+        definition={targetPage}
+        routeBase={link(selected.id, targetPage.id)}
+        routeTail={routeParts.slice(2)}
+        {...{ targets, api, evaluate, display, link, revision }}
       />
     );
-  return <Alert>No features are enabled for this target.</Alert>;
+  return <Alert>No pages are enabled for this target.</Alert>;
 }

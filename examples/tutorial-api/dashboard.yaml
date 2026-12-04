@@ -1,14 +1,17 @@
-# Merge after declarack.yaml in the tutorial folder.
 targets:
   staging:
     label: Staging API
     connection: http
     base_url: http://127.0.0.1:9011
-    features: [tutorial.apps]
+    pages:
+    - tutorial.apps
 environments:
   tutorial:
-    targets: [training, staging]
-    pages: [tutorial-overview]
+    targets:
+    - training
+    - staging
+    pages:
+    - tutorial-overview
 pages:
   tutorial-overview:
     title: Application overview
@@ -45,39 +48,21 @@ pages:
       chart: bar
       layout:
         span: 6
-    - id: table-1
-      type: table
+    - id: training-apps
+      type: view
       title: Training applications
-      sources:
-      - training
-      rows: data.training.items
+      view: tutorial.apps
       target: training
-      feature: tutorial.apps
-      row_id: id
-      columns:
-      - label: Application
-        value: name
-      - label: Status
-        value: status
-      - label: Restarts
-        value: restarts
+      refresh:
+      - training
       layout:
         span: 6
-    - id: table-2
-      type: table
+    - id: staging-apps
+      type: view
       title: Staging applications
-      sources:
-      - staging
-      rows: data.staging.items
+      view: tutorial.apps
       target: staging
-      feature: tutorial.apps
-      row_id: id
-      columns:
-      - label: Application
-        value: name
-      - label: Status
-        value: status
-      - label: Restarts
-        value: restarts
+      refresh:
+      - staging
       layout:
         span: 6

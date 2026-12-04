@@ -32,7 +32,7 @@ pages:
       - containers
       rows: data.containers
       target: host
-      feature: containers
+      view: containers
       row_id: Id
       columns:
       - label: Name
@@ -49,7 +49,7 @@ pages:
       - projects
       rows: data.projects.items
       target: host
-      feature: compose
+      view: compose
       row_id: name
       columns:
       - label: Project

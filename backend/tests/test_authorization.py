@@ -58,7 +58,7 @@ class Authorization(unittest.TestCase):
                 name: {
                     "connection": "docker_socket",
                     "socket": "/tmp/" + name,
-                    "features": ["containers"],
+                    "pages": ["containers"],
                 }
                 for name in ["one", "two"]
             },
@@ -151,7 +151,7 @@ class Authorization(unittest.TestCase):
     def test_metadata_omits_forbidden_targets_details_and_actions(self):
         value = self.client.get("/api/v1/targets").json
         self.assertEqual([t["id"] for t in value["targets"]], ["one"])
-        feature = value["targets"][0]["features"][0]
+        feature = value["targets"][0]['views'][0]
         self.assertNotIn("details", feature)
         self.assertEqual(feature["actions"], [])
         self.assertFalse(value["settings"])
@@ -163,7 +163,7 @@ class Authorization(unittest.TestCase):
         )
         self.login("operator")
         value = self.client.get("/api/v1/targets").json
-        actions = value["targets"][0]["features"][0]["actions"]
+        actions = value["targets"][0]['views'][0]["actions"]
         self.assertTrue(actions)
         self.assertFalse(any(action.get("bulk") for action in actions))
         self.dashboard.targets["one"][3]["containers.stop"]["execution"] = "background"

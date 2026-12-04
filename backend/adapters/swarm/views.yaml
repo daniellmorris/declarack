@@ -1,4 +1,4 @@
-features:
+views:
   services:
     icon: layers
     title: Services
@@ -12,7 +12,8 @@ features:
       value: Spec.TaskTemplate.ContainerSpec.Image
       truncate: true
     - label: Running / desired
-      value: '$exists(ServiceStatus.RunningTasks) and $exists(ServiceStatus.DesiredTasks) ? $string(ServiceStatus.RunningTasks) & "/" & $string(ServiceStatus.DesiredTasks) : "—"'
+      value: "$exists(ServiceStatus.RunningTasks) and $exists(ServiceStatus.DesiredTasks) ? $string(ServiceStatus.RunningTasks)\
+        \ & \"/\" & $string(ServiceStatus.DesiredTasks) : \"\u2014\""
       sort_value: ServiceStatus.RunningTasks
       tone: 'ServiceStatus.RunningTasks < ServiceStatus.DesiredTasks ? "destructive" : "active"'
     details:
@@ -66,13 +67,14 @@ features:
         id: ID
       icon: trash
       variant: destructive
-      help: Delete the service and its tasks. Volumes are retained. For stack-managed services,
-        update the stack source too.
+      help: Delete the service and its tasks. Volumes are retained. For stack-managed services, update the stack source too.
       confirmation: Remove this service and stop all its tasks?
       back: true
       bulk: true
     - label: Inspect JSON
-      presentation: {placement: row, viewer: json}
+      presentation:
+        placement: row
+        viewer: json
       operation: swarm.services.raw
       icon: json
       help: Show the complete, unmasked Docker inspect response.
@@ -97,11 +99,9 @@ features:
       row:
         id: ID
         version: Version.Index
-      confirmation: Roll back this service to its previous specification? This may replace running
-        tasks.
+      confirmation: Roll back this service to its previous specification? This may replace running tasks.
       icon: restart
       help: Restore the previous Docker service specification using its current version.
-    group: Swarm
     children:
       expand_label: Show containers
       identity: Spec.Name
@@ -111,13 +111,12 @@ features:
         id: ID
       row_id: task_id
       rows: items
-      description: Container identity and placement come from Swarm tasks. Pending tasks may
-        not have a container yet. Historical tasks are included; worker-container inspection
-        is not proxied through the manager.
+      description: Container identity and placement come from Swarm tasks. Pending tasks may not have a container yet. Historical
+        tasks are included; worker-container inspection is not proxied through the manager.
       columns:
       - label: Container
         value: 'container_id ? $substring(container_id,0,12) : "Not created"'
-        feature: tasks
+        view: tasks
         row_id: task_id
       - label: Node
         value: node
@@ -132,7 +131,7 @@ features:
         truncate: true
       - label: Terminal
         value: 'state = "running" and $exists(container_id) ? "Open terminal" : "Unavailable"'
-        feature: tasks
+        view: tasks
         row_id: task_id
         route_prefix: '~terminal:'
         link_when: state = "running" and $exists(container_id)
@@ -282,8 +281,7 @@ features:
         json_type: array
         rows: 4
         section: storage
-        description: Docker reference objects using existing resource IDs; this does not create
-          new resources.
+        description: Docker reference objects using existing resource IDs; this does not create new resources.
       - key: secrets
         label: Secrets
         changes_source: true
@@ -291,8 +289,7 @@ features:
         json_type: array
         rows: 4
         section: storage
-        description: Docker reference objects using existing resource IDs; this does not create
-          new resources.
+        description: Docker reference objects using existing resource IDs; this does not create new resources.
       - key: command
         label: Entrypoint / command (JSON array)
         type: string-list
@@ -343,8 +340,7 @@ features:
         needs: results.preview
         clean: true
         primary: true
-        confirmation: Apply these reviewed changes? This may reschedule workloads or affect
-          the cluster.
+        confirmation: Apply these reviewed changes? This may reschedule workloads or affect the cluster.
         reload: true
         disabled: results.preview.unchanged
         section: apply
@@ -421,7 +417,9 @@ features:
       help: Changing availability may reschedule running tasks.
       icon: settings
     - label: Inspect JSON
-      presentation: {placement: row, viewer: json}
+      presentation:
+        placement: row
+        viewer: json
       operation: swarm.nodes.raw
       icon: json
       help: Show the complete, unmasked Docker inspect response.
@@ -451,7 +449,6 @@ features:
       - *id004
       - label: Address
         value: Status.Addr
-    group: Swarm
     workflow:
       embedded: true
       defaults:
@@ -508,8 +505,7 @@ features:
         needs: results.preview
         clean: true
         primary: true
-        confirmation: Apply these reviewed changes? This may reschedule workloads or affect
-          the cluster.
+        confirmation: Apply these reviewed changes? This may reschedule workloads or affect the cluster.
         reload: true
         disabled: results.preview.unchanged
         section: edit
@@ -534,7 +530,8 @@ features:
   tasks:
     icon: checklist
     title: Tasks
-    description: Each row is a task attempt. Repeated service slots are replacement history; the node and container belong to that attempt.
+    description: Each row is a task attempt. Repeated service slots are replacement history; the node and container belong
+      to that attempt.
     operation: swarm.tasks.list
     rows: $
     columns:
@@ -621,10 +618,11 @@ features:
         value: NodeID
       - label: Context lookup warnings
         value: ContextWarnings
-    group: Swarm
     actions:
     - label: Inspect JSON
-      presentation: {placement: row, viewer: json}
+      presentation:
+        placement: row
+        viewer: json
       operation: swarm.tasks.raw
       icon: json
       help: Show the complete, unmasked Docker inspect response.
@@ -646,20 +644,28 @@ features:
       operation: containers.node.raw
       icon: json
       help: Inspect the actual container on its owning node. Historical containers may no longer exist.
-      row: {id: Status.ContainerStatus.ContainerID, node_id: NodeID}
+      row:
+        id: Status.ContainerStatus.ContainerID
+        node_id: NodeID
       enabled_when: $boolean(Status.ContainerStatus.ContainerID) and $boolean(NodeID)
       immediate: true
       output: json
-      presentation: {placement: row, viewer: json}
+      presentation:
+        placement: row
+        viewer: json
     - label: Inspect container
       operation: containers.node.raw
       icon: json
       help: Inspect the actual container on its owning node. Historical containers may no longer exist.
-      row: {id: Status.ContainerStatus.ContainerID, node_id: NodeID}
+      row:
+        id: Status.ContainerStatus.ContainerID
+        node_id: NodeID
       enabled_when: $boolean(Status.ContainerStatus.ContainerID) and $boolean(NodeID)
       immediate: true
       output: json
-      presentation: {placement: page, viewer: json}
+      presentation:
+        placement: page
+        viewer: json
       detail: true
     - label: Open node terminal
       operation: swarm.tasks.terminal.open
@@ -735,14 +741,19 @@ features:
       value: disk.available
     - label: Uptime (seconds)
       value: uptime
-    collection_status: {rows: nodes, label: node_name, error: error, title: nodes}
+    collection_status:
+      rows: nodes
+      label: node_name
+      error: error
+      title: nodes
     selector:
       operation: swarm.nodes.list
       input: node_id
       label: Node
-      rows: '$'
+      rows: $
       value: ID
       text: 'Description.Hostname ? Description.Hostname : ID'
-      all: {value: all, label: All nodes}
+      all:
+        value: all
+        label: All nodes
     manual: true
-    group: Swarm

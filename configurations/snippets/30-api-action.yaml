@@ -7,7 +7,7 @@ operations:
         path: /items/{id}/restart
         inputs:
           id: {type: string}
-features:
+views:
   example.items:
     actions:
       - label: Restart item

@@ -3,7 +3,7 @@ targets:
     label: Linux host
     connection: ssh
     host: host.example.com
-    features:
+    pages:
     - host_metrics
     credential: ssh_host
 credentials:

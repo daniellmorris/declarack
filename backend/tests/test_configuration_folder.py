@@ -19,15 +19,15 @@ class ConfigurationFolders(unittest.TestCase):
         self.root=Path(self.temp.name)
         (self.root/'targets').mkdir()
         self.target=self.root/'targets/host.yaml'
-        self.target.write_text('targets:\n  host:\n    label: Original\n    connection: docker_socket\n    socket: /tmp/docker.sock\n    features: [containers, images]\n')
+        self.target.write_text('targets:\n  host:\n    label: Original\n    connection: docker_socket\n    socket: /tmp/docker.sock\n    pages: [containers, images]\n')
 
     def test_recursive_merge_uses_filename_order_with_lists_replaced_and_sources_retained(self):
         override=self.root/'zz.yaml'
-        override.write_text('targets: {host: {label: Overridden, features: [containers]}}\n')
+        override.write_text('targets: {host: {label: Overridden, pages: [containers]}}\n')
         snapshot=configuration_snapshot(self.root)
         target=snapshot['config']['targets']['host']
         self.assertEqual(target['label'],'Overridden');self.assertEqual(target['socket'],'/tmp/docker.sock')
-        self.assertEqual(target['features'],['containers'])
+        self.assertEqual(target['pages'],['containers'])
         self.assertEqual([file['path'] for file in snapshot['files']],['targets/host.yaml','zz.yaml'])
         self.assertEqual(yaml.safe_load(snapshot['yaml']),snapshot['config'])
         dashboard=server.load_dashboard(self.root)
@@ -81,19 +81,19 @@ class ConfigurationFolders(unittest.TestCase):
 
     def test_reload_applies_external_feature_changes_and_retains_running_model_after_invalid_edits(self):
         original=server.load_dashboard(self.root);client=self.request(original,FolderSettings(self.root))
-        custom=self.root/'features.yaml'
-        custom.write_text('features:\n  custom:\n    title: Custom containers\n    operation: containers.list\n    columns: [{label: State, value: State}]\ntargets: {host: {label: Changed, features: [custom]}}\n')
+        custom=self.root/'views.yaml'
+        custom.write_text('views:\n  custom:\n    title: Custom containers\n    operation: containers.list\n    columns: [{label: State, value: State}]\ntargets: {host: {label: Changed, pages: [custom]}}\n')
         # Filename is before targets/host.yaml, so an explicit late override selects the custom feature.
-        custom.rename(self.root/'zz-features.yaml')
+        custom.rename(self.root/'zz-views.yaml')
         snapshot=client.get('/api/v1/settings').get_json()
         response=self.reload(client,snapshot['revision']);self.assertEqual(response.status_code,200,response.get_json())
         active=server.DASHBOARD
-        self.assertEqual(active.public()['targets'][0]['features'][0]['id'],'custom')
-        (self.root/'zz-features.yaml').write_text('targets: {host: {features: [missing]}}')
+        self.assertEqual(active.public()['targets'][0]['views'][0]['id'],'custom')
+        (self.root/'zz-views.yaml').write_text('targets: {host: {pages: [missing]}}')
         revision=configuration_snapshot(self.root)['revision']
         response=self.reload(client,revision);self.assertEqual(response.status_code,400)
         self.assertIs(server.DASHBOARD,active)
-        (self.root/'zz-features.yaml').write_text('targets: [')
+        (self.root/'zz-views.yaml').write_text('targets: [')
         response=self.reload(client,revision);self.assertEqual(response.status_code,400)
         self.assertIs(server.DASHBOARD,active)
 
@@ -124,14 +124,13 @@ class ConfigurationFolders(unittest.TestCase):
         self.assertEqual(self.target.read_text(),before)
         self.assertIs(server.DASHBOARD,original)
 
-    def test_legacy_workspace_connection_changes_need_restart(self):
-        self.target.write_text('targets: {production: {connection: docker_socket, socket: /tmp/docker.sock, swarm: true, features: [services]}}\nlegacy_workspace: production\n')
+    def test_target_connection_changes_reload(self):
+        self.target.write_text('targets: {production: {connection: docker_socket, socket: /tmp/docker.sock, swarm: true, pages: [services]}}\n')
         original=server.load_dashboard(self.root);client=self.request(original,FolderSettings(self.root))
         (self.root/'zz.yaml').write_text('targets: {production: {socket: /tmp/other.sock}}')
         response=self.reload(client,configuration_snapshot(self.root)['revision'])
-        self.assertEqual(response.status_code,409)
-        self.assertIn('Legacy',response.get_json()['error'])
-        self.assertIs(server.DASHBOARD,original)
+        self.assertEqual(response.status_code,200)
+        self.assertEqual(server.DASHBOARD.targets['production'][0]['socket'], '/tmp/other.sock')
 
     def test_source_changes_during_validation_do_not_apply_stale_candidate(self):
         original=server.load_dashboard(self.root);client=self.request(original,FolderSettings(self.root))
@@ -168,7 +167,7 @@ class ConfigurationFolders(unittest.TestCase):
         store = FolderSettings(self.root, writable=True)
         revision = store.read()['revision']
         with self.assertRaises(OperationError):
-            store.create('zz.yaml', 'targets: {host: {features: [missing]}}', revision, dashboard)
+            store.create('zz.yaml', 'targets: {host: {pages: [missing]}}', revision, dashboard)
         self.assertFalse((self.root/'zz.yaml').exists())
         with self.assertRaises(OperationError):
             store.create('zz.yaml', '{}', 'stale', dashboard)
@@ -176,7 +175,7 @@ class ConfigurationFolders(unittest.TestCase):
             store.create('targets/host.yaml', '{}', revision, dashboard)
         self.assertIn('Original', self.target.read_text())
         # A fragment earlier in filename order must be validated in that position.
-        store.create('aa.yaml', 'targets: {host: {features: [missing]}}', revision, dashboard)
+        store.create('aa.yaml', 'targets: {host: {pages: [missing]}}', revision, dashboard)
         self.assertEqual(server.load_dashboard(self.root).public()['targets'][0]['label'], 'Original')
 
     def test_new_file_paths_and_readonly_store(self):
@@ -195,7 +194,7 @@ class ConfigurationFolders(unittest.TestCase):
     def test_all_connections_reports_individual_failures_and_does_not_apply(self):
         from backend.dashboard_core import Dashboard
         from backend.errors import OperationError
-        (self.root/'zz.yaml').write_text('targets: {other: {connection: docker_socket, socket: /tmp/other.sock, features: [containers]}}')
+        (self.root/'zz.yaml').write_text('targets: {other: {connection: docker_socket, socket: /tmp/other.sock, pages: [containers]}}')
         original = server.load_dashboard(self.root)
         store = FolderSettings(self.root)
         client = self.request(original, store)
@@ -254,7 +253,7 @@ class ConfigurationFolders(unittest.TestCase):
         store = FolderSettings(self.root, writable=True)
         revision = store.read()['revision']
         before = self.target.read_text()
-        for content in ('targets: [', 'targets: {host: {features: [missing]}}'):
+        for content in ('targets: [', 'targets: {host: {pages: [missing]}}'):
             with self.assertRaises(OperationError):
                 store.update('targets/host.yaml', content, revision, dashboard)
             self.assertEqual(self.target.read_text(), before)

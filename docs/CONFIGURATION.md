@@ -1,7 +1,8 @@
 # Declarack configuration guide
 
 New to the model? Read [How configuration fits together](site/start/configuration-model.md)
-for diagrams, an example and the edit/review/save/reload workflow.
+for diagrams and the configuration workflow. The [pages and reusable views guide](PAGES_AND_VIEWS.md)
+explains the current UI model and its [breaking migration](PAGES_AND_VIEWS.md#breaking-configuration-change).
 
 Declarack's main YAML is the **system configuration**. It describes the environments
 Declarack connects to, the capabilities it exposes, the operations it can execute,
@@ -18,9 +19,9 @@ uses “system configuration” to describe their scope; it does not rename thos
 - [Loading and validating configuration](#loading-and-validating-configuration)
 - [Targets and connections](#targets-and-connections)
 - [Operations, bindings, and inputs](#operations-bindings-and-inputs)
-- [Features and the UI renderer](#features-and-the-ui-renderer)
+- [Views and the UI renderer](#views-and-the-ui-renderer)
 - [Environment summaries](#environment-summaries)
-- [Custom cross-target pages](#custom-cross-target-pages)
+- [Pages, templates, and composition](#pages-templates-and-composition)
 - [Actions and workflows](#actions-and-workflows)
 - [Related resources and child rows](#related-resources-and-child-rows)
 - [A complete HTTP integration](#a-complete-http-integration)
@@ -36,14 +37,14 @@ uses “system configuration” to describe their scope; it does not rename thos
 | Layer | Examples | Where it lives |
 | --- | --- | --- |
 | Deployment/bootstrap | Port mapping, socket/host mounts, config source, process environment, Docker secrets | Docker Compose, Swarm service spec, environment variables |
-| System configuration | Targets, environments, views, operations and auth references | Active database revision; `DECLARACK_CONFIG` supplies import/export source documents |
+| System configuration | Targets, environments, pages, reusable views, operations, credentials, roles and checks | Active database revision; `DECLARACK_CONFIG` supplies import/export source documents |
 | Adapter definitions | Connection/executor code, built-in operations and UI definitions | `backend/adapters/*`, optional mounted adapter packages |
 | Application source | An application's Compose YAML, GitHub repository/ref, stack deployment inputs | Saved source records, mounted folders, GitHub |
 | Runtime state | Administrators, sessions, login limits, saved stack metadata/PATs, Compose sources, browser table preferences, terminal sessions | Database, data directory, browser storage, process memory |
 
 The system config does **not** replace an application's Compose file or the Docker
 daemon's `daemon.json`. It does not continuously reconcile container state. Its
-operations run when requested; enabling a feature is not a command to deploy an
+operations run when requested; enabling a view is not a command to deploy an
 application. An HTTP environment is just as valid as a Docker environment.
 
 Start with the [included configuration catalog](../configurations/README.md) for
@@ -54,22 +55,45 @@ Upgraders should read the [Declarack rename guide](RENAMING.md).
 The main file has these recognized top-level sections:
 
 ```yaml
-targets: {}           # Required: at least one connection
-operations: {}        # Optional: additional named operations
-features: {}          # Optional: additional UI features
-credentials: {}       # Named inline/file-backed credential profiles
-pages: {}             # Optional: custom pages querying multiple targets
-environments: {}      # Optional: groups of targets
-checks: {}            # Optional: scheduled read/connection checks
-batches: {}           # Optional: multi-target operation pages
-integration_templates: {} # Optional: trusted setup templates
-# auth: ...          # Optional: local account bootstrap and session settings
-# legacy_workspace: production
+targets: {}                # Required: named connections; each target enables pages
+operations: {}             # Reusable reads/writes, inputs and optional result mapping
+views: {}                  # Reusable inventory, details, forms and action bindings
+pages: {}                  # Layouts, sources, view instances and standalone forms
+environments: {}           # Target groups and page/navigation placement
+credentials: {}            # Named inline/file-backed credential profiles
+roles: {}                  # Operation grants, optionally scoped to targets
+checks: {}                 # Scheduled connection/read evaluations
+batches: {}                # Multi-target operation workflows
+integration_templates: {}  # Trusted setup presets
+# auth: ...               # Local account bootstrap and session settings
 ```
 
-Built-in operations and features are loaded from adapters before custom definitions.
-Custom names must be unique: system config adds definitions; it cannot override a
-built-in definition with the same ID. Enable only the desired features per target.
+Adapters supply built-in operations, reusable views and optional page templates.
+Custom operation/view IDs must be unique; a custom definition cannot replace an
+installed operation/view with the same ID. Page definitions can override a
+same-ID page template. A reusable view supplies an implicit same-ID standard page
+unless an explicit page template overrides it.
+
+These sections have separate responsibilities:
+
+| Section | Relationship |
+| --- | --- |
+| `targets` | Supplies connections and enables page templates with `pages: [...]` |
+| `operations` | Defines what can be called on a compatible target |
+| `views` | Defines reusable management UI without fixing a target |
+| `pages` | Binds view instances and forms to targets and arranges all UI blocks |
+| `environments` | Groups targets and exposes pages; it does not grant permissions |
+| `roles` | Grants operation permissions; user accounts hold role assignments |
+
+A page can have zero, one or several reusable views. It can query a single target
+or several targets. Forms and views can run configured actions and refresh named
+page sources or view instances after success. Pages made only from views/forms
+may omit `sources`; data blocks still need read-source dependencies.
+
+The removed `features` section and target `features`/`views` enablement lists are
+not accepted. Targets enable **pages**, while top-level `views` holds reusable UI
+definitions. The [composition reference](PAGES_AND_VIEWS.md) includes complete
+examples and the new detail/workflow routes.
 
 ## Database authority and file synchronization
 
@@ -86,7 +110,7 @@ for exact flag combinations, publication providers and write-back recovery.
 ## Loading and validating configuration
 
 Without `DECLARACK_CONFIG`, Declarack generates a single local Docker target. It
-checks the Docker socket to choose Swarm or standalone features. If that check
+checks the Docker socket to choose Swarm or standalone views. If that check
 fails, the current fallback assumes Swarm; use an explicit file to remove ambiguity.
 The Settings editor is available only when an explicit config file was loaded.
 
@@ -138,7 +162,7 @@ General rules:
 
 - YAML files are limited to 1 MiB. Swarm config saves have a stricter 500 KiB limit.
 - Duplicate YAML keys fail validation. Merge into existing top-level mappings.
-- IDs for targets, features, operations, and adapters start with a lowercase letter,
+- IDs for targets, views, operations, and adapters start with a lowercase letter,
   followed by lowercase letters, digits, `_`, `.`, or `-`; maximum length is 80.
 - Labels and titles are human-readable and may contain spaces/capitalization.
 - Paths refer to the filesystem **inside Declarack**, unless a particular setting
@@ -169,7 +193,7 @@ for the complete schema and example. The former page `top_level` flag is removed
 
 ## Targets and connections
 
-A target is a named environment. Its `connection` selects an adapter; that adapter
+A target is a named connection, not an environment. Its `connection` selects an adapter; that adapter
 reports a provider used to choose operation bindings.
 
 | Connection/settings | Selected provider | Purpose |
@@ -179,14 +203,22 @@ reports a provider used to choose operation bindings.
 | `ssh` | `ssh` | Commands/collectors on an SSH host |
 | `http` | `http` | An upstream API |
 
-Common target keys are `label`, `connection`, and `features`. `features` is an
-ordered list of enabled feature IDs, not inline feature definitions. Navigation
-preserves that order within feature groups. Feature lists must match available
-bindings; enabling Swarm configs/secrets on standalone Docker fails validation.
+Common target keys are `label`, `connection`, and `pages`. `pages` is an
+ordered list of page-template IDs, not inline page or view definitions. Templates
+bind `$target` to this target's ID. Navigation preserves their order within page
+groups. Referenced views and operations must support the target's provider;
+enabling Swarm configs/secrets pages on standalone Docker fails validation.
 
-### Built-in feature availability
+Optional target `operations` explicitly enables declared operation IDs without a
+management view, for example for a check-only connection. Page/view references
+also derive operation availability. A globally placed page can instantiate a view
+on a target with `pages: []`; that target has no standalone navigation pages.
 
-| Feature IDs | Compatible providers / scope |
+### Built-in page availability
+
+These standard page IDs instantiate same-name reusable views.
+
+| Page IDs | Compatible providers / scope |
 | --- | --- |
 | `overview`, `services`, `nodes`, `tasks`, `stacks`, `configs`, `secrets` | Swarm manager |
 | `compose`, `images`, `disk_usage` | Standalone Docker |
@@ -197,7 +229,7 @@ bindings; enabling Swarm configs/secrets on standalone Docker fails validation.
 
 Resource-specific behavior and current action coverage are documented in
 [DOCKER_ACTIONS.md](DOCKER_ACTIONS.md). This list does not imply every Docker CLI
-flag is exposed by every feature.
+flag is exposed by every view.
 
 ### Local Docker and Swarm
 
@@ -207,7 +239,7 @@ targets:
     label: Local Docker
     connection: docker_socket
     socket: /var/run/docker.sock
-    features: [compose, containers, images, networks, volumes, disk_usage]
+    pages: [compose, containers, images, networks, volumes, disk_usage]
   production:
     label: Production Swarm
     connection: docker_socket
@@ -217,7 +249,7 @@ targets:
     host_metrics: true
     worker_socket: /var/run/docker.sock
     metrics_disk_path: /var/lib/docker
-    features: [overview, services, nodes, tasks, stacks, configs, secrets, networks, volumes, host_metrics]
+    pages: [overview, services, nodes, tasks, stacks, configs, secrets, networks, volumes, host_metrics]
 ```
 
 These socket paths must already be mounted or otherwise supplied. Defining two
@@ -228,7 +260,7 @@ targets pointing at one socket does not create two independent environments.
 | `socket` | Absolute Unix socket path inside Declarack; mutually exclusive with `ssh_tunnel` |
 | `swarm` | Boolean, default false; Swarm operations require an active manager |
 | `agent_image` | Same Declarack image available to worker nodes, preferably pinned by digest |
-| `host_metrics` | Enable Swarm host-metric jobs; enabling the feature alone is insufficient |
+| `host_metrics` | Enable Swarm host-metric jobs; enabling the view alone is insufficient |
 | `worker_socket` | Docker socket **on each worker host**, default from runtime settings |
 | `metrics_disk_path` | Absolute **worker-host** path whose filesystem capacity is measured |
 | `stack_root` | Mounted source-folder root; falls back to `DECLARACK_STACK_ROOT`, then `/stacks` |
@@ -252,7 +284,7 @@ targets:
       remote_socket: /var/run/docker.sock
       credential: tunnel_remote_swarm
     agent_image: registry.example.com/declarack:YOUR_VERSION
-    features:
+    pages:
     - overview
     - services
     - nodes
@@ -276,7 +308,7 @@ The tunnel forwards the manager's Unix socket to a temporary local socket.
 Declarack supervises/reconnects the SSH process. The SSH user needs access to the
 remote Docker socket. Identity and known-hosts files must exist in Declarack;
 host-key verification is enabled. `port` defaults to 22 and `remote_socket` to
-`/var/run/docker.sock`. Use `swarm: false` and standalone features for a remote
+`/var/run/docker.sock`. Use `swarm: false` and standalone views for a remote
 standalone engine. This is distinct from `connection: ssh` below.
 
 ### SSH host
@@ -288,7 +320,7 @@ targets:
     connection: ssh
     host: backup.example.com
     port: 22
-    features:
+    pages:
     - host_metrics
     credential: ssh_backup
 credentials:
@@ -313,7 +345,7 @@ targets:
     label: Inventory API
     connection: http
     base_url: https://inventory.example.com/api
-    features:
+    pages:
     - asset_inventory
     credential: token_inventory
 credentials:
@@ -347,8 +379,9 @@ OAuth login flows, and configurable TLS client certificates are not implemented.
 
 ## Operations, bindings, and inputs
 
-An operation is a named backend capability. A feature invokes its ID; the target's
-provider selects a binding; the binding's executor performs the work.
+An operation is a named backend capability. Page sources, view actions,
+standalone forms, batches or checks invoke its ID on an explicit target. The
+target's provider selects a binding; its executor performs the work.
 
 ```yaml
 operations:
@@ -365,21 +398,29 @@ operations:
 ```
 
 `bindings` must be nonempty. A target exposes only the operations referenced by its
-enabled features, actions, selectors, detail views, workflows, or related resources.
-A registered operation is not automatically callable on every target. This is an
-installation capability boundary, not per-user role-based authorization.
+enabled pages, actions, selectors, detail views, workflows, or related resources.
+Explicit target `operations` and page-source operations declared `read_only: true`
+can also enable calls without a reusable view. A registered operation is not
+automatically callable on every target. This is an installation capability
+boundary; per-user role authorization is enforced separately on each call.
+
+Optional operation `map` is bounded JSONata over the raw executor result, applied
+before returning it to any caller. Use it for reusable data normalization. View
+and page expressions then handle presentation. `read_only: true` is a trusted
+configuration declaration permitting use as a page read source; it is not inferred
+from the HTTP method. Put writes in actions, not automatic sources.
 
 ### Dispatch API
 
 The UI calls `POST /api/v1/targets/TARGET/operations/OPERATION/run` with the input
 mapping as its JSON body. The response wraps executor output as `{"result": ...}`;
-JSONata feature expressions receive the inner result. State-changing HTTP requests
+JSONata view expressions receive the inner result. State-changing HTTP requests
 to Declarack require `X-Declarack-Action: 1`, the session cookie and
 `X-Declarack-CSRF` from the auth snapshot, even when
 the configured upstream operation is a read. Cross-site action requests are rejected.
-`GET /api/v1/targets` exposes feature metadata to authenticated users, not connection credentials.
+`GET /api/v1/targets` exposes view metadata to authenticated users, not connection credentials.
 These endpoints dispatch registered capabilities; they do not accept ad-hoc URLs,
-commands, or feature definitions from callers.
+commands, or view definitions from callers.
 
 ### Request executors
 
@@ -443,20 +484,22 @@ Swarm job mount profiles are `docker_socket`, `host_metrics`, or `none`. All-nod
 jobs use `all_nodes: true` with string `node_id` (including `all`); single-node jobs
 use `type: string` with `pattern: '[a-z0-9]{12,64}'`. `all_nodes` with `write` is rejected. All-node reads have bounded
 fan-out and return per-node results/errors. Setting operation-level
-`on_demand: true` makes the normal feature manual; detail operations and environment
+`on_demand: true` makes the normal view manual; detail operations and environment
 summaries cannot use on-demand operations.
 
-## Features and the UI renderer
+## Views and the UI renderer
 
-A feature combines an operation with a generic presentation. It can be a table,
-a card overview, or a detail/creation workflow. The target chooses which features
-are visible; feature definitions themselves live at the file's top level or in an adapter.
+A view combines an operation with a generic presentation. It can be a table,
+a card overview, or a detail/creation workflow. Views are reusable definitions at
+the file's top level or in an adapter. Pages bind view instances to targets, and
+targets select page templates with `pages: [...]`. View blocks can also appear on
+cross-target pages. See [pages and views](PAGES_AND_VIEWS.md) for the complete
+composition, standalone form and refresh contracts.
 
 ```yaml
-features:
+views:
   asset_inventory:
     title: Assets
-    group: Workspace
     operation: assets.list
     rows: items
     columns:
@@ -479,21 +522,21 @@ features:
 ```
 
 This fragment requires matching `assets.list`/`assets.inspect` operations and a
-target that enables `asset_inventory`. [The full example](examples/http-environments.yaml)
-includes every required section.
+target enabling its standard page with `pages: [asset_inventory]`, or a page with
+`type: view`, `view: asset_inventory` and an explicit `target`. The
+[full HTTP example](examples/http-environments.yaml) uses the same pattern for an
+`applications` view with all required operation definitions.
 
-| Feature field | Behavior |
+| View field | Behavior |
 | --- | --- |
-| `title` | Page/navigation label |
-| `group` | Sidebar heading; defaults to Workspace |
-| `group_by_provider` | Provider-to-heading mapping overriding `group` |
+| `title` | Reusable UI heading; also the implicit standard page title |
 | `operation` | Inventory/overview operation ID |
 | `rows` | JSONata selecting table records, default `$` |
 | `columns` | Ordered table columns |
 | `manual` | Do not automatically collect ordinary inventory on entry |
 | `selector` | Resource selector mapping: lookup operation, input binding, labels and JSONata row/value/text expressions |
-| `details` | Dedicated detail route, operation, identity mapping, fields |
-| `cards`, `panels` | Dedicated overview-page presentation |
+| `details` | Detail operation, identity mapping and fields; the page instance supplies its route |
+| `cards`, `panels` | Reusable overview presentation |
 | `environment` | Cards contributed to the combined Environments page |
 | `actions`, `workflow` | Action controls and optional source/lifecycle forms |
 | `children`, `related` | On-demand expanded rows / associated-resource sections |
@@ -519,10 +562,10 @@ Page-size choices are 10, 25, 50, 100, and 250. Density, hidden columns, and mai
 page size are browser preferences, not configurable system defaults. These controls
 do not implement upstream pagination: the operation still fetches its configured result.
 
-Feature-level `cards` calculate `value` and optional `caption` against the whole
-response. A `feature` destination links within that target when enabled. Built-in
+View-level `cards` calculate `value` and optional `caption` against the whole
+response. A `view` destination links within that target when enabled. Built-in
 overviews use `tone` names such as `mint`, `blue`, `purple`, and `amber` for styling.
-`panels` declare `title`, `feature`, JSONata `rows`, `row_id`, `columns`, and optional
+`panels` declare `title`, `view`, JSONata `rows`, `row_id`, `columns`, and optional
 `wide`. Panel column `tone` is a JSONata expression that can return `destructive`.
 These overview cards differ from the `environment.cards` schema below.
 
@@ -546,7 +589,7 @@ expression. Quoting expressions in YAML helps preserve punctuation, colons, and 
 ## Environment summaries
 
 The home route `#/environments` gathers summaries from all configured targets.
-An enabled feature opts in using `environment.cards` and its existing operation:
+An enabled view opts in using `environment.cards` and its existing operation:
 
 ```yaml
 environment:
@@ -556,11 +599,11 @@ environment:
       value: '$count(items[status != "healthy"])'
       caption: '"Current inventory"'
       tone: '$count(items[status != "healthy"]) > 0 ? "destructive" : null'
-      feature: applications
+      view: applications
 ```
 
 `value`, `caption`, and `tone` are JSONata evaluated against the **entire operation
-result**. `feature` is an optional destination feature ID, not an expression.
+result**. `view` is an optional destination view ID, not an expression.
 A `destructive` tone highlights the value. Current environment cards do not offer
 arbitrary color palettes or chart types. Captions describe returned data; historical comparison requires the operation
 to supply historical data.
@@ -583,20 +626,40 @@ work already in progress. Built-in summaries do not start host metrics/volume jo
 | Unavailable | All attempted summaries failed; not a definitive host reachability test |
 | No summary | No eligible summary configured; workspace links remain available |
 
-Standalone summaries are supplied by enabled Compose and image features.
-Swarm's `overview` feature supplies service/node/stack/replica summaries. Container
+Standalone summaries are supplied by enabled Compose and image views.
+Swarm's `overview` view supplies service/node/stack/replica summaries. Container
 inventory has no automatic environment summary because Swarm collection requires
-a node selection and may launch jobs. The same custom feature can summarize
+a node selection and may launch jobs. The same custom view can summarize
 multiple HTTP or SSH environments without JSX changes.
 
-## Custom cross-target pages
+## Pages, templates, and composition
 
-Top-level `pages` definitions combine named operation sources across targets, with
-JSONata cards and tables using their shared results. They reuse existing target
-permissions and keep manual collectors on demand. Unlike per-target features, they
-can calculate totals or join rows from multiple environments. Read the
-[custom pages guide](CUSTOM_PAGES.md) and the
-[complete operations dashboard preset](../configurations/operations-dashboard.yaml).
+Top-level `pages` is the common presentation system, not a separate read-only
+dashboard feature. Pages arrange ordered `blocks`:
+
+| Block type | Purpose |
+| --- | --- |
+| `view` | Instantiate reusable management UI on an explicit target |
+| `form` | Run a standalone workflow on a target without a reusable view |
+| `metric`, `chart`, `table` | Transform and display named read-source results |
+| `group` | Arrange nested blocks with an independent layout |
+
+A page defines its title, optional description, `layout`, `blocks`, optional
+`sources` and `refresh_interval`. Page navigation hints are `group`,
+`group_by_provider` and `icon`; they belong on page templates, not view definitions.
+Use `target: $target` in target-bound templates and concrete target IDs in global
+pages. Environments expose global pages with their own `pages` lists.
+
+View/form blocks can declare `refresh: [source-name, view-block-id]`. After a
+successful action, those destinations reload; ordinary view write actions also
+reload their own inventory. Sources and view block IDs must be distinct. Reads
+remain permission-checked and manual collectors stay on demand unless explicitly
+selected by the action's refresh list.
+
+Read [pages and reusable views](PAGES_AND_VIEWS.md) for composition, forms, routing
+and refresh; [custom pages](CUSTOM_PAGES.md) for data blocks and layouts; and the
+[operations dashboard preset](../configurations/operations-dashboard.yaml) for a
+multi-target data page.
 
 ## Actions and workflows
 
@@ -641,7 +704,7 @@ identity requirements, loading/error behavior, examples and placement restrictio
 
 Action icons currently include `json`, `play`, `stop`, `pause`, `restart`, `trash`,
 `plus`, `tag`, `edit`, `terminal`, `logs`, `activity`, `network`, and `settings`.
-The `terminal` configuration object wires a feature to the session renderer;
+The `terminal` configuration object wires a view to the session renderer;
 use existing container/task definitions as the reference for its operation IDs and
 identity mapping. An icon alone does not enable a terminal.
 
@@ -681,7 +744,7 @@ This is a schema illustration; `items.save` must be defined before use.
 `create_only: true` limits the workflow to creation. Without it, details can render
 the workflow. `defaults` are merged with the current detail entry to initialize the
 form. `summary` fields use JSONata against the entry. `readout` can display an entry's
-text field or a downloadable base64 field; see config/secret feature definitions.
+text field or a downloadable base64 field; see config/secret view definitions.
 
 Workflow field options:
 
@@ -745,14 +808,14 @@ related:
       columns:
         - label: Name
           value: '$join(Names, ", ")'
-          feature: containers
+          view: containers
           row_id: Id
         - {label: State, value: State}
 ```
 
 Related `inputs` values are JSONata against the parent entry. Each section selects
-rows from the related operation's result. Column `feature` and `row_id` link to a
-destination only when that feature is enabled. `route_prefix` supports special
+rows from the related operation's result. Column `view` and `row_id` link to a
+destination only when that view is enabled. `route_prefix` supports special
 routes such as terminal identities; `link_when` is JSONata against the child row.
 Sections can declare nested `children` using the same model. Related collection
 runs when its detail section or expanded row mounts and on explicit refresh.
@@ -768,8 +831,8 @@ real associated-resource schemas.
 [examples/http-environments.yaml](examples/http-environments.yaml) is a complete,
 loadable system configuration containing:
 
-1. Local Docker with built-in features.
-2. Staging and production API targets reusing one custom feature.
+1. Local Docker with built-in views.
+2. Staging and production API targets reusing one custom view.
 3. List/inspect/restart HTTP operations and typed inputs.
 4. A table, detail page, JSON inspector, confirmation action, and environment cards.
 
@@ -808,9 +871,8 @@ read. A conflict requires reloading rather than overwriting another change.
 ### What can be edited in Settings today?
 
 Target definitions can change through Settings, subject to storage permissions and
-normal validation. Changes to top-level `operations`, `features`, `auth`, and
-`legacy_workspace` are rejected by `FileSettings.validate`. The target named by
-`legacy_workspace` is also protected from Settings edits. This restriction applies
+normal validation. Changes to top-level `operations`, `views`,
+`integration_templates`, and `auth` are rejected by `FileSettings.validate`. This restriction applies
 to the existing single-document editor, validation, connection testing, and saving
 in **all three storage modes**. Folder-backed **New file** instead validates the
 full merged model and supports new execution/UI definitions; see the
@@ -901,7 +963,7 @@ credentials:
       file: /run/secrets/declarack_admin_password
 ```
 
-Installation authentication uses database-backed local administrators and cookie
+Installation authentication uses database-backed local users and cookie
 sessions. `provider` defaults to `local`; `bootstrap_credential` optionally selects
 a basic profile used only when the users table is empty. `session_hours` defaults
 to 8 and accepts integers from 1 to 168. Without a bootstrap profile, use
@@ -910,9 +972,10 @@ or `DECLARACK_PASSWORD` to seed the first account. Later changes to those inputs
 do not rotate existing passwords, and an absent bootstrap password mount does
 not prevent existing users from signing in.
 
-Settings → Administrators manages database accounts separately from YAML. All
-administrators have full installation, credential and workload access. There are
-no granular roles or per-target permissions. HTTP Basic Auth is unsupported;
+Settings → Administrators manages database accounts separately from YAML. The
+protected Administrator role has full access; configured roles grant operations
+on specific targets. Users can have multiple roles. See [role permissions](AUTHORIZATION.md).
+HTTP Basic Auth is unsupported;
 migrate `provider: basic` / `credential` to `provider: local` /
 `bootstrap_credential`, and migrate clients to cookies and CSRF headers. See
 [administrators, recovery, sessions and TLS](USERS_AND_TLS.md) for the complete
@@ -934,7 +997,7 @@ secrets:
 
 This fragment assumes the external Swarm secret already exists. Standalone Compose
 has its own file-backed secret mechanism; standalone Docker Engine does not provide
-Swarm secret/config resources. Feature bindings enforce that distinction.
+Swarm secret/config resources. View bindings enforce that distinction.
 
 Bearer tokens, SSH keys/known-hosts, outbound HTTP Basic credentials, administrator
 bootstrap profiles, and the GitHub Settings token are
@@ -992,9 +1055,8 @@ These configure the process/deployment, not arbitrary interpolation in system YA
 Explicit Docker targets require a `socket` or `ssh_tunnel`; they do not inherit a
 missing socket from `DOCKER_SOCKET`. Per-target `agent_image`, `host_metrics`,
 `metrics_disk_path`, `worker_socket`, and `stack_root` override runtime fallbacks.
-With `legacy_workspace`, several worker fallbacks are reassigned from that target
-during startup, so explicitly setting worker options on each Swarm target is the
-clearest multi-environment setup.
+Set worker options explicitly on each Swarm target when their requirements differ;
+one target never supplies runtime defaults for another target.
 
 `DECLARACK_COMPOSE_HOST_ROOT` applies to local Docker targets; tunneled targets
 require an explicit `host_root`. A local mount cannot read another server's
@@ -1029,9 +1091,9 @@ SQLite defaults to `/data/state.sqlite`; PostgreSQL can be selected through
 [database storage and migration](STORAGE.md) before upgrading an existing data
 volume. The import preserves historical source records and credential keys.
 
-Named targets normally have separate logical database scopes. `legacy_workspace`
-uses the default legacy scope and bridges old bookmarks; it must name a configured
-Swarm target. Renaming target IDs does not automatically move stored records.
+Every target has its own logical database scope keyed by target ID. There is no
+default-scope alias for configured targets. Detail/workflow links use page-instance routes; see
+[the breaking page/view migration](PAGES_AND_VIEWS.md#breaking-configuration-change). Renaming target IDs does not automatically move stored records.
 
 Swarm sources support inline YAML, mounted folders, general HTTPS/SSH Git sources
 with branch/tag/commit refs, and legacy GitHub-tag sources. General Git stores
@@ -1061,11 +1123,12 @@ api_version: 1
 entrypoint: adapter.py:register
 depends_on: [http]
 operations: [operations.yaml]
-features: [features.yaml]
+views: [views.yaml]
+pages: [pages.yaml]
 ```
 
 The package may register reusable connections/executors; YAML lists define named
-operations/features. Dependencies load first. Duplicate IDs, unknown dependencies,
+operations, reusable views and optional page templates. Dependencies load first. Duplicate IDs, unknown dependencies,
 cycles, invalid package-relative paths, and unsupported API versions fail startup.
 Packages run in the server process; mounting one is equivalent to deploying trusted
 application code. There is no browser plugin installer or automatic dependency installation.
@@ -1073,13 +1136,15 @@ application code. There is no browser plugin installer or automatic dependency i
 | Desired change | Configuration sufficient? |
 | --- | --- |
 | Add another existing connection type | Yes, with needed mounts/credentials |
-| Reuse a feature across environments | Yes |
+| Reuse a view on several targets or pages | Yes, bind separate `type: view` instances |
+| Combine management UI and charts on a page | Yes, mix view/form/data blocks |
 | Add an HTTP list/detail/action integration | Yes, using `http.request` |
-| Change columns, JSONata, summaries, supported forms | Yes, new unique feature definitions |
+| Change columns, JSONata, summaries, supported forms | Yes, new unique view definitions |
 | Add a command through SSH or a Swarm job | Usually, within that executor's contracts |
 | Add a new transport/execution protocol | Adapter code |
 | Add coordinated durable workflows | Usually adapter/backend code |
-| Add a new chart type or arbitrary page layout | Frontend renderer work |
+| Arrange supported blocks and nested groups | Yes, page layout configuration |
+| Add a new chart type or unsupported UI block | Generic renderer work |
 | Add continuous analytics ingestion/scheduling | Not implemented by these settings |
 | Configure roles and target operation grants | Yes, see [authorization](AUTHORIZATION.md) |
 | Add SSO or per-resource argument constraints | Not implemented |
@@ -1093,12 +1158,12 @@ implemented behavior; architectural aspirations are not additional config fields
 | Symptom | Check |
 | --- | --- |
 | Duplicate identifier | Custom names must not collide with built-ins; use a prefix such as `acme.assets` |
-| Unknown/incompatible operation | Enabled feature must have matching bindings for the target's provider and connection |
+| Unknown/incompatible operation | Enabled view must have matching bindings for the target's provider and connection |
 | Expected standalone configs/secrets | Those are Swarm resources; use Compose/application source files for standalone |
 | Missing file or socket | Path must exist inside the running container with appropriate access |
 | SSH prepare fails | Identity/known-hosts paths must be existing files; verify host/user/port |
 | HTTP upstream fails | Check the final base URL + path, JSON response shape, HTTPS token use, and redirects |
-| Environment summary absent | Enable the feature and define `environment.cards`; no inputs/manual/on-demand operation |
+| Environment summary absent | Instantiate the view through a page and define `environment.cards`; no inputs/manual/on-demand operation |
 | JSONata result empty | Confirm expression context: whole response vs selected row vs detail entry |
 | Settings rejects custom definitions | Edit through deployment and restart; the Settings restriction is deliberate |
 | File Settings cannot save | Enable editing and mount the enclosing writable directory |
@@ -1122,8 +1187,8 @@ See [framework workflow extensions](FRAMEWORK_WORKFLOWS.md) for typed JSON, JSON
 
 ## Table tools and dashboard charts
 
-Features and page panels support configured filters and filtered CSV/JSON exports.
-Features can opt row actions into reviewed bulk execution. Custom pages can define
+Views and page panels support configured filters and filtered CSV/JSON exports.
+Views can opt row actions into reviewed bulk execution. Custom pages can define
 line/bar charts and browser-driven refresh intervals. See the complete
 [tables, bulk actions and charts reference](TABLES_BULK_AND_CHARTS.md) for schemas,
 examples, execution guarantees, and limits.
@@ -1198,7 +1263,7 @@ or an explicit custom page source with `node_id: all` when the collection is wan
 Existing custom pages calling `containers.list` or `networks.list` on a Swarm must
 supply `node_id` (a node ID or `all`) and map `nodes.result.items`; standalone calls
 still return the normal Docker array. Existing overrides of these built-in
-features must adopt the new node-qualified selection and inspection mappings.
+views must adopt the new node-qualified selection and inspection mappings.
 
 ## Roles and operation permissions
 

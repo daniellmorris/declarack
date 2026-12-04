@@ -8,7 +8,7 @@ from backend.errors import OperationError
 
 
 class RawInspect(unittest.TestCase):
-    def dashboard(self, features, swarm=False):
+    def dashboard(self, views, swarm=False):
         self.calls = []
         self.full = {'ID': 'a' * 64, 'Config': {'Env': ['PASSWORD=unmasked-fixture']},
                      'DriverOptions': {'custom': 'value'}, 'FutureDockerField': {'nested': [1, 2]}}
@@ -18,7 +18,7 @@ class RawInspect(unittest.TestCase):
         registry = discover([Path(__file__).resolve().parents[1] / 'adapters'],
                             {'docker_request': request, 'agent_run': node_agent.run})
         return Dashboard({'targets': {'engine': {'connection': 'docker_socket', 'socket': '/tmp/docker.sock',
-                                                 'swarm': swarm, 'features': features}}}, registry)
+                                                 'swarm': swarm, 'pages': views}}}, registry)
 
     def test_standalone_inspect_is_complete_and_unmasked(self):
         dashboard = self.dashboard(['containers', 'images', 'networks', 'volumes'])
@@ -39,7 +39,7 @@ class RawInspect(unittest.TestCase):
                 self.assertEqual(dashboard.run('engine', operation, {'id': 'a' * 64}), self.full)
                 self.assertEqual(self.calls[-1], '/' + resource + '/' + 'a' * 64)
 
-    def test_disabled_features_do_not_enable_inspection(self):
+    def test_disabled_views_do_not_enable_inspection(self):
         dashboard = self.dashboard(['networks'])
         with self.assertRaises(OperationError):
             dashboard.run('engine', 'containers.raw', {'id': 'a' * 64})

@@ -55,7 +55,7 @@ class VolumeSizes(unittest.TestCase):
         registry = discover([Path(__file__).resolve().parents[1] / 'adapters'], {
             'docker_request': lambda path, *args, **kwargs: responses[path], 'swarm_exec': worker})
         dashboard = Dashboard({'targets': {'swarm': {'connection': 'docker_socket', 'socket': '/tmp/docker.sock',
-                                                    'swarm': True, 'features': ['volumes']}}}, registry)
+                                                    'swarm': True, 'pages': ['volumes']}}}, registry)
         result = dashboard.run('swarm', 'volumes.sizes', {'node_id': 'all'})['nodes']
         self.assertEqual(result[0]['result']['items'][0]['node_id'], nodes[0])
         self.assertEqual(result[1]['error'], 'Node unavailable.')

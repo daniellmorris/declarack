@@ -1,13 +1,13 @@
 # Full system configuration: read-only Grafana dashboard inventory.
-# Enable anonymous read access or uncomment a mounted service-account token (HTTPS).
+# Enable anonymous read access or configure a bearer credential profile (HTTPS).
 # Uses the supported legacy Search API; review when upgrading Grafana.
 targets:
   grafana:
     label: Grafana dashboards
     connection: http
     base_url: https://grafana.example.com
-    # bearer_token_file: /run/secrets/grafana_token
-    features: [grafana.dashboards]
+    # credential: grafana_token  # Define a bearer profile in credentials; see docs/CREDENTIALS.md.
+    pages: [grafana.dashboards]
 operations:
   grafana.dashboards.read:
     bindings:
@@ -15,7 +15,7 @@ operations:
         executor: http.request
         path: /api/search
         query: {type: dash-db, limit: 1000, page: 1}
-features:
+views:
   grafana.dashboards:
     title: Dashboards
     group: Monitoring
