@@ -405,7 +405,6 @@ export function publicConfig(config) {
     environments,
     batches: [],
     settings: true,
-    legacy_workspace: null,
   };
 }
 export function initialState() {

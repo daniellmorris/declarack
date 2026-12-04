@@ -253,12 +253,6 @@ class Dashboard:
         self.batches = batch_definitions(config, self)
         self.environments = environments(config, self.targets, self.pages, self.batches)
         self.checks = definitions(config, self)
-        self.legacy_workspace = config.get("legacy_workspace")
-        if self.legacy_workspace is not None and (
-            not isinstance(self.legacy_workspace, str)
-            or self.legacy_workspace not in self.targets
-        ):
-            raise ConfigError("legacy_workspace must name a configured target.")
         auth = mapping(config.get("auth", {}), "auth")
         self.auth_config = dict(auth)
         if auth.get("provider", "local") != "local":
@@ -361,7 +355,6 @@ class Dashboard:
             )
         return {
             "targets": targets,
-            "legacy_workspace": self.legacy_workspace,
             "pages": self.pages,
             "environments": self.environments,
             "batches": self.batches,

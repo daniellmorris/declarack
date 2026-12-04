@@ -124,14 +124,13 @@ class ConfigurationFolders(unittest.TestCase):
         self.assertEqual(self.target.read_text(),before)
         self.assertIs(server.DASHBOARD,original)
 
-    def test_legacy_workspace_connection_changes_need_restart(self):
-        self.target.write_text('targets: {production: {connection: docker_socket, socket: /tmp/docker.sock, swarm: true, pages: [services]}}\nlegacy_workspace: production\n')
+    def test_target_connection_changes_reload(self):
+        self.target.write_text('targets: {production: {connection: docker_socket, socket: /tmp/docker.sock, swarm: true, pages: [services]}}\n')
         original=server.load_dashboard(self.root);client=self.request(original,FolderSettings(self.root))
         (self.root/'zz.yaml').write_text('targets: {production: {socket: /tmp/other.sock}}')
         response=self.reload(client,configuration_snapshot(self.root)['revision'])
-        self.assertEqual(response.status_code,409)
-        self.assertIn('Legacy',response.get_json()['error'])
-        self.assertIs(server.DASHBOARD,original)
+        self.assertEqual(response.status_code,200)
+        self.assertEqual(server.DASHBOARD.targets['production'][0]['socket'], '/tmp/other.sock')
 
     def test_source_changes_during_validation_do_not_apply_stale_candidate(self):
         original=server.load_dashboard(self.root);client=self.request(original,FolderSettings(self.root))

@@ -21,7 +21,7 @@ separate framework package to install.
 The main YAML can still be named `dashboard.yaml`. The product rename retained
 configuration and routes at that time. The newer [page/view migration](PAGES_AND_VIEWS.md#breaking-configuration-change)
 removes `features`, enables target `pages`, and changes detail/workflow routes.
-`targets`, `operations`, `auth` and `legacy_workspace` retain their responsibilities.
+`targets`, `operations`, and `auth` retain their responsibilities. Saved resource metadata is scoped by target ID.
 `DOCKER_SOCKET`, `HOST`, and `PORT` remain unchanged.
 
 ## Existing settings and data

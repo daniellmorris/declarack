@@ -112,8 +112,7 @@ class TargetScopedStacks(unittest.TestCase):
 
         with TemporaryDirectory() as directory, patch.multiple(server, DEMO=True, DATA=Path(directory)), patch.multiple(server.runtime.context, demo=True, data=Path(directory)):
             seed = Path(directory) / "dashboard.yaml"
-            seed.write_text("""legacy_workspace: production
-targets:
+            seed.write_text("""targets:
   production:
     connection: docker_socket
     socket: /tmp/production.sock
@@ -126,6 +125,8 @@ targets:
     pages: [stacks]
 """)
             dashboard = server.load_dashboard(seed)
+            for target in ("production", "staging"):
+                self.assertEqual(dashboard.targets[target][1]["_storage"], target)
             self.assertEqual(dashboard.run("staging", "stacks.inspect", {"name": "frontend"})["saved"], False)
             self.assertFalse((Path(directory) / "targets").exists())
             for target in ("production", "staging"):

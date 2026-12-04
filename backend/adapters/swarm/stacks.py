@@ -104,7 +104,7 @@ class StackService:
             relative(folder)
             source = {"type": mode, "folder": folder}
         elif mode == "git":
-            settings=self.context.current_target.get() or self.context.legacy_target or {}
+            settings=self.context.current_target.get() or {}
             source=git_definition(body,settings.get('git_credentials',{}))
         else:
             raise ApiError("Choose a stack source.")
@@ -200,7 +200,7 @@ class StackService:
             "DOCKER_HOST": f"unix://{self.client.manager_socket()}",
             "DOCKER_CONFIG": "/etc/declarack/docker",
         }
-        settings=self.context.current_target.get() or self.context.legacy_target or {}
+        settings=self.context.current_target.get() or {}
         with docker_config(settings if args and args[0]=='deploy' else {}) as registry_directory, tempfile.TemporaryFile() as output:
             env['DOCKER_CONFIG']=registry_directory
             try:
@@ -378,7 +378,7 @@ class StackService:
 
     def deploy_stack(self, name, mode, directory, content, clear=None):
         args = ["deploy", "--detach=true", "--compose-file", "-"]
-        settings=self.context.current_target.get() or self.context.legacy_target or {}
+        settings=self.context.current_target.get() or {}
         if settings.get('registry_credentials'):args.append('--with-registry-auth')
         if mode == "prune":
             args.append("--prune")
@@ -434,11 +434,7 @@ class StackService:
                     compose = target / "docker-compose.yml"
                     compose.write_text(source["yaml"], encoding="utf-8")
                 elif source["type"] == "folder":
-                    target_settings = (
-                        self.context.current_target.get()
-                        or self.context.legacy_target
-                        or {}
-                    )
+                    target_settings = self.context.current_target.get() or {}
                     folder = within(
                         Path(
                             target_settings.get("stack_root", self.context.stack_root)
@@ -449,7 +445,7 @@ class StackService:
                     if not compose.is_file():
                         compose = within(folder, Path("docker-compose.yaml"))
                 elif source['type']=='git':
-                    settings=self.context.current_target.get() or self.context.legacy_target or {}
+                    settings=self.context.current_target.get() or {}
                     compose,sha=checkout_git(source,settings.get('git_credentials',{}),target)
                 else:
                     compose, sha = self.checkout(source, encrypted, target)

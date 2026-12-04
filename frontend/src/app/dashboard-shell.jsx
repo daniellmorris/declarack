@@ -20,7 +20,6 @@ export default function DashboardShell({
   api,
   settings,
   reload,
-  legacyWorkspace,
 }) {
   const [currentRoute, setRoute] = useState(workspaceRoute);
   const {
@@ -38,9 +37,7 @@ export default function DashboardShell({
     window.addEventListener("hashchange", update);
     return () => window.removeEventListener("hashchange", update);
   }, []);
-  const selected = targets.find(
-    (target) => target.id === (targetId || legacyWorkspace),
-  ) ||
+  const selected = targets.find((target) => target.id === targetId) ||
     targets[0] || { id: "", label: "Installation", views: [] };
   const environmentsPage = targetId === "environments" && !item;
   const environmentPageRoute = targetId === "environments" && item === "pages";
@@ -184,7 +181,6 @@ export default function DashboardShell({
                   pages,
                   settings,
                   batches,
-                  legacyWorkspace,
                 }}
                 {...{ api, revision, reload }}
               />

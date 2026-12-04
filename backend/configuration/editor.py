@@ -33,8 +33,6 @@ def difference(previous, proposed, label):
 def activation(candidate, active):
     reasons=[]
     if candidate.auth_config!=active.auth_config:reasons.append('Authentication changes require a restart.')
-    legacy=active.legacy_workspace
-    if candidate.legacy_workspace!=legacy or (legacy and candidate.targets[legacy][0]!=active.targets[legacy][0]):reasons.append('Legacy workspace changes require a restart.')
     return reasons
 
 

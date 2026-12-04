@@ -277,7 +277,6 @@ class Policy:
             for e in value.get("environments", [])
             if e["id"] == "root" or e["targets"] or e["pages"]
         ]
-        value["legacy_workspace"] = None
         value["capabilities"] = self.capabilities(user)
         return value
 

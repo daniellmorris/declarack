@@ -67,7 +67,7 @@ To add an adapter, put its directory under one of the discovery roots, make its 
 
 Adapter Python runs inside the dashboard process with its credentials and connection permissions. Treat an adapter directory like application code and restrict who can modify it. The Settings UI edits supported target settings. Top-level operation, view, authentication, and legacy-workspace changes happen through deployment; see the configuration guide for the exact restriction. Adapter installation also happens through deployment.
 
-The initial implementation includes Docker socket, Swarm node jobs, SSH, and HTTP adapters. Stack, config, and secret views use the same renderer as other views. Use `legacy_workspace` to associate an existing database and bookmarks with one configured Swarm target. See [README.md](README.md) for deployment switches.
+The initial implementation includes Docker socket, Swarm node jobs, SSH, and HTTP adapters. Stack, config, and secret views use the same renderer as other views. Target IDs scope saved resource metadata; no target aliases or default-scope compatibility mapping are supported. See [README.md](README.md) for deployment switches.
 
 ## Connections and operations
 

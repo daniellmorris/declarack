@@ -66,7 +66,6 @@ checks: {}                 # Scheduled connection/read evaluations
 batches: {}                # Multi-target operation workflows
 integration_templates: {}  # Trusted setup presets
 # auth: ...               # Local account bootstrap and session settings
-# legacy_workspace: production  # Existing saved-source database scope
 ```
 
 Adapters supply built-in operations, reusable views and optional page templates.
@@ -872,9 +871,8 @@ read. A conflict requires reloading rather than overwriting another change.
 ### What can be edited in Settings today?
 
 Target definitions can change through Settings, subject to storage permissions and
-normal validation. Changes to top-level `operations`, `views`, `auth`, and
-`legacy_workspace` are rejected by `FileSettings.validate`. The target named by
-`legacy_workspace` is also protected from Settings edits. This restriction applies
+normal validation. Changes to top-level `operations`, `views`,
+`integration_templates`, and `auth` are rejected by `FileSettings.validate`. This restriction applies
 to the existing single-document editor, validation, connection testing, and saving
 in **all three storage modes**. Folder-backed **New file** instead validates the
 full merged model and supports new execution/UI definitions; see the
@@ -1056,9 +1054,8 @@ These configure the process/deployment, not arbitrary interpolation in system YA
 Explicit Docker targets require a `socket` or `ssh_tunnel`; they do not inherit a
 missing socket from `DOCKER_SOCKET`. Per-target `agent_image`, `host_metrics`,
 `metrics_disk_path`, `worker_socket`, and `stack_root` override runtime fallbacks.
-With `legacy_workspace`, several worker fallbacks are reassigned from that target
-during startup, so explicitly setting worker options on each Swarm target is the
-clearest multi-environment setup.
+Set worker options explicitly on each Swarm target when their requirements differ;
+one target never supplies runtime defaults for another target.
 
 `DECLARACK_COMPOSE_HOST_ROOT` applies to local Docker targets; tunneled targets
 require an explicit `host_root`. A local mount cannot read another server's
@@ -1093,9 +1090,8 @@ SQLite defaults to `/data/state.sqlite`; PostgreSQL can be selected through
 [database storage and migration](STORAGE.md) before upgrading an existing data
 volume. The import preserves historical source records and credential keys.
 
-Named targets normally have separate logical database scopes. `legacy_workspace`
-uses the default legacy scope for existing source metadata; it must name a
-configured Swarm target. Detail/workflow links now use page-instance routes; see
+Every target has its own logical database scope keyed by target ID. There is no
+default-scope alias for configured targets. Detail/workflow links use page-instance routes; see
 [the breaking page/view migration](PAGES_AND_VIEWS.md#breaking-configuration-change). Renaming target IDs does not automatically move stored records.
 
 Swarm sources support inline YAML, mounted folders, general HTTPS/SSH Git sources

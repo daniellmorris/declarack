@@ -31,7 +31,6 @@ targets:
 #   password_file: /run/secrets/declarack_admin_password
 
 # Associate existing SQLite stack records and old bookmarks with a configured target:
-# legacy_workspace: production
 
 # Generic upstream example. Add the target inside "targets", then add these at
 # the top level:
