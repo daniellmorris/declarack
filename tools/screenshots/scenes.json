@@ -1,0 +1,245 @@
+[
+  {
+    "id": "api-action-result",
+    "file": "docs/site/assets/screenshots/api-action-result.jpg",
+    "wait": "completed"
+  },
+  {
+    "id": "api-bulk-review",
+    "file": "docs/site/assets/screenshots/api-bulk-review.jpg",
+    "wait": "Review bulk action"
+  },
+  {
+    "id": "api-confirm",
+    "file": "docs/site/assets/screenshots/api-confirm.jpg",
+    "wait": "Confirm"
+  },
+  {
+    "id": "api-dependent-platform",
+    "file": "docs/site/assets/screenshots/api-dependent-platform.jpg",
+    "wait": "Restart by team"
+  },
+  {
+    "id": "api-dependent-reset",
+    "file": "docs/site/assets/screenshots/api-dependent-reset.jpg",
+    "wait": "Restart by team"
+  },
+  {
+    "id": "api-detail",
+    "file": "docs/site/assets/screenshots/api-detail.jpg",
+    "wait": "Catalog API",
+    "route": "#/environments/tutorial/targets/training/tutorial.apps/api"
+  },
+  {
+    "id": "api-table",
+    "file": "docs/site/assets/screenshots/api-table.jpg",
+    "wait": "Catalog API",
+    "route": "#/environments/tutorial/targets/training/tutorial.apps"
+  },
+  {
+    "id": "browser-demo",
+    "file": "docs/site/assets/screenshots/browser-demo.jpg",
+    "wait": "Tasks for this service",
+    "fullPage": true
+  },
+  {
+    "id": "checks-failing",
+    "file": "docs/site/assets/screenshots/checks-failing.jpg",
+    "wait": "failing"
+  },
+  {
+    "id": "checks-first-failure",
+    "file": "docs/site/assets/screenshots/checks-first-failure.jpg",
+    "wait": "healthy"
+  },
+  {
+    "id": "checks-healthy",
+    "file": "docs/site/assets/screenshots/checks-healthy.jpg",
+    "wait": "Training API readiness",
+    "route": "#/~checks/tutorial-readiness"
+  },
+  {
+    "id": "checks-list",
+    "file": "docs/site/assets/screenshots/checks-list.jpg",
+    "wait": "Training API readiness",
+    "route": "#/~checks"
+  },
+  {
+    "id": "checks-paused",
+    "file": "docs/site/assets/screenshots/checks-paused.jpg",
+    "wait": "paused"
+  },
+  {
+    "id": "checks-recovered",
+    "file": "docs/site/assets/screenshots/checks-recovered.jpg",
+    "wait": "healthy"
+  },
+  {
+    "id": "config-connections",
+    "file": "docs/site/assets/screenshots/config-connections.jpg",
+    "wait": "3 passed"
+  },
+  {
+    "id": "config-edit",
+    "file": "docs/site/assets/screenshots/config-edit.jpg",
+    "wait": "Save or discard your draft",
+    "scroll": {
+      "label": "Configuration source"
+    }
+  },
+  {
+    "id": "config-new-file",
+    "file": "docs/site/assets/screenshots/config-new-file.jpg",
+    "wait": "New configuration file"
+  },
+  {
+    "id": "config-reloaded",
+    "file": "docs/site/assets/screenshots/config-reloaded.jpg",
+    "wait": "Saved configuration is active.",
+    "fullPage": true
+  },
+  {
+    "id": "config-review",
+    "file": "docs/site/assets/screenshots/config-review.jpg",
+    "wait": "Review configuration changes",
+    "fullPage": true
+  },
+  {
+    "id": "config-saved",
+    "file": "docs/site/assets/screenshots/config-saved.jpg",
+    "wait": "waiting for activation",
+    "fullPage": true
+  },
+  {
+    "id": "config-snippets",
+    "file": "docs/site/assets/screenshots/config-snippets.jpg",
+    "wait": "Configuration snippets",
+    "fullPage": true
+  },
+  {
+    "id": "credentials",
+    "file": "docs/site/assets/screenshots/credentials.jpg",
+    "wait": "Create reusable profiles",
+    "route": "#/settings/~credentials",
+    "fullPage": true
+  },
+  {
+    "id": "dashboard-healthy",
+    "file": "docs/site/assets/screenshots/dashboard-healthy.jpg",
+    "wait": "Running applications",
+    "route": "#/environments/tutorial/pages/tutorial-overview"
+  },
+  {
+    "id": "dashboard-partial-failure",
+    "file": "docs/site/assets/screenshots/dashboard-partial-failure.jpg",
+    "wait": "Source unavailable"
+  },
+  {
+    "id": "database-configuration",
+    "file": "docs/site/assets/screenshots/database-configuration.jpg",
+    "wait": "Configuration",
+    "route": "#/settings"
+  },
+  {
+    "id": "database-history",
+    "file": "docs/site/assets/screenshots/database-history.jpg",
+    "wait": "Revision history",
+    "route": "#/settings/~history",
+    "fullPage": true
+  },
+  {
+    "id": "environment-editor",
+    "file": "docs/site/assets/screenshots/environment-editor.jpg",
+    "wait": "Environment ID",
+    "route": "#/settings/~environments",
+    "fullPage": true
+  },
+  {
+    "id": "environment-editor-review",
+    "file": "docs/site/assets/screenshots/environment-editor-review.jpg",
+    "wait": "Generated source YAML",
+    "fullPage": true
+  },
+  {
+    "id": "environment-fleet",
+    "file": "docs/site/assets/screenshots/environment-fleet.jpg",
+    "wait": "Host metrics",
+    "route": "#/environments/development/targets/ssh_host/host_metrics",
+    "surface": "demo"
+  },
+  {
+    "id": "git-stack-source",
+    "file": "docs/site/assets/screenshots/git-stack-source.jpg",
+    "wait": "Stack name",
+    "route": "#/environments/production/targets/swarm_a/stacks/~new",
+    "surface": "demo"
+  },
+  {
+    "id": "inline-action-output",
+    "file": "docs/site/assets/screenshots/inline-action-output.jpg",
+    "wait": "15240"
+  },
+  {
+    "id": "integration-catalog",
+    "file": "docs/site/assets/screenshots/integration-catalog.jpg",
+    "wait": "Add integration",
+    "route": "#/~integrations"
+  },
+  {
+    "id": "integration-fields",
+    "file": "docs/site/assets/screenshots/integration-fields.jpg",
+    "wait": "Resource endpoint",
+    "fullPage": true
+  },
+  {
+    "id": "integration-review",
+    "file": "docs/site/assets/screenshots/integration-review.jpg",
+    "wait": "Connection passed",
+    "fullPage": true
+  },
+  {
+    "id": "integration-saved",
+    "file": "docs/site/assets/screenshots/integration-saved.jpg",
+    "wait": "Configuration saved in the database",
+    "fullPage": true
+  },
+  {
+    "id": "login",
+    "file": "docs/site/assets/screenshots/login.jpg",
+    "wait": "Sign in to Declarack",
+    "route": "#/"
+  },
+  {
+    "id": "resource-selector",
+    "file": "docs/site/assets/screenshots/resource-selector.jpg",
+    "wait": "Applications by team",
+    "route": "#/environments/tutorial/targets/training/tutorial.team-applications"
+  },
+  {
+    "id": "root-environment",
+    "file": "docs/site/assets/screenshots/root-environment.jpg",
+    "wait": "Environments",
+    "route": "#/environments/root",
+    "surface": "demo"
+  },
+  {
+    "id": "home-workspace",
+    "file": "landing/assets/workspace.jpg",
+    "route": "#/environments/root/pages/fleet",
+    "surface": "demo",
+    "wait": "Fleet dashboard",
+    "fullPage": true
+  },
+  {
+    "id": "administrators",
+    "file": "docs/site/assets/screenshots/administrators.jpg",
+    "wait": "You",
+    "route": "#/settings/~users"
+  },
+  {
+    "id": "roles",
+    "file": "docs/site/assets/screenshots/roles.jpg",
+    "wait": "Administrator",
+    "route": "#/settings/~roles"
+  }
+]

@@ -52,7 +52,7 @@ lookup operations on the matching provider.
 
 <figure markdown="1" class="docs-screenshot">
 
-[![Applications by team with Product selected and only Customer portal shown.](site/assets/screenshots/resource-selector.png){ loading=lazy }](site/assets/screenshots/resource-selector.png)
+[![Applications by team with Product selected and only Customer portal shown.](site/assets/screenshots/resource-selector.jpg){ loading=lazy }](site/assets/screenshots/resource-selector.jpg)
 
 <figcaption>The same table renderer now uses Team rather than a built-in Node picker. Switching to Product loads its application automatically. Select the image for full size.</figcaption>
 </figure>

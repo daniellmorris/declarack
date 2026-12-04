@@ -14,6 +14,11 @@ hide: [toc, navigation]
 </div>
 </div>
 
+[![Current Declarack Fleet dashboard with replica chart and expanded service tasks](assets/screenshots/browser-demo.jpg)](assets/screenshots/browser-demo.jpg)
+
+The browser playground demonstrates nested layouts, formatted metrics and cached
+service/task expansion using synthetic infrastructure.
+
 ## Choose your path
 
 <div class="docs-cards" markdown>
@@ -59,5 +64,6 @@ Understand targets, operations, features, pages, checks, templates and adapters,
 
 Declarack is a configurable administration framework with Docker and Swarm as its
 most complete integrations. It does not claim full Portainer parity, notification
-delivery, distributed scheduling or SSO/RBAC. See [current coverage](docs/PORTAINER_PARITY.md)
+delivery, distributed scheduling, SSO or resource-label policies. Operation-based
+roles are supported; see [permissions](docs/AUTHORIZATION.md). See [current coverage](docs/PORTAINER_PARITY.md)
 for the exact boundaries.

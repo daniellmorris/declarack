@@ -142,7 +142,7 @@ credentials but not the new Git source editor in this change.
 
 <figure class="docs-screenshot" markdown="1">
 
-[![Swarm stack Git source editor with a tag ref, nested Compose path, target-scoped credential selector and fetched YAML preview.](site/assets/screenshots/git-stack-source.png){ loading=lazy }](site/assets/screenshots/git-stack-source.png)
+[![Swarm stack Git source editor with a tag ref, nested Compose path, credential selector and separate source and deployment settings.](site/assets/screenshots/git-stack-source.jpg){ loading=lazy }](site/assets/screenshots/git-stack-source.jpg)
 
-<figcaption>The live two-node lab verified private SSH retrieval, a worker deployment, and ref-change rejection. This saved source remains available for preview after its temporary workload was removed.</figcaption>
+<figcaption>The synthetic capture shows the current Git source form. Fetching YAML and deploying require a real backend and reachable repository; this screenshot does not imply a successful deployment.</figcaption>
 </figure>

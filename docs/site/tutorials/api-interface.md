@@ -65,7 +65,7 @@ into a container deployment. Use a reachable container-network/host address ther
 
 <figure class="docs-screenshot" markdown="1">
 
-[![Applications table showing three training applications, status badges, row actions and pagination.](../assets/screenshots/api-table.png){ loading=lazy }](../assets/screenshots/api-table.png)
+[![Applications table showing three training applications, status badges, row actions and pagination.](../assets/screenshots/api-table.jpg){ loading=lazy }](../assets/screenshots/api-table.jpg)
 
 <figcaption>Expected result: three applications, two running and one stopped. Search, Status, column sorting, exports and page size are above/below the rows. The screenshots follow the combined tutorial configuration, so later captures may also show Staging API in the workspace. Select the image to open it at full size.</figcaption>
 </figure>
@@ -114,21 +114,21 @@ needed: its restart counter should increase by one.
 
 <figure class="docs-screenshot" markdown="1">
 
-[![Catalog API dedicated detail page showing name, team, status and restart count.](../assets/screenshots/api-detail.png){ loading=lazy }](../assets/screenshots/api-detail.png)
+[![Catalog API dedicated detail page showing name, team, status and restart count.](../assets/screenshots/api-detail.jpg){ loading=lazy }](../assets/screenshots/api-detail.jpg)
 
 <figcaption>Open Catalog API from its name in the table; Back to applications returns to the list. Select the image to open it at full size.</figcaption>
 </figure>
 
 <figure class="docs-screenshot" markdown="1">
 
-[![Restart confirmation dialog identifying Training API and Catalog API with Confirm and Cancel buttons.](../assets/screenshots/api-confirm.png){ loading=lazy }](../assets/screenshots/api-confirm.png)
+[![Restart confirmation dialog identifying Training API and Catalog API with Confirm and Cancel buttons.](../assets/screenshots/api-confirm.jpg){ loading=lazy }](../assets/screenshots/api-confirm.jpg)
 
 <figcaption>Review the target, resource and effect before choosing Confirm. This example only increments a counter. Select the image to open it at full size.</figcaption>
 </figure>
 
 <figure class="docs-screenshot" markdown="1">
 
-[![Applications table with Restart example app completed and Catalog API restart count increased to one.](../assets/screenshots/api-action-result.png){ loading=lazy }](../assets/screenshots/api-action-result.png)
+[![Applications table after the restart action, with Catalog API restart count increased to one.](../assets/screenshots/api-action-result.jpg){ loading=lazy }](../assets/screenshots/api-action-result.jpg)
 
 <figcaption>After confirmation, the completion message appears and Catalog API shows Restarts = 1. Select the image to open it at full size.</figcaption>
 </figure>
@@ -140,7 +140,7 @@ before confirming. Results appear in the global Operations view.
 
 <figure class="docs-screenshot" markdown="1">
 
-[![Bulk action review listing Catalog API and Queue worker as two eligible resources.](../assets/screenshots/api-bulk-review.png){ loading=lazy }](../assets/screenshots/api-bulk-review.png)
+[![Bulk action review listing Catalog API and Queue worker as two eligible resources.](../assets/screenshots/api-bulk-review.jpg){ loading=lazy }](../assets/screenshots/api-bulk-review.jpg)
 
 <figcaption>Select the two row checkboxes, then Restart example app selected. Review both identities before confirming the two operations; Cancel leaves them unchanged. Select the image to open it at full size.</figcaption>
 </figure>
@@ -160,14 +160,14 @@ Choose **Restart by team** above the table:
 
 <figure class="docs-screenshot" markdown="1">
 
-[![Restart by team form with Platform and Catalog API selected and two application options loaded.](../assets/screenshots/api-dependent-platform.png){ loading=lazy }](../assets/screenshots/api-dependent-platform.png)
+[![Restart by team form with Platform and Catalog API selected and two application options loaded.](../assets/screenshots/api-dependent-platform.jpg){ loading=lazy }](../assets/screenshots/api-dependent-platform.jpg)
 
 <figcaption>Platform loads two application choices. Selecting Catalog API enables the action. Select the image to open it at full size.</figcaption>
 </figure>
 
 <figure class="docs-screenshot" markdown="1">
 
-[![Restart by team form after switching to Product, with the application cleared, one option loaded and the action disabled.](../assets/screenshots/api-dependent-reset.png){ loading=lazy }](../assets/screenshots/api-dependent-reset.png)
+[![Restart by team form after switching to Product, with the application cleared, one option loaded and the action disabled.](../assets/screenshots/api-dependent-reset.jpg){ loading=lazy }](../assets/screenshots/api-dependent-reset.jpg)
 
 <figcaption>Changing Team to Product clears the prior application. Choose Customer portal before proceeding; the disabled action prevents submitting the old choice. Select the image to open it at full size.</figcaption>
 </figure>

@@ -319,9 +319,9 @@ An explicit batch target list may further restrict eligible targets; the UI uses
 its intersection with the selected environment. Definitions are reusable across
 environments, while execution retains target selection and confirmation rules.
 
-![Configurable Home navigation](site/assets/screenshots/root-environment.png)
+![Configurable Home navigation](site/assets/screenshots/root-environment.jpg)
 
-![Fleet metrics scoped to an SSH environment](site/assets/screenshots/environment-fleet.png)
+![On-demand host metrics for a synthetic SSH target](site/assets/screenshots/environment-fleet.jpg)
 
 ## Database-managed documents
 
@@ -364,9 +364,9 @@ Swarm-config sources reuse their existing publication workflow instead of local
 save/reload. Review warnings and publication links remain visible. Local history
 and restoration are available through **YAML settings & history**.
 
-![Home and environment form editor](site/assets/screenshots/environment-editor.png)
+![Home and environment form editor](site/assets/screenshots/environment-editor.jpg)
 
-![Generated YAML and source review for a new SSH environment](site/assets/screenshots/environment-editor-review.png)
+![Generated YAML and source review for a training environment](site/assets/screenshots/environment-editor-review.jpg)
 
 
 ## Charts

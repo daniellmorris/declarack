@@ -59,6 +59,7 @@ its own loopback canonical URL.
 | `docs/published-files.txt` | Explicit allowlist of downloadable example/configuration files |
 | `tools/docs_stage.py` | Explicit source staging; excludes runtime/hidden/generated content |
 | `tools/check_tutorial.py` | Exercises tutorial mappings and an authenticated controller against the training API |
+| `tools/screenshots.py`, `tools/screenshots/` | Disposable fixtures, browser capture workflow and public screenshot plan |
 
 Do not edit `.docs-build/`; its staged sources, preview files and build output are generated. The
 stager places website pages at the site root and preserves existing reference and
@@ -87,47 +88,69 @@ The resulting locations are [docs](https://daniellmorris.com/declarack/docs/) an
 for local bundle builds and credential rotation. Neither output needs a running
 backend or database. Normal GitHub Actions usage limits still apply.
 
-## Maintaining the walkthrough screenshots
+## Regenerating the screenshots
 
-The tutorials and guides include 25 screenshots captured
-from the actual application with synthetic training data. Each has descriptive alt
-text and a caption explaining the next action or expected result. Images load
-lazily; select any image to open the original PNG at full size. They are static
-illustrations, not live dashboards, and contain no production resources.
+All home-page and documentation screenshots are captured from the actual current
+renderer with synthetic data. They are static illustrations, not live dashboards.
+The home page uses `landing/assets/workspace.jpg`; documentation assets live in
+`docs/site/assets/screenshots/`. Captions describe the illustrated state rather
+than promising fixed production totals or timestamps.
 
-To refresh them after UI changes:
+From the repository root, with the normal backend development dependencies installed:
 
-1. Build the frontend and run the two APIs from the [first tutorial](../tutorials/api-interface.md)
-   and [dashboard tutorial](../tutorials/dashboard.md).
-2. Run a separate folder-backed controller with the three checked-in tutorial
-   fragments, editable configuration, and its own temporary data directory.
-3. Capture the table and detail page before changing counters. Capture one row
-   confirmation/result and the two-resource bulk review. Cancel that bulk review.
-4. In Restart by team, select Platform/Catalog API, then switch to Product and
-   capture the cleared application field before selecting Customer portal.
-5. Capture the complete dashboard. Stop only Staging for the partial-failure
-   screenshot and restart it afterward.
-6. Open Checks and its readiness detail. Stop Training, run two checks and capture
-   the one-failure and threshold-reached states. Scheduled runs also count, so
-   verify the displayed state before saving each image. Restart Training, run a
-   check, capture recovery, then pause/capture/resume.
-7. In Settings, edit only a comment in `20-checks.yaml`, capture the draft, save it,
-   capture the save status, then reload and capture its status. Use New file with
-   `30-notes.yaml` and `{}` as an illustration; Cancel without creating it.
-8. Use Custom HTTP API to add `training-copy` with `/apps`, rows `items`, environment
-   `tutorial` and the host-reachable API origin. Capture the catalog, fields,
-   reviewed YAML/test result and saved fragment before reloading. Test all
-   connections in Settings afterward.
-9. For the generic selector guide, add `selectors.yaml`, open Applications by team,
-   select Product and capture the resulting Customer portal row.
-10. Replace the matching PNGs in `docs/site/assets/screenshots/`, preserve readable
-   text and surrounding navigation, then run `python tools/docs.py build`. Inspect
-   the rendered guides and open a full-size image to verify its link.
+```sh
+npm ci --prefix frontend
+npm run build --prefix frontend
+npm run build:demo --prefix frontend
+npm ci --prefix tools/screenshots
+node tools/screenshots/node_modules/playwright/cli.js install chromium
+.venv/bin/python tools/screenshots.py
+.venv/bin/python tools/screenshots.py --check
+.venv-docs/bin/python tools/docs.py build
+```
 
-Workspace totals, timestamps and counters change as the tutorials progress. Keep
-captions focused on the meaningful controls and states. Screenshots are excluded
-from the runtime Docker build context; they are served only by the documentation
-website. Capture genuine UI results rather than drawing replacement controls.
+Browser tooling is development-only and excluded from the runtime image. On Linux
+CI hosts, Playwright may also need `install --with-deps chromium`. The screenshot
+command launches its own loopback training APIs, controller, static browser demo,
+and fresh Chromium context. Ports, the generated administrator password, database,
+and configuration documents are temporary. It never connects to your Docker socket,
+SSH hosts, private API, or existing Declarack deployment. Processes and fixture state
+are cleaned up when it exits, including after failure.
+
+`tools/screenshots/scenes.json` records each public image's ID, output path, route,
+required visible text, optional scroll target, and full-page choice. The workflow
+in `tools/screenshots/capture.mjs` performs the prerequisite UI interactions: forms,
+confirmation dialogs, reviewed saves and activation, source failure/recovery,
+manual check runs, and synthetic resource expansion. It fails if a required control
+or state is missing; it does not substitute a screenshot of an unrelated page.
+Add a scene and its interaction sequence when introducing a new illustrated flow.
+
+Capture a subset while keeping its setup steps:
+
+```sh
+.venv/bin/python tools/screenshots.py --only api-table,config-review,home-workspace
+```
+
+`--check` validates that every screenshot referenced by the home page and docs has
+a capture-plan entry and a nonempty asset. The Documentation and demo workflow runs
+that check without installing a browser. Image generation stays an explicit local
+maintenance task, so timing and browser changes do not silently rewrite public
+assets during every publish. Review regenerated images, captions and diffs before
+committing; then run the regular documentation and demo checks.
+
+The check fixture runs on a one-hour schedule and drives explicit check requests
+so screenshots cannot race a ten-second scheduler. The published runnable tutorial
+still uses its documented ten-second schedule. API fixtures expose only synthetic
+state; source failures are controlled inside this temporary fixture. Git source
+screens show a configured form, not an assertion that a repository was fetched or
+a workload deployed. Browser-demo screenshots use fresh storage rather than deleting
+any saved visitor configuration.
+
+The runner uses a fixed 1440 × 1050 viewport, dark theme, reduced motion and JPEG
+outputs. It waits for visible state and fonts, scrolls only when a scene requests it,
+and captures genuine UI controls. A failed run writes a diagnostic screenshot to
+`/tmp/declarack-capture-failure.jpg`, outside the published assets. Existing PNG
+references should be replaced with the current JPEG paths when adding a scene.
 
 ## Configuration diagrams
 

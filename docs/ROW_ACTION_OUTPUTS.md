@@ -42,9 +42,9 @@ with unique string or integer `id` fields. The two action operations accept `id`
 See the [API interface tutorial](site/tutorials/api-interface.md) for connection
 and operation setup.
 
-[![A synthetic HTTP application table with a structured Metrics result expanded beneath Alpha while Beta remains a separate row.](site/assets/screenshots/inline-action-output.jpg){ loading=lazy }](site/assets/screenshots/inline-action-output.jpg)
+[![A synthetic HTTP application table with a structured Metrics result expanded beneath Catalog API while other applications remain separate rows.](site/assets/screenshots/inline-action-output.jpg){ loading=lazy }](site/assets/screenshots/inline-action-output.jpg)
 
-*Synthetic HTTP example: the result belongs to Alpha, rather than the page header.*
+*Synthetic HTTP example: the result belongs to Catalog API, rather than the page header.*
 
 Clicking Metrics opens the result directly underneath that application's row.
 Inspect JSON replaces that row's metrics panel. Another row can have its own

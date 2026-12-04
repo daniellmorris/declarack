@@ -199,9 +199,9 @@ for those transport prerequisites and execution limits.
    interrupted write-back, reconcile conflicts or permissions and retry activation
    or restart. See [the storage contract](../docs/STORAGE.md#active-system-configuration).
 
-![The environment form assigns targets, dashboards and fleet tools.](../assets/screenshots/environment-editor.png)
+![The environment form assigns targets, dashboards and fleet tools.](../assets/screenshots/environment-editor.jpg)
 
-![Review exposes generated YAML and the precise source-file change.](../assets/screenshots/environment-editor-review.png)
+![Review exposes generated YAML and the precise source-file change.](../assets/screenshots/environment-editor-review.jpg)
 
 The form does not create new dashboard layouts, feature schemas or operation
 bindings. Define those through the appropriate YAML/deployment workflow, then

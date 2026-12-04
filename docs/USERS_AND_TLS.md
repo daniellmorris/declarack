@@ -14,6 +14,8 @@ Login accounts are separate from target, Git and registry credential profiles.
 <figcaption>Sign in with a local administrator account.</figcaption>
 </figure>
 
+![Current user account management](site/assets/screenshots/administrators.jpg)
+
 ## First administrator
 
 The optional system configuration block is:

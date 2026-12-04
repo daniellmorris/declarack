@@ -2,7 +2,7 @@
 
 ## Active system configuration
 
-![Saved and active database configuration revisions](site/assets/screenshots/database-configuration.png)
+![Saved and active database configuration revisions](site/assets/screenshots/database-configuration.jpg)
 
 The database is now authoritative for system configuration as well as runtime
 state. Individual YAML documents retain their original text and folder paths in
@@ -281,7 +281,7 @@ that database's framework tables; never use an installation database for them.
 
 <figure class="docs-screenshot" markdown="1">
 
-[![Configuration history retained after importing the existing SQLite stores into the shared database.](site/assets/screenshots/database-history.png){ loading=lazy }](site/assets/screenshots/database-history.png)
+[![Configuration history retained after importing the existing SQLite stores into the shared database.](site/assets/screenshots/database-history.jpg){ loading=lazy }](site/assets/screenshots/database-history.jpg)
 
 <figcaption>Existing configuration revisions remain available for restoration into a draft after migration.</figcaption>
 </figure>

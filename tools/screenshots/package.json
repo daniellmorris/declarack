@@ -1,0 +1,8 @@
+{
+  "name": "declarack-documentation-capture",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "playwright": "1.65.2"
+  }
+}

@@ -5,6 +5,8 @@ system configuration; user accounts store their assigned role IDs in the databas
 The backend enforces grants before execution and filters presentation metadata.
 The protected built-in `administrator` role retains full installation access.
 
+![Configured roles and adapter role templates](site/assets/screenshots/roles.jpg)
+
 ## Configure, activate, assign
 
 1. Add `roles` to configuration through Settings or import files. Review and save.

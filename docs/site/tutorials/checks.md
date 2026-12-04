@@ -38,14 +38,14 @@ history and last-success information appear on the detail page.
 
 <figure class="docs-screenshot" markdown="1">
 
-[![Checks inventory showing Training API readiness healthy with its ten-second schedule and Run now and Pause controls.](../assets/screenshots/checks-list.png){ loading=lazy }](../assets/screenshots/checks-list.png)
+[![Checks inventory showing Training API readiness healthy with its schedule and Run now and Pause controls.](../assets/screenshots/checks-list.jpg){ loading=lazy }](../assets/screenshots/checks-list.jpg)
 
 <figcaption>Find the check in the workspace Checks view. Its target and operation appear underneath its name. Select the image to open it at full size.</figcaption>
 </figure>
 
 <figure class="docs-screenshot" markdown="1">
 
-[![Training API readiness detail page showing a healthy state and recent successful check results.](../assets/screenshots/checks-healthy.png){ loading=lazy }](../assets/screenshots/checks-healthy.png)
+[![Training API readiness detail page showing a healthy state and recent successful check results.](../assets/screenshots/checks-healthy.jpg){ loading=lazy }](../assets/screenshots/checks-healthy.jpg)
 
 <figcaption>Choose the check name to open history, then Run now. The current state, last-success time and recent results are visible together. Select the image to open it at full size.</figcaption>
 </figure>
@@ -63,14 +63,14 @@ configured threshold. Then the check becomes failing.
 
 <figure class="docs-screenshot" markdown="1">
 
-[![Readiness check with one consecutive failure and a failed recent result while the alarm state remains healthy.](../assets/screenshots/checks-first-failure.png){ loading=lazy }](../assets/screenshots/checks-first-failure.png)
+[![Readiness check with one consecutive failure and a failed recent result while the alarm state remains healthy.](../assets/screenshots/checks-first-failure.jpg){ loading=lazy }](../assets/screenshots/checks-first-failure.jpg)
 
 <figcaption>One failure records a Failed result while the prior healthy alarm state remains below the threshold. Scheduled runs can advance this state before you capture it. Select the image to open it at full size.</figcaption>
 </figure>
 
 <figure class="docs-screenshot" markdown="1">
 
-[![Readiness check showing failing after two consecutive failures, with the alarm transition in recent results.](../assets/screenshots/checks-failing.png){ loading=lazy }](../assets/screenshots/checks-failing.png)
+[![Readiness check showing failing after two consecutive failures, with the alarm transition in recent results.](../assets/screenshots/checks-failing.jpg){ loading=lazy }](../assets/screenshots/checks-failing.jpg)
 
 <figcaption>After the second consecutive failure, the alarm state becomes failing. Read Result and Alarm state separately in history. Select the image to open it at full size.</figcaption>
 </figure>
@@ -87,7 +87,7 @@ data is in memory; Declarack's check history remains in its separate data direct
 
 <figure class="docs-screenshot" markdown="1">
 
-[![Readiness check recovered to healthy after one successful result, retaining earlier failures in history.](../assets/screenshots/checks-recovered.png){ loading=lazy }](../assets/screenshots/checks-recovered.png)
+[![Readiness check recovered to healthy after one successful result, retaining earlier failures in history.](../assets/screenshots/checks-recovered.jpg){ loading=lazy }](../assets/screenshots/checks-recovered.jpg)
 
 <figcaption>One successful result meets recovery_threshold: 1. The newest history row marks the healthy transition; earlier failed results remain. Select the image to open it at full size.</figcaption>
 </figure>
@@ -100,7 +100,7 @@ checks cannot be run manually. A run already in flight may finish.
 
 <figure class="docs-screenshot" markdown="1">
 
-[![Readiness check in paused state with Run now disabled and Resume available.](../assets/screenshots/checks-paused.png){ loading=lazy }](../assets/screenshots/checks-paused.png)
+[![Readiness check in paused state with Run now disabled and Resume available.](../assets/screenshots/checks-paused.jpg){ loading=lazy }](../assets/screenshots/checks-paused.jpg)
 
 <figcaption>Pause changes the operator state to paused and disables Run now. Resume restores scheduling; it does not erase history. Select the image to open it at full size.</figcaption>
 </figure>
@@ -111,3 +111,7 @@ calculation. Do not interpret this tutorial as outbound alert delivery.
 
 [Check behavior, retention and limits](../docs/ENVIRONMENTS_AND_CHECKS.md) ·
 [Health sources](../docs/HEALTH_CHECKS.md)
+
+The automated screenshot fixture uses a one-hour schedule and explicit Run now
+requests to keep failure/recovery captures deterministic. The runnable tutorial
+configuration above retains its ten-second schedule.
