@@ -31,6 +31,12 @@ only; entered values are browser-local data, not a secure credential vault.
 2. Open standalone Docker to start/stop/pause containers, inspect health-check JSON,
    remove resources, pull a simulated image, or collect volume sizes.
 3. Open **Fleet dashboard** to query both Swarms and standalone Docker together.
+   Its nested **Fleet summary** stacks formatted, colored metric cards beside a
+   grouped replica chart. Services below their desired replicas are highlighted.
+   Expand a service in **Swarm A services** to search and page through its cached
+   tasks, including node and container identity, without another source request.
+   This dashboard table sets `exports: false`; other inventory tables retain CSV
+   and JSON exports. Inspect `pages.fleet.blocks` in Settings to copy the pattern.
    Monitoring includes simulated Grafana dashboards and Prometheus scrape targets;
    the SSH host supports sample metrics and simulated command output.
 4. Open **Settings**, select `dashboard.yaml`, change a page title or columns,
@@ -134,3 +140,16 @@ is checked in so static hosts need only Node to build the playground.
 A normal `npm run build --prefix frontend` excludes the demo modules, worker and
 YAML parser from its emitted JavaScript. The Docker image continues to serve that
 normal production build. Simulation code stays outside the framework and adapters.
+
+## Updating from earlier demo versions
+
+The service worker updates application code, but existing browser-local saved and
+active configuration is intentionally retained. Use **Reset demo** to load the
+latest fixtures, including nested groups, the replica chart and task expansion.
+Reset discards only this playground's local changes. Save any synthetic configuration
+you want to retain first. The normal production build does not include demo fixtures.
+
+HTTP targets accept `max_response_mib` (integer 1–64, default 2), and table/feature
+`exports` accepts a boolean, matching production validation for those settings.
+The playground never makes upstream HTTP calls, so the byte limit is only validated
+here; real response collection and enforcement require the Python backend.

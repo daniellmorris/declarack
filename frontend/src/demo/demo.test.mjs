@@ -156,14 +156,35 @@ test("multi-target pages satisfy the existing JSONata renderer contract", async 
     ),
   );
   const mapped = await mapPageMetric(
-    page.blocks.find((block) => block.type === "metric"),
+    page.blocks.find((block) => block.type === "group").blocks[0],
     pageContext(sources),
     (expression, data) => jsonata(expression).evaluate(data),
   );
   assert.equal(mapped.state, "ready");
   assert.equal(mapped.value, 8);
   assert.equal(page.blocks.find((block) => block.type === "table").limit, 8);
-  assert.equal(page.blocks.filter((block) => block.type === "chart").length, 0);
+  assert.equal(page.blocks.filter((block) => block.type === "chart").length, 1);
+  const { chartData } = await import("../lib/chart-data.mjs");
+  const context = pageContext(sources);
+  const evaluate = (expression, data) => jsonata(expression).evaluate(data);
+  const chart = await chartData(
+    page.blocks.find((b) => b.type === "chart"),
+    context,
+    evaluate,
+  );
+  assert.equal(chart.points.length, 2);
+  assert.ok(chart.available);
+  const table = page.blocks.find((b) => b.type === "table");
+  assert.equal(table.exports, false);
+  const services = await evaluate(table.rows, context);
+  let taskCount = 0;
+  for (const parent of services) {
+    const raw = await evaluate(table.children.rows, { ...context, parent });
+    const tasks = raw == null ? [] : Array.isArray(raw) ? raw : [raw];
+    assert.ok(tasks.every((task) => task.ServiceID === parent.ID));
+    taskCount += tasks.length;
+  }
+  assert.equal(taskCount, sources.tasks_a.result.length);
 });
 
 test("document merge uses filename order and later lists replace earlier ones", () => {
@@ -292,4 +313,15 @@ test("demo cached children normalize page size and reject operation-based expans
     () => publicConfig(state.active),
     /operations\/nested children/,
   );
+});
+
+test("demo rejects invalid response limits and export visibility settings", () => {
+  for (const value of [0, 65, true, "16", null]) {
+    const state = initialState();
+    state.active.targets.prometheus.max_response_mib = value;
+    assert.throws(() => publicConfig(state.active), /max_response_mib/);
+  }
+  const state = initialState();
+  state.active.features["grafana.dashboards"].exports = "false";
+  assert.throws(() => publicConfig(state.active), /exports must be boolean/);
 });

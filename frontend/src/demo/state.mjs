@@ -43,6 +43,15 @@ export function publicConfig(config) {
   for (const target of Object.values(config.targets || {})) {
     if (!["docker_socket", "ssh", "http"].includes(target.connection))
       fail("Unsupported demo connection type.");
+    const responseLimit =
+      target.max_response_mib === undefined ? 2 : target.max_response_mib;
+    if (
+      target.connection === "http" &&
+      (!Number.isInteger(responseLimit) ||
+        responseLimit < 1 ||
+        responseLimit > 64)
+    )
+      fail("HTTP max_response_mib must be an integer from 1 to 64.");
     if (target.credential && !config.credentials?.[target.credential])
       fail("Unknown credential profile.");
   }
@@ -60,6 +69,8 @@ export function publicConfig(config) {
     const features = (target.features || []).map((key) => {
       const info = definitions[key];
       if (!info) fail(`Unknown feature: ${key}`);
+      if ("exports" in info && typeof info.exports !== "boolean")
+        fail("exports must be boolean.");
       const inputs = (name) => {
         const binding = operations[name]?.bindings?.[provider];
         if (!binding) fail(`Operation ${name} is unavailable for ${provider}.`);

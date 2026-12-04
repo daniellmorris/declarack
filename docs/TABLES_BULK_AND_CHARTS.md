@@ -24,7 +24,9 @@ including rows beyond the current page. CSV includes the visible columns (panel
 columns for custom pages). Values are quoted and spreadsheet formula prefixes are
 neutralized. JSON contains full mapped row objects with original value types; it
 is unmasked. Hidden columns affect CSV only. Exports are browser downloads and do
-not write application storage. Related-resource tables retain their existing UI.
+not write application storage. Set `exports: false` on a feature or dashboard table block to hide both buttons;
+exports default to enabled. This controls presentation rather than authorization.
+Related-resource tables retain their existing UI.
 
 Custom-page panels now have search, filters, sorting and page-size controls rather
 than truncating results permanently. Their `limit` remains the initial page size

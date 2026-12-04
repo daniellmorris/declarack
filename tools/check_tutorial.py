@@ -1,6 +1,7 @@
 """Exercise the documentation's API, mappings, action and merged configurations."""
 import json
 import os
+import re
 import secrets
 import socket
 import subprocess
@@ -12,6 +13,8 @@ from http.cookiejar import CookieJar
 from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
 from urllib.request import HTTPCookieProcessor, Request, build_opener
+
+import yaml
 
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
 from backend.adapter_registry import discover
@@ -70,6 +73,9 @@ def main():
         registry=discover([ROOT/'backend/adapters'],{})
         base=load_yaml(ROOT/'examples/tutorial-api/declarack.yaml')
         base['targets']['training']['base_url']=f'http://127.0.0.1:{servers[0].server_port}'
+        model=(ROOT/'docs/site/start/configuration-model.md').read_text()
+        example=yaml.safe_load(re.search(r'```yaml\n(.*?)\n```',model,re.S).group(1))
+        Dashboard(example,registry)  # Validate the complete published configuration example without connecting.
         first=Dashboard(base,registry);first.probe('training')
         apps=first.run('training','tutorial.apps.list',{})['items'];assert len(apps)==3
         teams=first.run('training','tutorial.teams.list',{})['items'];assert len(teams)==2
@@ -83,9 +89,16 @@ def main():
         assert dashboard.run('staging','tutorial.apps.inspect',{'id':'api'})['restarts']==0
         from backend.bulk_actions import evaluate
         data={'data':{name:dashboard.run(name,'tutorial.apps.list',{}) for name in ('training','staging')}}
-        page=dashboard.public()['pages'][0]
-        assert evaluate(page['cards'][0]['value'],data)==6
-        chart=page['charts'][0];rows=evaluate(chart['rows'],data)
+        page=next(page for page in dashboard.public()['pages'] if page['id']=='tutorial-overview')
+        blocks={block['id']:block for block in page['blocks']}
+        assert evaluate(blocks['metric-1']['value'],data)==6
+        chart=blocks['chart-1'];rows=evaluate(chart['rows'],data)
+        tutorial=(ROOT/'docs/site/tutorials/dashboard.md').read_text()
+        chart_example=next(yaml.safe_load(text) for text in re.findall(r'```yaml\n(.*?)\n```',tutorial,re.S) if 'id: chart-1' in text)
+        assert chart_example['type']=='chart' and chart_example['chart']=='bar'
+        assert evaluate(chart_example['rows'],data)==rows
+        documented=merge_config(merged,{'pages':{'tutorial-overview':{'blocks':[chart_example]}}})
+        Dashboard(documented,registry)
         assert [row['running'] for row in rows]==[2,2]
         assert evaluate('status="ok"',{'status':'ok'}) is True
         assert len(dashboard.checks)==1

@@ -675,3 +675,14 @@ Set `exports: false` on a dashboard table block or resource feature to hide both
 CSV and JSON export buttons for that table. Omit it or set `exports: true` to
 show them (the default). This is a presentation setting, not an access-control
 restriction; users can still access data they are permitted to view.
+
+### Try the current renderer in the browser playground
+
+The [browser playground](BROWSER_DEMO.md) includes a Fleet dashboard with a
+one-column metric group beside a bar chart, formatted and colored values, a
+service table with `exports: false`, and cached task child rows. Its synthetic
+configuration is in `frontend/src/demo/config.yaml`; inspect `pages.fleet.blocks`
+in the demo Settings editor or use Reset demo to load the latest fixtures.
+This example uses built-in Swarm operations and makes no real connections.
+
+![Fleet dashboard showing nested metrics, replica chart and expanded tasks](site/assets/screenshots/browser-demo.jpg)

@@ -50,9 +50,9 @@ running applications out of three.
 
 <figure class="docs-screenshot" markdown="1">
 
-[![Application overview with both targets loaded, a count of six, grouped running versus total chart and separate application tables.](../assets/screenshots/dashboard-healthy.png){ loading=lazy }](../assets/screenshots/dashboard-healthy.png)
+[![Application overview with both targets loaded, a count of six, grouped running versus total chart and separate application tables.](../assets/screenshots/dashboard-healthy.jpg){ loading=lazy }](../assets/screenshots/dashboard-healthy.jpg)
 
-<figcaption>Expected result: both sources Loaded, six applications overall, and Running = 2 / Total = 3 for each target. Restart counters may differ if you ran earlier actions. Select the image to open it at full size.</figcaption>
+<figcaption>Expected result: the top refresh status has no load errors, six applications overall, and Running = 2 / Total = 3 for each target. Restart counters may differ if you ran earlier actions. Select the image to open it at full size.</figcaption>
 </figure>
 
 Its source definitions name the target and read operation explicitly:
@@ -72,7 +72,11 @@ The chart first creates category rows from both API responses, then maps values
 from each category into series:
 
 ```yaml
-type: bar
+id: chart-1
+type: chart
+chart: bar
+title: Running applications
+layout: {span: 6}
 sources: [training, staging]
 rows: >-
   [{"target":"Training","running":$count(data.training.items[status="running"]),"total":$count(data.training.items)},
@@ -99,9 +103,9 @@ is not a healthy empty list or a zero count.
 
 <figure class="docs-screenshot" markdown="1">
 
-[![Application overview with Staging unavailable, combined count and chart unavailable, while Training applications remain visible.](../assets/screenshots/dashboard-partial-failure.png){ loading=lazy }](../assets/screenshots/dashboard-partial-failure.png)
+[![Application overview with Staging unavailable, combined count and chart unavailable, while Training applications remain visible.](../assets/screenshots/dashboard-partial-failure.jpg){ loading=lazy }](../assets/screenshots/dashboard-partial-failure.jpg)
 
-<figcaption>The failed source is explicitly Unavailable. The combined card/chart cannot report a total, while the independent Training table still works. Select the image to open it at full size.</figcaption>
+<figcaption>The top refresh status reports a load error; open its info button to identify Staging. The combined card/chart cannot report a total, while the independent Training table still works. Select the image to open it at full size.</figcaption>
 </figure>
 
 Restart Staging with the same command and refresh again. Turn on browser auto-refresh

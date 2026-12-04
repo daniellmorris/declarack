@@ -110,9 +110,17 @@ pages:
     sources:
       a: {target: engine_a, operation: containers.list}
       b: {target: engine_b, operation: containers.list}
-    cards:
-      - {label: Engine A containers, value: '$count(data.a)'}
-      - {label: Engine B containers, value: '$count(data.b)'}
+    blocks:
+      - id: engine-a-count
+        type: metric
+        title: Engine A containers
+        value: $count(data.a)
+        layout: {span: 6}
+      - id: engine-b-count
+        type: metric
+        title: Engine B containers
+        value: $count(data.b)
+        layout: {span: 6}
 
 batches:
   inventory:
@@ -243,7 +251,9 @@ Scoped resource URLs use
 details and workflows. Direct `#/<target>/<feature>` bookmarks still work without
 implicitly selecting an environment. An explicit scoped URL cannot open a target
 outside that environment. Environment membership controls presentation, not user
-permissions: all signed-in accounts are administrators.
+permissions. Accounts can have multiple configured roles; operation permissions
+are enforced by the backend and reflected in the available UI controls. See the
+[authorization reference](../docs/AUTHORIZATION.md).
 
 ### Refreshing the current page
 

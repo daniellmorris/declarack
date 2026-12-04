@@ -111,7 +111,7 @@
     "pages": {
       "fleet": {
         "title": "Fleet dashboard",
-        "description": "Interactive browser simulation. Changes stay in this browser; no real infrastructure is connected.",
+        "description": "Synthetic infrastructure with nested layouts, formatted metrics, semantic colors, charts and cached service/task expansion. Changes stay in this browser.",
         "sources": {
           "a": {
             "target": "swarm_a",
@@ -124,33 +124,87 @@
           "docker": {
             "target": "docker",
             "operation": "containers.list"
+          },
+          "tasks_a": {
+            "target": "swarm_a",
+            "operation": "swarm.tasks.list"
           }
         },
         "blocks": [
           {
-            "id": "metric-1",
-            "type": "metric",
-            "value": "$count(data.a) + $count(data.b)",
-            "title": "Services across Swarms",
+            "id": "fleet-summary",
+            "type": "group",
+            "title": "Fleet summary",
             "layout": {
-              "span": 3
-            }
+              "span": 4,
+              "columns": 1,
+              "gap": "compact"
+            },
+            "blocks": [
+              {
+                "id": "metric-1",
+                "type": "metric",
+                "value": "$count(data.a) + $count(data.b)",
+                "title": "Services across Swarms",
+                "layout": {
+                  "span": 1
+                },
+                "format": "compact",
+                "tone": "info",
+                "sources": [
+                  "a",
+                  "b"
+                ]
+              },
+              {
+                "id": "metric-2",
+                "type": "metric",
+                "value": "$count(data.docker[State = \"running\"])",
+                "title": "Running containers",
+                "layout": {
+                  "span": 1
+                },
+                "format": "number",
+                "tone": "success",
+                "sources": [
+                  "docker"
+                ]
+              }
+            ]
           },
           {
-            "id": "metric-2",
-            "type": "metric",
-            "value": "$count(data.docker[State = \"running\"])",
-            "title": "Running containers",
+            "id": "replica-chart",
+            "type": "chart",
+            "chart": "bar",
+            "title": "Running and desired replicas",
+            "sources": [
+              "a",
+              "b"
+            ],
             "layout": {
-              "span": 3
-            }
+              "span": 8,
+              "min_height": 280
+            },
+            "rows": "[{\"swarm\":\"Swarm A\",\"running\":$sum(data.a.ServiceStatus.RunningTasks),\"desired\":$sum(data.a.ServiceStatus.DesiredTasks)},{\"swarm\":\"Swarm B\",\"running\":$sum(data.b.ServiceStatus.RunningTasks),\"desired\":$sum(data.b.ServiceStatus.DesiredTasks)}]",
+            "x": "swarm",
+            "series": [
+              {
+                "label": "Running",
+                "value": "running"
+              },
+              {
+                "label": "Desired",
+                "value": "desired"
+              }
+            ]
           },
           {
             "id": "table-1",
             "type": "table",
             "title": "Swarm A services",
             "sources": [
-              "a"
+              "a",
+              "tasks_a"
             ],
             "rows": "data.a",
             "columns": [
@@ -164,7 +218,47 @@
               }
             ],
             "layout": {
-              "span": 6
+              "span": 12
+            },
+            "row_id": "ID",
+            "exports": false,
+            "row_tone": "ServiceStatus.RunningTasks < ServiceStatus.DesiredTasks ? \"warning\" : \"default\"",
+            "children": {
+              "title": "Tasks for this service",
+              "identity": "Spec.Name",
+              "expand_label": "Show tasks",
+              "rows": "($service := parent.ID; data.tasks_a[ServiceID=$service])",
+              "row_id": "ID",
+              "limit": 10,
+              "row_tone": "Status.State = \"running\" ? \"default\" : \"warning\"",
+              "columns": [
+                {
+                  "label": "Task",
+                  "value": "TaskName"
+                },
+                {
+                  "label": "Node",
+                  "value": "NodeName"
+                },
+                {
+                  "label": "State",
+                  "value": "Status.State",
+                  "badges": {
+                    "running": "success",
+                    "failed": "destructive",
+                    "pending": "warning"
+                  }
+                },
+                {
+                  "label": "Desired",
+                  "value": "DesiredState"
+                },
+                {
+                  "label": "Container",
+                  "value": "Status.ContainerStatus.ContainerID",
+                  "truncate": true
+                }
+              ]
             }
           }
         ]
