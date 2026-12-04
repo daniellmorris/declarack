@@ -963,7 +963,7 @@ credentials:
       file: /run/secrets/declarack_admin_password
 ```
 
-Installation authentication uses database-backed local administrators and cookie
+Installation authentication uses database-backed local users and cookie
 sessions. `provider` defaults to `local`; `bootstrap_credential` optionally selects
 a basic profile used only when the users table is empty. `session_hours` defaults
 to 8 and accepts integers from 1 to 168. Without a bootstrap profile, use
@@ -972,9 +972,10 @@ or `DECLARACK_PASSWORD` to seed the first account. Later changes to those inputs
 do not rotate existing passwords, and an absent bootstrap password mount does
 not prevent existing users from signing in.
 
-Settings → Administrators manages database accounts separately from YAML. All
-administrators have full installation, credential and workload access. There are
-no granular roles or per-target permissions. HTTP Basic Auth is unsupported;
+Settings → Administrators manages database accounts separately from YAML. The
+protected Administrator role has full access; configured roles grant operations
+on specific targets. Users can have multiple roles. See [role permissions](AUTHORIZATION.md).
+HTTP Basic Auth is unsupported;
 migrate `provider: basic` / `credential` to `provider: local` /
 `bootstrap_credential`, and migrate clients to cookies and CSRF headers. See
 [administrators, recovery, sessions and TLS](USERS_AND_TLS.md) for the complete

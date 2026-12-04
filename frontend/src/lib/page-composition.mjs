@@ -22,6 +22,7 @@ export function composePages(config, installed, fail) {
       for (const block of blocks || []) {
         if (block.target === "$target") block.target = owner;
         if (block.type === "group") visit(block.blocks);
+        if (block.type === "form") block.target ??= owner;
         if (block.type === "form" && !enabled[block.target])
           fail("Form block requires a configured target.");
         if (block.type === "view") {
@@ -55,7 +56,20 @@ export function composePages(config, installed, fail) {
     }),
   );
   const globals = Object.entries(config.pages || {})
-    .filter(([, page]) => !JSON.stringify(page).includes('"$target"'))
+    .filter(([, page]) => {
+      const hasTarget = (blocks = []) =>
+        blocks.some(
+          (block) =>
+            block.target === "$target" ||
+            (block.type === "group" && hasTarget(block.blocks)),
+        );
+      return (
+        !hasTarget(page.blocks) &&
+        !Object.values(page.sources || {}).some(
+          (source) => source.target === "$target",
+        )
+      );
+    })
     .map(([id, page]) => [id, bind(page)]);
   return { views, enabled, bound, globals };
 }

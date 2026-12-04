@@ -44,6 +44,7 @@ def blocks(
     _ids=None,
     _depth=1,
     views=None,
+    operations=None,
     _refresh=None,
 ):
     if not isinstance(definitions, list) or not 1 <= len(definitions) <= 64:
@@ -104,7 +105,7 @@ def blocks(
             or set(block) - shared - specific[kind]
         ):
             raise ConfigError(
-                f"{where}: choose metric/table/chart/group and supported block fields."
+                f"{where}: choose view/form/metric/table/chart/group and supported block fields."
             )
         if (kind != "group" or "title" in block) and (
             not isinstance(block.get("title"), str) or not block["title"].strip()
@@ -152,6 +153,7 @@ def blocks(
                 _ids=ids,
                 _depth=_depth + 1,
                 views=views,
+                operations=operations,
                 _refresh=_refresh,
             )
             output.append(
@@ -172,7 +174,9 @@ def blocks(
 
             workflow = mapping(block.get("workflow"), where)
             validate_workflow(workflow, where)
-            validate_sources([workflow], views or {}, {}, where)
+            lookups = validate_sources([workflow], views or {}, operations or {}, where)
+            if any(operation not in targets[owner][3] for operation in lookups):
+                raise ConfigError(f"{where}: unavailable form option operation.")
             actions = workflow.get("actions", [])
             if not actions:
                 raise ConfigError(f"{where}: form needs at least one action.")

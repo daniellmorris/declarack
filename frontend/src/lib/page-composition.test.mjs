@@ -102,3 +102,38 @@ test("view links resolve a containing page even when its ID differs from the vie
     tail: [],
   });
 });
+
+test("bound forms inherit their target and literal text does not mark a template", () => {
+  const result = composePages(
+    {
+      targets: { one: { pages: ["edit"] } },
+      pages: {
+        edit: {
+          title: "Edit",
+          blocks: [{ id: "edit", type: "form", target: "$target" }],
+        },
+        literal: {
+          title: "$target",
+          blocks: [{ id: "items", type: "view", view: "items", target: "one" }],
+        },
+      },
+    },
+    installed,
+    fail,
+  );
+  assert.equal(result.bound.one[0][1].blocks[0].target, "one");
+  assert.equal(result.globals[0][0], "literal");
+  const inherited = composePages(
+    {
+      targets: { one: { pages: ["edit"] } },
+    },
+    {
+      ...installed,
+      pages: {
+        edit: { title: "Edit", blocks: [{ id: "edit", type: "form" }] },
+      },
+    },
+    fail,
+  );
+  assert.equal(inherited.bound.one[0][1].blocks[0].target, "one");
+});

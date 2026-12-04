@@ -60,7 +60,7 @@ def custom_pages(config, targets, operations, views):
         from backend.view_schema import table_settings
         table_settings(definition, identifier)
         layout = page_layout(definition.get('layout', {}), identifier)
-        output = blocks(definition.get('blocks'), layout, normalized, targets, identifier, views=views)
+        output = blocks(definition.get('blocks'), layout, normalized, targets, identifier, views=views, operations=operations)
         pages.append({'id': identifier, 'title': definition['title'], 'description': definition.get('description', ''),
                       'sources': normalized, 'layout': layout, 'blocks': output,
                       'refresh_interval': definition.get('refresh_interval', 0),

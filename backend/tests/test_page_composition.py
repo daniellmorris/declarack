@@ -118,6 +118,19 @@ class PageComposition(unittest.TestCase):
         )
         self.assertEqual(dashboard.public()["targets"][0]["views"], [])
 
+    def test_standalone_form_lookups_accept_read_only_operations_and_enforce_manual(self):
+        self.test_form_only_page_has_typed_actions_and_no_view_requirement()
+        self.registry.views = {}
+        self.config["targets"]["staging"]["pages"] = []
+        field = self.config["pages"]["edit"]["blocks"][0]["workflow"]["fields"][0]
+        field.update(type="select", options_from={"operation": "items.list", "rows": "items", "value": "id", "label": "name"})
+        Dashboard(self.config, self.registry)
+        self.registry.operations["items.list"]["on_demand"] = True
+        with self.assertRaisesRegex(ConfigError, "manual loading"):
+            Dashboard(self.config, self.registry)
+        field["options_from"]["manual"] = True
+        Dashboard(self.config, self.registry)
+
     def test_read_only_operation_supports_a_page_without_views(self):
         self.config["targets"]["production"]["pages"] = []
         self.config["pages"] = {

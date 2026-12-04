@@ -195,17 +195,16 @@ python3 examples/multi-environment/lab.py verify
 updates only Declarack. It overwrites local runtime config edits; copy your custom version
 elsewhere before regeneration. The Swarms, workloads, and monitoring keep running.
 
-An HTTP target's optional tunnel block is:
+An HTTP target's optional tunnel block is (using the lab's configured `tunnel_swarm_a`
+credential profile):
 
 ```yaml
 grafana:
   connection: http
   base_url: http://grafana:3000
   ssh_tunnel:
-    host: swarm-b-manager
-    user: root
-    identity_file: /run/lab/client_key
-    known_hosts_file: /run/lab/known_hosts
+    host: swarm-a-manager
+    credential: tunnel_swarm_a
     remote_host: grafana
     remote_port: 3000
   pages: [grafana.dashboards]

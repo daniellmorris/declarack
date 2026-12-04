@@ -47,7 +47,7 @@ export default function ResourcePage({
   const selector = feature.selector;
   const selectorInput = selector?.input;
   const [selection, setSelection] = useState(
-    selectedValue || selector?.all?.value || "",
+    selectedValue ?? initialInputs[selectorInput] ?? selector?.all?.value ?? "",
   );
   const selectionInputs = {
     ...initialInputs,

@@ -11,13 +11,13 @@ targets:
     connection: http
     base_url: https://staging-api.example.com
     pages: [applications]
-    # bearer_token_file: /run/secrets/staging_api_token
+    # credential: staging_api_token  # Define a bearer profile in credentials; see docs/CREDENTIALS.md.
   production:
     label: Production applications
     connection: http
     base_url: https://api.example.com
     pages: [applications]
-    # bearer_token_file: /run/secrets/production_api_token
+    # credential: production_api_token  # Define a bearer profile in credentials; see docs/CREDENTIALS.md.
 
 operations:
   applications.list:

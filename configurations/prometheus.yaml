@@ -5,7 +5,7 @@ targets:
     label: Prometheus
     connection: http
     base_url: https://prometheus.example.com
-    # bearer_token_file: /run/secrets/prometheus_token
+    # credential: prometheus_token  # Define a bearer profile in credentials; see docs/CREDENTIALS.md.
     pages: [prometheus.targets, prometheus.alerts]
 operations:
   prometheus.targets.read:
