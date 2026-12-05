@@ -128,3 +128,25 @@ jobs:
         run: |
           echo "Published ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}@${{ steps.build.outputs.digest }}"
           echo "Set DECLARACK_AGENT_IMAGE to the digest above so nodes pin the exact build."
+
+      - name: Export released amd64 container
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          IMAGE_REF: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}@${{ steps.build.outputs.digest }}
+          TAG_REF: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.ref_name }}
+        run: |
+          mkdir -p release-container
+          docker pull --platform linux/amd64 "$IMAGE_REF"
+          docker tag "$IMAGE_REF" "$TAG_REF"
+          docker save "$TAG_REF" | gzip -1 > release-container/declarack-linux-amd64.tar.gz
+          printf '%s\n' "$IMAGE_REF" > release-container/image-reference.txt
+          cd release-container
+          sha256sum declarack-linux-amd64.tar.gz > SHA256SUMS
+
+      - name: Upload released container
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-container-${{ github.ref_name }}
+          path: release-container/
+          if-no-files-found: error

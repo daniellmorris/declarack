@@ -171,6 +171,17 @@ DECLARACK_MODE=demo .venv/bin/python -m backend.server
 
 A local Docker CLI enables Compose validation in the demo. Networks with a private CA can pass a host CA bundle to Docker BuildKit with `--secret id=build_ca,src=/path/to/ca-bundle.crt`. This only affects dependency installation during the build.
 
+## Released container archives
+
+Tagged builds publish multi-platform images to GHCR and export an amd64 container
+archive with `SHA256SUMS` and `image-reference.txt` as a release workflow artifact.
+Release assets can distribute these same files to hosts without registry access.
+Verify the checksum, then use `docker load -i declarack-linux-amd64.tar.gz` on an
+amd64 host. This loads the released image; it does not start or update containers.
+Keep the existing configuration mounts, credentials and persistent data volume
+when updating the controller. Swarm nodes still need a reachable registry image
+for their helper jobs.
+
 ## Node jobs, volumes, and host metrics
 
 Build and publish this same image to a registry that the Swarm nodes can pull from. Set `DECLARACK_AGENT_IMAGE` to that image reference on the manager, preferably by digest. Use the same version for the dashboard and node jobs.

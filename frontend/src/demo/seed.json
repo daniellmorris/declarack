@@ -2040,8 +2040,12 @@
           "value": "status"
         },
         {
-          "label": "Source",
-          "value": "type"
+          "label": "Management",
+          "value": "managementStatus"
+        },
+        {
+          "label": "Source storage",
+          "value": "type = \"mountedfolder\" ? \"Mounted folder\" : type = \"inline\" ? \"Declarack database\" : \"Not registered\""
         },
         {
           "label": "Source availability",
@@ -2071,6 +2075,18 @@
         },
         "summary": [
           {
+            "label": "Management",
+            "value": "managementStatus"
+          },
+          {
+            "label": "Source dependency",
+            "value": "sourceDependency"
+          },
+          {
+            "label": "Mounted Compose file",
+            "value": "sourcePath"
+          },
+          {
             "label": "Source availability",
             "value": "sourceAvailability"
           },
@@ -2099,9 +2115,10 @@
             "label": "Compose source",
             "type": "select",
             "choices": {
-              "inline": "Inline YAML",
-              "mountedfolder": "Mounted folder"
+              "inline": "Inline YAML (stored in Declarack)",
+              "mountedfolder": "Mounted folder (external source)"
             },
+            "description": "Saving registers the source without deploying or restarting the project. Application data stays in its existing Docker volumes.",
             "changes_source": true,
             "section": "source"
           },
@@ -2125,7 +2142,7 @@
             },
             "changes_source": true,
             "section": "source",
-            "description": "This folder must be mounted into the dashboard. Docker-reported host paths are never imported automatically. Use . for the mount root."
+            "description": "Declarack reads the Compose file and supporting files from this folder; it does not copy them into its database. Keep the folder mounted for future management actions. Docker-reported host paths are not imported automatically. Use . for the mount root."
           },
           {
             "key": "path",
@@ -2175,7 +2192,54 @@
             "success": "Compose source saved.",
             "primary": true,
             "section": "source",
-            "icon": "edit"
+            "icon": "edit",
+            "when": {
+              "creating": true
+            }
+          },
+          {
+            "label": "Manage in Declarack",
+            "operation": "compose.save",
+            "bind": {
+              "name": "form.name",
+              "type": "form.type",
+              "yaml": "form.yaml",
+              "folder": "form.folder",
+              "path": "form.path"
+            },
+            "validate": true,
+            "reload": true,
+            "open": "name",
+            "primary": true,
+            "section": "source",
+            "icon": "edit",
+            "when": {
+              "creating": false,
+              "entry.saved": false
+            },
+            "success": "Project source registered. Existing containers and application volumes are unchanged."
+          },
+          {
+            "label": "Save source changes",
+            "operation": "compose.save",
+            "bind": {
+              "name": "form.name",
+              "type": "form.type",
+              "yaml": "form.yaml",
+              "folder": "form.folder",
+              "path": "form.path"
+            },
+            "validate": true,
+            "reload": true,
+            "open": "name",
+            "success": "Compose source saved.",
+            "primary": true,
+            "section": "source",
+            "icon": "edit",
+            "when": {
+              "creating": false,
+              "entry.saved": true
+            }
           },
           {
             "label": "Preview",

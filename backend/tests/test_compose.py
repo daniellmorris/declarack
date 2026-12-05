@@ -63,10 +63,12 @@ class ComposeTests(unittest.TestCase):
         self.cli.return_value = json.dumps([{"Name": "web", "Status": "exited(1)", "ConfigFiles": "/host/private/compose.yml"}])
         result = self.execute("list")["items"][0]
         self.assertFalse(result["saved"])
+        self.assertEqual(result["managementStatus"], "Discovered only")
         self.assertEqual(result["type"], "unavailable")
         self.assertEqual(self.cli.call_args.args[0][-5:], ["compose", "ls", "--all", "--format", "json"])
         inspected = self.execute("inspect", name="web")
         self.assertFalse(inspected["sourceAvailable"])
+        self.assertIn("does not restart", inspected["sourceDependency"])
         self.assertIn("metadata", inspected["sourceAvailability"])
         with self.assertRaisesRegex(OperationError, "Source unavailable"):
             self.execute("up", name="web", digest="anything")
@@ -100,8 +102,20 @@ class ComposeTests(unittest.TestCase):
         self.cli.return_value = "[]"
         row = self.execute("list")["items"][0]
         self.assertTrue(row["saved"])
+        self.assertEqual(row["managementStatus"], "Managed by Declarack")
         self.assertFalse(row["discovered"])
         self.assertEqual(row["status"], "not discovered")
+
+    def test_registering_inline_source_does_not_change_docker_resources(self):
+        self.save()
+        self.cli.assert_not_called()
+        self.docker.assert_not_called()
+        self.cli.return_value = "[]"
+        inspected = self.execute("inspect", name="web")
+        self.assertTrue(inspected["sourceAvailable"])
+        self.assertEqual(inspected["sourcePath"], "")
+        self.assertIn("database", inspected["sourceDependency"])
+        self.assertIn("separately", inspected["sourceDependency"])
 
     def test_resources_use_exact_project_label_for_all_three_types(self):
         self.execute("resources", name="web")
@@ -123,7 +137,16 @@ class ComposeTests(unittest.TestCase):
         self.assertEqual(self.cli.call_args.kwargs["cwd"], folder)
         self.assertEqual(command[command.index("--file") + 1], str(folder / "docker-compose.yml"))
         self.assertEqual(command[command.index("--project-directory") + 1], str(folder))
+        self.cli.return_value = "[]"
+        inspected = self.execute("inspect", name="web")
+        self.assertEqual(inspected["sourcePath"], str(folder / "docker-compose.yml"))
+        self.assertTrue(inspected["sourceAvailable"])
+        self.assertIn("Keep it mounted", inspected["sourceDependency"])
         (folder / "docker-compose.yml").unlink()
+        inspected = self.execute("inspect", name="web")
+        self.assertTrue(inspected["saved"])
+        self.assertFalse(inspected["sourceAvailable"])
+        self.assertEqual(inspected["sourceAvailability"], "Saved source is inaccessible")
         with self.assertRaisesRegex(OperationError, "inaccessible"):
             self.execute("preview", name="web")
 

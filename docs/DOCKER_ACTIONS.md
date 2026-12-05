@@ -179,6 +179,20 @@ fallback if the CLI is unavailable. Stopped projects are included. Project detai
 pages show related containers, networks and volumes, followed by source settings
 and lifecycle controls, using the same YAML-driven renderer as stacks.
 
+The **Management** column distinguishes **Discovered only** projects from those
+**Managed by Declarack**. Open a discovered project, provide its original source,
+then choose **Manage in Declarack**. Registration saves its source reference or
+inline YAML; it does not deploy, restart containers, or move application data.
+Keep the original project name and volume mappings.
+
+**Source storage** identifies a **Mounted folder** or the **Declarack database**.
+Mounted-folder sources remain external: the detail page shows the mounted Compose
+path, accessibility and dependency. Keep the folder mounted for previews and
+lifecycle actions. An unavailable source mount does not stop running containers.
+Inline YAML is stored in the database; referenced environment/build files and
+host bind mounts remain separate dependencies. Application data volumes are
+independent of either source-storage choice.
+
 Save an inline Compose file or choose an explicitly mounted folder beneath
 `stack_root` (or `DECLARACK_STACK_ROOT`). Preview resolves Compose configuration and
 supplies a digest; up/update, start, stop, restart and down refuse a stale digest.

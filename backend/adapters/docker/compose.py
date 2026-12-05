@@ -247,6 +247,7 @@ class Compose:
         for entry in projects.values():
             entry.setdefault("saved", False)
             entry.setdefault("type", "unavailable")
+            entry["managementStatus"] = "Managed by Declarack" if entry["saved"] else "Discovered only"
             entry["sourceAvailability"] = "Saved source; availability checked on open" if entry["saved"] else "Unavailable: explicitly save a source to manage"
             if self.host_root(target):
                 entry["hostFiles"] = self.host_files(target, entry.get("configFiles"))
@@ -314,10 +315,30 @@ class Compose:
                 if entry["saved"]:
                     source = self.source(target, name)
                     entry.update(source)
-                    entry["sourceAvailable"] = self.location(target, name, source).is_file()
+                    try:
+                        path = self.location(target, name, source)
+                        entry["sourcePath"] = str(path) if source["type"] == "mountedfolder" else ""
+                        entry["sourceAvailable"] = path.is_file()
+                    except OperationError:
+                        entry["sourcePath"] = ""
+                        entry["sourceAvailable"] = False
                     entry["sourceAvailability"] = "Available" if entry["sourceAvailable"] else "Saved source is inaccessible"
+                    entry["sourceDependency"] = (
+                        "The Compose file and supporting files remain in the mounted source folder. "
+                        "Keep it mounted and accessible for previews and lifecycle actions. "
+                        "Losing this mount does not stop running containers."
+                        if source["type"] == "mountedfolder" else
+                        "Compose YAML is stored in Declarack's database. Referenced environment files, "
+                        "build files and host bind mounts still need to be available separately."
+                    )
                 else:
                     entry.update(type="inline", sourceAvailable=False)
+                    entry["managementStatus"] = "Discovered only"
+                    entry["sourceDependency"] = (
+                        "Choose a mounted source folder or provide the original Compose YAML to manage this project. "
+                        "Registering its source does not restart containers or move application data. "
+                        "Keep the original project name and volume mappings."
+                    )
                     if not entry.get("hostFilesConfigured"):
                         entry["sourceAvailability"] = "Host paths are metadata only without a host mount. Save a source or configure a read-only host mount to view reported files."
                 return entry
