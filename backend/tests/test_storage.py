@@ -4,7 +4,9 @@ import json
 import os
 import sqlite3
 import tempfile
+import threading
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from pathlib import Path
 from types import SimpleNamespace
@@ -29,6 +31,27 @@ POSTGRES = os.environ.get("DECLARACK_TEST_POSTGRES_URL")
 
 class PortableStores(unittest.TestCase):
     url = None
+
+    def test_concurrent_check_results_keep_independent_counters_and_history(self):
+        barrier = threading.Barrier(4)
+        definitions = {
+            key: {'id': key, 'title': key, 'target': key, 'operation': None,
+                  'inputs': {}, 'healthy': 'true', 'every': 60, 'enabled': True,
+                  'failure_threshold': 1, 'recovery_threshold': 1, 'revision': key}
+            for key in ('one', 'two', 'three', 'four')
+        }
+        def probe(target):barrier.wait(timeout=5)
+        dashboard = SimpleNamespace(checks=definitions, probe=probe)
+        engine = CheckEngine(self.storage, lambda: dashboard, max_workers=4)
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            futures = [pool.submit(engine.run, key) for key in definitions]
+            for future in futures:future.result(timeout=10)
+        for key in definitions:
+            detail = engine.status(key)
+            self.assertEqual(detail['check']['state'], 'healthy')
+            self.assertEqual(detail['check']['successes'], 1)
+            self.assertEqual(detail['check']['failures'], 0)
+            self.assertEqual(len(detail['history']), 1)
 
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()

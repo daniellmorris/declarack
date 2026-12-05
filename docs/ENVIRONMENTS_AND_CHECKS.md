@@ -74,9 +74,14 @@ See [storage setup and legacy import](STORAGE.md).
 
 The scheduler runs in the backend, even when no browser is open. Each check is
 scheduled again from completion time. A missed interval during downtime is not
-replayed; an overdue check runs after restart. Runs are serialized in this first
-version, so long upstream operations can delay other checks. Adapter transport and
-command timeouts still apply; there is no per-check timeout override or cron syntax.
+replayed; an overdue check runs after restart. Up to eight different checks run
+concurrently, sharing the limit with manual runs. A check never overlaps itself.
+When all workers are busy, due checks remain due and are retried on the next
+scheduler scan; the scheduler does not build an unbounded task queue. Slow probes
+occupy only their own worker, though eight slow probes can still delay other checks.
+Adapter transport and command timeouts still apply; there is no per-check timeout
+override or cron syntax. Shutdown stops dispatching new probes and retains the
+scheduler lease until active probes finish.
 JSONata evaluation has a 1-second evaluation guard, stack depth 100, and sequence
 limit 10,000; these are interpreter guards, not process isolation.
 
@@ -123,6 +128,9 @@ coordination service. Use a local persistent filesystem with working file locks.
 consecutive result counts. Select a check for its dedicated history page. **Run
 now**, **Pause**, and **Resume** use authenticated action endpoints. The page
 refreshes state every 10 seconds without triggering extra check executions.
+**Run now** returns HTTP 409 if that check is already running or all eight workers
+are busy; retry after a worker becomes available. Busy admission is not a failed
+probe and does not change check history or failure counters.
 
 A transition into `failing` is a local alarm; a transition into `healthy` records
 recovery. This release persists/displays transitions but does **not** send webhook,

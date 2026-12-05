@@ -4,6 +4,7 @@ import hashlib
 import json
 import threading
 import time
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 
 import jsonata
 from sqlalchemy import delete, insert, select, update
@@ -125,12 +126,16 @@ def definitions(config, dashboard):
 
 
 class CheckEngine:
-    def __init__(self, directory, dashboard):
+    def __init__(self, directory, dashboard, max_workers=8):
+        if type(max_workers) is not int or max_workers < 1:
+            raise ValueError("Check worker count must be a positive integer.")
         self.storage = get_storage(directory)
         self.directory = self.storage.directory
         self.dashboard = dashboard
         self.lock = threading.Lock()
-        self.run_lock = threading.Lock()
+        self.idle = threading.Condition(self.lock)
+        self.max_workers = max_workers
+        self.running = set()
         self.stop = threading.Event()
         self.thread = None
 
@@ -139,7 +144,10 @@ class CheckEngine:
 
     def sync(self, db, definitions):
         db.execute(delete(checks).where(checks.c.id.not_in(list(definitions))))
-        existing = set(db.execute(select(checks.c.id)).scalars())
+        existing = {
+            row.id: row.revision
+            for row in db.execute(select(checks.c.id, checks.c.revision))
+        }
         for key, value in definitions.items():
             if key not in existing:
                 db.execute(
@@ -150,20 +158,21 @@ class CheckEngine:
                         message="Not checked yet.",
                     )
                 )
-            db.execute(
-                update(checks)
-                .where(checks.c.id == key, checks.c.revision != value["revision"])
-                .values(
-                    revision=value["revision"],
-                    state="unknown",
-                    failures=0,
-                    successes=0,
-                    checked=None,
-                    last_success=None,
-                    next_run=0,
-                    message="Configuration changed; awaiting a new check.",
+            elif existing[key] != value["revision"]:
+                db.execute(
+                    update(checks)
+                    .where(checks.c.id == key, checks.c.revision != value["revision"])
+                    .values(
+                        revision=value["revision"],
+                        state="unknown",
+                        failures=0,
+                        successes=0,
+                        checked=None,
+                        last_success=None,
+                        next_run=0,
+                        message="Configuration changed; awaiting a new check.",
+                    )
                 )
-            )
 
     def status(self, check_id=None):
         definitions = self.dashboard().checks
@@ -210,7 +219,30 @@ class CheckEngine:
         return self.status(key)
 
     def run(self, key, scheduled=False):
-        with self.run_lock:
+        with self.lock:
+            if key not in self.dashboard().checks:
+                raise OperationError("Unknown check.", 404)
+            if key in self.running or len(self.running) >= self.max_workers:
+                if scheduled:
+                    return
+                raise OperationError(
+                    "This check is already running or all check workers are busy. Try again shortly.",
+                    409,
+                )
+            if self.stop.is_set():
+                if scheduled:
+                    return
+                raise OperationError("Checks are shutting down.", 409)
+            self.running.add(key)
+        try:
+            self._run(key, scheduled)
+        finally:
+            with self.idle:
+                self.running.remove(key)
+                self.idle.notify_all()
+
+    def _run(self, key, scheduled):
+        with self.lock:
             dashboard = self.dashboard()
             value = dashboard.checks.get(key)
             if value is None:
@@ -226,31 +258,32 @@ class CheckEngine:
                 raise OperationError("Resume this check before running it.", 409)
             if scheduled and row["next_run"] > time.time():
                 return
-            started = time.time()
-            try:
-                with isolated_tunnels():
-                    if value["operation"] is None:
-                        dashboard.probe(value["target"])
-                        ok = True
-                    else:
-                        _, target, provider, _ = dashboard.targets[value["target"]]
-                        binding = dashboard.operations[value["operation"]]["bindings"][
-                            provider
-                        ]
-                        data = dashboard.registry.executors[
-                            binding["executor"]
-                        ].execute(target, binding, value["inputs"])
-                        outcome = jsonata.Jsonata(
-                            value["healthy"], timeout=1000, stack=100, sequence=10000
-                        ).evaluate(data)
-                        if type(outcome) is not bool:
-                            raise OperationError(
-                                "The healthy expression must return true or false."
-                            )
-                        ok = outcome
-                message = "Check passed." if ok else "Health condition returned false."
-            except Exception as error:
-                ok, message = False, str(error) or "Check failed."
+        started = time.time()
+        try:
+            with isolated_tunnels():
+                if value["operation"] is None:
+                    dashboard.probe(value["target"])
+                    ok = True
+                else:
+                    _, target, provider, _ = dashboard.targets[value["target"]]
+                    binding = dashboard.operations[value["operation"]]["bindings"][
+                        provider
+                    ]
+                    data = dashboard.registry.executors[binding["executor"]].execute(
+                        target, binding, value["inputs"]
+                    )
+                    outcome = jsonata.Jsonata(
+                        value["healthy"], timeout=1000, stack=100, sequence=10000
+                    ).evaluate(data)
+                    if type(outcome) is not bool:
+                        raise OperationError(
+                            "The healthy expression must return true or false."
+                        )
+                    ok = outcome
+            message = "Check passed." if ok else "Health condition returned false."
+        except Exception as error:
+            ok, message = False, str(error) or "Check failed."
+        with self.lock:
             # A reload may remove or change a check while its operation is in flight.
             current = self.dashboard().checks.get(key)
             if current is None or current["revision"] != value["revision"]:
@@ -321,25 +354,75 @@ class CheckEngine:
             import fcntl
 
             self.directory.mkdir(parents=True, exist_ok=True)
+            # Drain workers before releasing the scheduler lease on shutdown.
             with (self.directory / "checks.lock").open("a") as lease:
-                while not self.stop.is_set():
-                    try:
-                        fcntl.flock(lease, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                        for key, definition in list(self.dashboard().checks.items()):
-                            if definition["enabled"]:
-                                try:
-                                    self.run(key, scheduled=True)
-                                except OperationError:
-                                    pass
-                    except BlockingIOError:
-                        pass
-                    except Exception:
-                        import logging
+                with ThreadPoolExecutor(
+                    max_workers=self.max_workers, thread_name_prefix="declarack-check"
+                ) as executor:
+                    pending = {}
+                    while not self.stop.is_set():
+                        try:
+                            fcntl.flock(lease, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                            for key, future in list(pending.items()):
+                                if future.done():
+                                    del pending[key]
+                                    try:
+                                        future.result()
+                                    except OperationError:
+                                        pass
+                                    except Exception:
+                                        import logging
 
-                        logging.exception("Scheduled check execution failed")
-                    self.stop.wait(1)
+                                        logging.exception(
+                                            "Scheduled check execution failed: %s", key
+                                        )
+                            now = time.time()
+                            for value in self.status()["checks"]:
+                                key = value["id"]
+                                if len(pending) >= self.max_workers:
+                                    break
+                                if (
+                                    value["enabled"]
+                                    and not value["paused"]
+                                    and value["next_run"] <= now
+                                    and key not in pending
+                                ):
+                                    with self.lock:
+                                        busy = key in self.running
+                                        full = len(self.running) >= self.max_workers
+                                    if full:
+                                        break
+                                    if not busy:
+                                        pending[key] = executor.submit(
+                                            self.run, key, scheduled=True
+                                        )
+                        except BlockingIOError:
+                            pass
+                        except Exception:
+                            import logging
+
+                            logging.exception("Scheduled check dispatch failed")
+                        if pending:
+                            wait(
+                                tuple(pending.values()),
+                                timeout=1,
+                                return_when=FIRST_COMPLETED,
+                            )
+                        else:
+                            self.stop.wait(1)
+                    for future in pending.values():
+                        future.cancel()
+                with self.idle:
+                    self.idle.wait_for(lambda: not self.running)
 
         self.thread = threading.Thread(
             target=loop, name="declarack-checks", daemon=True
         )
         self.thread.start()
+
+    def close(self):
+        self.stop.set()
+        if self.thread is not None:
+            self.thread.join()
+        with self.idle:
+            self.idle.wait_for(lambda: not self.running)

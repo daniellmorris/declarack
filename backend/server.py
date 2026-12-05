@@ -453,6 +453,10 @@ if __name__ == "__main__":
         except (ConfigError, OperationError) as error:
             raise SystemExit(str(error)) from error
     runtime.lifecycle.ensure_cleanup(DASHBOARD)
-    check_engine().start()
+    engine = check_engine()
+    engine.start()
     from backend.serving import serve_application
-    serve_application(app, DATA)
+    try:
+        serve_application(app, DATA)
+    finally:
+        engine.close()
