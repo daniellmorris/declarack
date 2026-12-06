@@ -116,9 +116,112 @@ export default function NotificationsPage({ api, saved, revision }) {
         <h1>Notifications</h1>
       </div>
       <p className="mb-4 text-muted-foreground">
-        Send alerts directly through Apprise. No additional server or Apprise
-        account is needed. Use a service URL for any supported provider.
+        Declarack sends messages directly to your email or chat service. No
+        additional server or Apprise account is needed.
       </p>
+      <Card className="mb-4 space-y-4 p-4">
+        <h2>Set up your first notification</h2>
+        <p>
+          Apprise is already included in Declarack. A destination URL is a
+          compact way to describe your service, its credentials and who receives
+          the message. It is not the address of an Apprise server, and you do
+          not need to open it in a browser.
+        </p>
+        <ol className="list-decimal space-y-2 pl-5 text-sm">
+          <li>
+            Choose a service you use, such as Telegram, Discord or email, and
+            get its bot token, webhook or email login details.
+          </li>
+          <li>
+            Create a destination below. Choose an ID such as{" "}
+            <code>my-phone</code>, give it a name, and enter your destination
+            URL using the examples.
+          </li>
+          <li>
+            Select <strong>Validate &amp; review destination</strong>, save the
+            reviewed configuration, then select{" "}
+            <strong>Activate configuration</strong>.
+          </li>
+          <li>
+            Select <strong>Send test to active destination</strong> and check
+            delivery history. Then select a check and its destinations under
+            <strong> Check routing</strong>, review and save the routing, and
+            activate again.
+          </li>
+        </ol>
+        <details>
+          <summary className="cursor-pointer font-medium">
+            Examples and where to get your details
+          </summary>
+          <div className="mt-4 space-y-4 text-sm">
+            <p>
+              These examples contain placeholders. Replace them with your own
+              details. You only need an account with the service you choose.
+            </p>
+            <div className="space-y-2">
+              <h3 className="font-medium">Telegram</h3>
+              <p>
+                Create a bot with Telegram’s BotFather, copy its token, and send
+                the bot a message. Use your chat ID as the recipient.
+              </p>
+              <code className="block break-all rounded border border-border p-2">
+                tgram://BOT_TOKEN/CHAT_ID
+              </code>
+              <a
+                className="view-link"
+                href="https://appriseit.com/services/telegram/"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Telegram token and chat ID instructions
+              </a>
+            </div>
+            <div className="space-y-2">
+              <h3 className="font-medium">Discord</h3>
+              <p>
+                Create a webhook for your Discord channel. Its copied webhook
+                link contains the webhook ID and token; put those in this
+                format.
+              </p>
+              <code className="block break-all rounded border border-border p-2">
+                discord://WEBHOOK_ID/WEBHOOK_TOKEN
+              </code>
+              <a
+                className="view-link"
+                href="https://appriseit.com/services/discord/"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Discord webhook instructions
+              </a>
+            </div>
+            <div className="space-y-2">
+              <h3 className="font-medium">Email</h3>
+              <p>
+                Use your existing email provider’s SMTP settings and login or
+                app password. You do not need to host a mail server. Set the
+                sender and recipient to the addresses you want to use.
+              </p>
+              <code className="block break-all rounded border border-border p-2">
+                mailtos://USERNAME:PASSWORD@smtp.example.com/recipient@example.com?from=sender@example.com
+              </code>
+              <a
+                className="view-link"
+                href="https://appriseit.com/services/email/"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Email provider and SMTP instructions
+              </a>
+            </div>
+            <p>
+              URL-encode special characters in credentials, such as %40 for @.
+              Keep the completed URL private: it can contain a password or
+              token.
+            </p>
+          </div>
+        </details>
+      </Card>
       {error && (
         <Alert variant="destructive" role="alert">
           {error}
@@ -208,15 +311,23 @@ export default function NotificationsPage({ api, saved, revision }) {
                       change({ ...profile, url: { [event.target.value]: "" } })
                     }
                   >
-                    <option value="value">Enter Apprise URL</option>
+                    <option value="value">Enter destination URL</option>
                     <option value="file">Mounted secret file</option>
                   </Select>
                 </label>
                 <label className="grid gap-2">
-                  {"file" in profile.url ? "Mounted URL file" : "Apprise URL"}
+                  {"file" in profile.url
+                    ? "Mounted URL file"
+                    : "Destination URL (Apprise format)"}
                   <Input
                     type={"file" in profile.url ? "text" : "password"}
                     autoComplete="new-password"
+                    aria-describedby="notification-url-help"
+                    placeholder={
+                      "file" in profile.url
+                        ? "/run/secrets/notification_url"
+                        : "Service URL with your credentials and recipient"
+                    }
                     aria-label={
                       "file" in profile.url ? "Mounted URL file" : "Apprise URL"
                     }
@@ -233,10 +344,16 @@ export default function NotificationsPage({ api, saved, revision }) {
                     }
                   />
                 </label>
-                <p className="text-sm text-muted-foreground">
-                  Entered URLs may contain credentials and are stored in
-                  configuration history and exports. Mounted-file references
-                  keep the URL contents external.
+                <p
+                  id="notification-url-help"
+                  className="text-sm text-muted-foreground"
+                >
+                  Enter the destination’s details in Apprise format, not an
+                  Apprise server address. The mounted-file option is optional
+                  and reads the same URL from an existing secret file. Entered
+                  URLs may contain credentials and are stored in configuration
+                  history and exports. Mounted-file references keep the URL
+                  contents external.
                 </p>
                 <a
                   className="view-link"
@@ -244,7 +361,7 @@ export default function NotificationsPage({ api, saved, revision }) {
                   target="_blank"
                   rel="noreferrer"
                 >
-                  Provider URL instructions
+                  All supported services and URL formats
                 </a>
                 <label className="flex gap-2">
                   <input

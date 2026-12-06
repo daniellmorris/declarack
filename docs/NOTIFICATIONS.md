@@ -9,6 +9,50 @@ access, accounts and optional platform dependencies remain prerequisites. Deskto
 notification transports that require a desktop session are not generally usable
 inside a headless controller container.
 
+## What is a destination URL?
+
+Apprise is already included inside Declarack's controller. You do not install
+another application, host an Apprise server or create an Apprise account.
+A **destination URL** combines the chosen service, credentials and recipient in
+Apprise's format. It is configuration text, not an Apprise server address or a
+page to open in your browser. Your existing chat or email provider receives the
+messages directly from Declarack.
+
+For example, choose one of these services:
+
+| Service | Details to obtain | Destination URL template |
+| --- | --- | --- |
+| Telegram | Create a bot through BotFather, message it, then obtain your chat ID. | `tgram://BOT_TOKEN/CHAT_ID` |
+| Discord | Create a channel webhook; its copied link contains the webhook ID and token. | `discord://WEBHOOK_ID/WEBHOOK_TOKEN` |
+| Email | Get your existing provider's SMTP host and login/app password, sender and recipient. You do not host a mail server. | `mailtos://USERNAME:PASSWORD@smtp.example.com/recipient@example.com?from=sender@example.com` |
+
+These are templates with placeholders, not working credentials. Replace the
+uppercase fields and example addresses with your details. URL-encode special
+characters in credentials, such as `%40` for `@`, and keep the completed URL
+private. See the official setup instructions for
+[Telegram](https://appriseit.com/services/telegram/),
+[Discord](https://appriseit.com/services/discord/), and
+[email](https://appriseit.com/services/email/) for obtaining credentials and
+provider-specific settings.
+
+## First-time setup
+
+1. Choose a service and obtain its credentials and recipient details.
+2. Open **Settings → Notifications**. Choose **Create destination**, enter an ID
+   such as `my-phone`, give it a name, and enter the destination URL. The mounted
+   file option is optional; use it only if a secret file is already mounted into
+   the controller and contains that URL.
+3. Select **Validate & review destination**, save the reviewed configuration, then
+   **Activate configuration**. Validation checks URL syntax; it does not send a message.
+4. Select **Send test to active destination** and check delivery history for
+   **Delivered**. This sends a real message using the activated credentials.
+5. Under **Check routing**, select a check and the destinations that should receive
+   its alerts. Review and save routing, then **Activate configuration** again.
+
+Saving and activation are separate. A working test confirms the destination;
+it does not automatically assign it to checks. Alerts begin on future failure
+and recovery transitions after routing is activated.
+
 ## Destinations and check routing
 
 Open **Settings → Notifications** to create a named destination, enter its Apprise

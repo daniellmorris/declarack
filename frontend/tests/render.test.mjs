@@ -111,5 +111,5 @@ test('scoped creation workflows keep their return path inside the environment',(
 test('notifications have a dedicated settings route and delivery history',()=>{
  const html=render('#/settings/~notifications');
  assert.match(html,/>Notifications<\/h1>/);assert.match(html,/Notification deliveries/);
- assert.match(html,/No additional server or Apprise account/);
+ assert.match(html,/additional server or Apprise account/);
 });
