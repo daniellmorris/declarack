@@ -118,6 +118,9 @@
     const button = document.createElement("button");
     button.textContent = label;
     button.style.cssText = "margin:12px 12px 0 0;padding:6px 12px;background:#fff;color:#14252a;border:1px solid #8ab5ab;border-radius:4px;cursor:pointer";
+    if (value === "disabled") {
+      button.style.cssText = "display:block;margin-top:12px;padding:6px 0;background:transparent;color:#c6d9d4;border:0;font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer";
+    }
     button.onclick = () => choose(value);
     panel.append(button);
   }
