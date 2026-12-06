@@ -70,8 +70,10 @@ multiple controllers sharing a data volume as a distributed scheduler or queue.
 A backend restart marks abandoned plans interrupted when inspected; it does not
 resume them automatically. Inspect resources and run metadata before retrying.
 
-Existing health sources and persisted checks are distinct from outbound alerting:
-Declarack currently records local alarm/recovery state but does not send notifications.
+Persisted checks record local failure/recovery state and can send
+[Apprise notifications](../docs/NOTIFICATIONS.md) to configured destinations.
+Activate both the destination and the check's notification routing before expecting
+alerts. Notification delivery also supports one active controller.
 
 [Runtime variable reference](../docs/CONFIGURATION.md#runtime-environment-variables) ·
 [Upgrade compatibility](../docs/RENAMING.md)
