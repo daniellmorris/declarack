@@ -501,8 +501,10 @@ footer .brand {
   .feature-grid article:nth-child(2n) {
     border-right: 0;
   }
-  .feature-grid article:last-child {
+  .feature-grid article:nth-last-child(-n + 2) {
     border-bottom: 0;
+  }
+  .feature-grid article:nth-child(odd):last-child {
     grid-column: 1/-1;
   }
   .config-section {
@@ -536,6 +538,10 @@ footer .brand {
   }
   .feature-grid article:nth-child(n) {
     border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .feature-grid article:last-child {
+    border-bottom: 0;
   }
   .hero h1 {
     font-size: 57px;

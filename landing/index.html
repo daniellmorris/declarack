@@ -6,7 +6,7 @@
     <title>Declarack — Your systems. Your interface.</title>
     <meta
       name="description"
-      content="Build the administration interface your infrastructure needs. Manage Docker, Swarm, SSH hosts and HTTP APIs with configuration-driven dashboards and workflows."
+      content="Manage Docker and Swarm, connect SSH hosts and HTTP APIs, and build your own admin pages with YAML. Reviewed changes, scoped roles and failure/recovery notifications."
     />
     <meta name="theme-color" content="#101514" />
     <link rel="canonical" href="https://daniellmorris.com/declarack/" />
@@ -16,7 +16,7 @@
     />
     <meta
       property="og:description"
-      content="Docker and Swarm management today. Your own administration workflows through configuration."
+      content="Docker and Swarm management with reviewed changes, scoped roles and notifications. Extend your workspace with YAML-defined dashboards and operations."
     />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://daniellmorris.com/declarack/" />
@@ -46,7 +46,8 @@
         </div>
         <h1>Your systems.<br /><span>Your interface.</span></h1>
         <p class="lede">
-          Bring Docker, Swarm, SSH hosts and HTTP APIs into one workspace. Shape
+          Manage Docker and Swarm, connect SSH hosts and HTTP APIs, and build
+          the admin pages your team needs. Start with bundled tools, then shape
           the dashboards and workflows around how <em>you</em> operate.
         </p>
         <div class="actions">
@@ -56,7 +57,9 @@
             >Get started <span aria-hidden="true">→</span></a
           >
         </div>
-        <p class="fine">MIT licensed · Self-hosted · YAML-driven</p>
+        <p class="fine">
+          Self-hosted · MIT licensed · No telemetry in installed builds
+        </p>
         <figure class="product">
           <div class="window-bar">
             <span><i></i><i></i><i></i></span
@@ -113,9 +116,9 @@
             <span class="number">03 / OPERATE</span>
             <h3>Turn knowledge into workflows.</h3>
             <p>
-              Give repeatable operations a home in the GUI. Reuse typed inputs,
-              confirmations and reviewed plans instead of building another
-              frontend.
+              Turn repeatable tasks into forms and actions. Review supported
+              changes before applying them, and grant access to named operations
+              on specific targets.
             </p>
           </article>
         </div>
@@ -135,26 +138,27 @@
               <span class="icon" aria-hidden="true">▱</span>
               <h3>Docker &amp; Compose</h3>
               <p>
-                Manage container lifecycles and Compose projects. Inspect
-                health, read logs, open terminals and manage images, networks
-                and volumes.
+                Manage containers and Compose projects. Inspect health, read
+                logs, open terminals and pull private images with target-scoped
+                registry credentials.
               </p>
             </article>
             <article>
               <span class="icon" aria-hidden="true">⬡</span>
               <h3>Swarm operations</h3>
               <p>
-                Work with services, nodes, tasks, stacks, configs and secrets.
-                Deploy stacks from inline YAML, folders or Git sources.
+                Preview and validate stacks from YAML, folders or Git branches,
+                tags and commits before deploying. Scale services, review
+                versioned edits and roll back supported service changes.
               </p>
             </article>
             <article>
               <span class="icon" aria-hidden="true">⌘</span>
               <h3>SSH &amp; HTTP integrations</h3>
               <p>
-                Run commands across SSH targets in an environment, collect host
-                metrics and connect custom API operations. Use SSH tunnels for
-                remote connections.
+                Run configured commands across SSH targets, collect on-demand
+                host metrics and turn HTTP APIs into admin tools. Connect remote
+                Docker engines through managed SSH tunnels.
               </p>
             </article>
             <article>
@@ -170,18 +174,18 @@
               <span class="icon" aria-hidden="true">⌁</span>
               <h3>Inspect, then act</h3>
               <p>
-                Search, sort and page through resources. Open full JSON,
-                dedicated details, confirmations, bulk reviews and supported
-                operation plans.
+                Filter inventories, inspect full JSON and export CSV or JSON.
+                Review bulk actions and follow supported background operations
+                through persisted run records.
               </p>
             </article>
             <article>
               <span class="icon" aria-hidden="true">▤</span>
               <h3>Configuration workbench</h3>
               <p>
-                Edit YAML fragments in the GUI, copy examples, review changes
-                and activate saved revisions. Manage named credential profiles
-                in one place.
+                Edit YAML in the GUI, preview source and effective-config diffs,
+                then save and activate separately. Restore history into a draft
+                and manage reusable credential profiles.
               </p>
             </article>
             <article>
@@ -190,26 +194,53 @@
               <p>
                 Schedule configured checks and retain results, failure
                 thresholds and recovery transitions. Send failure and recovery
-                notifications through Apprise, with configurable message templates
-                and delivery history.
+                notifications through Apprise, with configurable message
+                templates and delivery history.
               </p>
             </article>
             <article>
               <span class="icon" aria-hidden="true">◇</span>
-              <h3>Accounts &amp; HTTPS</h3>
+              <h3>Scoped roles &amp; HTTPS</h3>
               <p>
-                Use administrator accounts, revocable sessions and built-in TLS
-                with supplied or self-signed certificates. All accounts have
-                administrator access.
+                Assign local users roles that grant named operations on explicit
+                targets. Use revocable sessions and built-in HTTPS. Settings and
+                background administration remain Administrator-only.
               </p>
             </article>
             <article>
               <span class="icon" aria-hidden="true">↗</span>
               <h3>Self-hosted &amp; extensible</h3>
               <p>
-                Run the Python and React application in a container. Store state
-                in SQLite or PostgreSQL and add trusted adapters from a mounted
-                folder.
+                Run one controller with SQLite or PostgreSQL. Add trusted
+                adapter packages for new connection and execution types.
+                Installed builds contain no product analytics.
+              </p>
+            </article>
+            <article>
+              <span class="icon" aria-hidden="true">▦</span>
+              <h3>Worker inventory &amp; volume files</h3>
+              <p>
+                Inspect containers, networks and volumes across selected Swarm
+                nodes. Browse volume files read-only and open worker task
+                terminals through temporary jobs, without SSH into workers.
+              </p>
+            </article>
+            <article>
+              <span class="icon" aria-hidden="true">＋</span>
+              <h3>Guided integrations</h3>
+              <p>
+                Start from Docker, Swarm, SSH, Grafana, Prometheus or HTTP API
+                presets. Review generated configuration and test connections.
+                Monitoring presets connect to your existing services.
+              </p>
+            </article>
+            <article>
+              <span class="icon" aria-hidden="true">◎</span>
+              <h3>Public dashboards &amp; check status</h3>
+              <p>
+                Publish selected read-only dashboards and check status without
+                requiring sign-in. Explicit configuration selects what is
+                published; administration stays protected.
               </p>
             </article>
           </div>
@@ -235,7 +266,7 @@
             >Build your first API interface →</a
           >
           <p class="fine">
-            Configuration excerpt · assumes an HTTP target using this feature
+            Configuration excerpt · requires an HTTP target and a page binding
           </p>
         </div>
         <div class="code-card">
@@ -269,11 +300,12 @@
         <div class="wrap section" id="compare">
           <div class="section-intro">
             <p class="eyebrow">FIND YOUR FIT</p>
-            <h2>Different tools.<br />Different starting points.</h2>
+            <h2>Choose the workspace<br />that fits your work.</h2>
             <p>
-              Declarack is a fit when you want to configure an administration
-              interface across systems. Other tools may be a better fit for
-              specialized deployment or enterprise governance.
+              Choose Declarack when you want Docker and Swarm operations plus
+              custom API and SSH workflows in one configurable interface.
+              Compare the tools by their documented focus and the work you need
+              to do.
             </p>
           </div>
           <div
@@ -291,7 +323,7 @@
                   <th scope="col">Product</th>
                   <th scope="col">License</th>
                   <th scope="col">Main focus</th>
-                  <th scope="col">Docker &amp; Swarm</th>
+                  <th scope="col">Management scope</th>
                   <th scope="col">Choose it when…</th>
                 </tr>
               </thead>
@@ -302,15 +334,16 @@
                   </th>
                   <td class="license"><a href="assets/LICENSE.txt">MIT</a></td>
                   <td>
-                    YAML-defined administration across Docker, SSH and HTTP.
+                    Configurable admin pages, dashboards and operations across
+                    systems.
                   </td>
                   <td>
-                    Standalone / Compose and Swarm workflows; coverage varies by
-                    operation.
+                    Docker / Compose, Swarm, SSH and HTTP APIs. Reviewed
+                    changes, operation-based roles and check notifications.
                   </td>
                   <td>
-                    You want custom pages and reusable workflows across
-                    different target types.
+                    You want bundled infrastructure tools and your own forms,
+                    actions and dashboards in the same workspace.
                   </td>
                 </tr>
                 <tr>
@@ -327,12 +360,12 @@
                   </td>
                   <td>Container management across multiple environments.</td>
                   <td>
-                    Docker Standalone and Swarm management, plus other
-                    orchestrators.
+                    Docker / Swarm, Kubernetes, Podman and Azure ACI;
+                    capabilities vary by edition and environment.
                   </td>
                   <td>
-                    You need broad container tooling and Business Edition
-                    governance such as granular RBAC.
+                    You want broad container management, with Business Edition
+                    features such as team/resource RBAC and commercial support.
                   </td>
                 </tr>
                 <tr>
@@ -347,10 +380,16 @@
                       >EPL-1.0</a
                     >
                   </td>
-                  <td>A dedicated Docker Swarm management interface.</td>
-                  <td>Swarm-focused resource management and monitoring.</td>
                   <td>
-                    You want an interface centered on operating Docker Swarm.
+                    A dedicated Swarm UI with a REST API and companion MCP
+                    server.
+                  </td>
+                  <td>
+                    Swarm stacks, services, registries and cluster monitoring.
+                  </td>
+                  <td>
+                    You want Swarm-focused management and monitoring with API
+                    and MCP access.
                   </td>
                 </tr>
                 <tr>
@@ -365,12 +404,12 @@
                   </td>
                   <td>Server, deployment and build automation.</td>
                   <td>
-                    Compose stacks and Swarm nodes, services, stacks, configs
-                    and secrets.
+                    Docker containers, Compose and Swarm, with Git-backed
+                    deployments, image builds and automated procedures.
                   </td>
                   <td>
-                    You want deployment automation, Git-based sources and build
-                    workflows.
+                    You want Git-triggered deployments, image builds and
+                    scheduled automation across connected servers.
                   </td>
                 </tr>
                 <tr>
@@ -385,18 +424,19 @@
                   </td>
                   <td>A Compose-file-centered stack manager.</td>
                   <td>
-                    Compose management across Docker hosts through agents.
+                    Compose stacks across Docker hosts through agents, with
+                    files kept on disk.
                   </td>
                   <td>
-                    You mainly want to edit and operate Compose stacks with
-                    files on disk.
+                    You primarily work in compose.yaml and want a focused
+                    editor, lifecycle controls and interactive terminals.
                   </td>
                 </tr>
               </tbody>
             </table>
           </div>
           <p class="fine sources">
-            Reviewed November 23, 2026. This is a positioning comparison, not a
+            Reviewed December 6, 2026. This is a positioning comparison, not a
             full parity claim. License links point to each project’s own terms;
             Portainer editions differ. Dependencies retain their own licenses.
             Editions and capabilities change. Sources:
@@ -405,22 +445,23 @@
             >,
             <a href="https://docs.portainer.io/admin/user/roles"
               >Portainer BE roles</a
-            >, <a href="https://github.com/swarmpit/swarmpit">Swarmpit</a>,
+            >, <a href="https://docs.portainer.io/">Portainer editions</a>,
+            <a href="https://github.com/swarmpit/swarmpit">Swarmpit</a>,
             <a href="https://komo.do/docs/swarm">Komodo Swarm</a>,
+            <a href="https://komo.do/docs/intro">Komodo capabilities</a>,
             <a href="https://komo.do/docs/deploy/compose">Komodo Compose</a>,
-            <a href="https://github.com/louislam/dockge#-views"
-              >Dockge views</a
-            >.
+            <a href="https://github.com/louislam/dockge">Dockge README</a>.
           </p>
           <aside class="honest">
-            <h3>Where Declarack stands today</h3>
+            <h3>Know the boundaries before you deploy</h3>
             <p>
-              Declarack is evolving. It does not offer full Portainer parity,
-              granular roles or SSO, an image-build UI or a distributed scheduler.
-              Grafana and Prometheus
-              presets provide API views into existing installations. The browser
-              demo simulates operations; terminals and real infrastructure
-              connections require a running installation.
+              Docker and Swarm are the most complete integrations.
+              Operation-based roles are available; teams, SSO and resource-label
+              access policies are not. Deployments are manual: there is no
+              automatic Git polling or redeploy webhook, image-build UI or
+              controller HA. Volume file browsing is read-only; worker inventory
+              does not make every Docker mutation cluster-wide. The browser demo
+              simulates infrastructure.
             </p>
             <a class="text-link" href="docs/docs/PORTAINER_PARITY/"
               >See shipped coverage and remaining gaps →</a
@@ -432,8 +473,8 @@
         <p class="eyebrow">MAKE IT YOUR WORKSPACE</p>
         <h2>Start with the demo.<br />Build around your systems.</h2>
         <p>
-          Explore the interface, follow a hands-on tutorial, or run the real
-          two-Swarm lab with Docker-in-Docker.
+          Explore without connecting infrastructure. Then follow the setup
+          guide, build an API admin page, or try the real two-Swarm lab.
         </p>
         <div class="actions">
           <a class="button" href="demo/"
@@ -443,6 +484,10 @@
             >Run the real lab →</a
           >
         </div>
+        <p class="fine">
+          The browser demo and documentation are public. Source-based setup
+          currently requires access to the private repository.
+        </p>
       </section>
     </main>
     <footer class="wrap">
