@@ -76,6 +76,32 @@ export default function RolesPage({ api, revision, onSaved }) {
       <p>
         Roles define operation permissions. Users can combine multiple roles.
       </p>
+      <Card className="space-y-4 p-4" aria-label="Anonymous dashboard access">
+        <h2>Anonymous dashboard access</h2>
+        {catalog ? (
+          catalog.anonymous?.enabled ? (
+            <p>
+              Enabled in saved configuration for dashboards:{" "}
+              {catalog.anonymous.pages.join(", ") || "None"}. Roles:{" "}
+              {catalog.anonymous.roles.join(", ") || "None"}. Checks:{" "}
+              {catalog.anonymous.checks?.join(", ") || "None"}.
+            </p>
+          ) : (
+            <p>Disabled. Visitors must sign in.</p>
+          )
+        ) : (
+          <p>Loading anonymous access settings…</p>
+        )}
+        <p>
+          Configure auth.anonymous with explicit dashboard, role and check IDs
+          in system configuration, then review, save and activate. Anonymous
+          access permits only the selected dashboards’ read sources and
+          configured inputs, and selected checks’ status and history.
+        </p>
+        <Button asChild variant="outline">
+          <a href="#/settings">Configure public dashboards</a>
+        </Button>
+      </Card>
       <Card className="space-y-4 p-4" aria-label="Configured roles">
         <h2>Configured roles</h2>
         <p>

@@ -95,6 +95,12 @@ history, exports and optional write-back files. Mounted references keep the URL
 contents external. Mount the file into the controller and protect its contents.
 Apprise is BSD 2-Clause licensed; its license is included with the installed package.
 
+Provider message footers are hidden by default, including Slack's “Apprise” footer.
+For providers supporting the `footer` URL option, append `?footer=yes` (or
+`&footer=yes` after existing query options) to explicitly enable it. An explicit
+`footer` setting is preserved. This does not change the sender name configured
+in Slack or another destination service.
+
 A destination accepts `label`, `provider` (default `apprise`), `url` with exactly one
 `file` or `value`, and `enabled` (default true). At most 128 destinations and 32
 unique destinations per check can be configured. Each destination contains one

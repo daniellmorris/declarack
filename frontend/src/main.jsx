@@ -76,7 +76,10 @@ function Bootstrap() {
   }, [configuration?.authorization_revision]);
   if (
     !configuration ||
-    (!configuration.targets?.length && !configuration.settings)
+    (!configuration.targets?.length &&
+      !configuration.pages?.length &&
+      !configuration.capabilities?.["checks.read"] &&
+      !configuration.settings)
   )
     return (
       <main>

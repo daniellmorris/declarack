@@ -6,6 +6,9 @@ and workloads. Configured roles restrict operations to targets; environments and
 navigation groups are not security boundaries. There are no teams, resource-label
 policies, signup, SSO or API keys. See [role permissions](AUTHORIZATION.md).
 Login accounts are separate from target, Git and registry credential profiles.
+Optional [anonymous dashboards](AUTHORIZATION.md#anonymous-dashboards) expose only
+explicitly selected read sources and optional public check status/history;
+sign-in is required by default.
 
 <figure class="docs-screenshot" markdown="1">
 
@@ -122,7 +125,7 @@ does not set `Secure`. Use HTTPS for remote access.
 
 | Endpoint | Behavior |
 | --- | --- |
-| `GET /api/v1/auth/session` | Public session discovery; anonymous response is `{"authenticated":false,"demo":false}` |
+| `GET /api/v1/auth/session` | Public session discovery; signed-out response is `{"authenticated":false,"demo":false}` when anonymous access is disabled. Enabled public access additionally returns `anonymous: true`, its user identity and capabilities |
 | `POST /api/v1/auth/login` | JSON `username` and `password`; sets cookie and returns authenticated snapshot |
 | `POST /api/v1/auth/logout` | JSON `{}`; revokes current session and clears cookie |
 | `GET /api/v1/users` | Administrator list and `current_user_id` |
@@ -132,8 +135,11 @@ does not set `Secure`. Use HTTPS for remote access.
 | `POST /api/v1/users/ID/revoke-sessions` | JSON `{}`; revoke all sessions for the account |
 
 Authenticated snapshots include `authenticated`, `demo`, `user`, `csrf_token` and
-numeric Unix `expires_at`. Anonymous protected API reads return JSON HTTP 401,
-not a Basic Auth challenge. Writes must send `X-Declarack-Action: 1`; authenticated
+numeric Unix `expires_at`. When anonymous access is disabled, protected API reads
+without a session return JSON HTTP 401, not a Basic Auth challenge. Enabled
+[anonymous access](AUTHORIZATION.md#anonymous-dashboards) permits only its selected
+public reads; other APIs are denied. Anonymous snapshots have no session CSRF token
+or expiry. Writes must send `X-Declarack-Action: 1`; authenticated
 writes, including logout, must also send `X-Declarack-CSRF` with the snapshot's
 `csrf_token` and the session cookie. Login needs the action header but has no
 existing-session CSRF token. Cross-site writes are rejected; a supplied `Origin`

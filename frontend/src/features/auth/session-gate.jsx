@@ -20,9 +20,9 @@ export function SessionControls() {
       <Button
         variant="outline"
         disabled={session.busy}
-        onClick={session.logout}
+        onClick={session.anonymous ? session.signin : session.logout}
       >
-        Sign out
+        {session.anonymous ? "Sign in" : "Sign out"}
       </Button>
       {session.error && (
         <span role="alert" className="text-xs text-destructive">
@@ -35,6 +35,7 @@ export function SessionControls() {
 
 export default function SessionGate({ api, onSession, children }) {
   const [session, setSession] = useState(null);
+  const [showLogin, setShowLogin] = useState(false);
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
   const [username, setUsername] = useState("");
@@ -52,6 +53,7 @@ export default function SessionGate({ api, onSession, children }) {
       if (version !== generation.current) return;
       callback.current(snapshot);
       setSession(snapshot);
+      setShowLogin(false);
       setPassword("");
     } catch (failure) {
       if (version === generation.current)
@@ -86,7 +88,8 @@ export default function SessionGate({ api, onSession, children }) {
     try {
       await api("v1/auth/logout", "POST", {});
       if (version !== generation.current) return;
-      const snapshot = { authenticated: false, demo: false };
+      const snapshot = await api("v1/auth/session");
+      if (version !== generation.current) return;
       callback.current(snapshot);
       setSession(snapshot);
       setPassword("");
@@ -118,9 +121,18 @@ export default function SessionGate({ api, onSession, children }) {
     };
   }, [session]);
 
-  if (session?.authenticated)
+  if (session?.authenticated || (session?.anonymous && !showLogin))
     return (
-      <AccountSession.Provider value={{ ...session, logout, busy, error }}>
+      <AccountSession.Provider
+        key={session.user.id}
+        value={{
+          ...session,
+          logout,
+          signin: () => setShowLogin(true),
+          busy,
+          error,
+        }}
+      >
         {children}
       </AccountSession.Provider>
     );
@@ -129,6 +141,11 @@ export default function SessionGate({ api, onSession, children }) {
     <main className="grid min-h-screen place-items-center bg-canvas p-6">
       <Card className="w-full max-w-sm space-y-5 p-6">
         <h1 className="text-2xl font-semibold">Sign in to Declarack</h1>
+        {session?.anonymous && (
+          <Button variant="outline" onClick={() => setShowLogin(false)}>
+            Back to public dashboards
+          </Button>
+        )}
         {error && (
           <Alert role="alert" variant="destructive">
             {error}

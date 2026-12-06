@@ -20,6 +20,21 @@ def policy(dashboard):
 def require_api(user, path, method, dashboard):
     if administrator(user):
         return
+    if user.get("anonymous"):
+        access = policy(dashboard).anonymous
+        if method == "GET" and access.checks:
+            if path == "/api/v1/checks":
+                return
+            if path.startswith("/api/v1/checks/"):
+                if path.removeprefix("/api/v1/checks/") in access.checks:
+                    return
+                raise OperationError("Unknown check.", 404)
+        if (method == "GET" and path in ("/api/v1/auth/session", "/api/v1/targets")) or (
+            method == "POST" and path == "/api/v1/auth/login"
+        ) or (method == "POST" and path.startswith("/api/v1/targets/")
+              and "/operations/" in path and path.endswith("/run")):
+            return
+        raise OperationError("Permission denied.", 403)
     if path in (
         "/api/v1/auth/session",
         "/api/v1/auth/login",

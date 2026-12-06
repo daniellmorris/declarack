@@ -50,6 +50,10 @@ class RoleTemplateEditor:
         return {
             "revision": current["revision"],
             "pending_activation": current.get("pending_activation", False),
+            "anonymous": {"enabled": dashboard.policy.anonymous.enabled,
+                          "roles": dashboard.policy.anonymous.roles,
+                          "pages": dashboard.policy.anonymous.pages,
+                          "checks": dashboard.policy.anonymous.checks},
             "roles": [
                 {"id": key, **value} for key, value in dashboard.policy.roles.items()
             ],

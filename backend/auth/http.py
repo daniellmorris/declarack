@@ -15,7 +15,12 @@ WRITES = {"POST", "PATCH", "PUT", "DELETE"}
 
 
 def snapshot(session=None, demo=False):
-    return {"authenticated": bool(session) or demo, "demo": demo, **(session or {})}
+    anonymous = bool(session and session.get("anonymous"))
+    return {
+        "authenticated": (bool(session) and not anonymous) or demo,
+        "demo": demo,
+        **(session or {}),
+    }
 
 
 def same_origin():
@@ -87,9 +92,18 @@ def install_auth(app, get_accounts, is_demo, get_dashboard=lambda: None, lock=No
                     "id": session["user"]["id"],
                     "session_hash": token_hash(token),
                 }
-            elif request.path not in PUBLIC:
-                raise ApiError("Sign in to continue.", 401)
-            if request.method in WRITES and request.path not in PUBLIC:
+            else:
+                access = getattr(policy(get_dashboard()), "anonymous", None)
+                if access and access.enabled:
+                    access.admit(request.remote_addr)
+                    g.auth = {"user": access.user(), "anonymous": True}
+                elif request.path not in PUBLIC:
+                    raise ApiError("Sign in to continue.", 401)
+            if (
+                request.method in WRITES
+                and request.path not in PUBLIC
+                and not getattr(g, "auth", {}).get("anonymous")
+            ):
                 if not hmac.compare_digest(
                     request.headers.get("X-Declarack-CSRF", ""), g.auth["csrf_token"]
                 ):
@@ -104,7 +118,9 @@ def install_auth(app, get_accounts, is_demo, get_dashboard=lambda: None, lock=No
             g.auth["authorization_revision"] = active_policy.revision(g.auth["user"])
             if not is_demo():
                 g.authorization_token = current_authorization.set(
-                    operation_guard(get_dashboard, get_accounts(), g.principal)
+                    (lambda *args: policy(get_dashboard()).anonymous.guard(*args))
+                    if g.auth.get("anonymous")
+                    else operation_guard(get_dashboard, get_accounts(), g.principal)
                 )
             g.actor_token = current_actor.set(
                 {key: g.auth["user"][key] for key in ("id", "username", "role")}

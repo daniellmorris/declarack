@@ -4,8 +4,18 @@ import json
 import logging
 import os
 import sys
+from urllib.parse import parse_qsl, urlsplit, urlunsplit
 
 import apprise
+
+
+def service_url(url):
+    """Hide provider footers unless the destination explicitly configures one."""
+    parts = urlsplit(url)
+    if any(key == "footer" for key, _ in parse_qsl(parts.query, keep_blank_values=True)):
+        return url
+    query = parts.query + ("&" if parts.query else "") + "footer=no"
+    return urlunsplit(parts._replace(query=query))
 
 
 def main():
@@ -13,7 +23,7 @@ def main():
     try:
         value = json.load(sys.stdin)
         client = apprise.Apprise()
-        if not client.add(value["url"]):
+        if not client.add(service_url(value["url"])):
             return False
         return bool(
             client.notify(

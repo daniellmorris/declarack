@@ -14,7 +14,7 @@ import {
 
 const when = (value) =>
   value ? new Date(value * 1000).toLocaleString() : "Never";
-export default function Checks({ api, revision, checkId }) {
+export default function Checks({ api, revision, checkId, readOnly = false }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -60,21 +60,28 @@ export default function Checks({ api, revision, checkId }) {
       <div className="page-head">
         <h1>{checkId ? data?.check?.title || "Check details" : "Checks"}</h1>
       </div>
-      <p className="mb-4 text-sm text-muted-foreground">
-        Checks run against targets independently of environment membership.
-        Definitions live in configuration; results and alarm transitions persist
-        in the data volume. Configure failure and recovery alerts in{" "}
-        <a className="view-link" href="#/settings/~notifications">
-          Notifications
-        </a>
-        .
-      </p>
+      {!readOnly ? (
+        <p className="mb-4 text-sm text-muted-foreground">
+          Checks run against targets independently of environment membership.
+          Definitions live in configuration; results and alarm transitions
+          persist in the data volume. Configure failure and recovery alerts in{" "}
+          <a className="view-link" href="#/settings/~notifications">
+            Notifications
+          </a>
+          .
+        </p>
+      ) : (
+        <p className="mb-4 text-sm text-muted-foreground">
+          Public service status and recent results.
+        </p>
+      )}
       {error && <Alert variant="destructive">{error}</Alert>}
       {!data && !error && <p role="status">Loading checks…</p>}
       {data && !checks.length && (
         <Alert>
-          No checks configured. Add a checks section in Settings to start
-          monitoring.
+          {readOnly
+            ? "No public checks available."
+            : "No checks configured. Add a checks section in Settings to start monitoring."}
         </Alert>
       )}
       {checks.length > 0 && (
@@ -82,11 +89,11 @@ export default function Checks({ api, revision, checkId }) {
           <Table aria-label="Checks">
             <TableHeader>
               <TableRow>
-                <TableHead>Check / target</TableHead>
+                <TableHead>{readOnly ? "Check" : "Check / target"}</TableHead>
                 <TableHead>State</TableHead>
                 <TableHead>Last result</TableHead>
                 <TableHead>Schedule</TableHead>
-                <TableHead>Actions</TableHead>
+                {!readOnly && <TableHead>Actions</TableHead>}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -99,9 +106,11 @@ export default function Checks({ api, revision, checkId }) {
                     >
                       {check.title}
                     </a>
-                    <div className="text-xs text-muted-foreground">
-                      {check.target} · {check.operation || "Connection test"}
-                    </div>
+                    {!readOnly && (
+                      <div className="text-xs text-muted-foreground">
+                        {check.target} · {check.operation || "Connection test"}
+                      </div>
+                    )}
                   </TableCell>
                   <TableCell>
                     <Badge
@@ -131,28 +140,30 @@ export default function Checks({ api, revision, checkId }) {
                       successes
                     </div>
                   </TableCell>
-                  <TableCell>
-                    <div className="row-actions">
-                      <Button
-                        variant="outline"
-                        disabled={busy || check.state === "paused"}
-                        title="Run this check now and record its result"
-                        onClick={() => action(check.id, "run")}
-                      >
-                        Run now
-                      </Button>
-                      <Button
-                        variant="outline"
-                        disabled={busy || !check.enabled}
-                        title="Pause or resume scheduled collection"
-                        onClick={() =>
-                          action(check.id, check.paused ? "resume" : "pause")
-                        }
-                      >
-                        {check.paused ? "Resume" : "Pause"}
-                      </Button>
-                    </div>
-                  </TableCell>
+                  {!readOnly && (
+                    <TableCell>
+                      <div className="row-actions">
+                        <Button
+                          variant="outline"
+                          disabled={busy || check.state === "paused"}
+                          title="Run this check now and record its result"
+                          onClick={() => action(check.id, "run")}
+                        >
+                          Run now
+                        </Button>
+                        <Button
+                          variant="outline"
+                          disabled={busy || !check.enabled}
+                          title="Pause or resume scheduled collection"
+                          onClick={() =>
+                            action(check.id, check.paused ? "resume" : "pause")
+                          }
+                        >
+                          {check.paused ? "Resume" : "Pause"}
+                        </Button>
+                      </div>
+                    </TableCell>
+                  )}
                 </TableRow>
               ))}
             </TableBody>

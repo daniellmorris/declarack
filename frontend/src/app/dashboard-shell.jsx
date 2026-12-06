@@ -37,6 +37,31 @@ export default function DashboardShell({
     window.addEventListener("hashchange", update);
     return () => window.removeEventListener("hashchange", update);
   }, []);
+  useEffect(() => {
+    if (
+      capabilities?.anonymous &&
+      (pages.length || capabilities["checks.read"]) &&
+      !(capabilities["checks.read"] && routeTarget === "~checks") &&
+      !(
+        routeTarget === "environments" &&
+        routeFeature === "root" &&
+        item === "pages" &&
+        pages.some((page) => page.id === selectedValue)
+      )
+    ) {
+      location.hash = pages.length
+        ? "#/environments/root/pages/" + encodeURIComponent(pages[0].id)
+        : "#/~checks";
+    }
+  }, [
+    capabilities?.anonymous,
+    capabilities?.["checks.read"],
+    pages,
+    routeTarget,
+    routeFeature,
+    item,
+    selectedValue,
+  ]);
   const selected = targets.find((target) => target.id === targetId) ||
     targets[0] || { id: "", label: "Installation", views: [] };
   const environmentsPage = targetId === "environments" && !item;

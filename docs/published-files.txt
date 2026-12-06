@@ -49,3 +49,5 @@ CONFIG_SKILL.md
 examples/configuration-overview.yaml
 
 configurations/roles.yaml
+
+configurations/anonymous-dashboard.yaml

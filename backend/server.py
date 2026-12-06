@@ -3,7 +3,7 @@ import threading
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from flask import Flask, jsonify, request, send_from_directory
+from flask import Flask, g, jsonify, request, send_from_directory
 from sqlalchemy.exc import SQLAlchemyError
 
 from backend.adapter_registry import discover
@@ -323,12 +323,14 @@ def run_batch(batch_id):
 
 @app.get("/api/v1/checks")
 def checks_status():
-    return check_engine().status()
+    result = check_engine().status()
+    return DASHBOARD.policy.anonymous.check_status(result) if g.auth.get("anonymous") else result
 
 
 @app.get("/api/v1/checks/<check_id>")
 def check_details(check_id):
-    return check_engine().status(check_id)
+    result = check_engine().status(check_id)
+    return DASHBOARD.policy.anonymous.check_status(result) if g.auth.get("anonymous") else result
 
 
 @app.post("/api/v1/checks/<check_id>/<action>")

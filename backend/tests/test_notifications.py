@@ -220,6 +220,20 @@ class Notifications(unittest.TestCase):
         self.assertEqual(self.rows()[0]["status"], "sent")
         self.assertEqual(received[0]["title"], "Declarack test notification")
 
+    def test_slack_footer_defaults_and_explicit_override(self):
+        from backend.adapters.apprise.adapter import Delivery
+
+        for suffix, expected in (("", False), ("?footer=yes", True), ("?footer=no", False)):
+            with self.subTest(suffix=suffix):
+                client = Delivery.client(
+                    "https://hooks.slack.com/services/T123/B123/example" + suffix
+                )
+                response = Mock(status_code=200, content=b"ok", text="ok")
+                with patch("apprise.plugins.slack.requests.request", return_value=response) as request:
+                    self.assertTrue(client.notify(title="Home Assistant", body="Recovered"))
+                payload = json.loads(request.call_args.kwargs["data"])
+                self.assertEqual("footer" in payload["attachments"][0], expected)
+
     def test_editor_review_save_routing_and_secret_preservation(self):
         settings = FileSettings(self.path, writable=True)
         editor = NotificationEditor(

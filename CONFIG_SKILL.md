@@ -289,6 +289,53 @@ Checks do not perform automatic GitOps deployment. Configure named `notification
 Batches expose explicit multi-target operations; use the batch schema for inputs,
 results and confirmations rather than inventing a per-target loop in JSX.
 
+## Anonymous dashboards and public checks
+
+Anonymous access is opt-in and configured under `auth.anonymous`. It is not a
+login account. Signed-out visitors see only the selected public workspace; signed-in
+users keep their own roles without inheriting anonymous grants. Cloudflare Access
+or other proxy authentication is independent and remains in effect.
+
+```yaml
+auth:
+  anonymous:
+    pages: [public_dashboard]
+    roles: [public_reader]
+    checks: [service_health]
+roles:
+  public_reader:
+    grants:
+      - targets: [public_api]
+        operations: [status.read]
+```
+
+The IDs above must exist in the merged installation config. Global custom dashboards
+can use metric, chart, table and group blocks; forms and resource-view blocks are
+rejected. Roles may grant only selected dashboards' foreground read sources.
+Sources must be inventory reads or explicitly `read_only: true`; requests are
+restricted to the declared inputs and their schema defaults. Resource links are
+removed from public presentation. Administrator, installation and mutation grants
+are rejected for anonymous roles.
+
+A displayed metric does not redact its source response: anonymous clients can read
+its complete returned data. Review the full response and source inputs before
+publication; prefer a dedicated read operation with JSONata `map` for a sanitized
+summary. Custom read declarations are an administrator contract, not a sandbox.
+
+`checks` explicitly selects public check IDs. A checks-only installation can omit
+`pages` and `roles`. Visitors can read status and up to 100 recent results, with
+raw probe errors, target/operation/input/condition definitions and notification
+settings excluded. Publishing a check does not grant its underlying operation.
+Run, pause, resume and configuration writes stay protected. New checks are private
+until added explicitly. Anonymous reads are rate-limited per peer and controller.
+
+Use Settings → Configuration to review, save and activate separately; anonymous
+access changes do not require a restart. Settings → Roles displays saved public
+access settings. Remove `auth.anonymous` and activate to disable public access.
+See [anonymous authorization](docs/AUTHORIZATION.md#anonymous-dashboards) and the
+[complete example](configurations/anonymous-dashboard.yaml). Validate the full
+merged configuration and test both anonymous reads and denied writes.
+
 ## Validate and apply
 
 Validate the complete merged config, not just each fragment's YAML syntax. In a

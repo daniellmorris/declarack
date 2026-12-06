@@ -87,6 +87,9 @@ class Policy:
             json.dumps(
                 [
                     self.roles,
+                    getattr(getattr(self, "anonymous", None), "pages", []),
+                    getattr(getattr(self, "anonymous", None), "sources", []),
+                    getattr(getattr(self, "anonymous", None), "checks", []),
                     sorted(user.get("roles", [])),
                     {t: sorted(v[3]) for t, v in self.targets.items()},
                 ],
@@ -140,6 +143,8 @@ class Policy:
     def capabilities(self, user):
         return {
             "administrator": administrator(user),
+            "anonymous": bool(user.get("anonymous")),
+            "checks.read": administrator(user) or bool(user.get("anonymous") and self.anonymous.checks),
             **{op: self.allowed(user, op) for op in SYSTEM},
         }
 
@@ -248,6 +253,15 @@ class Policy:
 
         for target in targets:
             target['pages'] = [page for page in target.get('pages', []) if page_allowed(page)]
+        if user.get("anonymous"):
+            for target in targets:
+                target["views"] = []
+                target["pages"] = []
+            value["pages"] = [p for p in value.get("pages", []) if p["id"] in self.anonymous.pages]
+            for page in value["pages"]:
+                for block in walk_blocks(page["blocks"]):
+                    block.pop("target", None)
+                    block.pop("view", None)
         value["targets"] = targets
         ids = {t["id"] for t in targets}
         value["pages"] = [
@@ -278,6 +292,13 @@ class Policy:
             for e in value.get("environments", [])
             if e["id"] == "root" or e["targets"] or e["pages"]
         ]
+        if user.get("anonymous"):
+            value["environments"] = [{
+                "id": "root", "label": "Public dashboards", "targets": [],
+                "pages": [p["id"] for p in value["pages"]], "batches": [],
+                "navigation": [{"page": p["id"]} for p in value["pages"]] +
+                              ([{"item": "checks"}] if self.anonymous.checks else []),
+            }]
         value["capabilities"] = self.capabilities(user)
         return value
 

@@ -49,7 +49,10 @@ export default function WorkspaceContent({ view, api, revision, reload }) {
   if (
     capabilities &&
     !capabilities.administrator &&
-    (integrationsPage || checksPage || runsPage || batchPage)
+    (integrationsPage ||
+      (checksPage && !capabilities["checks.read"]) ||
+      runsPage ||
+      batchPage)
   )
     return <Alert>Administrator access is required for this page.</Alert>;
   if (integrationsPage) return <IntegrationSetup api={api} reload={reload} />;
@@ -96,6 +99,7 @@ export default function WorkspaceContent({ view, api, revision, reload }) {
         key={featureId || "all"}
         {...{ api, revision }}
         checkId={featureId}
+        readOnly={Boolean(capabilities && !capabilities.administrator)}
       />
     );
   if (targetsPage)

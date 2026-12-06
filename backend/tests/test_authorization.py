@@ -5,6 +5,7 @@ import tempfile
 import unittest
 from copy import deepcopy
 from pathlib import Path
+from unittest.mock import patch
 
 from flask import Flask, g, request
 from sqlalchemy import delete
@@ -136,6 +137,154 @@ class Authorization(unittest.TestCase):
             json=params,
             headers=self.headers,
         )
+
+    def public_dashboard(self):
+        config = deepcopy(self.config)
+        config["pages"] = {
+            name: {"title": name, "sources": {
+                "inventory": {"target": "one", "operation": "containers.list"}
+            }, "blocks": [{"id": "count", "type": "metric", "title": "Containers",
+                            "value": "$count(data.inventory)"}]}
+            for name in ("public_status", "private_status")
+        }
+        config["auth"] = {"anonymous": {"roles": ["observer"], "pages": ["public_status"]}}
+        return config
+
+    def test_anonymous_dashboard_and_default_deny(self):
+        visitor = self.app.test_client()
+        self.assertEqual(visitor.get("/api/v1/targets").status_code, 401)
+        self.dashboard = Dashboard(self.public_dashboard(), self.registry)
+        session = visitor.get("/api/v1/auth/session").json
+        self.assertFalse(session["authenticated"])
+        self.assertTrue(session["anonymous"])
+        self.assertNotIn("csrf_token", session)
+        public = visitor.get("/api/v1/targets").json
+        self.assertEqual([p["id"] for p in public["pages"]], ["public_status"])
+        self.assertEqual([t["id"] for t in public["targets"]], ["one"])
+        self.assertEqual(public["targets"][0]["views"], [])
+        self.assertEqual(public["targets"][0]["pages"], [])
+        self.assertEqual(public["settings_sections"], [])
+        self.assertEqual(public["environments"][0]["navigation"], [{"page": "public_status"}])
+        self.assertTrue(public["capabilities"]["anonymous"])
+        for path in ("/api/v1/settings", "/api/v1/users", "/api/v1/roles", "/api/raw"):
+            self.assertEqual(visitor.get(path).status_code, 403, path)
+        headers = {"X-Declarack-Action": "1"}
+        route = "/api/v1/targets/one/operations/containers.list/run"
+        self.assertEqual(visitor.post(route, json={}, headers=headers).status_code, 200)
+        self.assertEqual(visitor.post(route, json={}).status_code, 403)
+        self.assertEqual(visitor.post(route, json={}, headers={**headers, "Origin": "https://elsewhere.test"}).status_code, 403)
+        self.assertEqual(visitor.post(route.replace("one/", "two/"), json={}, headers=headers).status_code, 403)
+        self.calls.clear()
+        self.assertEqual(visitor.post(route.replace("containers.list", "containers.stop"), json={"id": "a"*64}, headers=headers).status_code, 403)
+        self.assertEqual(self.calls, [])
+        self.assertEqual(visitor.post(route, json={"unexpected": "input"}, headers=headers).status_code, 400)
+        reader = self.accounts.create("directory", PASSWORD, self.principal, ["account_reader"], self.dashboard.policy)
+        self.assertTrue(reader)
+        self.login("directory")
+        self.assertEqual(self.operation("containers.list").status_code, 403)
+
+        # A signed-in user is not switched to the anonymous principal.
+        self.assertFalse(self.client.get("/api/v1/auth/session").json.get("anonymous", False))
+        revision = session["authorization_revision"]
+        config = self.public_dashboard()
+        config["auth"]["anonymous"]["pages"] = ["private_status"]
+        self.dashboard = Dashboard(config, self.registry)
+        self.assertNotEqual(visitor.get("/api/v1/auth/session").json["authorization_revision"], revision)
+        self.dashboard = Dashboard(self.config, self.registry)
+        self.assertEqual(visitor.post(route, json={}, headers=headers).status_code, 401)
+
+    def test_public_checks_are_scoped_redacted_and_read_only(self):
+        from backend import server
+        from backend.checks import CheckEngine
+
+        config = deepcopy(self.config)
+        config["checks"] = {name: {"target": "one", "title": name} for name in ("public_health", "private_health")}
+        config["auth"] = {"anonymous": {"checks": ["public_health"]}}
+        dashboard = Dashboard(config, self.registry)
+        engine = CheckEngine(self.storage, lambda: dashboard)
+        def failed_probe(_target):
+            raise RuntimeError("secret upstream URL https://internal.test/?token=private")
+        dashboard.probe = failed_probe
+        engine.run("public_health")
+        with patch.object(server, "DASHBOARD", dashboard), patch.object(server, "ACCOUNTS", self.accounts), patch.object(server, "CHECK_ENGINE", engine), patch.object(server, "DEMO", False):
+            visitor = server.app.test_client()
+            session = visitor.get("/api/v1/auth/session").json
+            self.assertTrue(session["anonymous"])
+            self.assertTrue(session["capabilities"]["checks.read"])
+            catalog = visitor.get("/api/v1/checks")
+            self.assertEqual(catalog.status_code, 200)
+            self.assertEqual([c["id"] for c in catalog.json["checks"]], ["public_health"])
+            detail = visitor.get("/api/v1/checks/public_health")
+            self.assertEqual(detail.status_code, 200)
+            self.assertEqual(len(detail.json["history"]), 1)
+            self.assertEqual(detail.json["history"][0]["message"], "Check failed.")
+            for field in ("target", "operation", "inputs", "healthy", "notify", "revision"):
+                self.assertNotIn(field, detail.json["check"])
+            self.assertNotIn("secret upstream", detail.get_data(as_text=True))
+            for name in ("private_health", "nonexistent"):
+                self.assertEqual(visitor.get("/api/v1/checks/" + name).status_code, 404)
+            for action in ("run", "pause", "resume"):
+                self.assertEqual(visitor.post("/api/v1/checks/public_health/" + action, json={}, headers={"X-Declarack-Action": "1"}).status_code, 403)
+            public = visitor.get("/api/v1/targets").json
+            self.assertEqual(public["targets"], [])
+            self.assertEqual(public["pages"], [])
+            self.assertEqual(public["environments"][0]["navigation"], [{"item": "checks"}])
+            dashboard.policy.anonymous.checks = []
+            self.assertEqual(visitor.get("/api/v1/checks").status_code, 401)
+        config["auth"]["anonymous"]["checks"] = ["missing"]
+        with self.assertRaises(ConfigError):
+            Dashboard(config, self.registry)
+
+    def test_anonymous_activation_and_private_resource_links(self):
+        from backend.configuration.editor import activation
+
+        config = self.public_dashboard()
+        config["pages"]["public_status"]["blocks"][0].update(target="one", view="containers")
+        candidate = Dashboard(config, self.registry)
+        self.assertEqual(activation(candidate, self.dashboard), [])
+        public = candidate.policy.public(candidate.public(), candidate.policy.anonymous.user())
+        block = public["pages"][0]["blocks"][0]
+        self.assertNotIn("target", block)
+        self.assertNotIn("view", block)
+        config["auth"]["session_hours"] = 12
+        self.assertTrue(activation(Dashboard(config, self.registry), candidate))
+
+    def test_anonymous_configuration_rejects_excess_authority(self):
+        cases = []
+        for field, value in (("roles", ["administrator"]), ("roles", ["operator"]),
+                             ("roles", ["account_reader"]), ("roles", []),
+                             ("pages", ["missing"]), ("pages", [])):
+            config = self.public_dashboard()
+            config["auth"]["anonymous"][field] = value
+            cases.append(config)
+        config = self.public_dashboard()
+        config["auth"]["anonymous"]["enabled"] = True
+        cases.append(config)
+        config = self.public_dashboard()
+        config["pages"]["public_status"]["blocks"] = [{"id": "resource", "type": "view", "target": "one", "view": "containers"}]
+        cases.append(config)
+        for config in cases:
+            with self.subTest(config=config["auth"]), self.assertRaises(ConfigError):
+                Dashboard(config, self.registry)
+
+    def test_anonymous_fixed_inputs_and_request_limits(self):
+        config = self.public_dashboard()
+        registry = deepcopy(self.registry)
+        registry.operations["containers.list"]["bindings"]["docker_standalone"]["inputs"] = {
+            "scope": {"type": "string", "default": "public"}
+        }
+        config["pages"]["public_status"]["sources"]["inventory"]["inputs"] = {"scope": "public"}
+        self.dashboard = Dashboard(config, registry)
+        access = self.dashboard.policy.anonymous
+        access.guard("one", "containers.list", {})
+        access.guard("one", "containers.list", {"scope": "public"})
+        with self.assertRaises(OperationError):
+            access.guard("one", "containers.list", {"scope": "private"})
+        for _ in range(120):
+            access.admit("disposable-peer")
+        with self.assertRaises(OperationError) as error:
+            access.admit("disposable-peer")
+        self.assertEqual(error.exception.status, 429)
 
     def test_target_scope_and_direct_request_enforcement(self):
         self.assertEqual(self.operation("containers.list").status_code, 200)

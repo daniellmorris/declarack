@@ -7,6 +7,7 @@ import sys
 
 import apprise
 
+from backend.adapters.apprise.delivery import service_url
 from backend.errors import ConfigError
 
 # Provider logs may contain credential-bearing URLs or upstream responses.
@@ -21,7 +22,7 @@ class Delivery:
             not isinstance(url, str)
             or len(url) > 65536
             or any(c.isspace() for c in url)
-            or not client.add(url)
+            or not client.add(service_url(url))
             or len(client) != 1
         ):
             raise ConfigError("Provide one valid Apprise service URL.")

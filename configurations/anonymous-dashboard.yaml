@@ -1,0 +1,40 @@
+# Complete example: review the read source's entire output before publishing it.
+targets:
+  engine:
+    label: Local Docker
+    connection: docker_socket
+    socket: /var/run/docker.sock
+    pages: [containers]
+checks:
+  engine_connection:
+    title: Docker connection
+    target: engine
+    every: 60
+roles:
+  public_status:
+    label: Public container status
+    grants:
+      - targets: [engine]
+        operations: [containers.list]
+pages:
+  status:
+    title: Public status
+    sources:
+      containers:
+        target: engine
+        operation: containers.list
+    blocks:
+      - id: containers
+        type: metric
+        title: Running containers
+        value: '$count(data.containers[State = "running"])'
+    refresh_interval: 60
+# Add this page to an existing root environment's pages list when adapting this example.
+environments:
+  root:
+    pages: [status]
+auth:
+  anonymous:
+    roles: [public_status]
+    pages: [status]
+    checks: [engine_connection]

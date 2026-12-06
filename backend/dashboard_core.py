@@ -258,13 +258,17 @@ class Dashboard:
         self.notifications = notification_definitions(config, registry)
         self.checks = definitions(config, self)
         auth = mapping(config.get("auth", {}), "auth")
-        self.auth_config = dict(auth)
+        self.auth_config = {key: value for key, value in auth.items() if key != "anonymous"}
         if auth.get("provider", "local") != "local":
             raise ConfigError("Authentication uses local administrator accounts; set auth.provider to local.")
-        if set(auth) - {"provider", "bootstrap_credential", "session_hours"}:
+        if set(auth) - {"provider", "bootstrap_credential", "session_hours", "anonymous"}:
             raise ConfigError("Use auth.bootstrap_credential to seed the first administrator.")
         if "bootstrap_credential" in auth:
             self.credentials.get(auth["bootstrap_credential"], "basic")
+        from backend.auth.anonymous import AnonymousAccess
+        self.policy.anonymous = AnonymousAccess(
+            auth.get("anonymous"), self.policy, self.pages, self.operations, self.views, self.checks
+        )
         hours = auth.get("session_hours", 8)
         if type(hours) is not int or not 1 <= hours <= 168:
             raise ConfigError("auth.session_hours must be 1–168.")

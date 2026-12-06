@@ -81,6 +81,92 @@ This avoids leaking hidden target names or producing misleading partial totals.
 Per-source dashboard redaction is deferred. Related-resource sections with denied
 operations are omitted. No-access accounts receive an empty state with Sign out.
 
+## Anonymous dashboards
+
+Anonymous access is disabled by default. To publish selected global dashboards,
+configure `auth.anonymous` with explicit `roles` and `pages` lists, then review,
+save and activate. These changes take effect on activation without restarting.
+Settings → Roles shows the saved anonymous configuration and links to the YAML
+editor. Saving alone does not expose a dashboard.
+
+```yaml
+auth:
+  anonymous:
+    roles: [public_status]
+    pages: [status]
+roles:
+  public_status:
+    label: Public status
+    grants:
+      - targets: [engine]
+        operations: [containers.list]
+```
+
+This fragment requires an existing `engine` target and global `status` dashboard
+whose sources use exactly these grants. See the complete
+[anonymous dashboard example](../configurations/anonymous-dashboard.yaml).
+Selected dashboards appear in a public-only workspace, independently of their
+signed-in environment placement. Visitors enter the first available public
+dashboard without signing in and can choose **Sign in**
+for account access. Signing out returns to the public view. Signed-in accounts
+use only their own roles; anonymous grants are not added to them.
+
+Dashboard and role lists must contain unique known IDs; publishing dashboards
+requires both. A checks-only public workspace can omit them. Administrator and
+installation permissions are forbidden. Anonymous roles may grant only the
+selected dashboards' foreground read sources. Sources must be inventory reads or
+operations explicitly marked `read_only: true`; detail/related reads require that
+explicit declaration. Only metric, chart, table and group blocks are supported.
+Forms and resource-view blocks are rejected, and links into private resource
+pages are removed from public metadata. Target-bound dashboards, terminals,
+file browsers, settings, credentials and user APIs are not exposed.
+
+The backend permits only each declared source's configured inputs (including
+schema defaults). Direct requests with different inputs, other operations or
+other targets are denied. Sources still return their complete operation result:
+a metric displaying a count does **not** redact its underlying inventory response.
+Review that entire response before granting public access; use a dedicated mapped
+read operation for a sanitized public summary. `read_only` is an administrator's
+contract, not a sandbox for custom HTTP/SSH commands.
+
+Public read requests use the normal same-origin and action-header checks without
+a login cookie or session CSRF token. Requests identify their actor as `anonymous`
+where operation history records an actor; this is not a visitor identity or a
+per-read audit log. Limits are 120 API requests per minute per peer address and
+1,200 per controller, with bounded in-memory counters. Limits reset on restart
+or policy activation. A reverse proxy may share one peer allowance; configure
+appropriate edge limits for Internet exposure. Existing proxy authentication,
+including Cloudflare Access, is unchanged.
+
+### Public checks
+
+Checks can be published independently of dashboards and operation grants:
+
+```yaml
+auth:
+  anonymous:
+    checks: [home_assistant, database]
+```
+
+These IDs must already exist under `checks`. The list is explicit and unique;
+there is no wildcard or automatic publication of new checks. It can also be added
+to an anonymous configuration containing `pages` and `roles`. At least one public
+dashboard or check must be selected. The public workspace includes **Checks**,
+and a checks-only installation opens that page on arrival.
+
+Visitors can read the selected checks' current status, schedule, consecutive
+result counts, timestamps and up to 100 recent results. Raw upstream errors,
+probe targets/operations/inputs/conditions, notification destinations and templates
+are excluded. History uses generic pass/fail messages. An unlisted or nonexistent
+check returns the same 404 response. Run, pause, resume and configuration APIs
+remain protected; publishing a check never grants its underlying probe operation.
+The check detail links used in notifications work without an application login
+when that check is public, subject to any existing proxy authentication.
+
+Remove `auth.anonymous` and activate to require sign-in again. Active grants and
+fixed source inputs are checked for every operation; capability polling updates
+open navigation within 30 seconds. Already executing reads may finish.
+
 ## Inspection, shells and credentials
 
 Read-only operations can still expose sensitive data. Raw inspect/file reads can

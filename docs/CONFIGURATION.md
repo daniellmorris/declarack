@@ -79,7 +79,7 @@ notifications: {}          # Named Apprise destinations; see NOTIFICATIONS.md
 notification_defaults: {}  # Shared message title/body templates and optional base_url
 batches: {}                # Multi-target operation workflows
 integration_templates: {}  # Trusted setup presets
-# auth: ...               # Local account bootstrap and session settings
+# auth: ...               # Local account bootstrap, sessions and optional anonymous dashboards
 ```
 
 Adapters supply built-in operations, reusable views and optional page templates.
@@ -1006,6 +1006,13 @@ to 8 and accepts integers from 1 to 168. Without a bootstrap profile, use
 or `DECLARACK_PASSWORD` to seed the first account. Later changes to those inputs
 do not rotate existing passwords, and an absent bootstrap password mount does
 not prevent existing users from signing in.
+
+Optional `auth.anonymous: {roles: [public_status], pages: [status]}` enables
+explicit public dashboards. An optional `checks: [check_id]` list publishes
+selected check status/history, and can be used alone without roles/pages.
+Anonymous access is disabled when omitted. See
+[anonymous dashboard permissions](AUTHORIZATION.md#anonymous-dashboards) for
+validation, fixed-source restrictions and a complete example.
 
 Settings → Administrators manages database accounts separately from YAML. The
 protected Administrator role has full access; configured roles grant operations

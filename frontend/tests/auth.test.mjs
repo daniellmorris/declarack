@@ -79,3 +79,18 @@ test('roles have a dedicated settings tab and restricted users cannot open it', 
   assert.doesNotMatch(html, /Merged system configuration YAML/);
   assert.match(render(['users']), /Permission denied/);
 });
+
+
+test('public check routes show status without administrator controls or settings links', () => {
+  const html = renderToString(React.createElement(WorkspaceContent, {
+    view: { checksPage: true, capabilities: { administrator: false, anonymous: true, 'checks.read': true } },
+    api: async () => ({}),
+  }));
+  assert.match(html, /Public service status and recent results/);
+  assert.doesNotMatch(html, /Administrator access is required|Notifications|Run now|Pause|settings/);
+  const denied = renderToString(React.createElement(WorkspaceContent, {
+    view: { checksPage: true, capabilities: { administrator: false, 'checks.read': false } },
+    api: async () => ({}),
+  }));
+  assert.match(denied, /Administrator access is required/);
+});
