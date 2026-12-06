@@ -40,6 +40,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       DOCS_SITE_URL: https://daniellmorris.com/declarack/docs/
+      GA4_MEASUREMENT_ID: ${{ vars.GA4_MEASUREMENT_ID }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

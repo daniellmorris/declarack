@@ -1,11 +1,28 @@
 """Assemble the demo and docs into one static bundle for the existing Astro site."""
 
 import json
+import os
+import re
 import shutil
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / ".site-build"
+
+
+def add_analytics(output, measurement_id):
+    """Instrument only assembled public HTML, never runtime/build sources."""
+    if not measurement_id:
+        return
+    if not re.fullmatch(r"G-[A-Z0-9]+", measurement_id):
+        raise SystemExit("GA4_MEASUREMENT_ID must be a GA4 web stream ID (G-…).")
+    for page in output.rglob("*.html"):
+        script = os.path.relpath(output / "assets/analytics.js", page.parent)
+        tag = (
+            f'<script defer src="{script}" '
+            f'data-measurement-id="{measurement_id}"></script>'
+        )
+        page.write_text(page.read_text().replace("</head>", tag + "\n</head>"))
 
 
 def main():
@@ -26,6 +43,7 @@ def main():
         shutil.rmtree(assets)
     shutil.copytree(ROOT / "landing/assets", assets)
     shutil.copy2(ROOT / "LICENSE", assets / "LICENSE.txt")
+    add_analytics(OUTPUT, os.environ.get("GA4_MEASUREMENT_ID", "").strip())
     print(json.dumps({"bundle": str(OUTPUT), "paths": ["/declarack/demo/", "/declarack/docs/"]}))
 
 

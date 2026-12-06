@@ -18,7 +18,9 @@ python3 -m venv .venv-docs
 Open [http://127.0.0.1:9100](http://127.0.0.1:9100). The server binds to loopback.
 Changes to guides/reference sources rebuild the preview. Preview sources, output
 and caches are isolated from clean builds, so a build can run beside the preview. Search is local to the
-built site, fonts use the system stack, and no external analytics are configured.
+built site and fonts use the system stack. External analytics are added only to
+the assembled public bundle when explicitly configured; local docs previews and
+application builds do not include them.
 
 ## Build and check
 
@@ -87,6 +89,73 @@ The resulting locations are [docs](https://daniellmorris.com/declarack/docs/) an
 [browser playground guide](../docs/BROWSER_DEMO.md#publish-on-static-hosting)
 for local bundle builds and credential rotation. Neither output needs a running
 backend or database. Normal GitHub Actions usage limits still apply.
+
+## Public website analytics (GA4)
+
+Google Analytics is optional and restricted to the published landing page,
+documentation and browser demo. `tools/site.py` injects the public analytics
+script during assembly when `GA4_MEASUREMENT_ID` is set. Neither frontend build,
+the backend demo mode nor self-hosted application images include tracking.
+Without an ID, no tracking script is loaded and no analytics prompt appears.
+
+To activate it:
+
+1. In [Google Analytics](https://analytics.google.com/), create an account if needed,
+   then a GA4 property named Declarack. Choose your reporting time zone.
+2. Add a **Web** data stream for `https://daniellmorris.com`, named Declarack public
+   site. Copy its Measurement ID (`G-…`). No API key or paid plan is required.
+3. **Turn off Enhanced measurement** for this stream. This integration sends its
+   own page views and fixed events. Automatic history, form, search and outbound
+   tracking could duplicate events or collect visitor-authored demo values.
+   Keep Google Signals and advertising features disabled.
+4. In this application's GitHub repository, open **Settings → Secrets and variables
+   → Actions → Variables** and add `GA4_MEASUREMENT_ID` with that ID. This is a public
+   identifier, not a secret. Run **Documentation and demo** from `main` after the
+   integration has been merged to publish the configured site.
+5. Visit the published site, choose **Allow analytics cookies**, and check GA4 **Realtime**.
+   Open the demo and follow documentation/quickstart links. Under GA4 event
+   management, mark `installation_clicked` as a key event after it appears.
+
+The public bundle uses [Google Advanced Consent Mode](https://developers.google.com/tag-platform/security/concepts/consent-mode).
+The Google script loads with `analytics_storage`, `ad_storage`, `ad_user_data`,
+and `ad_personalization` denied before configuration or events. Limited cookieless
+measurements are sent before a choice and after **Reject analytics cookies**.
+**Allow analytics cookies** grants only analytics storage for fuller measurement;
+advertising consent remains denied. Cookieless measurement still sends data to
+Google and is not a blanket exemption from applicable privacy requirements.
+
+**Turn off all analytics** stops this integration's collection, including
+cookieless events. A saved full opt-out prevents the Google script loading on
+subsequent pages. Existing `denied` preferences from the previous opt-in-only
+implementation retain their original no-collection meaning. The choice is shared
+across public site paths; **Analytics preferences** allows changing it at any time.
+Rejecting cookies or opting out removes this integration's analytics cookies.
+Previously transmitted measurements cannot be recalled by this control.
+
+Consent mode does not guarantee modeled reports: Google's separate eligibility
+thresholds apply. Blockers and full opt-outs still leave gaps in reports.
+
+Events are `page_view`, `demo_opened`, `demo_navigation`, `demo_clicked`,
+`documentation_clicked`, and `installation_clicked`. Demo navigation uses fixed
+section categories: raw hashes, resource/target identifiers, custom page names,
+form values and configuration contents are excluded. Page locations omit hashes
+and arbitrary query strings; only bounded `utm_source`, `utm_medium`, and
+`utm_campaign` labels are retained. Referrers are reduced to their origin.
+Use campaign labels such as `?utm_source=reddit&utm_medium=community&utm_campaign=launch`.
+Installation clicks measure intent, not successful installations. Register
+`demo_section` as an event-scoped custom dimension to break down demo navigation.
+
+Local verification (the example ID is deliberately synthetic):
+
+```sh
+GA4_MEASUREMENT_ID=G-TEST123 python3 tools/site.py
+node tools/screenshots/test-analytics.mjs
+```
+
+The browser check uses a disposable local server and intercepts Google's script;
+it sends no live analytics. It requires the Playwright dependencies and Chromium
+described below, plus the built docs/demo. To remove analytics from publication,
+clear the repository variable and rebuild/publish the site.
 
 ## Regenerating the screenshots
 

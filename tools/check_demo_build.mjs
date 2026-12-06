@@ -9,6 +9,10 @@ for (const [directory, demo] of [["dist", false], ["dist-demo", true]]) {
   assert.equal((await readdir(base)).some(file => /^demo-worker-[\w-]+\.js$/.test(file)), demo);
   const assets = await readdir(resolve(base, "assets"));
   const scripts = await Promise.all(assets.filter(p => p.endsWith(".js")).map(p => readFile(resolve(base, "assets", p), "utf8")));
+  const htmlSource = await readFile(resolve(base, "index.html"), "utf8");
+  for (const source of [htmlSource, ...scripts]) {
+    assert.ok(!/googletagmanager|google-analytics\.com|data-measurement-id|declarack-public-analytics/.test(source), "Analytics must only be added to the assembled public website");
+  }
   assert.equal(scripts.some(s => s.includes("Browser demo · Simulated infrastructure")), demo);
   assert.equal(scripts.some(s => s.includes(".serviceWorker.register(")), demo);
   if (demo) {
