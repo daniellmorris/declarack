@@ -172,5 +172,15 @@
       "10-local-docker"
     ],
     "notes": "The group spans three outer columns and defaults to one inner column. Children fill the group width. Home pages replaces any earlier page list; retain other page IDs if needed."
+  },
+  {
+    "id": "35-notifications",
+    "title": "Failure and recovery notifications",
+    "category": "Checks",
+    "description": "Route threshold alerts to any Apprise service URL without an extra server.",
+    "requires": [
+      "30-connection-check"
+    ],
+    "notes": "Mount /run/secrets/operations_apprise_url containing one Apprise URL. Save and activate configuration to enable delivery. Provider credentials and connectivity are required. Tests send real messages; delivery history and retries use the existing database."
   }
 ]

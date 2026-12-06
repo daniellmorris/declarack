@@ -11,6 +11,7 @@ import { Alert, Button } from "../components/ui/primitives";
 
 import { display, evaluate } from "../lib/view-values.mjs";
 import { useWorkspaceLink } from "./workspace-navigation";
+import NotificationsPage from "../features/settings/notifications-page";
 import CredentialsPage from "../features/settings/credentials-page";
 import EnvironmentEditor from "../features/settings/environment-editor";
 import SettingsNavigation from "../features/settings/settings-navigation";
@@ -154,6 +155,8 @@ export default function WorkspaceContent({ view, api, revision, reload }) {
           />
         ) : section === "roles" ? (
           <RolesPage api={api} revision={revision} onSaved={reload} />
+        ) : section === "notifications" ? (
+          <NotificationsPage api={api} saved={reload} revision={revision} />
         ) : section === "credentials" ? (
           <CredentialsPage api={api} saved={reload} />
         ) : section === "environments" ? (

@@ -318,3 +318,11 @@ versioned documents in the account database. Hashed, expiring terminal ownership
 leases use `framework.auth.leases`. These use existing shared storage and transfer
 contracts; there is no additional database or file-based authority. See
 [authorization](AUTHORIZATION.md) for revocation, retention and replica limits.
+
+## Notification delivery storage
+
+Migration `0003` adds the notification outbox and bounded delivery history. Alert
+records commit with health transitions. The existing backup/transfer contract
+includes this table. No URLs or secret contents are copied into delivery records;
+inline URLs remain part of configuration. See [notifications](NOTIFICATIONS.md) for
+retention, retries and at-least-once delivery guarantees.

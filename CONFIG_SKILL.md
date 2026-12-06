@@ -76,7 +76,7 @@ real deployment destinations. Stay within the user's requested setup scope.
 - **Deployment/bootstrap:** container mounts, Docker socket, environment variables,
   Docker secrets, selected config path and data-volume persistence.
 - **System YAML:** `targets`, `operations`, `views`, `environments`, `pages`,
-  `checks`, `batches`, `integration_templates`, `roles` and optional installation `auth`.
+  `checks`, `notifications`, `batches`, `integration_templates`, `roles` and optional installation `auth`.
   At least one target is required.
 - **Application source:** a managed application's Compose YAML and its saved
   stack/project source. This is different from Declarack's own system config.
@@ -285,7 +285,7 @@ Add checks only when scheduled behavior is requested. A check refers to a target
 and optionally an eligible read/check-safe operation, with `healthy` JSONata,
 interval and failure/recovery thresholds. A connector check omits the operation.
 Loading/reloading checks starts their schedules; results need persistent storage.
-Checks are not automatic GitOps deployment or a complete notification-routing system.
+Checks do not perform automatic GitOps deployment. Configure named `notifications` destinations and each check's `notify` list for outbound failure/recovery alerts; see [notification setup](docs/NOTIFICATIONS.md).
 Batches expose explicit multi-target operations; use the batch schema for inputs,
 results and confirmations rather than inventing a per-target loop in JSX.
 

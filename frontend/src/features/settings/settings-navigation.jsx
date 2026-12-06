@@ -13,6 +13,7 @@ export default function SettingsNavigation({ active, sections }) {
         ["users", "Users", "#/settings/~users"],
         ["roles", "Roles", "#/settings/~roles"],
         ["credentials", "Credentials", "#/settings/~credentials"],
+        ["notifications", "Notifications", "#/settings/~notifications"],
         ["environments", "Home & environments", "#/settings/~environments"],
       ]
         .filter(([id]) => !sections || sections.includes(id))

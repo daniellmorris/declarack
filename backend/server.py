@@ -275,8 +275,29 @@ def operation_run(run_id):
     return operation_runs().get(run_id)
 
 
+NOTIFICATION_ENGINE = None
+NOTIFICATION_ENGINE_LOCK = threading.Lock()
 CHECK_ENGINE = None
 CHECK_ENGINE_LOCK = threading.Lock()
+
+
+def notification_engine():
+    global NOTIFICATION_ENGINE
+    from backend.notifications import NotificationEngine
+    with NOTIFICATION_ENGINE_LOCK:
+        if NOTIFICATION_ENGINE is None:
+            NOTIFICATION_ENGINE = NotificationEngine(DATA, lambda: DASHBOARD)
+    return NOTIFICATION_ENGINE
+
+
+@app.get("/api/v1/notifications")
+def notification_status():
+    return notification_engine().status()
+
+
+@app.post("/api/v1/notifications/<destination>/test")
+def notification_test(destination):
+    return notification_engine().test(destination)
 
 
 def check_engine():
@@ -284,7 +305,7 @@ def check_engine():
     from backend.checks import CheckEngine
     with CHECK_ENGINE_LOCK:
         if CHECK_ENGINE is None:
-            CHECK_ENGINE = CheckEngine(DATA, lambda: DASHBOARD)
+            CHECK_ENGINE = CheckEngine(DATA, lambda: DASHBOARD, notifications=notification_engine())
     return CHECK_ENGINE
 
 
@@ -454,9 +475,11 @@ if __name__ == "__main__":
             raise SystemExit(str(error)) from error
     runtime.lifecycle.ensure_cleanup(DASHBOARD)
     engine = check_engine()
+    notification_engine().start()
     engine.start()
     from backend.serving import serve_application
     try:
         serve_application(app, DATA)
     finally:
         engine.close()
+        notification_engine().close()

@@ -49,6 +49,8 @@ def group(path):
         return 'Accounts and sessions'
     if '/settings' in path:
         return 'Configuration workflows'
+    if '/notifications' in path:
+        return 'Notifications'
     if '/checks' in path:
         return 'Checks'
     if '/runs' in path or '/bulk/' in path or '/batches/' in path:

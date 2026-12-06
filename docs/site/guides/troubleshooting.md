@@ -16,7 +16,7 @@ logs. A configured view is not proof that an upstream engine/API granted every a
 | Volume size unavailable | Run explicit collection and inspect per-node errors; missing data is not zero. |
 | Dropdown shows no choices | Inspect its read-operation error, dependencies, mapping and explicit Load options requirement. |
 | Check is healthy during a failure | Thresholds count consecutive results; inspect the latest result and failure counter. |
-| No email/webhook after failure | Outbound notifications are not implemented. Check history records local transitions. |
+| No email/webhook after failure | Check the active destination, the check’s `notify` list, failure threshold and delivery history in Settings → Notifications. Saved changes require activation; see [notifications](../docs/NOTIFICATIONS.md). |
 | Operation says interrupted | Inspect resources and completed steps; the backend does not replay interrupted mutations. |
 
 ## Read controller logs

@@ -214,6 +214,22 @@ export async function handle(state, path, method = "GET", body = {}) {
       revision: revision(state),
     };
   }
+  if (path === "v1/settings/notifications" && method === "GET")
+    return {
+      ...settings(state),
+      editable: false,
+      writable: false,
+      files: state.files.map((f) => f.path),
+      notifications: [],
+      checks: [],
+    };
+  if (path === "v1/notifications" && method === "GET")
+    return { destinations: [], deliveries: [] };
+  if (
+    path.startsWith("v1/notifications/") ||
+    path.startsWith("v1/settings/notifications/")
+  )
+    fail("External notifications are disabled in the browser demo.", 403);
   if (path === "v1/settings/credentials" && method === "GET") {
     const config = configuration(state.files);
     return {

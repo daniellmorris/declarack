@@ -252,6 +252,8 @@ class Dashboard:
 
         self.batches = batch_definitions(config, self)
         self.environments = environments(config, self.targets, self.pages, self.batches)
+        from backend.notifications import definitions as notification_definitions
+        self.notifications = notification_definitions(config, registry)
         self.checks = definitions(config, self)
         auth = mapping(config.get("auth", {}), "auth")
         self.auth_config = dict(auth)

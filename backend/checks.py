@@ -45,6 +45,7 @@ def definitions(config, dashboard):
             "failure_threshold",
             "recovery_threshold",
             "enabled",
+            "notify",
         }:
             raise ConfigError(f"{key}: unsupported check setting.")
         target = value.get("target")
@@ -104,7 +105,16 @@ def definitions(config, dashboard):
             )
         except Exception as error:
             raise ConfigError(f"{key}: {error}") from error
+        destinations = value.get("notify", [])
+        if (
+            not isinstance(destinations, list)
+            or len(destinations) > 32
+            or any(not isinstance(item, str) or item not in dashboard.notifications for item in destinations)
+            or len(set(destinations)) != len(destinations)
+        ):
+            raise ConfigError(f"{key}: notify must list unique configured notification destinations (at most 32).")
         normalized = {
+            "notify": destinations,
             "id": key,
             "title": title,
             "target": target,
@@ -118,7 +128,8 @@ def definitions(config, dashboard):
         }
         normalized["revision"] = hashlib.sha256(
             json.dumps(
-                [normalized, dashboard.targets[target][0], binding], sort_keys=True
+                [{k: v for k, v in normalized.items() if k != "notify"},
+                 dashboard.targets[target][0], binding], sort_keys=True
             ).encode()
         ).hexdigest()
         result[key] = normalized
@@ -126,9 +137,10 @@ def definitions(config, dashboard):
 
 
 class CheckEngine:
-    def __init__(self, directory, dashboard, max_workers=8):
+    def __init__(self, directory, dashboard, max_workers=8, notifications=None):
         if type(max_workers) is not int or max_workers < 1:
             raise ValueError("Check worker count must be a positive integer.")
+        self.notifications = notifications
         self.storage = get_storage(directory)
         self.directory = self.storage.directory
         self.dashboard = dashboard
@@ -298,7 +310,8 @@ class CheckEngine:
             if not ok and failures >= value["failure_threshold"]:
                 state = "failing"
             transition = state != row["state"]
-            with self.db() as db:
+            transaction = self.notifications.transaction if self.notifications else self.db
+            with transaction() as db:
                 db.execute(
                     update(checks)
                     .where(checks.c.id == key)
@@ -323,6 +336,13 @@ class CheckEngine:
                         duration_ms=round((checked - started) * 1000),
                     )
                 )
+                if (
+                    self.notifications and transition
+                    and not db.execute(select(checks.c.paused).where(checks.c.id == key)).scalar_one()
+                    and (state == "failing" or row["state"] == "failing")
+                ):
+                    # Commit the alert with the threshold transition, without network I/O.
+                    self.notifications.enqueue_transition(db, current, state, checked)
                 retained = (
                     select(check_history.c.sequence)
                     .where(check_history.c.id == key)

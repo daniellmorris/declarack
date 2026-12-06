@@ -53,6 +53,39 @@ class PortableStores(unittest.TestCase):
             self.assertEqual(detail['check']['failures'], 0)
             self.assertEqual(len(detail['history']), 1)
 
+    def test_notification_outbox_is_atomic_persistent_and_shared(self):
+        from backend.errors import OperationError
+        from backend.notifications import NotificationEngine
+        from backend.storage.schema import notifications
+
+        provider = SimpleNamespace(send=lambda *args: True)
+        dashboard = SimpleNamespace(
+            notifications={"phone": {"label": "Phone", "enabled": True, "provider": "test",
+                                     "revision": "one", "url": {"value": "hidden"}}},
+            registry=SimpleNamespace(notification_providers={"test": provider}))
+        engine = NotificationEngine(self.storage, lambda: dashboard)
+        with self.assertRaises(RuntimeError):
+            with engine.transaction() as db:
+                engine.enqueue(db, "phone", "test", "title", "body")
+                raise RuntimeError("rollback")
+        self.assertEqual(engine.status()["deliveries"], [])
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            identifiers = list(pool.map(lambda _: engine.test("phone")["id"], range(8)))
+        self.assertEqual(len(set(identifiers)), 8)
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            claims = list(pool.map(lambda _: engine.claim(), range(8)))
+        self.assertEqual({row["id"] for row in claims}, set(identifiers))
+        self.assertIsNone(engine.claim())
+        for row in claims: engine.deliver(row)
+        replacement = NotificationEngine(self.storage, lambda: dashboard)
+        self.assertEqual(len(replacement.status()["deliveries"]), 8)
+        self.assertTrue(all(row["status"] == "sent" for row in replacement.status()["deliveries"]))
+        with replacement.transaction() as db:
+            self.assertEqual(len(db.execute(select(notifications)).all()), 8)
+        with patch("backend.notifications.PENDING_LIMIT", 1):
+            replacement.test("phone")
+            with self.assertRaises(OperationError): replacement.test("phone")
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)

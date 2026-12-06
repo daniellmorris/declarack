@@ -282,6 +282,34 @@ Preview, test or save an integration.
 
 **Response:** preview returns yaml, path, digest, target_id and revision; test returns ok/message; save requires digest and creates configuration documents without activating them.
 
+### GET `/api/v1/settings/notifications`
+
+Read notification destination configuration.
+
+**Access:** Administrator (current HTTP authorization policy).
+
+**Response:** Saved destination profiles, source owners, configuration revision and check routing. Inline URLs may contain secrets; Administrator only.
+
+### POST `/api/v1/settings/notifications/review`
+
+Prepare a notification destination draft.
+
+**Access:** Administrator (current HTTP authorization policy).
+
+**JSON body:** `revision:string!, id:string!, create:boolean, remove:boolean, profile:object, path:string`
+
+**Response:** draft and review objects; save draft fields plus review.digest through changes/save, then activate separately. Referenced destinations cannot be removed.
+
+### POST `/api/v1/settings/notifications/routing/review`
+
+Prepare check notification routing.
+
+**Access:** Administrator (current HTTP authorization policy).
+
+**JSON body:** `revision:string!, check:string!, notify:array!`
+
+**Response:** draft and review objects for one check notification list. Review/save/activation follow the normal configuration workflow.
+
 ### POST `/api/v1/settings/publish`
 
 Publish saved configuration to its source.
@@ -369,6 +397,26 @@ Execute a named operation on a target.
 **JSON body:** Operation inputs directly at the JSON root; use configured binding inputs and exposed view/form metadata from `/api/v1/targets`.
 
 **Response:** result envelope containing the operation-defined JSON value. Long-running plans may return result.run_id and result.status.
+
+## Notifications
+
+### GET `/api/v1/notifications`
+
+Read notification delivery status.
+
+**Access:** Administrator (current HTTP authorization policy).
+
+**Response:** Active destination labels and enabled flags, plus the latest 100 deliveries. Excludes destination URLs and mounted secret paths.
+
+### POST `/api/v1/notifications/{destination}/test`
+
+Queue a test notification.
+
+**Access:** Administrator (current HTTP authorization policy).
+
+**JSON body:** `{}` (empty object).
+
+**Response:** id and message for a queued test to an enabled active destination; delivery is asynchronous and retried independently of checks.
 
 ## Runs and multi-target execution
 

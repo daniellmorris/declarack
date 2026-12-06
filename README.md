@@ -117,7 +117,8 @@ and HTTP; new execution mechanisms can be added as trusted adapter packages.
 This is a configurable administration framework with Docker/Swarm as its most
 complete application. Config-defined charts and persisted scheduled checks are
 available, along with [configured roles and operation permissions](docs/AUTHORIZATION.md).
-Visual chart builders, SSO and outbound check notifications are not implemented;
+[Apprise notifications](docs/NOTIFICATIONS.md) deliver configured failure and recovery
+alerts directly from the controller. Visual chart builders and SSO are not implemented;
 see [health checks](docs/HEALTH_CHECKS.md).
 
 Upgrading from the previous product name? Read the [rename guide](docs/RENAMING.md)

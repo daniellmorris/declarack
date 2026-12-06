@@ -146,6 +146,9 @@ class Authorization(unittest.TestCase):
         self.assertEqual(self.operation("containers.list", "two").status_code, 403)
         self.assertEqual(self.client.get("/api/raw").status_code, 403)
         self.assertEqual(self.client.get("/api/v1/settings").status_code, 403)
+        self.assertEqual(self.client.get("/api/v1/notifications").status_code, 403)
+        self.assertEqual(self.client.get("/api/v1/settings/notifications").status_code, 403)
+        self.assertEqual(self.client.post("/api/v1/notifications/phone/test", json={}, headers=self.headers).status_code, 403)
         self.assertEqual(self.calls, [])
 
     def test_metadata_omits_forbidden_targets_details_and_actions(self):

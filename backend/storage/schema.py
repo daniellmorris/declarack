@@ -111,3 +111,22 @@ login_limits = Table(
     Column("failures", Integer, nullable=False),
     Column("expires", Float, nullable=False),
 )
+
+notifications = Table(
+    "notifications",
+    metadata,
+    Column("id", String(64), primary_key=True),
+    Column("destination", String(80), nullable=False),
+    Column("revision", String(64), nullable=False),
+    Column("check_id", String(80)),
+    Column("event", String(16), nullable=False),
+    Column("title", Text, nullable=False),
+    Column("body", Text, nullable=False),
+    Column("status", String(16), nullable=False),
+    Column("attempts", Integer, nullable=False),
+    Column("created", Float, nullable=False),
+    Column("next_run", Float, nullable=False),
+    Column("finished", Float),
+    Column("message", Text, nullable=False),
+)
+Index("notifications_due", notifications.c.status, notifications.c.next_run)

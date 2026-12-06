@@ -1,0 +1,10 @@
+notifications:
+  example_alerts:
+    label: Operations alerts
+    provider: apprise
+    url:
+      file: /run/secrets/operations_apprise_url
+    enabled: true
+checks:
+  example_api_connection:
+    notify: [example_alerts]

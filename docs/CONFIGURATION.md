@@ -60,7 +60,8 @@ application. An HTTP environment is just as valid as a Docker environment.
 
 Start with the [included configuration catalog](../configurations/README.md) for
 Docker, Swarm, SSH, Prometheus, or Grafana. See [health checks](HEALTH_CHECKS.md)
-for current health integrations, persisted checks and notification limits.
+for current health integrations and persisted checks, and [notifications](NOTIFICATIONS.md)
+for Apprise destinations, routing and delivery limits.
 Upgraders should read the [Declarack rename guide](RENAMING.md).
 
 The main file has these recognized top-level sections:
@@ -74,6 +75,7 @@ environments: {}           # Target groups and page/navigation placement
 credentials: {}            # Named inline/file-backed credential profiles
 roles: {}                  # Operation grants, optionally scoped to targets
 checks: {}                 # Scheduled connection/read evaluations
+notifications: {}          # Named Apprise destinations; see NOTIFICATIONS.md
 batches: {}                # Multi-target operation workflows
 integration_templates: {}  # Trusted setup presets
 # auth: ...               # Local account bootstrap and session settings

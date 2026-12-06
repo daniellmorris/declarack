@@ -1,7 +1,8 @@
 # Health checks in Declarack
 
 Declarack displays upstream health data and runs configured scheduled checks with
-persisted state/history. Outbound notifications are not implemented.
+persisted state/history. [Apprise notifications](NOTIFICATIONS.md) send configured
+failure and recovery alerts through named destinations.
 
 ## Health information available today
 
@@ -32,8 +33,8 @@ unknown; it is not counted as healthy or as an invented numeric zero.
 ## What remains outside the implementation
 
 The current scheduler is a local single-controller service, not distributed
-coordination across replicas. Local alarm/recovery transitions do not send email,
-webhooks or messages. Notification delivery/retries, maintenance windows, alert
+coordination across replicas. Configure a check's `notify` list for outbound alerts;
+checks without routes record local transitions only. Maintenance windows, alert
 acknowledgments, uptime percentages and public status pages remain future work.
 
 Chart refresh does not store history. Use an upstream time-series query for chart

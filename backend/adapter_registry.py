@@ -26,6 +26,7 @@ class Executor:
 
 class Registry:
     def __init__(self):
+        self.notification_providers = {}
         self.connectors = {}
         self.executors = {}
         self.operations = {}

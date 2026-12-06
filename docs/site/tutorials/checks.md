@@ -105,9 +105,10 @@ checks cannot be run manually. A run already in flight may finish.
 <figcaption>Pause changes the operator state to paused and disables Run now. Resume restores scheduling; it does not erase history. Select the image to open it at full size.</figcaption>
 </figure>
 
-These transitions are local alarms and recovery records. Declarack currently sends
-no email/webhook notifications and has no maintenance windows or uptime-percentage
-calculation. Do not interpret this tutorial as outbound alert delivery.
+This tutorial records local alarms and recovery transitions. Configure destinations
+and check routing to send email, webhooks or messages; see
+[notifications](../docs/NOTIFICATIONS.md) to enable Apprise delivery. Maintenance
+windows and uptime-percentage calculation are not implemented.
 
 [Check behavior, retention and limits](../docs/ENVIRONMENTS_AND_CHECKS.md) ·
 [Health sources](../docs/HEALTH_CHECKS.md)

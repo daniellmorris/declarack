@@ -63,7 +63,11 @@ export default function Checks({ api, revision, checkId }) {
       <p className="mb-4 text-sm text-muted-foreground">
         Checks run against targets independently of environment membership.
         Definitions live in configuration; results and alarm transitions persist
-        in the data volume.
+        in the data volume. Configure failure and recovery alerts in{" "}
+        <a className="view-link" href="#/settings/~notifications">
+          Notifications
+        </a>
+        .
       </p>
       {error && <Alert variant="destructive">{error}</Alert>}
       {!data && !error && <p role="status">Loading checks…</p>}

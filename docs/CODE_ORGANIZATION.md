@@ -132,6 +132,11 @@ See [storage setup and boundaries](STORAGE.md) for SQLite/PostgreSQL behavior.
 
 Environment grouping and root navigation validation live in `backend/environments.py`;
 checks retain monitoring definitions and execution, and batches retain bounded fan-out.
+`notifications.py` owns generic destination configuration, transactional queueing and
+bounded delivery coordination. Discovered notification providers register in
+`Registry.notification_providers`; `adapters/apprise/` owns URL validation and isolated
+Apprise execution. `configuration/notifications.py` projects destination and check
+routing forms into ordinary reviewed drafts.
 
 `backend/configuration/environments.py` projects structured environment forms into
 source-file drafts for the shared configuration editor. The dedicated frontend

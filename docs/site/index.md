@@ -63,7 +63,8 @@ Understand targets, operations, views, pages, checks, templates and adapters, wi
 | Two real Swarms, monitoring and SSH tunnels | [Multi-environment lab](examples/multi-environment/README.md) |
 
 Declarack is a configurable administration framework with Docker and Swarm as its
-most complete integrations. It does not claim full Portainer parity, notification
-delivery, distributed scheduling, SSO or resource-label policies. Operation-based
+most complete integrations. [Notification delivery](docs/NOTIFICATIONS.md) uses Apprise
+with persistent retries. It does not claim full Portainer parity, distributed
+scheduling, SSO or resource-label policies. Operation-based
 roles are supported; see [permissions](docs/AUTHORIZATION.md). See [current coverage](docs/PORTAINER_PARITY.md)
 for the exact boundaries.

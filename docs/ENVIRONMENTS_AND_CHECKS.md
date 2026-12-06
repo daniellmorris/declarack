@@ -132,11 +132,13 @@ refreshes state every 10 seconds without triggering extra check executions.
 are busy; retry after a worker becomes available. Busy admission is not a failed
 probe and does not change check history or failure counters.
 
-A transition into `failing` is a local alarm; a transition into `healthy` records
-recovery. This release persists/displays transitions but does **not** send webhook,
-email, or other outbound notifications. Maintenance windows, alert acknowledgments,
-notification adapters/delivery retries, uptime percentages, and a public status page
-are future extensions.
+A transition into `failing` records an alarm; a transition into `healthy` records
+recovery. Add a check's `notify` list and configure named destinations in
+**Settings → Notifications** to send threshold alerts and recovery messages through
+Apprise. Delivery runs independently with persistent retries and bounded history.
+See [notifications](NOTIFICATIONS.md) for setup, credentials and delivery guarantees.
+Maintenance windows, acknowledgments, uptime percentages and a public status page
+remain future extensions.
 
 API endpoints:
 

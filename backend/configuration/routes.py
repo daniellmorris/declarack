@@ -24,6 +24,21 @@ def editor_routes(get_settings, get_dashboard, lock, get_data):
         from backend.configuration.role_templates import RoleTemplateEditor
         with lock:return RoleTemplateEditor(editor()).draft(json_body())
 
+    @app.get('/api/v1/settings/notifications')
+    def notifications():
+        from backend.configuration.notifications import NotificationEditor
+        with lock:return NotificationEditor(editor()).catalog()
+
+    @app.post('/api/v1/settings/notifications/review')
+    def notification_review():
+        from backend.configuration.notifications import NotificationEditor
+        with lock:return NotificationEditor(editor()).draft(json_body())
+
+    @app.post('/api/v1/settings/notifications/routing/review')
+    def notification_routing_review():
+        from backend.configuration.notifications import NotificationEditor
+        with lock:return NotificationEditor(editor()).routing(json_body())
+
     @app.get('/api/v1/settings/credentials')
     def credentials():
         from backend.configuration.credentials import CredentialEditor

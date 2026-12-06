@@ -153,6 +153,7 @@ class Policy:
                 "users",
                 "roles",
                 "credentials",
+                "notifications",
                 "environments",
             ]
             value["capabilities"] = self.capabilities(user)
