@@ -14,8 +14,9 @@ git clone https://github.com/daniellmorris/declarack.git
 cd declarack
 ```
 
-The repository currently requires access to the private GitHub project. Use your
-normal authorized Git credentials; do not put a token in a copied clone URL.
+The repository is public; cloning it does not require GitHub credentials.
+Tagged builds and container archives are available on the
+[releases page](https://github.com/daniellmorris/declarack/releases).
 
 ## Run against your Docker engine
 

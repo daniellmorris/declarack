@@ -77,8 +77,8 @@ Pull requests validate both and upload the `declarack-site` artifact. Main-branc
 pushes and manual runs additionally publish generated `demo/`, `docs/`, landing-page assets and HTML into `public/declarack/` in the existing public personal website
 repository. The Astro Pages workflow there performs the final deployment.
 
-The application repository stays private. The publisher copies the curated docs
-build and compiled demo, not the checkout. Only the generated Declarack directory
+The application repository is public. The publisher copies only the curated docs
+build and compiled demo into the website, not the source checkout. Only the generated Declarack directory
 is updated, preserving the website’s other pages. A repository-scoped SSH deploy
 key is stored as the source repository’s `DECLARACK_SITE_DEPLOY_KEY` Actions secret.
 The key grants writes to the website repository; the publishing script restricts

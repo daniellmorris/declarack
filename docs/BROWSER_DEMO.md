@@ -90,14 +90,14 @@ Our public locations are:
 The **Documentation and demo** workflow builds both outputs, validates links and
 demo contracts, then publishes generated files to `public/declarack/` in
 `daniellmorris/daniellmorris.github.io`. Its existing Astro Pages workflow deploys
-them with the personal website. Application source remains in the private repo;
-only the curated docs and compiled demo are copied. The website’s other source
+them with the personal website. The application repository is public;
+only the curated docs and compiled demo are copied into the website. The website’s other source
 files and pages are preserved. Pull requests build an artifact without publishing.
 
 Publishing uses the `DECLARACK_SITE_DEPLOY_KEY` Actions secret: an SSH deploy key
 restricted to the website repository. Its GitHub permission allows repository
 writes; the publisher script limits its own changes to generated Declarack paths.
-Rotate it by replacing the website deploy key and the private repository secret.
+Rotate it by replacing the website deploy key and the source repository secret.
 Do not add real credentials or private environment snapshots to demo fixtures or
 published documentation. The output is public by design.
 
