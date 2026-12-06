@@ -679,6 +679,95 @@
         }
       }
     },
+    "/api/v1/notifications/preview": {
+      "post": {
+        "operationId": "notification_preview_post",
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Preview a notification message without sending",
+        "description": "Rendered title and body with sample variables. Does not enqueue delivery, mutate check state or read provider credentials.\n\nAccess: Administrator (current HTTP authorization policy). Response fields may be provider- or configuration-dependent. See the API guide for review/save/activation and asynchronous run semantics.",
+        "x-audience": "automation",
+        "security": [
+          {
+            "Session": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Action"
+          },
+          {
+            "$ref": "#/components/parameters/CSRF"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Rendered title and body with sample variables. Does not enqueue delivery, mutate check state or read provider credentials.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error502"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "check": {
+                    "type": "string"
+                  },
+                  "state": {
+                    "type": "string"
+                  },
+                  "defaults": {
+                    "type": "object"
+                  },
+                  "template": {
+                    "type": "object"
+                  }
+                },
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/roles": {
       "get": {
         "operationId": "authentication_role_catalog_get",
@@ -2469,6 +2558,102 @@
                   "revision",
                   "check",
                   "notify"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/settings/notifications/templates/review": {
+      "post": {
+        "operationId": "configuration_editor_notification_template_review_post",
+        "tags": [
+          "Configuration workflows"
+        ],
+        "summary": "Prepare notification template defaults or a check override",
+        "description": "draft and review objects. Omit check for installation defaults. Save with the review digest and activate separately.\n\nAccess: Administrator (current HTTP authorization policy). Response fields may be provider- or configuration-dependent. See the API guide for review/save/activation and asynchronous run semantics.",
+        "x-audience": "ui-workflow",
+        "security": [
+          {
+            "Session": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Action"
+          },
+          {
+            "$ref": "#/components/parameters/CSRF"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "draft and review objects. Omit check for installation defaults. Save with the review digest and activate separately.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error502"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "revision": {
+                    "type": "string"
+                  },
+                  "check": {
+                    "type": "string"
+                  },
+                  "template": {
+                    "type": "object"
+                  },
+                  "base_url": {
+                    "type": "string"
+                  },
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": true,
+                "required": [
+                  "revision",
+                  "template"
                 ]
               }
             }

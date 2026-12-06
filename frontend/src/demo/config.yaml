@@ -328,3 +328,15 @@ views:
         - label: Dashboards returned
           value: $count($)
           caption: '"First page, up to 1000 visible dashboards"'
+
+notification_defaults:
+  title: "{check_title}: {event}"
+  body: "Target: {target_label}\nState: {state}\nChecked: {checked_at}\n{check_url}"
+  base_url: https://demo.example.com
+checks:
+  demo-preview:
+    title: Demo service (preview only)
+    target: docker
+    enabled: false
+    notification_template:
+      title: "Demo alert: {check_title} {event}"

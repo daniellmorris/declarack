@@ -473,6 +473,45 @@
           ]
         }
       }
+    },
+    "notification_defaults": {
+      "title": "{check_title}: {event}",
+      "body": "Target: {target_label}\nState: {state}\nChecked: {checked_at}\n{check_url}",
+      "base_url": "https://demo.example.com"
+    },
+    "checks": {
+      "demo-preview": {
+        "title": "Demo service (preview only)",
+        "target": "docker",
+        "enabled": false,
+        "notification_template": {
+          "title": "Demo alert: {check_title} {event}"
+        }
+      }
+    }
+  },
+  "notification_templates": {
+    "defaults": {
+      "title": "Declarack: {check_title} {event}",
+      "body": "Check: {check_title}\nTarget: {target}\nState: {state}",
+      "base_url": ""
+    },
+    "variables": {
+      "check_id": "Stable check ID",
+      "check_title": "Check name",
+      "target": "Target ID",
+      "target_label": "Target display name",
+      "state": "failing or healthy",
+      "event": "failing or recovered",
+      "checked_at": "Result timestamp in UTC (ISO 8601)",
+      "duration_ms": "Probe execution duration in milliseconds, not outage duration",
+      "failure_count": "Consecutive failed results",
+      "success_count": "Consecutive successful results",
+      "check_url": "Check details link; empty when no Declarack URL is configured"
+    },
+    "limits": {
+      "title": 240,
+      "body": 4000
     }
   },
   "views": {

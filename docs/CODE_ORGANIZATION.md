@@ -200,3 +200,10 @@ Dashboard cached child tables reuse `ExpandableResourceRow` and `RelatedTable`
 from `views/resources/related-resources.jsx`. The page renderer supplies the
 existing page context plus `parent`; it does not invoke an adapter on expansion.
 `dashboard_blocks.py` validates this presentation-only child-table contract.
+
+`notification_templates.py` owns the validated flat-placeholder contract, bounded
+rendering, safe context and sample preview. Template source lives in reviewed
+configuration; rendered text is frozen in the existing outbox transaction.
+`notification-template-editor.jsx` owns the message editor and no-send preview.
+The offline demo imports an exported contract from its seed and checks matching
+Python/JavaScript examples from the shared template fixture.

@@ -5,6 +5,7 @@ import yaml
 from backend.configuration.editor import documents
 from backend.configuration_types import UniqueKeys, named
 from backend.errors import ConfigError, OperationError
+from backend.notification_templates import contract
 from backend.notifications import definitions
 
 
@@ -42,11 +43,20 @@ class NotificationEditor:
             "editable": bool(current.get("editable") or current.get("writable")),
             "directory": current.get("directory", False),
             "files": [f["path"] for f in files],
+            "template_defaults": config.get("notification_defaults", {}),
+            "template_contract": contract(),
+            "template_owners": [
+                file["path"]
+                for file in files
+                if "notification_defaults"
+                in (yaml.load(file["yaml"], Loader=UniqueKeys) or {})
+            ],
             "checks": [
                 {
                     "id": key,
                     "title": value.get("title", key),
                     "notify": value.get("notify", []),
+                    "notification_template": value.get("notification_template", {}),
                 }
                 for key, value in config.get("checks", {}).items()
             ],
@@ -148,6 +158,65 @@ class NotificationEditor:
             "revision": current["revision"],
             "path": source["path"],
             "existing": True,
+            "yaml": yaml.safe_dump(document, sort_keys=False, allow_unicode=True),
+        }
+        return {"draft": draft, "review": self.editor.review(draft)}
+
+    def templates(self, body):
+        current, files, config, _ = self.snapshot()
+        if body.get("revision") != current["revision"]:
+            raise OperationError(
+                "Configuration changed. Read notifications again.", 409
+            )
+        key = body.get("check")
+        if key is not None and (
+            not isinstance(key, str) or key not in config.get("checks", {})
+        ):
+            raise OperationError("Unknown check.", 404)
+        owners = [
+            file
+            for file in files
+            if (
+                key
+                in (yaml.load(file["yaml"], Loader=UniqueKeys) or {}).get("checks", {})
+                if key
+                else "notification_defaults"
+                in (yaml.load(file["yaml"], Loader=UniqueKeys) or {})
+            )
+        ]
+        if len(owners) > 1:
+            raise OperationError(
+                "Consolidate this template configuration in one document before editing.",
+                409,
+            )
+        path = owners[0]["path"] if owners else body.get("path")
+        if not current.get("directory"):
+            path = files[0]["path"]
+        if not path:
+            raise OperationError("Choose a configuration document.")
+        source = next((file for file in files if file["path"] == path), None)
+        document = yaml.load(source["yaml"], Loader=UniqueKeys) or {} if source else {}
+        from backend.notification_templates import defaults, template
+
+        try:
+            value = template(body.get("template", {}), "notification_template")
+            if key:
+                if value:
+                    document["checks"][key]["notification_template"] = value
+                else:
+                    document["checks"][key].pop("notification_template", None)
+            else:
+                document["notification_defaults"] = {
+                    **value,
+                    "base_url": body.get("base_url", ""),
+                }
+                defaults(document)
+        except ConfigError as error:
+            raise OperationError(str(error)) from error
+        draft = {
+            "revision": current["revision"],
+            "path": path,
+            "existing": source is not None,
             "yaml": yaml.safe_dump(document, sort_keys=False, allow_unicode=True),
         }
         return {"draft": draft, "review": self.editor.review(draft)}

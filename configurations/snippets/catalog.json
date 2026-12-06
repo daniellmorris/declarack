@@ -181,6 +181,6 @@
     "requires": [
       "30-connection-check"
     ],
-    "notes": "Mount /run/secrets/operations_apprise_url containing one Apprise URL. Save and activate configuration to enable delivery. Provider credentials and connectivity are required. Tests send real messages; delivery history and retries use the existing database."
+    "notes": "Mount /run/secrets/operations_apprise_url containing one Apprise URL. Save and activate configuration to enable delivery. Provider credentials and connectivity are required. Tests send real messages; delivery history and retries use the existing database. notification_defaults sets message templates; individual checks can override title/body with notification_template. Preview sends nothing. See notification documentation for supported placeholders."
   }
 ]

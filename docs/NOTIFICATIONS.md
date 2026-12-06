@@ -102,12 +102,77 @@ service URL; configure several destinations for independent routing and retries.
 Inline URLs are parsed when validating configuration; mounted files are read and
 validated at delivery, allowing external secret rotation without configuration edits.
 
+## Message templates
+
+**Settings → Notifications → Message templates** edits installation defaults or
+an individual check's title/body overrides. Blank check fields inherit their
+corresponding installation default. Use **Preview message (no send)** to render
+failure or recovery text with sample values, then **Validate & review template**,
+save and activate separately. Preview never queues a message, changes a check,
+or reads provider credentials. The normal destination test remains a fixed
+connectivity test; it does not send a draft template.
+
+```yaml
+notification_defaults:
+  title: "{check_title}: {event}"
+  body: |
+    Target: {target_label} ({target})
+    State: {state}
+    Checked: {checked_at}
+    Probe duration: {duration_ms}ms
+    {check_url}
+  base_url: https://declarack.example.com
+checks:
+  docker:
+    # Keep the existing target, schedule and routing settings.
+    notification_template:
+      title: "Infrastructure: {check_title} {event}"
+```
+
+This fragment assumes an existing `docker` check. Set `base_url` to your existing
+Declarack address to populate `{check_url}`, or leave it empty for an empty link.
+HTTP and HTTPS addresses with an optional path prefix are accepted; credentials,
+query strings and fragments are not. This setting does not host another server.
+Absent configuration preserves the built-in messages. **Use built-in text** loads
+the original title/body into a draft; it preserves the URL field.
+
+| Placeholder | Meaning |
+| --- | --- |
+| `{check_id}` / `{check_title}` | Stable check ID / display name |
+| `{target}` / `{target_label}` | Target ID / display name |
+| `{state}` | `failing` or `healthy` |
+| `{event}` | `failing` or `recovered` |
+| `{checked_at}` | Result timestamp in UTC, ISO 8601 |
+| `{duration_ms}` | Current probe execution time in milliseconds, **not outage duration** |
+| `{failure_count}` / `{success_count}` | Consecutive failure / success counters |
+| `{check_url}` | Declarack check-details link, or empty without a base URL |
+
+Only the listed flat placeholders are supported. Write `{{` and `}}` for literal
+braces. Templates are plain text, without code, expressions, attribute access or
+formatting/conversion directives. Unsupported placeholders and malformed braces
+are rejected before activation. Probe errors, raw upstream responses, credentials
+and operation inputs are deliberately unavailable. Preview uses a fixed sample
+UTC timestamp, a 125ms probe and sample counters; it is not a live result.
+
+Template source and rendered messages are limited to 240 title characters and
+4,000 body characters. Substitutions that exceed output limits are truncated.
+Do not put credentials or private configuration directly into template text:
+configuration history/exports retain the source and delivery history retains the
+rendered message. Delivery history's **Message** disclosure shows the actual
+queued title/body.
+
+Messages are rendered once when the alert is queued. Retries keep that text even
+if templates are subsequently edited; new alerts use the activated templates.
+Changing templates or the Declarack URL does not reset check state, counters,
+schedules or health revisions. Per-destination templates and automatic failure
+actions are not implemented.
+
 ## Alert and delivery behavior
 
 - Only transitions into `failing` and from `failing` to `healthy` send alerts, after
   the configured failure/recovery thresholds. Initial healthy samples, repeated
   samples, pause/resume actions and disabled checks do not send alerts.
-- Alert records commit in the same transaction as their check transition. They
+- Alert records commit in the same transaction as their check transition. By default they
   contain the check title, target and alarm state; raw probe errors and upstream
   responses are omitted to reduce accidental secret disclosure.
 - Changing only routing preserves health counters, state and check revision.
@@ -148,6 +213,10 @@ and action headers.
 - `POST /api/v1/settings/notifications/routing/review`: review a check's `notify` list.
 - `GET /api/v1/notifications`: active destination names and latest 100 deliveries;
   destination URLs and secret-file paths are excluded.
+- `POST /api/v1/notifications/preview`: render sample title/body with optional draft
+  defaults, check override and failure/recovery state; sends nothing.
+- `POST /api/v1/settings/notifications/templates/review`: review installation defaults
+  (omit `check`) or a named check override, using the current source revision.
 - `POST /api/v1/notifications/<id>/test`: queue a test to an enabled active destination.
 
 Save reviewed drafts through `/api/v1/settings/changes/save` with their digest,

@@ -1,3 +1,8 @@
+notification_defaults:
+  title: "{check_title}: {event}"
+  body: "Target: {target_label}\nState: {state}\nProbe duration: {duration_ms}ms"
+  # Optional existing Declarack URL, used by the {check_url} placeholder:
+  # base_url: https://declarack.example.com
 notifications:
   example_alerts:
     label: Operations alerts

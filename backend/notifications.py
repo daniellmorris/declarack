@@ -92,9 +92,19 @@ class NotificationEngine:
         )
 
     def enqueue(
-        self, db, destination, event, title, body, check_id=None, event_id=None
+        self,
+        db,
+        destination,
+        event,
+        title,
+        body,
+        check_id=None,
+        event_id=None,
+        snapshot=None,
     ):
-        definition = self.dashboard().notifications.get(destination)
+        definition = (
+            snapshot if snapshot is not None else self.dashboard()
+        ).notifications.get(destination)
         if not definition or not definition["enabled"]:
             return None
         identifier = event_id or uuid.uuid4().hex
@@ -133,7 +143,33 @@ class NotificationEngine:
         self.prune(db)
         return identifier
 
-    def enqueue_transition(self, db, check, state, checked):
+    def enqueue_transition(
+        self, db, check, state, checked, duration_ms=0, failures=0, successes=0
+    ):
+        from backend.notification_templates import DEFAULTS, context, render
+
+        dashboard = self.dashboard()
+        current = dashboard.checks.get(check["id"])
+        if current is None or current["revision"] != check["revision"]:
+            return
+        check = current
+        selected = getattr(dashboard, "notification_defaults", DEFAULTS)
+        target = (
+            dashboard.targets.get(check["target"])
+            if hasattr(dashboard, "targets")
+            else None
+        )
+        values = context(
+            check,
+            state,
+            checked,
+            duration_ms,
+            failures,
+            successes,
+            selected["base_url"],
+            target[0].get("label") if target else None,
+        )
+        message = render(selected, check.get("notification_template", {}), values)
         for destination in check.get("notify", []):
             identifier = hashlib.sha256(
                 json.dumps(
@@ -144,10 +180,11 @@ class NotificationEngine:
                 db,
                 destination,
                 state,
-                f"Declarack: {check['title']} {'recovered' if state == 'healthy' else 'failing'}",
-                f"Check: {check['title']}\nTarget: {check['target']}\nState: {state}",
+                message["title"],
+                message["body"],
                 check["id"],
                 identifier,
+                snapshot=dashboard,
             )
 
     def test(self, destination):

@@ -295,6 +295,12 @@ def notification_status():
     return notification_engine().status()
 
 
+@app.post("/api/v1/notifications/preview")
+def notification_preview():
+    from backend.notification_templates import preview
+    return preview(json_body(), DASHBOARD)
+
+
 @app.post("/api/v1/notifications/<destination>/test")
 def notification_test(destination):
     return notification_engine().test(destination)

@@ -41,6 +41,8 @@ ENDPOINTS = {
     'list_operation_runs': ('List durable operation runs', '', 'runs array. Includes status, steps, recovery, metadata and bounded results.'),
     'operation_run': ('Read an operation run', '', 'One run record. Poll until completed, failed or interrupted; a successful HTTP read does not mean the run succeeded.'),
     'run_batch': ('Run an operation across selected targets', 'targets:array, inputs:object, confirmed:boolean', 'results, passed and failed. Each target has its own outcome; confirmed=true is required when configured.'),
+    'notification_preview': ('Preview a notification message without sending', 'check:string, state:string, defaults:object, template:object', 'Rendered title and body with sample variables. Does not enqueue delivery, mutate check state or read provider credentials.'),
+    'configuration_editor.notification_template_review': ('Prepare notification template defaults or a check override', 'revision:string!, check:string, template:object!, base_url:string, path:string', 'draft and review objects. Omit check for installation defaults. Save with the review digest and activate separately.'),
     'notification_status': ('Read notification delivery status', '', 'Active destination labels and enabled flags, plus the latest 100 deliveries. Excludes destination URLs and mounted secret paths.'),
     'notification_test': ('Queue a test notification', '', 'id and message for a queued test to an enabled active destination; delivery is asynchronous and retried independently of checks.'),
     'configuration_editor.notifications': ('Read notification destination configuration', '', 'Saved destination profiles, source owners, configuration revision and check routing. Inline URLs may contain secrets; Administrator only.'),

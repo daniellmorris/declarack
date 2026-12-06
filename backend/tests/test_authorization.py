@@ -147,6 +147,7 @@ class Authorization(unittest.TestCase):
         self.assertEqual(self.client.get("/api/raw").status_code, 403)
         self.assertEqual(self.client.get("/api/v1/settings").status_code, 403)
         self.assertEqual(self.client.get("/api/v1/notifications").status_code, 403)
+        self.assertEqual(self.client.post("/api/v1/notifications/preview", json={}, headers=self.headers).status_code, 403)
         self.assertEqual(self.client.get("/api/v1/settings/notifications").status_code, 403)
         self.assertEqual(self.client.post("/api/v1/notifications/phone/test", json={}, headers=self.headers).status_code, 403)
         self.assertEqual(self.calls, [])

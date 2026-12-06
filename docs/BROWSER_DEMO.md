@@ -156,3 +156,14 @@ HTTP targets accept `max_response_mib` (integer 1–64, default 2), and table/vi
 `exports` accepts a boolean, matching production validation for those settings.
 The playground never makes upstream HTTP calls, so the byte limit is only validated
 here; real response collection and enforcement require the Python backend.
+
+## Notification template preview
+
+Open **Settings → Notifications → Message templates** to edit a temporary title
+or body and preview failure/recovery text. The demo uses the backend-exported
+placeholder/default contract and a disabled synthetic check named **Demo service
+(preview only)**. The example Declarack URL is illustrative. Preview is computed
+inside the browser, does not contact providers and does not alter configuration
+or delivery history. Notification saves, tests and scheduled delivery remain
+disabled; the UI labels these boundaries. The source configuration and preview
+contract are exported by `python -m tools.demo_seed` and verified in CI.

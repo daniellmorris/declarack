@@ -76,6 +76,7 @@ credentials: {}            # Named inline/file-backed credential profiles
 roles: {}                  # Operation grants, optionally scoped to targets
 checks: {}                 # Scheduled connection/read evaluations
 notifications: {}          # Named Apprise destinations; see NOTIFICATIONS.md
+notification_defaults: {}  # Shared message title/body templates and optional base_url
 batches: {}                # Multi-target operation workflows
 integration_templates: {}  # Trusted setup presets
 # auth: ...               # Local account bootstrap and session settings

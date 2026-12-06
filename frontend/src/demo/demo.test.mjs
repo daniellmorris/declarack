@@ -348,3 +348,42 @@ test("management composition exposes typed forms and refreshes scoped destinatio
   );
   assert.deepEqual(state.resources.swarm_a, untouched);
 });
+
+test("notification templates preview defaults and overrides without delivery", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const { previewNotification } = await import("./notification-templates.mjs");
+  const cases = JSON.parse(
+    await readFile(
+      new URL(
+        "../../../backend/tests/fixtures/notification_templates.json",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  );
+  for (const entry of cases.valid) {
+    const result = previewNotification(entry.config, entry.body);
+    assert.equal(result.title, entry.title);
+    assert.equal(result.body, entry.text);
+    assert.equal(result.sample, true);
+  }
+  for (const body of cases.invalid)
+    assert.throws(() => previewNotification({}, body), JSON.stringify(body));
+  const state = initialState(),
+    before = structuredClone(state);
+  const catalog = await handle(state, "v1/settings/notifications");
+  assert.equal(catalog.demo, true);
+  assert.ok(catalog.template_contract.variables.check_url);
+  const result = await handle(state, "v1/notifications/preview", "POST", {
+    check: "demo-preview",
+    state: "healthy",
+    template: { title: "Demo {event}", body: "{check_url}" },
+  });
+  assert.equal(result.title, "Demo recovered");
+  assert.match(result.body, /#\/~checks\/demo-preview/);
+  assert.deepEqual(state, before);
+  await assert.rejects(
+    handle(state, "v1/notifications/destination/test", "POST", {}),
+    /disabled/,
+  );
+});

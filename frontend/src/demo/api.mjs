@@ -7,6 +7,10 @@ import {
   publicConfig,
   stringify,
 } from "./state.mjs";
+import {
+  previewNotification,
+  templateContract,
+} from "./notification-templates.mjs";
 import { operation } from "./operations.mjs";
 
 const revision = (state) => `demo-${state.revision}`;
@@ -221,8 +225,25 @@ export async function handle(state, path, method = "GET", body = {}) {
       writable: false,
       files: state.files.map((f) => f.path),
       notifications: [],
-      checks: [],
+      checks: Object.entries(configuration(state.files).checks || {}).map(
+        ([id, check]) => ({
+          id,
+          title: check.title || id,
+          notify: check.notify || [],
+          notification_template: check.notification_template || {},
+        }),
+      ),
+      template_defaults: configuration(state.files).notification_defaults || {},
+      template_contract: clone(templateContract),
+      template_owners: state.files
+        .filter((file) =>
+          Object.hasOwn(parse(file.yaml), "notification_defaults"),
+        )
+        .map((file) => file.path),
+      demo: true,
     };
+  if (path === "v1/notifications/preview" && method === "POST")
+    return previewNotification(configuration(state.files), body);
   if (path === "v1/notifications" && method === "GET")
     return { destinations: [], deliveries: [] };
   if (

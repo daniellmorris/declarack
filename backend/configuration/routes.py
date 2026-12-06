@@ -39,6 +39,11 @@ def editor_routes(get_settings, get_dashboard, lock, get_data):
         from backend.configuration.notifications import NotificationEditor
         with lock:return NotificationEditor(editor()).routing(json_body())
 
+    @app.post('/api/v1/settings/notifications/templates/review')
+    def notification_template_review():
+        from backend.configuration.notifications import NotificationEditor
+        with lock:return NotificationEditor(editor()).templates(json_body())
+
     @app.get('/api/v1/settings/credentials')
     def credentials():
         from backend.configuration.credentials import CredentialEditor

@@ -12,6 +12,7 @@ from backend.adapter_registry import discover
 from backend.configuration_types import load_yaml
 from backend.dashboard_core import Dashboard
 from backend.demo_data import CONTAINERS, NETWORKS, NODES, SERVICES, TASKS
+from backend.notification_templates import contract
 
 ROOT = Path(__file__).resolve().parents[1]
 DEMO = ROOT / "frontend/src/demo"
@@ -26,6 +27,7 @@ def main():
     Dashboard(config, registry)  # Validate against the actual production schema.
     seed = {
         "config": config,
+        "notification_templates": contract(),
         "views": registry.views,
         "pages": registry.pages,
         "operations": registry.operations,

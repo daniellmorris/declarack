@@ -310,6 +310,16 @@ Prepare check notification routing.
 
 **Response:** draft and review objects for one check notification list. Review/save/activation follow the normal configuration workflow.
 
+### POST `/api/v1/settings/notifications/templates/review`
+
+Prepare notification template defaults or a check override.
+
+**Access:** Administrator (current HTTP authorization policy).
+
+**JSON body:** `revision:string!, check:string, template:object!, base_url:string, path:string`
+
+**Response:** draft and review objects. Omit check for installation defaults. Save with the review digest and activate separately.
+
 ### POST `/api/v1/settings/publish`
 
 Publish saved configuration to its source.
@@ -417,6 +427,16 @@ Queue a test notification.
 **JSON body:** `{}` (empty object).
 
 **Response:** id and message for a queued test to an enabled active destination; delivery is asynchronous and retried independently of checks.
+
+### POST `/api/v1/notifications/preview`
+
+Preview a notification message without sending.
+
+**Access:** Administrator (current HTTP authorization policy).
+
+**JSON body:** `check:string, state:string, defaults:object, template:object`
+
+**Response:** Rendered title and body with sample variables. Does not enqueue delivery, mutate check state or read provider credentials.
 
 ## Runs and multi-target execution
 

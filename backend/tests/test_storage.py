@@ -86,6 +86,27 @@ class PortableStores(unittest.TestCase):
             replacement.test("phone")
             with self.assertRaises(OperationError): replacement.test("phone")
 
+    def test_notification_templates_persist_rendered_messages(self):
+        from backend.notification_templates import DEFAULTS
+        from backend.notifications import NotificationEngine
+        sent = []
+        dashboard = SimpleNamespace(
+            notifications={"phone": {"label": "Phone", "enabled": True, "provider": "test",
+                "revision": "one", "url": {"value": "hidden"}}},
+            notification_defaults={**DEFAULTS, "body": "{target_label}: {failure_count} failures in {duration_ms}ms"},
+            targets={"host": ({"label": "Host"}, {}, {}, {})}, checks={"ready": {"notify": ["phone"]}},
+            registry=SimpleNamespace(notification_providers={"test": SimpleNamespace(send=lambda *args: sent.append(args) or True)}))
+        engine = NotificationEngine(self.storage, lambda: dashboard)
+        check={"id": "ready", "title": "Readiness", "target": "host", "revision": "one", "notify": ["phone"],
+               "notification_template": {"title": "{check_title}: {event}"}}
+        dashboard.checks["ready"] = check
+        with engine.transaction() as db:engine.enqueue_transition(db, check, "failing", 123, 17, 3, 0)
+        dashboard.notification_defaults["body"] = "Changed"
+        replacement=NotificationEngine(self.storage, lambda: dashboard)
+        replacement.deliver(replacement.claim())
+        self.assertEqual(sent[0][1:3], ("Readiness: failing", "Host: 3 failures in 17ms"))
+        self.assertEqual(replacement.status()["deliveries"][0]["body"], "Host: 3 failures in 17ms")
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)

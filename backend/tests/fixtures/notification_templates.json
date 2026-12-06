@@ -1,0 +1,183 @@
+{
+  "valid": [
+    {
+      "config": {},
+      "body": {},
+      "title": "Declarack: Example service failing",
+      "text": "Check: Example service\nTarget: example-target\nState: failing"
+    },
+    {
+      "config": {},
+      "body": {
+        "state": "healthy",
+        "defaults": {
+          "title": "{{{check_title}}}: {event}",
+          "body": "{state} at {checked_at}; {duration_ms}ms"
+        }
+      },
+      "title": "{Example service}: recovered",
+      "text": "healthy at 2026-01-01T12:00:00Z; 125ms"
+    },
+    {
+      "config": {
+        "notification_defaults": {
+          "title": "Global {check_title}",
+          "body": "{check_url}",
+          "base_url": "https://declarack.example.com/admin/"
+        },
+        "targets": {
+          "host": {
+            "label": "My host"
+          }
+        },
+        "checks": {
+          "one": {
+            "title": "Service {target}",
+            "target": "host",
+            "notification_template": {
+              "title": "Override {event}"
+            }
+          }
+        }
+      },
+      "body": {
+        "check": "one"
+      },
+      "title": "Override failing",
+      "text": "https://declarack.example.com/admin/#/~checks/one"
+    },
+    {
+      "config": {
+        "checks": {
+          "one": {
+            "title": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+            "target": "host"
+          }
+        }
+      },
+      "body": {
+        "check": "one",
+        "template": {
+          "title": "{check_title}",
+          "body": "{{literal}}"
+        }
+      },
+      "title": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+      "text": "{literal}"
+    },
+    {
+      "config": {
+        "checks": {
+          "one": {
+            "title": "Service {target}",
+            "target": "host"
+          }
+        }
+      },
+      "body": {
+        "check": "one",
+        "template": {
+          "title": "{check_title}",
+          "body": "{target}"
+        }
+      },
+      "title": "Service {target}",
+      "text": "host"
+    }
+  ],
+  "invalid": [
+    {
+      "template": {
+        "title": "{unknown}"
+      }
+    },
+    {
+      "template": {
+        "title": "{check_title.__class__}"
+      }
+    },
+    {
+      "template": {
+        "title": "{check_title[0]}"
+      }
+    },
+    {
+      "template": {
+        "title": "{check_title!r}"
+      }
+    },
+    {
+      "template": {
+        "title": "{check_title:1000}"
+      }
+    },
+    {
+      "template": {
+        "title": "{check_title:}"
+      }
+    },
+    {
+      "template": {
+        "title": "{}"
+      }
+    },
+    {
+      "template": {
+        "title": "{check_title"
+      }
+    },
+    {
+      "template": {
+        "title": "broken }"
+      }
+    },
+    {
+      "template": {
+        "title": ""
+      }
+    },
+    {
+      "template": {
+        "title": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    {
+      "defaults": {
+        "base_url": "javascript:alert(1)"
+      }
+    },
+    {
+      "defaults": {
+        "base_url": "https://user:pass@example.com"
+      }
+    },
+    {
+      "defaults": {
+        "base_url": "https://example.com?"
+      }
+    },
+    {
+      "defaults": {
+        "base_url": "https://example.com/#"
+      }
+    },
+    {
+      "defaults": {
+        "base_url": "https://example.com/a b"
+      }
+    },
+    {
+      "defaults": {
+        "base_url": "https://@example.com"
+      }
+    },
+    {
+      "defaults": {
+        "base_url": "https://example.com/\u0000"
+      }
+    },
+    {
+      "state": "test"
+    }
+  ]
+}

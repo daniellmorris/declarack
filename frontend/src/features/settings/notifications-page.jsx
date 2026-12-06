@@ -12,6 +12,7 @@ import {
   TableHeader,
   TableRow,
 } from "../../components/ui/primitives";
+import NotificationTemplateEditor from "./notification-template-editor";
 import ConfigurationReview from "./configuration-review";
 import ConfirmationDialog from "../../components/ui/confirmation-dialog";
 
@@ -34,6 +35,8 @@ export default function NotificationsPage({ api, saved, revision }) {
     [error, setError] = useState(""),
     [status, setStatus] = useState(""),
     [confirm, setConfirm] = useState(false);
+  const [templateDirty, setTemplateDirty] = useState(false);
+  const locked = busy || templateDirty;
   const [check, setCheck] = useState(""),
     [routes, setRoutes] = useState([]);
   function select(data, identifier) {
@@ -241,7 +244,7 @@ export default function NotificationsPage({ api, saved, revision }) {
               <Select
                 aria-label="Select destination"
                 value={creating ? "~new" : id}
-                disabled={busy || dirty || Boolean(review)}
+                disabled={locked || dirty || Boolean(review)}
                 onChange={(event) => select(catalog, event.target.value)}
               >
                 <option value="~new">Create destination…</option>
@@ -264,7 +267,7 @@ export default function NotificationsPage({ api, saved, revision }) {
                   <Input
                     aria-label="Destination ID"
                     value={id}
-                    disabled={busy || !creating || !catalog.editable}
+                    disabled={locked || !creating || !catalog.editable}
                     onChange={(event) => {
                       setId(event.target.value);
                       setDirty(true);
@@ -277,7 +280,7 @@ export default function NotificationsPage({ api, saved, revision }) {
                   <Input
                     aria-label="Destination name"
                     value={profile.label || ""}
-                    disabled={busy || !catalog.editable}
+                    disabled={locked || !catalog.editable}
                     onChange={(event) =>
                       change({ ...profile, label: event.target.value })
                     }
@@ -289,7 +292,7 @@ export default function NotificationsPage({ api, saved, revision }) {
                     aria-label="Notification document"
                     value={path}
                     disabled={
-                      busy ||
+                      locked ||
                       !catalog.directory ||
                       Boolean(item?.owners.length) ||
                       !catalog.editable
@@ -306,7 +309,7 @@ export default function NotificationsPage({ api, saved, revision }) {
                   <Select
                     aria-label="Apprise URL source"
                     value={"file" in profile.url ? "file" : "value"}
-                    disabled={busy || !catalog.editable}
+                    disabled={locked || !catalog.editable}
                     onChange={(event) =>
                       change({ ...profile, url: { [event.target.value]: "" } })
                     }
@@ -332,7 +335,7 @@ export default function NotificationsPage({ api, saved, revision }) {
                       "file" in profile.url ? "Mounted URL file" : "Apprise URL"
                     }
                     value={profile.url.file ?? profile.url.value}
-                    disabled={busy || !catalog.editable}
+                    disabled={locked || !catalog.editable}
                     onChange={(event) =>
                       change({
                         ...profile,
@@ -367,7 +370,7 @@ export default function NotificationsPage({ api, saved, revision }) {
                   <input
                     type="checkbox"
                     checked={profile.enabled !== false}
-                    disabled={busy || !catalog.editable}
+                    disabled={locked || !catalog.editable}
                     onChange={(event) =>
                       change({ ...profile, enabled: event.target.checked })
                     }
@@ -377,7 +380,7 @@ export default function NotificationsPage({ api, saved, revision }) {
                 <p>Used by: {item?.references.join(", ") || "No checks"}</p>
                 <div className="row-actions">
                   <Button
-                    disabled={busy || !dirty || !id || !catalog.editable}
+                    disabled={locked || !dirty || !id || !catalog.editable}
                     onClick={() => preview()}
                   >
                     Validate & review destination
@@ -386,7 +389,7 @@ export default function NotificationsPage({ api, saved, revision }) {
                     <Button
                       variant="destructive"
                       disabled={
-                        busy ||
+                        locked ||
                         dirty ||
                         !catalog.editable ||
                         Boolean(item?.references.length)
@@ -399,7 +402,7 @@ export default function NotificationsPage({ api, saved, revision }) {
                   <Button
                     variant="outline"
                     disabled={
-                      busy || dirty || Boolean(review) || !active?.enabled
+                      locked || dirty || Boolean(review) || !active?.enabled
                     }
                     onClick={() =>
                       perform(async () => {
@@ -417,10 +420,10 @@ export default function NotificationsPage({ api, saved, revision }) {
                   >
                     Send test to active destination
                   </Button>
-                  {(dirty || review) && (
+                  {(dirty || review) && !templateDirty && (
                     <Button
                       variant="outline"
-                      disabled={busy}
+                      disabled={locked}
                       onClick={() => select(catalog, creating ? "~new" : id)}
                     >
                       Discard draft
@@ -430,6 +433,16 @@ export default function NotificationsPage({ api, saved, revision }) {
               </>
             )}
           </Card>
+          {catalog.template_contract && (
+            <NotificationTemplateEditor
+              catalog={catalog}
+              api={api}
+              blocked={busy || dirty || Boolean(review)}
+              onDirty={setTemplateDirty}
+              onReview={setReview}
+              onDiscard={() => setReview(null)}
+            />
+          )}
           <Card className="my-4 space-y-4 p-4">
             <h2>Check routing</h2>
             <p>
@@ -443,7 +456,7 @@ export default function NotificationsPage({ api, saved, revision }) {
                   <Select
                     aria-label="Notification check"
                     value={check}
-                    disabled={busy || dirty || Boolean(review)}
+                    disabled={locked || dirty || Boolean(review)}
                     onChange={(event) => {
                       setCheck(event.target.value);
                       setRoutes(
@@ -467,7 +480,7 @@ export default function NotificationsPage({ api, saved, revision }) {
                       aria-label={"Notify " + (entry.profile.label || entry.id)}
                       checked={routes.includes(entry.id)}
                       disabled={
-                        busy || dirty || Boolean(review) || !catalog.editable
+                        locked || dirty || Boolean(review) || !catalog.editable
                       }
                       onChange={(event) =>
                         setRoutes(
@@ -482,7 +495,7 @@ export default function NotificationsPage({ api, saved, revision }) {
                 ))}
                 <Button
                   disabled={
-                    busy ||
+                    locked ||
                     dirty ||
                     Boolean(review) ||
                     !catalog.editable ||
@@ -532,7 +545,7 @@ export default function NotificationsPage({ api, saved, revision }) {
           )}
           {catalog.pending_activation && (
             <Button
-              disabled={busy || dirty || Boolean(review)}
+              disabled={locked || dirty || Boolean(review)}
               onClick={() =>
                 perform(async () => {
                   const result = await api("v1/settings/reload", "POST", {
@@ -576,7 +589,16 @@ export default function NotificationsPage({ api, saved, revision }) {
                 <TableCell>
                   {row.status} · {row.attempts} attempts
                 </TableCell>
-                <TableCell>{row.message}</TableCell>
+                <TableCell>
+                  {row.message}
+                  <details className="mt-2">
+                    <summary className="cursor-pointer">Message</summary>
+                    <p className="mt-2 break-all">{row.title}</p>
+                    <pre className="whitespace-pre-wrap break-all text-xs">
+                      {row.body}
+                    </pre>
+                  </details>
+                </TableCell>
               </TableRow>
             ))}
           </TableBody>

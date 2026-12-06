@@ -46,6 +46,7 @@ def definitions(config, dashboard):
             "recovery_threshold",
             "enabled",
             "notify",
+            "notification_template",
         }:
             raise ConfigError(f"{key}: unsupported check setting.")
         target = value.get("target")
@@ -113,8 +114,11 @@ def definitions(config, dashboard):
             or len(set(destinations)) != len(destinations)
         ):
             raise ConfigError(f"{key}: notify must list unique configured notification destinations (at most 32).")
+        from backend.notification_templates import template
+        notification_template = template(value.get("notification_template", {}), key + ".notification_template")
         normalized = {
             "notify": destinations,
+            "notification_template": notification_template,
             "id": key,
             "title": title,
             "target": target,
@@ -128,7 +132,7 @@ def definitions(config, dashboard):
         }
         normalized["revision"] = hashlib.sha256(
             json.dumps(
-                [{k: v for k, v in normalized.items() if k != "notify"},
+                [{k: v for k, v in normalized.items() if k not in ("notify", "notification_template")},
                  dashboard.targets[target][0], binding], sort_keys=True
             ).encode()
         ).hexdigest()
@@ -342,7 +346,8 @@ class CheckEngine:
                     and (state == "failing" or row["state"] == "failing")
                 ):
                     # Commit the alert with the threshold transition, without network I/O.
-                    self.notifications.enqueue_transition(db, current, state, checked)
+                    self.notifications.enqueue_transition(db, current, state, checked,
+                                                          round((checked - started) * 1000), failures, successes)
                 retained = (
                     select(check_history.c.sequence)
                     .where(check_history.c.id == key)
