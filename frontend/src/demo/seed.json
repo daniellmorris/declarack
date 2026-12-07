@@ -45,6 +45,7 @@
         "swarm": false,
         "label": "Standalone Docker",
         "pages": [
+          "compose",
           "containers",
           "networks",
           "volumes",
@@ -2098,6 +2099,38 @@
           "optional": true
         }
       ],
+      "children": {
+        "expand_label": "Show containers",
+        "identity": "name",
+        "title": "Project containers",
+        "operation": "compose.resources",
+        "inputs": {
+          "name": "name"
+        },
+        "rows": "containers",
+        "row_id": "Id",
+        "description": "Containers belonging to this Compose project, including stopped containers. The Service column identifies their Compose service; these are not Swarm services.",
+        "columns": [
+          {
+            "label": "Name",
+            "value": "$join(Names, \", \")",
+            "view": "containers",
+            "row_id": "Id"
+          },
+          {
+            "label": "Service",
+            "value": "Labels.\"com.docker.compose.service\""
+          },
+          {
+            "label": "State",
+            "value": "State"
+          },
+          {
+            "label": "Image",
+            "value": "Image"
+          }
+        ]
+      },
       "details": {
         "title": "name",
         "operation": "compose.inspect",
@@ -3822,6 +3855,84 @@
           "value": "commit"
         }
       ],
+      "children": {
+        "expand_label": "Show services",
+        "identity": "name",
+        "title": "Stack services",
+        "operation": "stacks.resources",
+        "inputs": {
+          "name": "name"
+        },
+        "rows": "services",
+        "row_id": "ID",
+        "columns": [
+          {
+            "label": "Service",
+            "value": "Spec.Name",
+            "view": "services",
+            "row_id": "ID"
+          },
+          {
+            "label": "Running / desired",
+            "value": "$exists(ServiceStatus.RunningTasks) and $exists(ServiceStatus.DesiredTasks) ? $string(ServiceStatus.RunningTasks) & \"/\" & $string(ServiceStatus.DesiredTasks) : \"\u2014\"",
+            "sort_value": "ServiceStatus.RunningTasks",
+            "tone": "ServiceStatus.RunningTasks < ServiceStatus.DesiredTasks ? \"destructive\" : \"active\""
+          },
+          {
+            "label": "Image",
+            "value": "Spec.TaskTemplate.ContainerSpec.Image",
+            "truncate": true
+          }
+        ],
+        "children": {
+          "expand_label": "Show containers",
+          "title": "Containers / tasks",
+          "operation": "swarm.services.containers",
+          "inputs": {
+            "id": "ID"
+          },
+          "row_id": "task_id",
+          "rows": "items",
+          "description": "Container identity and placement come from Swarm tasks. Pending tasks may not have a container yet. Historical tasks are included; worker-container inspection is not proxied through the manager.",
+          "columns": [
+            {
+              "label": "Container",
+              "value": "container_id ? $substring(container_id,0,12) : \"Not created\"",
+              "view": "tasks",
+              "row_id": "task_id"
+            },
+            {
+              "label": "Node",
+              "value": "node"
+            },
+            {
+              "label": "Slot",
+              "value": "slot"
+            },
+            {
+              "label": "State",
+              "value": "state"
+            },
+            {
+              "label": "Desired",
+              "value": "desired"
+            },
+            {
+              "label": "Error",
+              "value": "error",
+              "truncate": true
+            },
+            {
+              "label": "Terminal",
+              "value": "state = \"running\" and $exists(container_id) ? \"Open terminal\" : \"Unavailable\"",
+              "view": "tasks",
+              "row_id": "task_id",
+              "route_prefix": "~terminal:",
+              "link_when": "state = \"running\" and $exists(container_id)"
+            }
+          ]
+        }
+      },
       "details": {
         "title": "name",
         "operation": "stacks.inspect",
@@ -4211,6 +4322,7 @@
               }
             ],
             "children": {
+              "expand_label": "Show containers",
               "title": "Containers / tasks",
               "operation": "swarm.services.containers",
               "inputs": {

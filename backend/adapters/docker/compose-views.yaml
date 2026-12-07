@@ -25,6 +25,28 @@ views:
       value: configFiles
       truncate: true
       optional: true
+    children:
+      expand_label: Show containers
+      identity: name
+      title: Project containers
+      operation: compose.resources
+      inputs:
+        name: name
+      rows: containers
+      row_id: Id
+      description: Containers belonging to this Compose project, including stopped containers. The Service column identifies
+        their Compose service; these are not Swarm services.
+      columns: &compose_container_columns
+      - label: Name
+        value: $join(Names, ", ")
+        view: containers
+        row_id: Id
+      - label: Service
+        value: Labels."com.docker.compose.service"
+      - label: State
+        value: State
+      - label: Image
+        value: Image
     details:
       title: name
       operation: compose.inspect
@@ -266,17 +288,7 @@ views:
       - title: Containers
         rows: containers
         row_id: Id
-        columns:
-        - label: Name
-          value: $join(Names, ", ")
-          view: containers
-          row_id: Id
-        - label: Service
-          value: Labels."com.docker.compose.service"
-        - label: State
-          value: State
-        - label: Image
-          value: Image
+        columns: *compose_container_columns
         open: true
       - title: Networks
         rows: networks

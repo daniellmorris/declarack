@@ -26,10 +26,17 @@ only; entered values are browser-local data, not a secure credential vault.
 
 ## Try the workflows
 
-1. Open Production → Swarm A → Services. Scale a service, then reload its overview.
-   Swarm B has an independent inventory.
+1. Open Production → Swarm A → Stacks. Expand a stack into services, then expand
+   a service into its task/container rows. Pending tasks show **Not created** until
+   they have a container. Services also expand directly from the Services page.
+   Scale a service, then reload its overview. Swarm B has an independent inventory.
 2. Open standalone Docker to start/stop/pause containers, inspect health-check JSON,
    remove resources, pull a simulated image, or collect volume sizes.
+   **Compose projects** discovers sample projects from simulated resource labels.
+   Expand `inventory` to see its containers and their Compose service names,
+   including a stopped container. The `backups` project illustrates retained
+   storage without containers. Project details also show related volumes.
+   Compose source editing and lifecycle actions require the real backend.
 3. Open **Fleet dashboard** to query both Swarms and standalone Docker together.
    Its nested **Fleet summary** stacks formatted, colored metric cards beside a
    grouped replica chart. Services below their desired replicas are highlighted.
@@ -47,6 +54,12 @@ only; entered values are browser-local data, not a secure credential vault.
    Saving and activation remain separate, just as in the real application.
 6. Try the Credentials editor using synthetic values, or copy example snippets.
 7. Reset the playground when finished.
+
+Returning visitors retain their saved page configuration and resource samples.
+Use **Reset demo** to load newly added sample pages such as Compose projects;
+this removes that browser's saved demo edits. Real standalone Docker installs
+already enable Compose projects by default. For explicit target configuration,
+include `compose` in the target's `pages` list.
 
 This is a curated simulation, not a Docker emulator. Unsupported actions return
 an explicit demo error. Terminals, real connection tests, stack deployments,

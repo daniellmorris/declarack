@@ -520,6 +520,18 @@ export function resourceSeed(id) {
     n.Description.Engine = { EngineVersion: "27.5.1" };
     n.Description.Resources = { NanoCPUs: 4000000000, MemoryBytes: 8589934592 };
   });
+  if (id === "docker") {
+    for (const [container, project, service] of [
+      [resources.containers[1], "inventory", "api"],
+      [resources.containers[2], "inventory", "backup"],
+    ])
+      container.Labels = {
+        "com.docker.compose.project": project,
+        "com.docker.compose.service": service,
+      };
+    resources.volumes[0].Labels = { "com.docker.compose.project": "inventory" };
+    resources.volumes[1].Labels = { "com.docker.compose.project": "backups" };
+  }
   return resources;
 }
 export const definitions = seed;

@@ -125,6 +125,7 @@ export function RelatedTable({
                       <TableCell>
                         <Button
                           variant="ghost"
+                          className="size-9 p-0 [&_svg]:shrink-0"
                           aria-label={
                             (definition.children.expand_label ||
                               "Show related resources") +
@@ -362,6 +363,7 @@ export function ExpandableResourceRow({
           <TableCell>
             <Button
               variant="ghost"
+              className="size-9 p-0 [&_svg]:shrink-0"
               aria-label={
                 (definition.expand_label || "Show related resources") +
                 " for " +

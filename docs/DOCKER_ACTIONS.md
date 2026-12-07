@@ -19,6 +19,25 @@ The table distinguishes implemented actions from candidates for broader Docker C
 
 ## Configured actions
 
+### Expand resources from inventory
+
+The **Stacks** inventory expands on demand into its services. Each service can
+expand again into task/container rows with node, slot, current/desired state and
+available task/terminal links. This is **stack → services → tasks/containers**;
+pending tasks need not have a container, and historical tasks may remain visible.
+Stack detail pages retain their separate related-resource sections.
+
+On standalone Docker, **Compose projects** expands into the project's containers,
+including stopped ones. The Service column shows each container's Compose service
+label; standalone Compose services are not Docker Swarm service objects. Project
+details retain container, network and volume sections. Explicit target configs
+must include `compose` in `pages`; the default standalone setup already does.
+
+Both hierarchies use adapter YAML `children` definitions and the generic related
+table renderer. Child data is requested only when expanded, and the existing
+operation permissions and target scope still apply. The resource/detail pages
+remain directly navigable.
+
 An operation defines execution and validated inputs in `backend/adapters/docker/operations.yaml`.
 A view defines its UI in `views.yaml`. For example:
 

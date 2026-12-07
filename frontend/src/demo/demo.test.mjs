@@ -387,3 +387,91 @@ test("notification templates preview defaults and overrides without delivery", a
     /disabled/,
   );
 });
+
+test("stack inventory expands into services and scoped task/container rows", async () => {
+  const state = initialState();
+  const target = publicConfig(state.active).targets.find(
+    (t) => t.id === "swarm_a",
+  );
+  const children = target.views.find((view) => view.id === "stacks").children;
+  const { evaluate } = await import("../lib/view-values.mjs");
+  const stacks = await run(state, target.id, "stacks.list");
+  const stack = stacks.items.find((item) => item.name === "backend");
+  const result = await run(state, target.id, children.operation, {
+    name: await evaluate(children.inputs.name, stack),
+  });
+  const services = await evaluate(children.rows, result);
+  assert.equal(services.length, 2);
+  assert.ok(
+    services.every(
+      (service) =>
+        service.Spec.Labels["com.docker.stack.namespace"] === stack.name,
+    ),
+  );
+  const nested = children.children;
+  const service = services[0];
+  const tasks = await run(state, target.id, nested.operation, {
+    id: await evaluate(nested.inputs.id, service),
+  });
+  assert.equal(tasks.items.length, service.ServiceStatus.DesiredTasks);
+  assert.ok(tasks.items.every((task) => task.task_id && task.node));
+  const taskIds = new Set(
+    state.resources[target.id].tasks
+      .filter((task) => task.ServiceID === service.ID)
+      .map((task) => task.ID),
+  );
+  assert.ok(tasks.items.every((task) => taskIds.has(task.task_id)));
+});
+
+test("standalone Compose discovery expands exact project members and follows container state", async () => {
+  const state = initialState();
+  const target = publicConfig(state.active).targets.find(
+    (t) => t.id === "docker",
+  );
+  assert.ok(target.pages.some((page) => page.id === "compose"));
+  const children = target.views.find((view) => view.id === "compose").children;
+  const projects = await run(state, target.id, "compose.list");
+  assert.deepEqual(
+    projects.items.map((project) => project.name),
+    ["backups", "inventory"],
+  );
+  assert.ok(projects.items.every((project) => !project.saved));
+  const result = await run(state, target.id, children.operation, {
+    name: "inventory",
+  });
+  assert.equal(result.containers.length, 2);
+  assert.ok(
+    result.containers.some((container) => container.State === "exited"),
+  );
+  assert.ok(
+    [...result.containers, ...result.volumes].every(
+      (row) => row.Labels["com.docker.compose.project"] === "inventory",
+    ),
+  );
+  const retained = await run(state, target.id, children.operation, {
+    name: "backups",
+  });
+  assert.equal(retained.containers.length, 0);
+  assert.equal(retained.volumes.length, 1);
+  await run(state, target.id, "containers.stop", {
+    id: result.containers.find((row) => row.State === "running").Id,
+    timeout: 10,
+  });
+  assert.equal(
+    (await run(state, target.id, "compose.list")).items.find(
+      (project) => project.name === "inventory",
+    ).status,
+    "exited(2)",
+  );
+  await assert.rejects(
+    run(state, target.id, "compose.resources", { name: "invent" }),
+    /Unknown simulated/,
+  );
+  await assert.rejects(
+    run(state, target.id, "compose.stop", {
+      name: "inventory",
+      digest: "simulated-review",
+    }),
+    /require a real backend/,
+  );
+});

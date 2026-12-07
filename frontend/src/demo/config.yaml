@@ -39,6 +39,7 @@ targets:
     swarm: false
     label: Standalone Docker
     pages:
+      - compose
       - containers
       - networks
       - volumes

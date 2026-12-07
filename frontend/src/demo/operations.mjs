@@ -40,6 +40,58 @@ export function operation(state, targetId, name, input) {
       fail(`Invalid choice: ${key}`);
   }
   const r = (state.resources[targetId] ||= resourceSeed(targetId));
+  if (name.startsWith("compose.")) {
+    const label = "com.docker.compose.project";
+    const members = (items, project) =>
+      items.filter((item) => item.Labels?.[label] === project);
+    const names = [
+      ...new Set(
+        [...r.containers, ...r.networks, ...r.volumes]
+          .map((item) => item.Labels?.[label])
+          .filter(Boolean),
+      ),
+    ].sort();
+    const project = (projectName) => {
+      const containers = members(r.containers, projectName);
+      const counts = new Map();
+      for (const container of containers)
+        counts.set(container.State, (counts.get(container.State) || 0) + 1);
+      return {
+        name: projectName,
+        status:
+          [...counts]
+            .map(([state, count]) => `${state}(${count})`)
+            .join(", ") || "label-discovered",
+        discovered: true,
+        saved: false,
+        type: "unavailable",
+        configFiles: "",
+        managementStatus: "Discovered only",
+        sourceAvailability: "Not registered: simulated project inventory only",
+      };
+    };
+    if (name === "compose.list") return { items: names.map(project) };
+    if (["compose.resources", "compose.inspect"].includes(name)) {
+      if (!names.includes(input.name))
+        fail("Unknown simulated Compose project.", 404);
+      if (name === "compose.inspect")
+        return {
+          ...project(input.name),
+          yaml: "",
+          sourceDependency:
+            "No deployment source is registered in this simulated project.",
+        };
+      return clone({
+        containers: members(r.containers, input.name),
+        networks: members(r.networks, input.name),
+        volumes: members(r.volumes, input.name),
+      });
+    }
+    fail(
+      "Compose source and lifecycle operations require a real backend. No infrastructure was contacted.",
+      501,
+    );
+  }
   if (["swarm.tasks.list", "swarm.tasks.inspect"].includes(name)) {
     const rows = (
       name.endsWith("inspect")
