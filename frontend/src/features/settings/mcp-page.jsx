@@ -255,45 +255,33 @@ export default function MCPPage({ api }) {
               on your computer.
             </p>
             <label className="grid gap-1">
-              Get the plugin source
+              Install in {client === "codex" ? "Codex" : "Claude Code"}
               <Textarea
                 readOnly
                 rows={3}
                 value={
-                  "git clone https://github.com/daniellmorris/declarack.git\ncd declarack"
-                }
-              />
-            </label>
-            <p className="text-sm text-muted-foreground">
-              If you already have a checkout, open its folder instead. These
-              commands use your own terminal, not the Declarack server.
-            </p>
-            <label className="grid gap-1">
-              Connect and install in{" "}
-              {client === "codex" ? "Codex" : "Claude Code"}
-              <Textarea
-                readOnly
-                rows={4}
-                value={
-                  "python3 plugins/declarack/scripts/mcp.py configure\n" +
-                  (client === "codex"
-                    ? "codex plugin marketplace add ./\ncodex plugin add declarack@declarack-plugins"
-                    : "claude plugin marketplace add ./\nclaude plugin install declarack@declarack-plugins")
+                  client === "codex"
+                    ? "codex plugin marketplace add daniellmorris/declarack\ncodex plugin add declarack@declarack-plugins"
+                    : "claude plugin marketplace add daniellmorris/declarack\nclaude plugin install declarack@declarack-plugins"
                 }
               />
             </label>
             <p>
-              When prompted, enter the MCP server URL above and your token from
-              step 1. Token entry is hidden. The helper saves it privately
-              outside the plugin and repository. Never paste the token into
-              chat.
+              The client downloads and manages the plugin. You do not need to
+              clone the repository or find its source folder.
+            </p>
+            <p>
+              Restart the client and ask: “Use the Declarack connection skill to
+              help me connect.” It will give you the setup command for its
+              installed copy. Enter the MCP server URL above and your token in
+              your own terminal; token entry is hidden. Never paste the token
+              into chat.
             </p>
             <p className="text-sm text-muted-foreground">
-              Restart the client after installation. For Codex desktop, you can
-              also install Declarack from the added Declarack marketplace in
-              Plugins. Both clients use the same saved connection. The connector
-              starts automatically with the plugin; no extra hosted server is
-              needed.
+              For Codex desktop, you can also install Declarack from the added
+              Declarack marketplace in Plugins. Both clients use the same
+              private connection file outside the plugin. The connector starts
+              automatically; no extra hosted server is needed.
             </p>
           </>
         )}

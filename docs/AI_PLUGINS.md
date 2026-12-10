@@ -16,75 +16,74 @@ it does not install Declarack or add another hosted server.
 - Network access from the client to your server, using a trusted HTTPS
   certificate. Plain HTTP is accepted only on loopback for local testing.
 
-## Get the shared package and connect
+## Install directly in Codex
+
+Run these commands in your own terminal, from any folder:
+
+```sh
+codex plugin marketplace add daniellmorris/declarack
+codex plugin add declarack@declarack-plugins
+```
+
+Codex downloads the marketplace and installs the plugin into its managed cache.
+You do not need to clone the repository or locate its source directory. Restart
+Codex/start a new session. In Codex desktop you can also install Declarack from the
+added **Declarack** marketplace in Plugins. Use a current client with plugin
+support; if `codex plugin add` is unavailable, use its plugin browser after adding
+the marketplace.
+
+## Install directly in Claude Code
+
+From any folder:
+
+```sh
+claude plugin marketplace add daniellmorris/declarack
+claude plugin install declarack@declarack-plugins
+```
+
+Claude Code downloads and manages the package. Restart the client after installation.
+There is no manual repository clone or source-folder setup step.
+
+## Connect the installed plugin
 
 Sign in to Declarack, open **Settings → MCP**, create a named token, and copy its
 server URL and token. Read/configure access is sufficient for drafting and saving;
 activation is a separate permission.
 
-In your own terminal:
+Ask the client:
+
+> Use the Declarack connection skill to help me connect to my installation.
+
+The connection skill resolves the helper bundled with its installed copy and gives
+you the exact command to run in your own terminal. You do not need to find a cache
+folder yourself. The command has this shape (the skill supplies the actual path):
 
 ```sh
-git clone https://github.com/daniellmorris/declarack.git
-cd declarack
-python3 plugins/declarack/scripts/mcp.py configure
+python3 "/absolute/path/to/installed/plugin/scripts/mcp.py" configure
 ```
 
-If you already have a checkout containing the plugin, open it instead of cloning
-again. Enter the MCP URL and token when prompted. Token entry is hidden. Do not
+Enter the MCP URL and token at the terminal prompts. Token entry is hidden. Do not
 paste the token into chat, a command argument, a plugin manifest or a repository.
 The helper requires an interactive terminal so credentials cannot fall back to
-visible stdin entry.
+visible stdin entry. Until connected, the client's MCP status may show a setup
+error; the bundled connection skill is still available.
 
-The connection is saved outside the checkout/plugin at
+The connection is saved outside the managed plugin at
 `~/.config/declarack/mcp.json` (or `$XDG_CONFIG_HOME/declarack/mcp.json`). The helper
 creates an owner-only file and replaces it atomically; POSIX permissions are
 `0600`. Both clients share this connection. Windows uses the current user's
 profile; restrict access to that account using Windows file permissions.
 
-For a private CA or a trusted Declarack self-signed certificate:
-
-```sh
-python3 plugins/declarack/scripts/mcp.py configure --ca-file /path/to/trusted-ca.pem
-```
-
-This adds certificate trust; it never disables verification. Cloudflare Access or
-another authentication proxy remains a separate requirement. The connector rejects
+For a private CA or a trusted Declarack self-signed certificate, ask the skill to
+include `--ca-file /path/to/trusted-ca.pem` in the setup command. This adds
+certificate trust; it never disables verification. Cloudflare Access or another
+authentication proxy remains a separate requirement. The connector rejects
 redirects rather than forwarding your credential to a different destination.
 
-## Install in Codex
-
-From the checkout root:
-
-```sh
-codex plugin marketplace add ./
-codex plugin add declarack@declarack-plugins
-```
-
-Restart Codex/start a new session. In Codex desktop you can also install Declarack
-from the added **Declarack** marketplace in Plugins. Use a current client with
-plugin support; if `codex plugin add` is unavailable, use its plugin browser after
-adding the marketplace.
-
-The package supplies portable Agent Plugins `plugin.json` and `mcp.json`, plus a
-Codex compatibility manifest. It includes an onboarding skill for connecting to
-your installation. Public remote-plugin submission and per-customer hosted URL
-templates are separate distribution features; installing this local stdio package
-does not require either.
-
-## Install in Claude Code
-
-From the same checkout root:
-
-```sh
-claude plugin marketplace add ./
-claude plugin install declarack@declarack-plugins
-```
-
-Use `./`, not a bare `.`, for the local marketplace source. Restart Claude Code.
-The package supplies Claude's native `.claude-plugin/plugin.json` and `.mcp.json`.
-It loads the same `skills/` directory and Python connector as Codex; no symlinks or
-separate generated copies of the skills are needed.
+The package uses portable Agent Plugins files plus native Codex and Claude
+compatibility manifests. Both load the same `skills/` directory and Python
+connector. Public plugin-directory submission and hosted URL templates are
+separate distribution features; this repository marketplace does not require them.
 
 ## Try it
 
@@ -114,7 +113,7 @@ that the server/token does not expose. See [MCP permissions and limitations](MCP
 Check the connection without changing server configuration:
 
 ```sh
-python3 plugins/declarack/scripts/mcp.py check
+python3 "/absolute/path/to/installed/plugin/scripts/mcp.py" check
 ```
 
 A successful check validates an authenticated MCP handshake, not every target's
@@ -128,26 +127,25 @@ environment using your client's MCP environment configuration. The package never
 embeds an installation address or token. The shared default file is intended for
 one selected installation per local account.
 
-To update the plugin, update the checkout and refresh the native marketplace:
+To update, refresh the marketplace through your client:
 
 ```sh
-git pull
 codex plugin marketplace upgrade declarack-plugins
 claude plugin marketplace update declarack-plugins
 claude plugin update declarack@declarack-plugins
 ```
 
 Run only the commands for the clients you use. Then reinstall/refresh the plugin
-through that client's plugin browser if necessary and restart the client. Keep the
-checkout while it is registered as a local marketplace. Credential rotation does
-not require updating the plugin.
+through that client's plugin browser if necessary and restart the client. Clients
+manage source downloads and updates; no `git pull` is needed. Credential rotation
+does not require updating the plugin.
 
 Uninstall through the client's native plugin interface. This does not delete the
 shared private connection file or revoke its server token, since another client
 may still use it. Revoke the token in Declarack and remove the private file when
 neither client needs it.
 
-## Package ownership and validation
+## Developer checkout and validation
 
 `plugins/declarack/skills/` and `plugins/declarack/scripts/mcp.py` are shared source.
 Only manifests and marketplace metadata differ between clients. Codex resolves a
@@ -155,6 +153,11 @@ plugin-relative working directory; Claude resolves its native plugin-root
 placeholder. Both launch the same `scripts/mcp.py` file. License and
 release version metadata travel with the package. Bump all three plugin manifests
 and the Claude marketplace version together for a plugin release.
+
+A manual checkout is only needed for contributing or testing unpublished changes.
+Developers can register a checkout as a local marketplace with
+`codex plugin marketplace add ./` or `claude plugin marketplace add ./`.
+Normal users should use the direct repository installation above.
 
 From a development checkout, validate the native Claude files and both skills:
 

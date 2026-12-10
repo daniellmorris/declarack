@@ -22,7 +22,9 @@ Otherwise:
    not grant MCP access.
 2. Resolve the bundled [connection helper](../../scripts/mcp.py) relative to this
    installed skill. Give the user its actual command:
-   `python3 /absolute/path/to/scripts/mcp.py configure`.
+   `python3 "/absolute/path/to/scripts/mcp.py" configure`.
+   Use the installed copy, including when the client downloaded it from a GitHub
+   marketplace. Do not ask the user to clone the repository or locate cache folders.
    They enter the URL and token in their own terminal; token entry is hidden.
    Do not ask them to paste a token/password into chat or put it in a command,
    plugin manifest, repository or Declarack YAML.

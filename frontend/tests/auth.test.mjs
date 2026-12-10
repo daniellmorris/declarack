@@ -106,7 +106,8 @@ test('empty administrator installation offers AI setup and MCP stays permission 
   assert.match(settings, /MCP · Set up with AI/);
   assert.match(settings, /AI client/);
   assert.match(settings, /codex plugin add declarack@declarack-plugins/);
-  assert.match(settings, /mcp.py configure/);
+  assert.match(settings, /codex plugin marketplace add daniellmorris\/declarack/);
+  assert.doesNotMatch(settings, /git clone|cd declarack|python3 plugins\/declarack/);
   assert.match(settings, /Claude Code/);
   assert.match(render({ settingsPage: true, featureId: '~mcp', settingsSections: ['users'] }), /Permission denied/);
 });

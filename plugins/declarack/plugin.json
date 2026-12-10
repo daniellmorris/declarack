@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "declarack",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Connect to your Declarack installation and review server configuration changes with AI.",
   "author": {
     "name": "Daniel Morris",
