@@ -150,6 +150,13 @@ export async function handle(state, path, method = "GET", body = {}) {
   }
   if (path === "v1/targets" && method === "GET")
     return publicConfig(state.active);
+  if (path === "v1/settings/mcp" && method === "GET")
+    return {
+      available: false,
+      tokens: [],
+      message:
+        "The browser demo cannot accept external MCP connections. Install Declarack to connect your assistant.",
+    };
   if (path === "v1/settings" && method === "GET") return settings(state);
   if (path === "v1/settings/review" && method === "POST")
     return review(state, body);

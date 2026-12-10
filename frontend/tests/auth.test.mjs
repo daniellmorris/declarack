@@ -94,3 +94,19 @@ test('public check routes show status without administrator controls or settings
   }));
   assert.match(denied, /Administrator access is required/);
 });
+
+
+test('empty administrator installation offers AI setup and MCP stays permission gated', () => {
+  const render = view => renderToString(React.createElement(WorkspaceContent, { view, api: async () => ({}) }));
+  const empty = render({ targetsPage: true, targets: [], settings: true, capabilities: { administrator: true } });
+  assert.match(empty, /Set up with AI/);
+  assert.match(empty, /href="#\/settings\/~mcp"/);
+  assert.match(empty, /Set up manually/);
+  const settings = render({ settingsPage: true, featureId: '~mcp', settingsSections: ['configuration', 'mcp'] });
+  assert.match(settings, /MCP · Set up with AI/);
+  assert.match(settings, /AI client/);
+  assert.match(settings, /codex plugin add declarack@declarack-plugins/);
+  assert.match(settings, /mcp.py configure/);
+  assert.match(settings, /Claude Code/);
+  assert.match(render({ settingsPage: true, featureId: '~mcp', settingsSections: ['users'] }), /Permission denied/);
+});

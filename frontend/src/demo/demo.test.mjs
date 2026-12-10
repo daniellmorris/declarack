@@ -475,3 +475,14 @@ test("standalone Compose discovery expands exact project members and follows con
     /require a real backend/,
   );
 });
+
+test("browser demo explains MCP without issuing usable tokens", async () => {
+  const state = initialState();
+  const info = await handle(state, "v1/settings/mcp", "GET");
+  assert.equal(info.available, false);
+  assert.deepEqual(info.tokens, []);
+  assert.match(info.message, /cannot accept external MCP/);
+  await assert.rejects(() =>
+    handle(state, "v1/settings/mcp/tokens", "POST", { name: "Not real" }),
+  );
+});

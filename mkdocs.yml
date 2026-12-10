@@ -63,6 +63,8 @@ nav:
       - Configuration workflow: guides/configuration-workflow.md
       - Configuration snippets: guides/snippets.md
       - AI configuration skill: CONFIG_SKILL.md
+      - Set up with AI (MCP): docs/MCP.md
+      - Codex and Claude plugins: docs/AI_PLUGINS.md
       - Docker and Swarm: guides/docker-swarm.md
       - Deployment and persistence: guides/deployment.md
       - Users, sessions and TLS: docs/USERS_AND_TLS.md

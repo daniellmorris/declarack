@@ -1,4 +1,5 @@
 import React from "react";
+import MCPPage, { AISetupGuide } from "../features/settings/mcp-page";
 import RolesPage from "../features/settings/roles-page";
 import UsersPage from "../features/auth/users-page";
 import IntegrationSetup from "../features/settings/integration-setup";
@@ -102,6 +103,13 @@ export default function WorkspaceContent({ view, api, revision, reload }) {
         readOnly={Boolean(capabilities && !capabilities.administrator)}
       />
     );
+  if (
+    (targetsPage || environmentsPage) &&
+    targets.length === 0 &&
+    settings &&
+    (!capabilities || capabilities.administrator)
+  )
+    return <AISetupGuide />;
   if (targetsPage)
     return (
       <>
@@ -149,7 +157,9 @@ export default function WorkspaceContent({ view, api, revision, reload }) {
     return (
       <>
         <SettingsNavigation active={section} sections={settingsSections} />
-        {section === "users" ? (
+        {section === "mcp" ? (
+          <MCPPage api={api} />
+        ) : section === "users" ? (
           <UsersPage
             key={item || "list"}
             {...{ api, item, revision }}

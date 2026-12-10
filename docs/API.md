@@ -191,3 +191,13 @@ simulates a subset and cannot validate real authentication or upstream execution
 The spec is published with the docs, not served by a new runtime `/openapi.json`
 endpoint. No runtime dependency or image-size overhead is added. See
 [maintaining the API reference](site/project/documentation.md#api-reference).
+
+## MCP configuration server
+
+`/mcp` is a separate, bearer-authenticated Streamable HTTP JSON-RPC endpoint for
+configuration guidance/read/review/save/activation. Browser sessions and anonymous
+grants cannot authenticate it; its tokens do not authenticate ordinary API routes.
+Administrator browser sessions manage tokens with GET `/api/v1/settings/mcp`,
+POST `/api/v1/settings/mcp/tokens` (`name`, `days`, `scopes`) and DELETE
+`/api/v1/settings/mcp/tokens/{id}`, using normal action/CSRF headers for writes.
+See [MCP setup](MCP.md) for client instructions, scopes and protocol limitations.

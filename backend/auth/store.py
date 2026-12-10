@@ -175,6 +175,9 @@ class Accounts:
         )
 
     def actor(self, db, principal):
+        if isinstance(principal, dict) and set(principal) == {"id", "mcp_hash"}:
+            from backend.auth.mcp_tokens import actor
+            return actor(self, db, principal)
         if not isinstance(principal, dict) or set(principal) != {"id", "session_hash"}:
             raise OperationError("Your session is no longer valid.", 401)
         row = (
@@ -335,6 +338,8 @@ class Accounts:
                 or "roles" in changes
             ):
                 db.execute(delete(sessions).where(sessions.c.user_id == identifier))
+                from backend.auth.mcp_tokens import clear
+                clear(db, identifier)
             for key in changes:
                 action = (
                     "user.password_reset"
@@ -368,6 +373,8 @@ class Accounts:
             elif not policy and not administrator(principal):
                 raise OperationError("Administrator access required.", 403)
             db.execute(delete(sessions).where(sessions.c.user_id == identifier))
+            from backend.auth.mcp_tokens import clear
+            clear(db, identifier)
             self.audit(db, self.identity(principal), "sessions.revoked", identifier)
 
     def login(self, name, secret, address):
@@ -501,4 +508,6 @@ class Accounts:
             )
             self.set_roles(db, row.id, [ADMIN])
             db.execute(delete(sessions).where(sessions.c.user_id == row.id))
+            from backend.auth.mcp_tokens import clear
+            clear(db, row.id)
             self.audit(db, {"type": "host-operator"}, "user.recovered", row.id)

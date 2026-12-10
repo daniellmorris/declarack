@@ -388,3 +388,13 @@ a database URL or mounted URL secret. Existing installations need an explicit
 
 Declarack is licensed under the [MIT License](LICENSE). Third-party dependencies
 retain their respective licenses.
+
+### Set up with an AI assistant
+
+Start with `targets: {}` or, without an explicit configuration, start without a
+reachable Docker socket. Declarack shows **Set up with AI**. Open **Settings →
+MCP** to create an expiring access token and connect a compatible AI assistant.
+It can draft, validate and save server configuration files; activation requires
+a separate token permission. MCP is authenticated even with public dashboards.
+Install the [shared Codex/Claude Code plugin](docs/AI_PLUGINS.md), or use the
+[direct MCP client instructions](docs/MCP.md).

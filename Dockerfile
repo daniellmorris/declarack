@@ -20,6 +20,8 @@ COPY --from=docker-cli /usr/local/libexec/docker/cli-plugins/docker-compose /usr
 COPY --from=frontend /build/frontend/dist ./frontend/dist
 COPY backend ./backend
 COPY configurations ./configurations
+COPY CONFIG_SKILL.md ./CONFIG_SKILL.md
+COPY docs/*.md ./docs/
 ENV HOST=0.0.0.0 PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 EXPOSE 8080 8443
 CMD ["python", "-m", "backend.server"]

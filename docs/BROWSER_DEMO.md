@@ -180,3 +180,10 @@ inside the browser, does not contact providers and does not alter configuration
 or delivery history. Notification saves, tests and scheduled delivery remain
 disabled; the UI labels these boundaries. The source configuration and preview
 contract are exported by `python -m tools.demo_seed` and verified in CI.
+
+### MCP instructions
+
+Settings → MCP shows Codex/Claude plugin installation choices, direct MCP setup
+and the starter prompt. This browser-only
+demo cannot accept external MCP connections or issue access tokens; install Declarack
+to use [authenticated MCP setup](MCP.md).

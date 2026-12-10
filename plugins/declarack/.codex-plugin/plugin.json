@@ -1,0 +1,15 @@
+{
+  "name": "declarack",
+  "version": "0.1.0",
+  "description": "Connect to your Declarack installation and review server configuration changes with AI.",
+  "author": {
+    "name": "Daniel Morris",
+    "url": "https://github.com/daniellmorris"
+  },
+  "homepage": "https://github.com/daniellmorris/declarack",
+  "repository": "https://github.com/daniellmorris/declarack",
+  "license": "MIT",
+  "skills": "./skills/",
+  "mcpServers": "./mcp.json",
+  "onboardingSkill": "./skills/declarack-connect/SKILL.md"
+}

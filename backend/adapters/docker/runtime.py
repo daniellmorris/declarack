@@ -29,7 +29,7 @@ def default_configuration():
             client.request("/info").get("Swarm", {}).get("ControlAvailable")
         )
     except ApiError:
-        swarm = True
+        return {"targets": {}}
     views = (
         [
             "overview",

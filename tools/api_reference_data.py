@@ -6,6 +6,9 @@ Operation-specific contracts remain supplied by the running installation.
 
 # endpoint: (summary, request fields, response description)
 ENDPOINTS = {
+    'mcp.settings': ('Read MCP connection instructions and own token metadata', '', 'available, endpoint, transport, authentication and own tokens (hash IDs, names, scopes, created/expires; no raw credentials). Demo reports unavailable.'),
+    'mcp.create_token': ('Create an expiring scoped MCP access token', 'name:string!, days:integer, scopes:array', 'Token metadata plus raw token shown once; HTTP 201. Browser-session administrator only. Scopes: read (required), configure, activate; lifetime 1–30 days; max 20 per user.'),
+    'mcp.revoke_token': ('Revoke an MCP access token owned by this administrator', '', 'ok: true. Subsequent MCP calls using that token fail authentication.'),
     'authentication.session_info': ('Discover the current session', '', 'authenticated, demo; authenticated sessions also include user, csrf_token, capabilities and authorization_revision.'),
     'authentication.login': ('Sign in and set the session cookie', 'username:string!, password:string!', 'Authenticated session snapshot plus a Set-Cookie header. No API key or Basic Auth flow.'),
     'authentication.logout': ('Revoke this session', '', 'ok: true; clears the session cookie.'),

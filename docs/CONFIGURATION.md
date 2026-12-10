@@ -1315,3 +1315,12 @@ activation; account assignment edits apply immediately and revoke sessions.
 The protected `administrator` role cannot be redefined. See the
 [authorization guide](AUTHORIZATION.md) for the schema, UI derivation, installation
 permissions, defaults and deferred capabilities.
+
+## Empty installations and AI setup
+
+`targets: {}` is valid for initial setup. Definitions that reference targets must
+still refer to existing IDs. Without an explicit configuration, a fresh installation
+without a reachable Docker socket starts empty rather than adding an unreachable
+Swarm target. Its home screen offers manual integration setup and authenticated
+[MCP setup](MCP.md). Files drafted by an assistant use the normal reviewed save
+and separate activation workflow.

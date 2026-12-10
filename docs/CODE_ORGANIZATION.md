@@ -11,6 +11,7 @@ service locator.
 | --- | --- |
 | `server.py`, `api_support.py` | Application composition, endpoints, startup and response/request handling |
 | `auth/store.py`, `auth/http.py`, `auth/__main__.py` | Database accounts and assignments, password hashes, bootstrap, sessions/throttling, cookie/CSRF HTTP boundary and host password recovery |
+| `mcp/`, `auth/mcp_tokens.py` | Authenticated configuration-focused MCP transport, shared guidance resources and revocable scoped credentials |
 | `identity.py` | Request actor context for recorded operation-plan metadata |
 | `serving.py` | Single-listener Cheroot host, native TLS identity and explicit one-hop proxy trust |
 | `adapter_registry.py` | Package discovery, dependencies and connection/executor registration |
@@ -207,3 +208,13 @@ configuration; rendered text is frozen in the existing outbox transaction.
 `notification-template-editor.jsx` owns the message editor and no-send preview.
 The offline demo imports an exported contract from its seed and checks matching
 Python/JavaScript examples from the shared template fixture.
+
+## AI client packages
+
+`plugins/declarack/` contains the shared connection/configuration skills, Python
+stdlib stdio connector, portable manifest, and native Codex/Claude compatibility
+files. Root `.agents/plugins/marketplace.json` and `.claude-plugin/marketplace.json`
+make the same package installable by each client. See [plugin setup](AI_PLUGINS.md).
+Run `.venv/bin/ruff check plugins/declarack/scripts` and
+`.venv/bin/python -m unittest backend.tests.test_ai_plugin` when changing the
+connector. Client secrets live outside the package.

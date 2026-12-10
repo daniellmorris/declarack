@@ -326,3 +326,12 @@ records commit with health transitions. The existing backup/transfer contract
 includes this table. No URLs or secret contents are copied into delivery records;
 inline URLs remain part of configuration. See [notifications](NOTIFICATIONS.md) for
 retention, retries and at-least-once delivery guarantees.
+
+## MCP access tokens
+
+Named MCP credentials use shared versioned documents under `framework.auth.mcp`,
+scoped by administrator ID. Only hashes and metadata are stored; configuration
+exports do not include them. Account password/role changes, disable, session
+revocation and host recovery delete that account's MCP token records. Database
+backups/transfers retain valid tokens, so protect restored copies as credentials.
+See [MCP setup](MCP.md).

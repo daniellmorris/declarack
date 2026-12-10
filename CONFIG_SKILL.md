@@ -402,3 +402,26 @@ Operation `read_only: true` enables a view-independent page read; optional JSONa
 `map` normalizes raw results before presentation. Do not put writes in read sources.
 See [the complete page/view guide](https://github.com/daniellmorris/declarack/blob/main/docs/PAGES_AND_VIEWS.md)
 for route, authorization, migration and data ownership rules.
+
+## Authenticated MCP setup
+
+An empty installation supports `targets: {}`. Settings → MCP provides expiring,
+revocable administrator tokens and connection instructions for Streamable HTTP
+clients with bearer-header support. The endpoint is `/mcp`; anonymous dashboard
+grants do not apply. This version has no OAuth sign-in. Read tokens expose saved
+YAML, including any inline secrets; never put the MCP token in configuration.
+
+Use `configuration_guidance` and `configuration_read`, read the relevant guide
+and shared example resources, then draft files. `configuration_review` validates
+the complete merge and supplies source/effective diffs and a digest. Show those
+changes to the user before `configuration_save` with the same draft/revision/digest.
+Save and activation are separate; request approval again before
+`configuration_activate` using the latest saved revision. A token requires
+`configure` for review/save and `activate` for activation. No arbitrary operation
+or workload execution is exposed. Human approval is assistant guidance; scopes
+are server-enforced. See [MCP setup](docs/MCP.md) for limits and revocation.
+
+The [Codex/Claude plugin](docs/AI_PLUGINS.md) packages two shared skills and a
+client-managed stdio connector to this same endpoint. It adds no workload tools or
+permissions. Connection credentials stay in a private local file outside the plugin,
+not YAML, chat or manifests. Settings → MCP includes installation instructions.

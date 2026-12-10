@@ -2315,6 +2315,239 @@
         }
       }
     },
+    "/api/v1/settings/mcp": {
+      "get": {
+        "operationId": "mcp_settings_get",
+        "tags": [
+          "Configuration workflows"
+        ],
+        "summary": "Read MCP connection instructions and own token metadata",
+        "description": "available, endpoint, transport, authentication and own tokens (hash IDs, names, scopes, created/expires; no raw credentials). Demo reports unavailable.\n\nAccess: Administrator (current HTTP authorization policy). Response fields may be provider- or configuration-dependent. See the API guide for review/save/activation and asynchronous run semantics.",
+        "x-audience": "ui-workflow",
+        "security": [
+          {
+            "Session": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "available, endpoint, transport, authentication and own tokens (hash IDs, names, scopes, created/expires; no raw credentials). Demo reports unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error502"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        }
+      }
+    },
+    "/api/v1/settings/mcp/tokens": {
+      "post": {
+        "operationId": "mcp_create_token_post",
+        "tags": [
+          "Configuration workflows"
+        ],
+        "summary": "Create an expiring scoped MCP access token",
+        "description": "Token metadata plus raw token shown once; HTTP 201. Browser-session administrator only. Scopes: read (required), configure, activate; lifetime 1–30 days; max 20 per user.\n\nAccess: Administrator (current HTTP authorization policy). Response fields may be provider- or configuration-dependent. See the API guide for review/save/activation and asynchronous run semantics.",
+        "x-audience": "ui-workflow",
+        "security": [
+          {
+            "Session": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Action"
+          },
+          {
+            "$ref": "#/components/parameters/CSRF"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Token metadata plus raw token shown once; HTTP 201. Browser-session administrator only. Scopes: read (required), configure, activate; lifetime 1–30 days; max 20 per user.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error502"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "days": {
+                    "type": "integer"
+                  },
+                  "scopes": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "additionalProperties": true,
+                "required": [
+                  "name"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/settings/mcp/tokens/{identifier}": {
+      "delete": {
+        "operationId": "mcp_revoke_token_delete",
+        "tags": [
+          "Configuration workflows"
+        ],
+        "summary": "Revoke an MCP access token owned by this administrator",
+        "description": "ok: true. Subsequent MCP calls using that token fail authentication.\n\nAccess: Administrator (current HTTP authorization policy). Response fields may be provider- or configuration-dependent. See the API guide for review/save/activation and asynchronous run semantics.",
+        "x-audience": "ui-workflow",
+        "security": [
+          {
+            "Session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "identifier",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Action"
+          },
+          {
+            "$ref": "#/components/parameters/CSRF"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "ok: true. Subsequent MCP calls using that token fail authentication.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error502"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/settings/notifications": {
       "get": {
         "operationId": "configuration_editor_notifications_get",

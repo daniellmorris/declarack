@@ -72,6 +72,8 @@ install_auth(app, accounts, lambda: DEMO, authorization_dashboard, CONFIGURATION
 def authorize():
     if DASHBOARD is not None and request.path.startswith("/api/") and not request.path.startswith("/api/v1/"):
         raise ApiError("Use operations configured for this dashboard.", 404)
+    if request.path == "/mcp":
+        return  # MCP has a separate bearer-only, same-origin boundary.
     if request.method in ("POST", "PUT", "DELETE", "PATCH"):
         if request.headers.get("X-Declarack-Action", request.headers.get(LEGACY_ACTION_HEADER)) != "1" or request.headers.get("Sec-Fetch-Site") == "cross-site":
             raise ApiError("Action requires a request from Declarack.", 403)
@@ -130,10 +132,13 @@ app.register_blueprint(editor_routes(lambda: SETTINGS, lambda: DASHBOARD, CONFIG
 
 @app.post("/api/v1/settings/reload")
 def reload_settings():
+    return activate_settings(json_body())
+
+
+def activate_settings(body):
     global DASHBOARD
     if not local_settings(SETTINGS):
         raise ApiError("Reload is available for local file/folder configuration only.", 409)
-    body = json_body()
     with CONFIGURATION_RELOAD_LOCK, permission_write_lock():
         try:
             snapshot = SETTINGS.read() if isinstance(SETTINGS,DatabaseSettings) else configuration_snapshot(SETTINGS.path)
@@ -153,6 +158,12 @@ def reload_settings():
         DASHBOARD = candidate
         runtime.lifecycle.ensure_cleanup(DASHBOARD)
         return {"ok": True, "revision": snapshot["revision"], "message": "Configuration activated." if isinstance(SETTINGS,DatabaseSettings) else "Configuration reloaded."}
+
+
+from backend.mcp.routes import install_mcp
+
+install_mcp(app, accounts, authorization_dashboard, lambda: SETTINGS, lambda: DATA,
+            CONFIGURATION_RELOAD_LOCK, activate_settings, lambda: DEMO)
 
 
 @app.post('/api/v1/settings/import/<action>')

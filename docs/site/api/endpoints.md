@@ -282,6 +282,34 @@ Preview, test or save an integration.
 
 **Response:** preview returns yaml, path, digest, target_id and revision; test returns ok/message; save requires digest and creates configuration documents without activating them.
 
+### GET `/api/v1/settings/mcp`
+
+Read MCP connection instructions and own token metadata.
+
+**Access:** Administrator (current HTTP authorization policy).
+
+**Response:** available, endpoint, transport, authentication and own tokens (hash IDs, names, scopes, created/expires; no raw credentials). Demo reports unavailable.
+
+### POST `/api/v1/settings/mcp/tokens`
+
+Create an expiring scoped MCP access token.
+
+**Access:** Administrator (current HTTP authorization policy).
+
+**JSON body:** `name:string!, days:integer, scopes:array`
+
+**Response:** Token metadata plus raw token shown once; HTTP 201. Browser-session administrator only. Scopes: read (required), configure, activate; lifetime 1–30 days; max 20 per user.
+
+### DELETE `/api/v1/settings/mcp/tokens/{identifier}`
+
+Revoke an MCP access token owned by this administrator.
+
+**Access:** Administrator (current HTTP authorization policy).
+
+**JSON body:** `{}` (empty object).
+
+**Response:** ok: true. Subsequent MCP calls using that token fail authentication.
+
 ### GET `/api/v1/settings/notifications`
 
 Read notification destination configuration.

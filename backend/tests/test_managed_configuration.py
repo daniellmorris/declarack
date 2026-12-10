@@ -78,7 +78,7 @@ class ManagedConfiguration(unittest.TestCase):
         self.assertIn("environments", settings.active()["config"])
         self.assertNotIn("environments", self.settings(force=True).active()["config"])
         before = settings.active()["revision"]
-        self.path.write_text("targets: {}")
+        self.path.write_text("targets: []")
         with self.assertRaises((ConfigError, OperationError)):
             self.settings(force=True)
         self.assertEqual(self.settings().active()["revision"], before)

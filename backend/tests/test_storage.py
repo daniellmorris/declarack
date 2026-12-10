@@ -118,6 +118,29 @@ class PortableStores(unittest.TestCase):
             for table in reversed(metadata.sorted_tables):
                 db.execute(delete(table))
 
+    def test_mcp_tokens_persist_hashed_scoped_and_revoke_with_accounts(self):
+        from backend.auth.mcp_tokens import NAMESPACE, Tokens
+        from backend.auth.store import Accounts, token_hash
+
+        accounts = Accounts(self.storage)
+        accounts.bootstrap(lambda: ("mcp-admin", "disposable-mcp-password"))
+        login = accounts.login("mcp-admin", "disposable-mcp-password", "127.0.0.1")
+        principal = {"id": login["user"]["id"], "session_hash": token_hash(login["token"])}
+        tokens = Tokens(accounts)
+        value = tokens.create(principal, {"name": "Fixture", "scopes": ["read", "configure"]})
+        owner, user, scopes = Tokens(Accounts(self.storage)).authenticate(value["token"])
+        self.assertEqual(owner["id"], login["user"]["id"])
+        self.assertEqual(user["username"], "mcp-admin")
+        self.assertEqual(scopes, ["configure", "read"])
+        record = self.storage.documents(NAMESPACE, owner["id"]).get(value["id"])
+        self.assertNotIn(value["token"].encode(), bytes(record["content"]))
+        tokens.revoke(principal, value["id"])
+        with self.assertRaises(OperationError):tokens.authenticate(value["token"])
+        value = tokens.create(principal, {"name": "Recovery fixture", "scopes": ["read"]})
+        accounts.recover("mcp-admin", "replacement-fixture-password")
+        with self.assertRaises(OperationError):tokens.authenticate(value["token"])
+        self.assertEqual(self.storage.documents(NAMESPACE, owner["id"]).list(), [])
+
     def test_documents_compare_and_swap_transactions_and_namespaces(self):
         docs = self.storage.documents("custom.adapter", "target-a")
         revision = docs.put_json("source", {"value": 1}, expected_revision=None)

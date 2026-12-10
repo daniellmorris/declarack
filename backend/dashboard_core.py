@@ -235,8 +235,6 @@ class Dashboard:
                 provider,
                 {key: value for key, value in available.items() if key in allowed},
             )
-        if not self.targets:
-            raise ConfigError("Configure at least one dashboard target.")
         from backend.auth.policy import Policy
         self.policy = Policy(config.get("roles"), self.targets)
         from backend.custom_pages import custom_pages

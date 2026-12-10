@@ -160,6 +160,7 @@ class Policy:
                 "credentials",
                 "notifications",
                 "environments",
+                "mcp",
             ]
             value["capabilities"] = self.capabilities(user)
             return value

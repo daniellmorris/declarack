@@ -27,6 +27,11 @@ class ModuleBoundaries(unittest.TestCase):
                 self.assertEqual(config['targets']['local']['swarm'],manager)
                 self.assertEqual('secrets' in config['targets']['local']['pages'],manager)
 
+    def test_installation_without_docker_starts_empty(self):
+        from backend.adapters.docker import runtime
+        with patch.object(runtime.context, 'demo', False), patch.object(runtime.client, 'request', side_effect=ApiError('No socket', 502)):
+            self.assertEqual(runtime.default_configuration(), {'targets': {}})
+
     def test_cleanup_failure_logs_without_hiding_results_or_leaking_job_slots(self):
         jobs=NodeJobs(SimpleNamespace(agent_image='fixture',host_metrics=False),Mock())
         def call(path,method='GET',body=None):

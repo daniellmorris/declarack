@@ -15,3 +15,6 @@ backend/tests/
 !configurations/
 !configurations/*.yaml
 !configurations/**
+!CONFIG_SKILL.md
+!docs/
+!docs/*.md
