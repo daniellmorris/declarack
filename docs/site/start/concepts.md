@@ -21,6 +21,7 @@ a complete example and the edit/review/save/reload workflow.
 | Check | A scheduled connection or read-operation evaluation | API readiness every 30 seconds |
 | Adapter | Trusted code and YAML discovered from a folder | Docker, Swarm, SSH or HTTP |
 | Integration template | A starting configuration expanded from form values | Add a second Grafana instance |
+| Configuration form | A reusable setup workflow for installation settings | Check setup or a Slack destination form |
 
 An environment organizes targets. It is not a transport or an authorization
 boundary, and targets can belong to multiple groups or none. Views are reusable definitions instantiated by pages against explicit targets. Targets enable page templates. The reserved `root` environment is Home; it is not an inheritance parent.
@@ -30,7 +31,7 @@ root. Page sources explicitly name targets and are independent of page placement
 ## What the YAML controls
 
 ```yaml
-targets: {}                 # At least one connection
+targets: {}                 # Named connections; empty is supported for setup
 environments: {}            # Groups; explicit empty leaves only reserved root
 operations: {}              # Named requests/commands
 views: {}                # Resource views and actions
@@ -38,6 +39,8 @@ pages: {}                   # Multi-source layouts
 checks: {}                  # Scheduled evaluations
 batches: {}                 # Configured multi-target operation pages
 integration_templates: {}   # Additional trusted setup presets
+configuration_forms: {}     # Installation/adapter-defined setup workflows
+notifications: {}           # Named notification destinations
 # auth: ...                # Installation-wide authentication
 ```
 

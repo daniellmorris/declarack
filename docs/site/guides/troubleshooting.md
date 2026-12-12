@@ -6,8 +6,8 @@ logs. A configured view is not proof that an upstream engine/API granted every a
 | Symptom | Check |
 | --- | --- |
 | Configs or secrets absent on standalone | Expected. Native Docker configs/secrets are Swarm resources. |
-| New integration is saved but not visible | Reload configuration after saving the fragment. |
-| Add integration cannot save | Use a writable folder mount plus `DECLARACK_CONFIG_EDIT=1`. |
+| New integration is saved but not visible | Activate the saved configuration. External file edits require a reviewed import. |
+| Add integration cannot save | Use folder-style logical documents and enabled editing. Writable source mounts are only needed for optional write-back. |
 | Save/review says the configuration changed | Read sources/catalog again and review against the current revision. |
 | Environment membership disappears | A later list replaces an earlier list. Check source ordering and the merged preview. |
 | SSH connection fails | Container-visible identity/known_hosts paths, user, port, host keys and manager reachability. |
@@ -51,3 +51,21 @@ The Inspect JSON and export flows are unmasked; choose what to share deliberatel
 
 For exact constraints, use [configuration limits](../docs/CONFIGURATION.md#troubleshooting-and-current-limits)
 and [current coverage](../docs/PORTAINER_PARITY.md).
+
+## Guided setup
+
+- **No check probes listed:** choose a compatible target. Only inventory/detail or
+  explicitly check-safe operations using GET/HEAD bindings are eligible. Add a
+  trusted operation definition for another endpoint; configuration alone does not
+  install protocol clients on a remote host.
+- **Destination validates but sends nothing:** save and activate it, then send a
+  test to the active destination and read delivery history. Syntax validation does
+  not verify a token, channel permissions or network reachability. Route checks
+  separately; a new destination does not subscribe to every check.
+- **Cannot edit a split definition:** consolidate the check/destination in one YAML
+  document, then reopen its form.
+- **Form is stale:** another save changed the revision. Reopen setup from the saved
+  configuration and review again. Do not reuse an old digest.
+- **Volume browsing requests an agent image:** set the Docker target's `agent_image`
+  to the controller's compatible, pullable image reference. A mounted Docker socket
+  alone does not provide the short-lived file-browser helper.

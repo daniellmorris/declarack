@@ -486,3 +486,96 @@ test("browser demo explains MCP without issuing usable tokens", async () => {
     handle(state, "v1/settings/mcp/tokens", "POST", { name: "Not real" }),
   );
 });
+
+test("guided check forms review save and activate browser-only status", async () => {
+  const state = initialState();
+  const catalog = await handle(state, "v1/settings/checks");
+  assert.equal(catalog.form.title, "Choose what to monitor");
+  const form = await handle(state, "v1/settings/checks/form", "POST", {
+    target: "docker",
+    operation: "~connection",
+    revision: catalog.revision,
+  });
+  assert.equal(form.entry.has_operation, false);
+  const body = {
+    id: "demo-created",
+    create: true,
+    path: "50-checks.yaml",
+    revision: catalog.revision,
+    profile: { target: "docker", every: 60, enabled: false },
+  };
+  const checked = await handle(
+    state,
+    "v1/settings/checks/review",
+    "POST",
+    body,
+  );
+  assert.equal(
+    (await handle(state, "v1/checks")).checks.some(
+      (item) => item.id === body.id,
+    ),
+    false,
+  );
+  const saved = await handle(state, "v1/settings/changes/save", "POST", {
+    ...checked.draft,
+    digest: checked.review.digest,
+  });
+  assert.equal(
+    (await handle(state, "v1/checks")).checks.some(
+      (item) => item.id === body.id,
+    ),
+    false,
+  );
+  await handle(state, "v1/settings/reload", "POST", {
+    revision: saved.revision,
+  });
+  const status = await handle(state, "v1/checks/" + body.id);
+  assert.equal(status.check.state, "paused");
+  assert.match(status.check.message, /simulation/);
+  const edit = await handle(state, "v1/settings/checks?id=" + body.id);
+  assert.equal(edit.creating, false);
+  await assert.rejects(
+    handle(state, "v1/settings/checks/test", "POST", body),
+    /live probe tests/,
+  );
+});
+
+test("guided notification forms share provider definitions without exposing review secrets", async () => {
+  const { evaluate } = await import("../lib/view-values.mjs");
+  const state = initialState();
+  const catalog = await handle(state, "v1/settings/notification-setup");
+  const page = await handle(
+    state,
+    "v1/settings/notification-setup/form",
+    "POST",
+    { template: "apprise-slack", revision: catalog.revision },
+  );
+  const action = page.form.actions.find((item) => item.operation === "review");
+  const profile = await evaluate(action.map.profile, {
+    form: {
+      label: "Lab",
+      enabled: true,
+      token_a: "T12345678",
+      token_b: "B12345678",
+      token_c: "abcdefghijklmnopqrstuvwxyz",
+    },
+  });
+  const checked = await handle(
+    state,
+    "v1/settings/notification-setup/review",
+    "POST",
+    {
+      id: "lab-slack",
+      create: true,
+      path: page.entry.path,
+      revision: catalog.revision,
+      profile,
+    },
+  );
+  assert.match(checked.changes.after.url.value, /hidden/);
+  assert.doesNotMatch(
+    JSON.stringify(checked.changes),
+    /abcdefghijklmnopqrstuvwxyz/,
+  );
+  assert.match(checked.draft.yaml, /slack:\/\//);
+});

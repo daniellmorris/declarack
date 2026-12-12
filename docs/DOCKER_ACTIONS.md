@@ -3,19 +3,24 @@
 Declarack exposes operations through adapter YAML, not resource-specific JSX.
 The table distinguishes implemented actions from candidates for broader Docker CLI coverage.
 
-| Resource | Implemented | Next useful actions |
+| Resource | Implemented | Remaining dedicated workflows |
 | --- | --- | --- |
-| Containers (standalone) | List/inspect, create stopped from a local image, start, stop, restart, pause/resume, rename, one-shot stats, logs, remove stopped container, interactive terminal | Command/env/ports/mounts/restart-policy editor, CPU/memory limits, health details, process list, filesystem changes, copy files, recreate from saved definition |
-| Images (standalone) | List/inspect, local MB/GB sizes, pull by reference, add tag, non-force removal | Registry credential references, push, build from Dockerfile/Git, import/export, history, explicit untag versus removal |
-| Networks | Per-node Swarm inventory/inspection, manager-routed mutations; list/inspect; standalone create local bridge, connect/disconnect by container ID, non-force removal | IPAM/subnet/gateway configuration, overlay creation, labels, driver options, endpoint aliases |
-| Volumes | Inventory/attachments, create named local volume, remove unused volume; Swarm uses node jobs | Inspect labels/options, driver configuration, backup/restore using short-lived jobs |
-| Services (Swarm) | List/inspect, scale, rolling restart, logs, remove | Versioned edits to image/resources/placement/update policy, rollback, create from structured form |
-| Nodes (Swarm) | List/inspect, scheduling availability | Labels, manager promotion/demotion, removal with quorum checks |
-| Tasks (Swarm) | List/inspect | Correlated logs and troubleshooting links; tasks are scheduler-owned, not directly restarted |
-| Stacks (Swarm) | Source editor/preview/validation, deploy/update/prune/replace/remove and selected volume cleanup | Registry credentials, deployment history and comparison |
-| Configs/secrets (Swarm) | Create, inspect metadata/usage, remove; config content viewing | Rotation workflow updating service references; secrets cannot be read back from Docker |
-| Engine/storage | On-demand disk usage | Version/info/events, filtered prune with a preview and explicit resource/data scope |
-| Hosts (SSH) | On-demand metrics | Explicit allowlisted host actions; Swarm never SSHs to workers |
+| Containers (standalone) | Inventory/inspect, typed create options, lifecycle actions, logs/stats snapshots, exec terminal, reviewed edit/replace/duplicate with retained backups | Fully guided controls for every Docker setting, process list, filesystem diff/copy, attach-to-primary-process |
+| Images (standalone) | List/inspect, formatted sizes, pull with target-scoped registry credentials, tag, non-force removal | Push, build, import/export, version detection, reviewed prune |
+| Networks | Selected/all-node Swarm inventory/inspect; standalone bridge and Swarm overlay creation with expert options; manager-routed mutations | Selected-worker lifecycle mutations, guided IPAM and every driver option |
+| Volumes | Inventory/attachments/inspect, explicit size collection, local create/remove, read-only directory/file browser; Swarm node jobs | Writable file manager, backup/restore wizard, general driver-options editor |
+| Services (Swarm) | Inventory/inspect, scale/restart/remove, logs, versioned editing and rollback | Dedicated create-service form, guided controls for every service-spec field |
+| Nodes (Swarm) | Inventory/inspect, availability, role and label editing; last-manager demotion protection | Complete Swarm initialize/join/leave, CA/autolock/token management |
+| Tasks (Swarm) | Inventory/inspect, service/container relationships, node-local container terminal | Full placement visualizer; tasks remain scheduler-owned |
+| Stacks (Swarm) | Inline/folder/general Git sources, preview/validation, deploy/update/prune/replace/remove, selected volume cleanup, private registry authentication | Automatic GitOps/webhooks, deployment windows and migration wizard |
+| Compose projects | Discovery, source adoption, inline/folder sources, reviewed up/start/stop/restart/down and orphan handling | General Git source mode, overlays/.env editor and cross-host migration |
+| Configs/secrets (Swarm) | Create, inspect metadata/usage, remove, config-content viewing | Guided reference rotation; Docker never returns secret contents |
+| Engine/storage | On-demand usage snapshots | Reviewed bulk prune and complete event/history interfaces |
+| Hosts (SSH) | On-demand metrics, configured commands and terminal | General host-device/filesystem administration; Swarm never SSHs to workers |
+
+For workflow-by-workflow scope, see [the Docker/Swarm comparison](PORTAINER_PARITY.md).
+Checks, destinations and application runtime state are separate from Docker's own
+health-check definitions; see [monitoring coverage](COMPARISON.md#monitoring-with-uptime-kuma).
 
 ## Configured actions
 
@@ -91,8 +96,8 @@ SSHs into workers.
 
 ## Scope and verification
 
-Container creation currently uses the image's default command, creates the
-container stopped, and requires an image already present. Pull the image first.
+Container creation uses the image's command unless supplied in create options,
+creates the container stopped, and requires an image already present. Pull the image first.
 Image pull uses target-scoped registry credential files and has a 120-second
 timeout. Configure registry profiles through Settings; see
 [registry credentials and Git sources](REGISTRIES_AND_GIT_SOURCES.md). Without

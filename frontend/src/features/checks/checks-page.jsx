@@ -59,6 +59,11 @@ export default function Checks({ api, revision, checkId, readOnly = false }) {
     <>
       <div className="page-head">
         <h1>{checkId ? data?.check?.title || "Check details" : "Checks"}</h1>
+        {!readOnly && (
+          <Button asChild>
+            <a href="#/~checks/~new">Create check</a>
+          </Button>
+        )}
       </div>
       {!readOnly ? (
         <p className="mb-4 text-sm text-muted-foreground">
@@ -81,7 +86,7 @@ export default function Checks({ api, revision, checkId, readOnly = false }) {
         <Alert>
           {readOnly
             ? "No public checks available."
-            : "No checks configured. Add a checks section in Settings to start monitoring."}
+            : "No checks configured. Choose Create check to start monitoring."}
         </Alert>
       )}
       {checks.length > 0 && (
@@ -143,6 +148,17 @@ export default function Checks({ api, revision, checkId, readOnly = false }) {
                   {!readOnly && (
                     <TableCell>
                       <div className="row-actions">
+                        <Button asChild variant="outline">
+                          <a
+                            href={
+                              "#/~checks/" +
+                              encodeURIComponent(check.id) +
+                              "/~edit"
+                            }
+                          >
+                            Edit check
+                          </a>
+                        </Button>
                         <Button
                           variant="outline"
                           disabled={busy || check.state === "paused"}

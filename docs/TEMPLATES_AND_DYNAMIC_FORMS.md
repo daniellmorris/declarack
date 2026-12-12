@@ -16,13 +16,15 @@ Open **Targets → Add integration** (also available from Settings).
    including operation references, connection settings and source-file ordering.
 4. Optionally test the draft connection. This runs the connector's ordinary probe;
    it does not save the target or verify every resource permission/API endpoint.
-5. Save the integration as a new configuration fragment, then **Reload configuration**.
+5. Save the integration as a new configuration fragment, then **Activate configuration**.
    Use **Edit saved YAML** to open that exact source file in Settings.
 
-Saving requires a writable folder-backed configuration and
-`DECLARACK_CONFIG_EDIT=1`. Catalog browsing is available for read-only deployments.
-The wizard does not write single-file, Git-backed, or Swarm-config-backed settings;
-existing editing workflows for those modes are unchanged.
+Saving requires folder-style logical configuration documents and enabled editing
+(the default; set `DECLARACK_CONFIG_EDIT=0` to disable it). GUI saves go to the
+database. A writable source mount is needed only for optional write-back.
+Single-document installations can still use the catalog, but cannot add a new
+integration fragment through this wizard. Source-provider publication remains
+separate from database activation.
 
 Installed templates cover local Docker, Docker through SSH, Swarm through SSH,
 SSH host metrics, Grafana, Prometheus and a custom HTTP JSON API. Each HTTP template
@@ -55,9 +57,11 @@ integration_templates: [integration-templates.yaml]
 
 Those files contain an `integration_templates` mapping, just like adapter operation
 and view files. Trusted system configuration can also add templates under the
-same top-level key. Duplicate IDs are rejected. Changes to deployment-managed
-single-file template definitions follow the same restrictions as operation/view
-definitions; folder configuration authors can edit their source files and reload.
+same top-level key. Duplicate IDs are rejected. Administrators can review, save and activate trusted template definitions in
+folder-style configuration documents. Single-document installations retain the
+protected-definition restriction for operations, views, integration templates and
+auth; change those through an explicit source import. Configuration editing can define privileged
+operations and remains administrator-only.
 
 Here is a complete additional template fragment, using the installed Docker adapter:
 

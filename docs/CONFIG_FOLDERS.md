@@ -44,10 +44,9 @@ services:
 ```
 
 This is a deployment override used with the repository's base `compose.yaml`.
-Keep its password, Docker socket, and data configuration. A read-only container
-mount is sufficient for external file edits and **Reload configuration**; GUI
-editing or creating files additionally requires a writable mount and
-`DECLARACK_CONFIG_EDIT=1` (see below).
+Keep its password, Docker socket, and data configuration. A read-only container mount is sufficient for source import and DB-only GUI
+editing. Optional write-back requires a writable directory mount. Editing defaults
+to enabled; `DECLARACK_CONFIG_EDIT=0` disables it.
 
 ## Exact merge rules
 
@@ -100,85 +99,44 @@ A dedicated config directory avoids accidentally loading unrelated YAML files.
 
 ## Reload workflow
 
-1. Edit, add, or remove source files.
-2. Open top-level **Settings**.
-3. Optionally select **Read source files** to inspect the updated file list and
-   merged YAML. The file selector shows each original source without flattening it.
-4. Select **Reload configuration** to validate and apply the current disk snapshot.
+For GUI changes: edit a logical document, review the full merge, save the reviewed
+configuration, then **Activate configuration**. Source/effective diffs and digest
+checks protect the exact reviewed change. Saving does not apply it.
 
-The reload action reads a fresh snapshot and submits its revision. Revisions cover
-filenames, contents, additions, removals, and renames. A concurrent edit detected
-during validation causes a conflict instead of applying the stale candidate.
+For external file changes: edit/add/remove the import files, then use
+**Review import from files → Import & activate**. Review compares source and saved
+documents; the import replaces saved and active configuration after validation.
+A plain activation does not read external file changes. Alternatively,
+`DECLARACK_CONFIG_FORCE_LOAD=1` imports files on every startup. Invalid imports
+retain the prior database revision; force-load failure stops startup.
 
-If parsing or validation fails, the running model stays active. Correct the source
-and retry. Parse errors identify the source filename; semantic validation errors
-identify affected configuration IDs/references. A read failure does not erase the
-currently running targets or pages.
-
-Reload supports changes to targets, operation definitions, view definitions,
-and custom pages using the adapters already loaded at startup. Removed or changed
-SSH targets retire their old forwards. New connections are still opened lazily;
-a successful reload validates configuration, not upstream availability.
-
-Changes to authentication, credential values used for installation login, or the
-legacy workspace identity/connection require a restart. New/changed adapter Python,
-process environment variables, ports, and mounts also require deployment/restart.
-Reload does not load new application code. Other open browser clients may need a
-page refresh to obtain changed navigation/view definitions.
-
-There is no filesystem watcher/background auto-apply in this version. Reload is
-explicit and revision-checked. This makes a safe foundation for a future GUI
-edit/validate/preview/apply workflow without adding a second configuration store.
+Activation can update targets, operations, views, pages, checks and configured
+forms using adapters already loaded at startup. Connection tests remain separate
+from structural validation. Authentication/legacy workspace changes and adapter
+code, mounts, ports or process environment changes require restart/deployment.
+There is no automatic watcher or reconciliation loop.
 
 ## Single-file and storage compatibility
 
-Existing single-file configurations keep working. Their file-store Settings editor
-retains its current save behavior and protected-definition policy. External edits
-to a local single file can also be applied with **Reload configuration**; unsaved
-browser drafts must first be saved or discarded.
+Folder imports retain ordered logical document paths. Select an existing document
+or **New file** to edit it. Relative visible `.yaml`/`.yml` paths, including nested
+folders, are supported; traversal and hidden paths are rejected. Combined source
+limits remain 256 documents and 1 MiB. The merged preview is read-only.
 
-Folder-backed Settings includes source browsing, merged preview, validation,
-connection testing, reload, and optional **New file** creation. **Test all connections**
-checks every target in the displayed configuration and reports each target’s pass
-or failure independently; testing does not save or apply the configuration. It never saves the
-merged document back over the source tree. Select an individual file in
-**Configuration source** to edit it when `DECLARACK_CONFIG_EDIT=1` and the folder
-mount is writable. The merged view stays read-only.
+GUI edits default to enabled. Set `DECLARACK_CONFIG_EDIT=0` to disable them. A
+writable filesystem mount is required only for optional source write-back, not
+for database-only document editing. Write-back uses conflict detection and a
+recovery journal; see [the storage contract](STORAGE.md#active-system-configuration).
 
-For an existing source, use **Validate file**, then **Save file**, then
-**Reload configuration**. Saving validates the complete resulting merge, checks
-that the source revision has not changed, atomically replaces only that file,
-and retains its prior contents as `<filename>.previous`. It preserves file
-permissions and does not apply runtime changes until reload. Unsaved drafts must
-be saved or discarded before selecting another file or reloading. Symlink files
-and paths through symlink directories cannot be edited. File deletion is done
-on disk.
+Single-file imports retain one logical document and the protected-definition
+policy for `operations`, `views`, `integration_templates` and `auth`. Those
+single-document definitions change through source import, while folder documents
+support reviewed definition editing and new fragments. Add integration requires
+folder-style documents. Check/destination forms can edit either layout.
 
-To enable creation, set `DECLARACK_CONFIG_EDIT=1` and mount the configuration
-folder writable. In Settings, select **New file**, enter a relative `.yaml` or
-`.yml` path (nested folders are supported), and enter a root configuration fragment.
-**Validate new file** checks the entire resulting merge without writing anything.
-**Create file** validates again and atomically creates the file without overwriting
-an existing path. Then select **Reload configuration** to apply it.
-
-Hidden paths, parent references, absolute paths, and symlink directories are
-rejected. The normal file-count and combined-size limits still apply. If the source
-revision changed, **Read source files** refreshes it while preserving the new-file
-draft. Creation requires the same authenticated action protection as other writes.
-
-The API equivalents are `POST /api/v1/settings/files/validate` and
-`POST /api/v1/settings/files`, both with `{path, yaml, revision}`. Creation returns
-updated source metadata and `created_path`; it does not change the running model.
-Use `PUT /api/v1/settings/files` with `{path, yaml, revision}` to save an existing
-source. For a validation preview of an existing source, include `existing: true`
-when posting to `/api/v1/settings/files/validate`.
-Use `POST /api/v1/settings/reload` with the new revision to apply the merge.
-
-Folders currently use local `file` storage. The GitHub and Swarm Settings stores
-continue to require a single file and retain their PR/redeployment behavior.
-A folder can still be delivered by your deployment pipeline from Git; that does
-not make it a GitHub Settings store. Packaging a folder into Swarm configs is a
-future capability, not an implicit behavior of this loader.
+GitHub and Swarm config providers remain single-file import/publication sources.
+GUI saves use the database; publishing to those providers is a separate explicit
+action and does not activate a database revision.
 
 ## Try a new Grafana view in the real lab
 
@@ -191,12 +149,12 @@ cp examples/multi-environment/optional/grafana-health.yaml \
    examples/multi-environment/runtime/config/50-grafana-health.yaml
 ```
 
-Open Settings and select **Reload configuration**. You get a new **Grafana health**
+Open Settings and use **Review import from files → Import & activate**. You get a new **Grafana health**
 view and a **Grafana status** custom page, backed by the real Grafana `/api/health`
 response. No frontend rebuild is needed to load that definition. This is a complete
 example of one fragment adding an operation, view, target capability, and page.
 
-Delete that extra file and reload to remove the additions. The example's overridden
+Delete that extra import file and review/import again to remove the additions. The example's overridden
 Grafana view list explicitly retains its existing dashboard inventory view.
 `lab.py configure` regenerates the five base fragments but preserves extra files
 such as this one; later overrides continue to take precedence.
@@ -213,10 +171,13 @@ POST /api/v1/settings/reload
      {"revision": "revision-returned-by-the-read"}
 ```
 
-Folder reads include ordered `files` (`path`, original `yaml`), merged `yaml`,
-`revision`, `directory: true`, `writable: false`, and `reloadable: true`. Reads expose
-administrative configuration and use the same authentication as Settings. Reload
-returns its accepted revision and message; errors leave the current model active.
+Folder reads include ordered logical `files` (`path`, original `yaml`), merged
+`yaml`, saved `revision`, `active_revision`, `pending_activation`, `directory: true`,
+`editable` and `reloadable`. Reads expose
+administrative configuration and use the same authentication as Settings. The reload endpoint activates the saved revision; it does not read new disk
+contents. Source import uses `POST /api/v1/settings/import/review` and
+`POST /api/v1/settings/import/activate` with the reviewed digest. Errors retain the
+current model. See [the endpoint catalog](site/api/endpoints.md).
 
 ## Reviewed edits and recovery
 
@@ -224,19 +185,18 @@ Settings now offers **Review & save file** and **Review new file**. Review
 validates the proposed full merge, shows the source-file diff and effective
 merged-config diff, and allows inspecting the proposed merged YAML. Saving
 checks the revision again; concurrent source changes require a fresh review.
-Saving writes the file; **Reload configuration** applies it separately.
+Saving writes a database revision; **Activate configuration** applies it separately.
 Authentication and legacy-workspace changes can require a restart.
 
 **Revision history** keeps up to 20 source snapshots per local configuration
 source in the shared database (`/data/state.sqlite` by default, or PostgreSQL). Persist
 that database to retain history across container replacement; see [storage](STORAGE.md).
 History begins with the first save through the reviewed editor, including the
-pre-edit content. External edits and integration-wizard writes are not independently
-recorded. Source snapshots include all current YAML files, but restore operates
-on one selected file: **Restore to draft**, review, save, then reload. Restored
+pre-edit content. Imports and managed integration saves use configuration history too. Source snapshots include all current YAML files, but restore operates
+on one selected file: **Restore to draft**, review, save, then activate. Restored
 content is validated against the other files as they exist now. This is not an
 atomic rollback of an entire folder, and it does not remove newly added files.
-Git and Swarm-config providers retain their own publication/history workflows.
+Git and Swarm-config publication remains separate from database revision history.
 Drafts remain in the open page; they are not persisted automatically.
 
 ### Comparing historical revisions

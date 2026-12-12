@@ -22,7 +22,9 @@ failure and recovery alerts through named destinations.
 
 Definitions live in system YAML. The [shared database](STORAGE.md) stores current
 state, recent results and operator pauses (SQLite by default, or PostgreSQL). The Checks page provides
-Run now, Pause, Resume and dedicated history pages. A browser does not need to stay
+Create check, Edit check, Run now, Pause, Resume and dedicated history pages.
+Guided setup uses configurable workflow forms with typed probe inputs, draft
+testing, notification routing and separate review/save/activation. A browser does not need to stay
 open for the controller's scheduler to run.
 
 Read [targets, environments and checks](ENVIRONMENTS_AND_CHECKS.md) for the schema,
@@ -35,7 +37,8 @@ unknown; it is not counted as healthy or as an invented numeric zero.
 The current scheduler is a local single-controller service, not distributed
 coordination across replicas. Configure a check's `notify` list for outbound alerts;
 checks without routes record local transitions only. Maintenance windows, alert
-acknowledgments, uptime percentages and public status pages remain future work.
+acknowledgments and uptime percentages remain future work. Public checks can be
+exposed through explicit anonymous permissions; configuration stays administrator-only.
 
 Chart refresh does not store history. Use an upstream time-series query for chart
 samples, or the existing check history for check-specific results. No general log

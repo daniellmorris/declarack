@@ -1,16 +1,5 @@
 # Declarack
 
-Connections select reusable [credential profiles](docs/CREDENTIALS.md), managed
-through **Settings → Credentials**. Paste/upload a value or reference a mounted
-file; both use the same named configuration model.
-
-Configuration is database-managed: files seed the first startup, GUI edits are
-reviewed and saved, and **Activate configuration** makes a saved revision active.
-Optional `DECLARACK_CONFIG_FORCE_LOAD=1` imports files at each startup;
-`DECLARACK_CONFIG_WRITE_BACK=1` writes them before GUI activation. Both default to
-off. See [storage and configuration ownership](docs/STORAGE.md#active-system-configuration).
-
-
 **Administration interfaces, defined in configuration.**
 
 Declarack turns connections, operations, and YAML definitions into a working admin
@@ -30,8 +19,22 @@ portal without writing a new frontend for every integration.
   Edit or duplicate standalone containers with reviewed plans and retained backups.
 - **Configuration-driven extensions.** Define API operations, map results with
   JSONata, and reuse views and workflows across environments.
+- **Checks and alerts beside your workloads.** Create scheduled checks and service
+  destinations through configuration-defined forms, evaluate responses with JSONata,
+  and send failure/recovery messages directly through bundled Apprise.
+- **AI-assisted setup.** Authenticated MCP and shared Codex/Claude plugins can draft,
+  review and save server configuration, with separate activation permission.
 - **A small, modular core.** Python backend, React UI, folder-discovered adapters,
   and on-demand node work. Swarm workers are reached through jobs, not SSH.
+
+Use Declarack when you want one configurable interface for operating systems and
+checking their health. Read [Declarack, Uptime Kuma and Portainer](docs/COMPARISON.md)
+for strengths, tradeoffs and the distinction between built-in and custom workflows.
+
+Configuration is database-managed: review and save a draft, then **Activate
+configuration**. Files seed or explicitly update that database; source publication
+is optional. [Credential profiles](docs/CREDENTIALS.md) support entered values or
+mounted files. See [configuration ownership](docs/STORAGE.md#active-system-configuration).
 
 ## Documentation
 
@@ -44,9 +47,9 @@ documentation website locally, see [documentation development](docs/site/project
 
 ## Start with a configuration
 
-Already running with a writable configuration folder? Open **Targets → Add integration**
+Already running with editable folder-style configuration documents? Open **Targets → Add integration**
 to generate and review a Docker, Swarm, SSH, Grafana, Prometheus or HTTP API configuration.
-Save it as a new YAML fragment, then reload.
+Save it as a new logical YAML fragment, then activate configuration.
 
 | Your use case | Included starting point |
 | --- | --- |
@@ -89,7 +92,7 @@ docker compose up -d --build
 
 Open [Declarack](http://127.0.0.1:8080) and sign in as `admin` on the login page.
 The password seeds the first database administrator only; later environment changes
-do not rotate that account. Manage accounts under **Settings → Administrators**.
+do not rotate that account. Manage accounts under **Settings → Users**.
 The default setup detects a local Swarm manager or standalone Docker engine. To choose an explicit
 configuration, follow the [catalog setup](configurations/README.md#run-a-selected-configuration).
 No Docker/Swarm experience is required to configure an HTTP API integration, but
@@ -130,15 +133,14 @@ before changing your Compose service or data-volume mapping.
    - **Compose editor** stores the YAML in Declarack.
    - **Mounted folder** loads `docker-compose.yml` or `docker-compose.yaml` from a directory relative to the mounted source root. Enter `.` to use the root.
    - **Git repository (HTTPS / SSH)** supports branches, tags and commit IDs across Git providers, with target-scoped credential references. See [registry credentials and Git sources](docs/REGISTRIES_AND_GIT_SOURCES.md).
-   - **GitHub tag** loads the Compose path from an `owner/repository` and tag. For private repositories, enter a username and a PAT with read access to repository contents. Declarack stores the source metadata and encrypted PAT in its configured database. The Source page shows the saved repository, tag, Compose path, token status, and last deployed commit. A blank PAT retains the saved credential for the same repository and username. Clear the username to remove the saved credential.
-2. Save the source and preview it. For GitHub, the preview displays the exact commit. Use **Validate** to run `docker stack config`.
+2. Save the source and preview it. For Git sources, the preview displays the exact resolved commit. Use **Validate** to run `docker stack config`.
 3. Choose **Deploy** and confirm. Declarack checks the preview against the current Compose file and Git commit, then runs `docker stack deploy`. Check the stack’s service and task views while Swarm converges.
 
 For an existing stack, choose **Update in place** to keep services absent from the reviewed file, **Update and remove orphaned services** to prune those services, or **Replace stack** to validate the Compose file, remove the deployed resources, and redeploy. Replace causes downtime and keeps volumes by default. Turn on **Clear selected volumes during replacement** to scan nodes and explicitly select volumes to delete. Only existing, stack-labeled local volumes referenced by the deployed services and declared under their default stack-scoped name in the reviewed source are eligible. External, shared-driver, and volumes attached to unrelated containers are excluded. Use the same updated image for Declarack and its node jobs. If the new deployment fails after removal, inspect the cluster and redeploy when the cause is resolved.
 
 To tear down a deployed stack, open its **Source** page, choose **Remove deployed stack**, and confirm. Docker removes services and stack-owned networks, configs, and secrets. The saved source and volumes are retained. Preview and deploy the source to recreate the stack.
 
-Deployments are manual. Updating a tag or a folder does not trigger a deployment. GitHub sources are bounded to 16 MiB compressed and 64 MiB extracted and support regular files and directories. Use stack files from trusted sources. Target-scoped registry credential files now support private image pulls, Compose up, Swarm stack deployment with worker authentication, and reviewed service edits. Bind mount paths in service definitions must exist on the target Swarm nodes.
+Deployments are manual. Updating a tag or a folder does not trigger a deployment. Git retrieval and extraction are bounded; see the [source limits](docs/REGISTRIES_AND_GIT_SOURCES.md). Only regular files and directories are materialized. Use stack files from trusted sources. Target-scoped registry credential files now support private image pulls, Compose up, Swarm stack deployment with worker authentication, and reviewed service edits. Bind mount paths in service definitions must exist on the target Swarm nodes.
 
 ## Manage configs and secrets
 
@@ -194,7 +196,7 @@ Build and publish this same image to a registry that the Swarm nodes can pull fr
 
 ## Networks and detail pages
 
-**Networks** lists Swarm overlays and networks known to the connected Docker engine. Open a network to see its scope, driver, IPAM subnets, Swarm service references, and endpoints reported by that engine. Worker-local network inventory and network creation or removal are outside this view.
+**Networks** lists Swarm overlays and networks known to the connected Docker engine. Open a network to see its scope, driver, IPAM subnets, Swarm service references, and endpoints reported by that engine. Selected/all-node inventory and node-local inspection are available. Network mutations stay manager-routed; see [scope](docs/PORTAINER_PARITY.md).
 
 Resource details and creation forms have their own URLs. Use the back link or your browser history to return to the inventory.
 
@@ -373,7 +375,7 @@ Contributor setup, module boundaries and local verification commands are in the
 
 Configuration folders can be edited from Settings with full-merge validation,
 source and effective-config diffs, and local revision history. Save a reviewed
-file, then reload to apply it. Historical content restores into a draft for review.
+logical document, then activate to apply it. Historical content restores into a draft for review.
 See [configuration editing and recovery](docs/CONFIG_FOLDERS.md#reviewed-edits-and-recovery).
 
 For AI-assisted setup, load [CONFIG_SKILL.md](CONFIG_SKILL.md): a portable guide

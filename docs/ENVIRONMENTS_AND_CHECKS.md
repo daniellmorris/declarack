@@ -61,15 +61,16 @@ or override views themselves. Grouped pages reference existing custom pages.
 
 ## Where checks are stored
 
-**Definitions live in system YAML**, including configuration folders. You can
-create/edit check fragments in Settings, save them, then reload configuration.
-They are backed up and deployed using the same workflow as the rest of the config.
-There is no separate database copy of check definitions or check builder UI.
+**Definitions use the system YAML schema**, retained as logical documents in saved
+and active database configuration revisions. Create/edit checks through the guided
+Checks forms or Settings YAML editor, review and save, then activate. Export the
+documents or back up the database using the normal configuration workflow.
 
 **Runtime monitoring state lives in the shared database**: `/data/state.sqlite`
 by default, or configured PostgreSQL. It stores current state, consecutive result
 counters, last collection/success, next due time, operator pauses and recent results.
-Persist the database to retain this information; YAML definitions remain separate.
+Persist the database to retain both configuration revisions and monitoring state;
+they use separate stores with different purposes.
 See [storage setup and legacy import](STORAGE.md).
 
 The scheduler runs in the backend, even when no browser is open. Each check is
@@ -137,8 +138,9 @@ recovery. Add a check's `notify` list and configure named destinations in
 **Settings → Notifications** to send threshold alerts and recovery messages through
 Apprise. Delivery runs independently with persistent retries and bounded history.
 See [notifications](NOTIFICATIONS.md) for setup, credentials and delivery guarantees.
-Maintenance windows, acknowledgments, uptime percentages and a public status page
-remain future extensions.
+Maintenance windows, acknowledgments and uptime percentages remain future
+extensions. Explicit anonymous configuration can publish selected check status and
+history; it is not a dedicated incident/status-page product.
 
 API endpoints:
 
@@ -153,3 +155,67 @@ Copy `examples/multi-environment/optional/checks.yaml` into its runtime config f
 for a JSONata Grafana database check using an additional ungrouped target.
 
 Custom pages can be global, environment-only, or both: see [page placement](CUSTOM_PAGES.md#global-and-environment-placement). Environment `pages` and `batches` lists place tools in selected groups; `root` controls Home and installation-wide navigation.
+
+## Guided check setup
+
+![Check configuration form with schedule, thresholds, notification routing and review/test actions.](site/assets/screenshots/check-setup.jpg)
+
+The synthetic capture illustrates the shared form renderer. Changing fields creates
+only a draft; the active scheduler changes after review, save and activation.
+
+Administrators can use **Checks → Create check**, or **Edit check** on an existing
+check. Choose an existing target and either a connection test or an eligible read
+operation. Operation inputs become typed controls using that binding's input
+schema: choices, booleans, integers, text, and JSON objects/lists. The interval,
+failure/recovery thresholds, enable switch and notification destinations share
+the same configurable workflow renderer used for resource forms.
+
+**Test probe now** validates and executes the draft once. It does not save, record
+history, change alarm state or send notifications. **Review check** validates the
+whole merged configuration and shows the check changes. **Save configuration**
+requires that exact reviewed draft. **Activate configuration** separately applies
+all saved configuration changes, including any unrelated pending changes.
+
+Existing checks are edited in their owning document; custom notification templates
+are retained. Definitions split across multiple documents must first be
+consolidated in the YAML editor. Change a check's target or operation through the
+YAML editor; the guided editor keeps those choices fixed for an existing check.
+Read-only/anonymous status access does not grant configuration access.
+
+HTTP targets offer `checks.http-response` (GET with text response) and
+`checks.http-json` (GET with JSON response). Both request `/` relative to the
+configured base URL; define a custom `check_safe: true` operation for other paths
+or queries. HTTP errors fail the probe. The default `healthy: 'true'` accepts any
+successful operation; use a JSONata condition to evaluate application health.
+Connection reachability alone does not prove application readiness.
+
+### Configuring the setup forms
+
+The built-in workflows live in
+`backend/configuration/forms.yaml`.
+Installation YAML can replace either workflow under `configuration_forms`:
+`checks-select` or `checks-edit`. Each replacement is a complete workflow definition
+using the shared `fields`, `sections`, `defaults`, `actions`, conditional controls
+and JSONata `map` contract. Copy the built-in definition as a starting point, then
+change labels, descriptions, sections, defaults or mappings. Notification setup
+also uses configurable forms; see [notification forms](NOTIFICATIONS.md#configurable-service-forms).
+Defining a form does not itself create an arbitrary settings page.
+
+The editor appends operation input controls in the `probe` section, prefixed
+`input_`. The entry context supplies `revision`, `profile` (original definition),
+`target`, `operation`, `has_operation`, `input_keys`, `destinations`, `id` and `path`.
+Notification selection uses `value_key: id` so values are stable IDs. Retain the
+built-in review/save/activate bindings when customizing forms. Backend schema,
+operation eligibility, full configuration validation and revision/digest checks
+remain authoritative regardless of the form.
+
+The selection workflow can call `options` (inputs: `kind: targets`, or
+`kind: operations` plus `target`) and `form` (`target`, `operation`, `revision`).
+Use `~connection` for the connection probe. Editor workflows can call `review` or
+`test` (`id`, `create`, `path`, `revision`, `profile`), `save` (`draft`, `digest` from
+review), and `activate` (the saved `revision`). Probe testing never bypasses
+scheduler eligibility checks. These APIs require administrator access.
+
+The static browser demo uses the same exported workflow definitions and built-in
+input controls. Saves and activation affect browser storage only; scheduled/live
+probes and outbound notifications are disabled and clearly labeled.

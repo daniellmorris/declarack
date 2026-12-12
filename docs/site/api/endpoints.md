@@ -96,7 +96,7 @@ Read account activity.
 
 Read scheduled check status.
 
-**Access:** Administrator (current HTTP authorization policy).
+**Access:** Administrator, or explicit anonymous check publication (filtered/redacted status and history only).
 
 **Response:** checks status collection, including persisted observations.
 
@@ -104,7 +104,7 @@ Read scheduled check status.
 
 Read a check and its history.
 
-**Access:** Administrator (current HTTP authorization policy).
+**Access:** Administrator, or explicit anonymous check publication (filtered/redacted status and history only).
 
 **Response:** Check status with history; see the checks guide for scheduling and retention.
 
@@ -149,6 +149,26 @@ Save the exact reviewed draft.
 **JSON body:** `revision:string!, yaml:string!, digest:string!, path:string, existing:boolean`
 
 **Response:** Saved configuration snapshot and message. Recomputes the review and rejects a stale digest; does not activate the revision.
+
+### GET `/api/v1/settings/checks`
+
+Read guided check setup.
+
+**Access:** Administrator (current HTTP authorization policy).
+
+**Response:** Configured workflow, entry values, revision, pending activation and editability; optional id query opens an existing check.
+
+### POST `/api/v1/settings/checks/{action}`
+
+Select, review or test a check draft.
+
+**Access:** Administrator (current HTTP authorization policy).
+
+**JSON body:** `revision:string, kind:string, target:string, operation:string, id:string, create:boolean, path:string, profile:object`
+
+**Action values:** `options`, `form`, `review`, `test`.
+
+**Response:** options returns eligible targets/operations; form returns typed workflow controls; review returns draft, review and changes; test executes a validated probe without saving, recording history or sending alerts.
 
 ### GET `/api/v1/settings/credentials`
 
@@ -310,6 +330,26 @@ Revoke an MCP access token owned by this administrator.
 
 **Response:** ok: true. Subsequent MCP calls using that token fail authentication.
 
+### GET `/api/v1/settings/notification-setup`
+
+Read notification setup forms.
+
+**Access:** Administrator (current HTTP authorization policy).
+
+**Response:** Configured service-selection workflow with revision, editability and pending activation.
+
+### POST `/api/v1/settings/notification-setup/{action}`
+
+Configure or review a notification destination.
+
+**Access:** Administrator (current HTTP authorization policy).
+
+**JSON body:** `revision:string!, template:string, id:string, create:boolean, path:string, profile:object`
+
+**Action values:** `form`, `review`.
+
+**Response:** form returns adapter-defined typed controls and instructions; review returns a validated ordinary configuration draft and a credential-masked summary. No delivery, save or activation.
+
 ### GET `/api/v1/settings/notifications`
 
 Read notification destination configuration.
@@ -422,7 +462,7 @@ Validate a configuration document.
 
 Discover permitted targets and UI definitions.
 
-**Access:** Authenticated; discovery is filtered by grants.
+**Access:** Authenticated discovery filtered by grants, or explicitly enabled anonymous page/check metadata.
 
 **Response:** Targets, their enabled views/pages and operation input schemas; environments, global pages, batches and installation capabilities. Filtered to the caller.
 
@@ -430,7 +470,7 @@ Discover permitted targets and UI definitions.
 
 Execute a named operation on a target.
 
-**Access:** Configured target capability and caller’s operation grant; some executors require Administrator.
+**Access:** Configured target capability and operation grant; explicitly configured anonymous dashboard reads also allowed; some executors require Administrator.
 
 **JSON body:** Operation inputs directly at the JSON root; use configured binding inputs and exposed view/form metadata from `/api/v1/targets`.
 

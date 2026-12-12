@@ -1,3 +1,5 @@
 id: apprise
 api_version: 1
 entrypoint: adapter.py:register
+configuration_forms:
+- forms.yaml

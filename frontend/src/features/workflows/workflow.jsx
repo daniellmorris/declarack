@@ -244,7 +244,13 @@ export default function Workflow({
     }
     if (
       action.validate &&
-      visibleFields.some((field) => field.required && !present(form[field.key]))
+      visibleFields.some(
+        (field) =>
+          field.required &&
+          (form[field.key] == null ||
+            form[field.key] === "" ||
+            (Array.isArray(form[field.key]) && !form[field.key].length)),
+      )
     ) {
       setError("Fill in the required fields.");
       return;
@@ -336,7 +342,8 @@ export default function Workflow({
           )}
           {choices?.map((item, index) => {
             const selected = Array.isArray(value) ? value : [];
-            const checked = selected.includes(item);
+            const choice = field.value_key ? item[field.value_key] : item;
+            const checked = selected.includes(choice);
             return (
               <label className="stack-checkbox" key={index}>
                 <Input
@@ -349,8 +356,8 @@ export default function Workflow({
                     change(
                       field,
                       event.target.checked
-                        ? [...selected, item]
-                        : selected.filter((choice) => choice !== item),
+                        ? [...selected, choice]
+                        : selected.filter((value) => value !== choice),
                     )
                   }
                 />
@@ -378,6 +385,7 @@ export default function Workflow({
         <label key={field.key}>
           {field.label}
           <Textarea
+            aria-label={field.label}
             value={
               typeof value === "string"
                 ? value
@@ -407,6 +415,7 @@ export default function Workflow({
       return (
         <label className="stack-checkbox" key={field.key}>
           <Input
+            aria-label={field.label}
             type="checkbox"
             checked={Boolean(value)}
             disabled={disabled}
@@ -420,6 +429,7 @@ export default function Workflow({
         {field.label}
         {field.type === "textarea" ? (
           <Textarea
+            aria-label={field.label}
             value={value || ""}
             rows={field.rows || 7}
             spellCheck={false}
@@ -428,6 +438,7 @@ export default function Workflow({
           />
         ) : field.type === "select" ? (
           <Select
+            aria-label={field.label}
             value={value || ""}
             disabled={disabled}
             onChange={(event) => change(field, event.target.value)}
@@ -440,12 +451,14 @@ export default function Workflow({
           </Select>
         ) : field.type === "file" ? (
           <Input
+            aria-label={field.label}
             type="file"
             disabled={disabled}
             onChange={(event) => fileValue(field, event.target.files[0])}
           />
         ) : (
           <Input
+            aria-label={field.label}
             type={field.type || "text"}
             min={field.min}
             max={field.max}

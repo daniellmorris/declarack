@@ -59,8 +59,13 @@ Understand targets, operations, views, pages, checks, templates and adapters, wi
 | Template-based connection setup | [Add an integration](docs/TEMPLATES_AND_DYNAMIC_FORMS.md) |
 | Search, sorting, filters, exports and bulk actions | [Table tools](docs/TABLES_BULK_AND_CHARTS.md) |
 | Reusable forms, reviewed changes and tracked plans | [Workflow reference](docs/FRAMEWORK_WORKFLOWS.md) |
+| Guided check and notification setup | [Check forms](docs/ENVIRONMENTS_AND_CHECKS.md#guided-check-setup) · [Service forms](docs/NOTIFICATIONS.md#configurable-service-forms) |
+| Authenticated AI-assisted configuration | [MCP and shared plugins](docs/AI_PLUGINS.md) |
 | Scheduled checks and persisted history | [Checks tutorial](tutorials/checks.md) |
 | Two real Swarms, monitoring and SSH tunnels | [Multi-environment lab](examples/multi-environment/README.md) |
+
+See [how Declarack compares with Uptime Kuma, Portainer and other tools](docs/COMPARISON.md)
+to choose the right fit.
 
 Declarack is a configurable administration framework with Docker and Swarm as its
 most complete integrations. [Notification delivery](docs/NOTIFICATIONS.md) uses Apprise

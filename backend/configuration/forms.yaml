@@ -1,0 +1,180 @@
+checks-select:
+  title: Choose what to monitor
+  fields:
+  - key: target
+    label: Target
+    type: select
+    required: true
+    options_from:
+      operation: options
+      inputs: {kind: '"targets"'}
+      value: id
+      label: title
+  - key: operation
+    label: Probe
+    type: select
+    required: true
+    description: Connection tests verify reachability. Operation probes also evaluate the returned data.
+    options_from:
+      operation: options
+      depends_on: [target]
+      inputs: {kind: '"operations"', target: form.target}
+      value: id
+      label: title
+  actions:
+  - label: Configure check
+    operation: form
+    bind: {target: form.target, operation: form.operation, revision: entry.revision}
+    primary: true
+checks-edit:
+  title: Configure check
+  defaults:
+    every: 60
+    failure_threshold: 2
+    recovery_threshold: 1
+    enabled: true
+    healthy: 'true'
+    notify: []
+  sections:
+  - {id: identity, title: Check}
+  - {id: probe, title: Probe inputs}
+  - {id: schedule, title: Schedule and alerts}
+  - {id: advanced, title: Health condition, collapsible: true, collapsed: true}
+  - {id: actions, title: Review and activate}
+  fields:
+  - key: id
+    label: Check ID
+    section: identity
+    required: true
+    pattern: '^[a-z][a-z0-9_.-]{0,79}$'
+    locked: {creating: false}
+    description: Stable identifier used in history and alert links.
+  - {key: title, label: Display name, section: identity, required: true}
+  - key: path
+    label: Configuration document
+    section: identity
+    required: true
+    locked: {creating: false}
+    description: Existing definitions are edited in their owning document.
+  - key: every
+    label: Interval (seconds)
+    section: schedule
+    type: number
+    integer: true
+    required: true
+    min: 10
+    max: 86400
+  - {key: failure_threshold, label: Consecutive failures before alerting, section: schedule, type: number, integer: true, required: true, min: 1, max: 100}
+  - {key: recovery_threshold, label: Consecutive successes before recovery, section: schedule, type: number, integer: true, required: true, min: 1, max: 100}
+  - {key: enabled, label: Enable scheduled checks after activation, section: schedule, type: checkbox}
+  - key: notify
+    label: Notification destinations
+    section: schedule
+    type: selection
+    source: entry.destinations
+    value_key: id
+    label_fields: [title]
+    limit: 32
+    empty: No notification destinations configured. Add them in Notifications, then reopen this form.
+    description: Selected destinations receive failure and recovery transitions. Leave empty to record results without alerts.
+  - key: healthy
+    label: Healthy when (JSONata)
+    section: advanced
+    type: textarea
+    format: jsonata
+    max_length: 4096
+    required: true
+    when: {entry.has_operation: true}
+    description: Evaluated against the raw operation response. Must return true or false. true accepts any successful operation; transport errors always fail.
+  review: results.review.changes
+  actions:
+  - label: Review check
+    section: actions
+    operation: review
+    validate: true
+    store: review
+    disabled: results.saved
+    bind: {id: form.id, path: form.path, revision: entry.revision, create: creating}
+    map: &profile_map
+      profile: >-
+        ($f := form; $merge([entry.profile, {"title":form.title,"target":entry.target,"every":form.every,"failure_threshold":form.failure_threshold,"recovery_threshold":form.recovery_threshold,"enabled":form.enabled,"notify":form.notify}, entry.has_operation ? {"operation":entry.operation,"healthy":form.healthy,"inputs":$merge($map(entry.input_keys[$lookup($f,"input_" & $) != ""],function($key){ {$key: $lookup($f,"input_" & $key)} }))} : {}]))
+  - label: Test probe now
+    section: actions
+    operation: test
+    bind: {id: form.id, path: form.path, revision: entry.revision, create: creating}
+    map: *profile_map
+    output: message
+    disabled: results.saved
+    help: Runs once without saving, scheduling, recording history or sending notifications.
+  - label: Save configuration
+    section: actions
+    operation: save
+    primary: true
+    clean: true
+    needs: results.review.review.digest
+    disabled: results.saved
+    store: saved
+    map: {draft: 'results.review.draft', digest: 'results.review.review.digest'}
+    success: Configuration saved. Activate to start using this check.
+  - label: Activate configuration
+    section: actions
+    operation: activate
+    needs: results.saved.revision
+    disabled: results.activated
+    store: activated
+    bind: {revision: results.saved.revision}
+    success: Configuration activated. Return to Checks to see results.
+notifications-select:
+  title: Choose a notification service
+  fields:
+  - key: template
+    label: Service
+    type: select
+    required: true
+    choices: {}
+  actions:
+  - label: Configure destination
+    operation: form
+    primary: true
+    bind: {template: form.template, revision: entry.revision}
+notifications-edit:
+  title: Configure destination
+  defaults: {enabled: true}
+  sections:
+  - {id: identity, title: Destination}
+  - {id: service, title: Service details}
+  - {id: actions, title: Review and activate}
+  fields:
+  - {key: id, label: Destination ID, required: true, section: identity, pattern: '^[a-z][a-z0-9_.-]{0,79}$'}
+  - {key: label, label: Display name, required: true, section: identity, max_length: 120}
+  - {key: path, label: Configuration document, required: true, section: identity}
+  - {key: enabled, label: Enable this destination, type: checkbox, section: identity}
+  review: results.review.changes
+  actions:
+  - label: Review destination
+    section: actions
+    operation: review
+    validate: true
+    disabled: results.saved
+    store: review
+    bind: {id: form.id, path: form.path, revision: entry.revision}
+    values: {create: true}
+    map: {profile: 'placeholder'}
+  - label: Save configuration
+    section: actions
+    operation: save
+    primary: true
+    clean: true
+    needs: results.review.review.digest
+    disabled: results.saved
+    store: saved
+    map: {draft: results.review.draft, digest: results.review.review.digest}
+    success: Destination saved. Activate configuration before testing or routing checks.
+  - label: Activate configuration
+    section: actions
+    operation: activate
+    needs: results.saved.revision
+    disabled: results.activated
+    store: activated
+    bind: {revision: results.saved.revision}
+    success: Destination activated. Return to Notifications to send a test and route your checks.

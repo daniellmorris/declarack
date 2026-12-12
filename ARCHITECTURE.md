@@ -240,3 +240,15 @@ listener. Explicit trusted proxy IPs/CIDRs permit one forwarded proto/client hop
 never forwarded host/prefix. See [administrators, recovery and TLS](docs/USERS_AND_TLS.md).
 
 See [pages and reusable views](docs/PAGES_AND_VIEWS.md) for composition, target-bound templates, standalone forms and refresh behavior.
+
+## Configuration-defined installation workflows
+
+Check and notification setup reuse the resource workflow renderer. Core workflows
+provide identity, schedule and reviewed save/activation steps; adapters contribute
+service-specific field definitions and mappings through manifest-listed
+`configuration_forms`. Installation YAML can customize those definitions. Form
+metadata does not override backend validation, operation eligibility, authorization
+or digest/revision checks. Keep provider execution and URL/service details in the
+adapter, while the core projects accepted form results into ordinary configuration
+drafts. See [setup forms](docs/ENVIRONMENTS_AND_CHECKS.md#guided-check-setup) and
+[notification forms](docs/NOTIFICATIONS.md#configurable-service-forms).

@@ -12,11 +12,12 @@ repository Compose file binds HTTP port 8080 to loopback. For remote access use
 native TLS or an HTTPS reverse proxy with explicit immediate-proxy trust.
 HTTP remains available for local development.
 
-Local administrators sign in with cookie sessions; all have full installation,
-credential and workload access. Environment groups do not supply per-user
-permissions. SSO, teams and granular RBAC are not implemented. Bootstrap inputs
-seed an empty user database only; later password changes belong in
-**Settings → Administrators** or host recovery.
+Local accounts sign in with cookie sessions. Administrators have full installation
+access; other users can receive target-scoped operation roles. Environment groups
+do not grant access. SSO, team/resource ownership and per-resource argument policies
+are not implemented. Bootstrap inputs seed an empty user database only; later
+password changes belong in **Settings → Users** or host recovery. See
+[roles and operation permissions](../docs/AUTHORIZATION.md).
 
 See [administrators, sessions and TLS](../docs/USERS_AND_TLS.md) for first-account
 files, recovery, cookie/CSRF clients and the breaking Basic Auth migration. Native
@@ -56,11 +57,11 @@ database, alongside the encrypted source credentials.
 
 ## Configuration storage choices
 
-Folder storage supports atomic GUI source-file saves and new integration fragments.
-File storage supports its existing restricted settings edits. Git storage opens
-configuration pull requests; merging does not itself update a running mount.
-Swarm config storage updates the controller service's config attachment and redeploys
-it. Their bootstrap requirements and edit restrictions are in the
+GUI edits save database revisions for every source provider. Folder imports keep
+multiple logical documents and support new integration fragments; single-file
+imports keep one document. Local write-back, GitHub pull requests and Swarm config
+publication are separate source-publication workflows. Publishing does not activate
+the saved database revision. See the
 [system reference](../docs/CONFIGURATION.md#settings-editing-and-storage).
 
 ## One controller for local persisted services

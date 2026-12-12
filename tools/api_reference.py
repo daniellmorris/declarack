@@ -19,6 +19,7 @@ from tools.api_reference_data import ACTIONS, ENDPOINTS
 DESTINATION = ROOT / 'docs/site/api'
 WRITES = {'POST', 'PUT', 'PATCH', 'DELETE'}
 PUBLIC = {'authentication.session_info', 'authentication.login'}
+ANONYMOUS_READS = {'configured_targets', 'checks_status', 'check_details', 'run_configured_operation'}
 ERRORS = {
     '400': 'Invalid JSON, inputs or configuration.',
     '401': 'Missing, expired or revoked session.',
@@ -33,6 +34,10 @@ ERRORS = {
 
 
 def access(endpoint):
+    if endpoint in {'checks_status', 'check_details'}:
+        return 'Administrator, or explicit anonymous check publication (filtered/redacted status and history only)'
+    if endpoint == 'configured_targets':
+        return 'Authenticated discovery filtered by grants, or explicitly enabled anonymous page/check metadata'
     if endpoint in PUBLIC:
         return 'Public session discovery/login'
     if endpoint in {'authentication.logout', 'authentication.role_catalog', 'configured_targets'}:
@@ -40,7 +45,7 @@ def access(endpoint):
     if endpoint.startswith('authentication.'):
         return 'system.users.read for reads; system.users.manage for writes; delegation rules apply'
     if endpoint == 'run_configured_operation':
-        return 'Configured target capability and caller’s operation grant; some executors require Administrator'
+        return 'Configured target capability and operation grant; explicitly configured anonymous dashboard reads also allowed; some executors require Administrator'
     return 'Administrator (current HTTP authorization policy)'
 
 
@@ -95,10 +100,12 @@ def documents():
                 parameters.append({'name': name, 'in': 'path', 'required': True, 'schema': schema})
             if rule.endpoint == 'configuration_editor.compare':
                 parameters.append({'name': 'path', 'in': 'query', 'schema': {'type': 'string'}, 'description': 'Optional configuration document path.'})
+            if rule.endpoint == 'configuration_editor.checks':
+                parameters.append({'name': 'id', 'in': 'query', 'schema': {'type': 'string'}, 'description': 'Optional existing check ID to edit.'})
             if method in WRITES:
                 parameters.append({'$ref': '#/components/parameters/Action'})
                 if rule.endpoint not in PUBLIC:
-                    parameters.append({'$ref': '#/components/parameters/CSRF'})
+                    parameters.append({'$ref': '#/components/parameters/' + ('OptionalCSRF' if rule.endpoint in ANONYMOUS_READS else 'CSRF')})
             success = '201' if rule.endpoint == 'authentication.create_user' else '200'
             result_schema = {'type': 'object', 'additionalProperties': True}
             if rule.endpoint == 'run_configured_operation':
@@ -108,7 +115,7 @@ def documents():
                 'tags': [group(path)], 'summary': title,
                 'description': response + '\n\nAccess: ' + access(rule.endpoint) + '. Response fields may be provider- or configuration-dependent. See the API guide for review/save/activation and asynchronous run semantics.',
                 'x-audience': 'ui-workflow' if '/settings' in path else 'automation',
-                'security': [] if rule.endpoint in PUBLIC else [{'Session': []}],
+                'security': [] if rule.endpoint in PUBLIC else ([{'Session': []}, {}] if rule.endpoint in ANONYMOUS_READS else [{'Session': []}]),
                 'parameters': parameters,
                 'responses': {
                     success: {'description': response, 'content': {'application/json': {'schema': result_schema}}},
@@ -134,6 +141,7 @@ def documents():
             'securitySchemes': {'Session': {'type': 'apiKey', 'in': 'cookie', 'name': COOKIE}},
             'parameters': {
                 'Action': {'name': 'X-Declarack-Action', 'in': 'header', 'required': True, 'schema': {'type': 'string', 'enum': ['1']}, 'description': 'Required on every write, including login and read-only operation POSTs.'},
+                'OptionalCSRF': {'name': 'X-Declarack-CSRF', 'in': 'header', 'required': False, 'schema': {'type': 'string'}, 'description': 'Required with a cookie session. Explicitly configured anonymous dashboard reads omit CSRF; anonymous writes remain forbidden.'},
                 'CSRF': {'name': 'X-Declarack-CSRF', 'in': 'header', 'required': True, 'schema': {'type': 'string'}, 'description': 'csrf_token from the authenticated session snapshot, paired with the session cookie.'},
             },
             'schemas': {'Error': {'type': 'object', 'required': ['error'], 'properties': {'error': {'type': 'string'}}, 'additionalProperties': True}},

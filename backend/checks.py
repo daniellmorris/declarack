@@ -17,21 +17,27 @@ from backend.storage import get_storage
 from backend.storage.schema import check_history, checks
 
 
+def eligible_operations(dashboard, target):
+    """One eligibility contract for setup catalogs and the scheduler."""
+    reads = {
+        op for feature in dashboard.views.values() for op in (
+            feature["operation"], feature.get("selector", {}).get("operation"),
+            feature.get("details", {}).get("operation"))
+    }
+    provider = dashboard.targets[target][2]
+    return {
+        key: operation for key, operation in dashboard.operations.items()
+        if (binding := operation["bindings"].get(provider))
+        and (key in reads or operation.get("check_safe") is True)
+        and binding.get("method", "GET").upper() in ("GET", "HEAD")
+    }
+
+
 def definitions(config, dashboard):
     result = {}
     raw = mapping(config.get("checks", {}), "checks")
     if len(raw) > 256:
         raise ConfigError("Configure at most 256 checks.")
-    # Inventory/detail operations are reads; custom operations may opt in explicitly.
-    reads = {
-        op
-        for feature in dashboard.views.values()
-        for op in (
-            feature["operation"],
-            feature.get("selector", {}).get("operation"),
-            feature.get("details", {}).get("operation"),
-        )
-    }
     for key, value in raw.items():
         named(key, "checks")
         value = mapping(value, key)
@@ -59,15 +65,9 @@ def definitions(config, dashboard):
                 raise ConfigError(f"{key}: unknown check operation.")
             definition = dashboard.operations[operation]
             binding = definition["bindings"].get(dashboard.targets[target][2])
-            if not binding or (
-                operation not in reads and definition.get("check_safe") is not True
-            ):
+            if operation not in eligible_operations(dashboard, target):
                 raise ConfigError(
-                    f"{key}: checks require a compatible read operation (or explicit check_safe: true)."
-                )
-            if binding.get("method", "GET").upper() not in ("GET", "HEAD"):
-                raise ConfigError(
-                    f"{key}: checks cannot schedule mutating HTTP/Docker methods."
+                    f"{key}: checks require a compatible read operation (or explicit check_safe: true) using GET/HEAD."
                 )
         elif value.get("inputs") or "healthy" in value:
             raise ConfigError(
@@ -138,6 +138,31 @@ def definitions(config, dashboard):
         ).hexdigest()
         result[key] = normalized
     return result
+
+
+def probe(dashboard, value):
+    """Execute one validated probe without changing history, schedules or alerts."""
+    with isolated_tunnels():
+        if value["operation"] is None:
+            dashboard.probe(value["target"])
+            ok = True
+        else:
+            _, target, provider, _ = dashboard.targets[value["target"]]
+            binding = dashboard.operations[value["operation"]]["bindings"][
+                provider
+            ]
+            data = dashboard.registry.executors[binding["executor"]].execute(
+                target, binding, value["inputs"]
+            )
+            outcome = jsonata.Jsonata(
+                value["healthy"], timeout=1000, stack=100, sequence=10000
+            ).evaluate(data)
+            if type(outcome) is not bool:
+                raise OperationError(
+                    "The healthy expression must return true or false."
+                )
+            ok = outcome
+    return ok
 
 
 class CheckEngine:
@@ -276,26 +301,7 @@ class CheckEngine:
                 return
         started = time.time()
         try:
-            with isolated_tunnels():
-                if value["operation"] is None:
-                    dashboard.probe(value["target"])
-                    ok = True
-                else:
-                    _, target, provider, _ = dashboard.targets[value["target"]]
-                    binding = dashboard.operations[value["operation"]]["bindings"][
-                        provider
-                    ]
-                    data = dashboard.registry.executors[binding["executor"]].execute(
-                        target, binding, value["inputs"]
-                    )
-                    outcome = jsonata.Jsonata(
-                        value["healthy"], timeout=1000, stack=100, sequence=10000
-                    ).evaluate(data)
-                    if type(outcome) is not bool:
-                        raise OperationError(
-                            "The healthy expression must return true or false."
-                        )
-                    ok = outcome
+            ok = probe(dashboard, value)
             message = "Check passed." if ok else "Health condition returned false."
         except Exception as error:
             ok, message = False, str(error) or "Check failed."

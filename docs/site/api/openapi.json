@@ -325,12 +325,13 @@
           "Checks"
         ],
         "summary": "Read scheduled check status",
-        "description": "checks status collection, including persisted observations.\n\nAccess: Administrator (current HTTP authorization policy). Response fields may be provider- or configuration-dependent. See the API guide for review/save/activation and asynchronous run semantics.",
+        "description": "checks status collection, including persisted observations.\n\nAccess: Administrator, or explicit anonymous check publication (filtered/redacted status and history only). Response fields may be provider- or configuration-dependent. See the API guide for review/save/activation and asynchronous run semantics.",
         "x-audience": "automation",
         "security": [
           {
             "Session": []
-          }
+          },
+          {}
         ],
         "parameters": [],
         "responses": {
@@ -382,12 +383,13 @@
           "Checks"
         ],
         "summary": "Read a check and its history",
-        "description": "Check status with history; see the checks guide for scheduling and retention.\n\nAccess: Administrator (current HTTP authorization policy). Response fields may be provider- or configuration-dependent. See the API guide for review/save/activation and asynchronous run semantics.",
+        "description": "Check status with history; see the checks guide for scheduling and retention.\n\nAccess: Administrator, or explicit anonymous check publication (filtered/redacted status and history only). Response fields may be provider- or configuration-dependent. See the API guide for review/save/activation and asynchronous run semantics.",
         "x-audience": "automation",
         "security": [
           {
             "Session": []
-          }
+          },
+          {}
         ],
         "parameters": [
           {
@@ -1181,6 +1183,187 @@
                   "yaml",
                   "digest"
                 ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/settings/checks": {
+      "get": {
+        "operationId": "configuration_editor_checks_get",
+        "tags": [
+          "Configuration workflows"
+        ],
+        "summary": "Read guided check setup",
+        "description": "Configured workflow, entry values, revision, pending activation and editability; optional id query opens an existing check.\n\nAccess: Administrator (current HTTP authorization policy). Response fields may be provider- or configuration-dependent. See the API guide for review/save/activation and asynchronous run semantics.",
+        "x-audience": "ui-workflow",
+        "security": [
+          {
+            "Session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional existing check ID to edit."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Configured workflow, entry values, revision, pending activation and editability; optional id query opens an existing check.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error502"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        }
+      }
+    },
+    "/api/v1/settings/checks/{action}": {
+      "post": {
+        "operationId": "configuration_editor_check_form_post",
+        "tags": [
+          "Configuration workflows"
+        ],
+        "summary": "Select, review or test a check draft",
+        "description": "options returns eligible targets/operations; form returns typed workflow controls; review returns draft, review and changes; test executes a validated probe without saving, recording history or sending alerts.\n\nAccess: Administrator (current HTTP authorization policy). Response fields may be provider- or configuration-dependent. See the API guide for review/save/activation and asynchronous run semantics.",
+        "x-audience": "ui-workflow",
+        "security": [
+          {
+            "Session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "action",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "options",
+                "form",
+                "review",
+                "test"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Action"
+          },
+          {
+            "$ref": "#/components/parameters/CSRF"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "options returns eligible targets/operations; form returns typed workflow controls; review returns draft, review and changes; test executes a validated probe without saving, recording history or sending alerts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error502"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "revision": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "string"
+                  },
+                  "target": {
+                    "type": "string"
+                  },
+                  "operation": {
+                    "type": "string"
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "create": {
+                    "type": "boolean"
+                  },
+                  "path": {
+                    "type": "string"
+                  },
+                  "profile": {
+                    "type": "object"
+                  }
+                },
+                "additionalProperties": true
               }
             }
           }
@@ -2548,6 +2731,173 @@
         }
       }
     },
+    "/api/v1/settings/notification-setup": {
+      "get": {
+        "operationId": "configuration_editor_notification_setup_get",
+        "tags": [
+          "Configuration workflows"
+        ],
+        "summary": "Read notification setup forms",
+        "description": "Configured service-selection workflow with revision, editability and pending activation.\n\nAccess: Administrator (current HTTP authorization policy). Response fields may be provider- or configuration-dependent. See the API guide for review/save/activation and asynchronous run semantics.",
+        "x-audience": "ui-workflow",
+        "security": [
+          {
+            "Session": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Configured service-selection workflow with revision, editability and pending activation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error502"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        }
+      }
+    },
+    "/api/v1/settings/notification-setup/{action}": {
+      "post": {
+        "operationId": "configuration_editor_notification_setup_action_post",
+        "tags": [
+          "Configuration workflows"
+        ],
+        "summary": "Configure or review a notification destination",
+        "description": "form returns adapter-defined typed controls and instructions; review returns a validated ordinary configuration draft and a credential-masked summary. No delivery, save or activation.\n\nAccess: Administrator (current HTTP authorization policy). Response fields may be provider- or configuration-dependent. See the API guide for review/save/activation and asynchronous run semantics.",
+        "x-audience": "ui-workflow",
+        "security": [
+          {
+            "Session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "action",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "form",
+                "review"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Action"
+          },
+          {
+            "$ref": "#/components/parameters/CSRF"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "form returns adapter-defined typed controls and instructions; review returns a validated ordinary configuration draft and a credential-masked summary. No delivery, save or activation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error502"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "revision": {
+                    "type": "string"
+                  },
+                  "template": {
+                    "type": "string"
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "create": {
+                    "type": "boolean"
+                  },
+                  "path": {
+                    "type": "string"
+                  },
+                  "profile": {
+                    "type": "object"
+                  }
+                },
+                "additionalProperties": true,
+                "required": [
+                  "revision"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/settings/notifications": {
       "get": {
         "operationId": "configuration_editor_notifications_get",
@@ -3491,12 +3841,13 @@
           "Discovery and operations"
         ],
         "summary": "Discover permitted targets and UI definitions",
-        "description": "Targets, their enabled views/pages and operation input schemas; environments, global pages, batches and installation capabilities. Filtered to the caller.\n\nAccess: Authenticated; discovery is filtered by grants. Response fields may be provider- or configuration-dependent. See the API guide for review/save/activation and asynchronous run semantics.",
+        "description": "Targets, their enabled views/pages and operation input schemas; environments, global pages, batches and installation capabilities. Filtered to the caller.\n\nAccess: Authenticated discovery filtered by grants, or explicitly enabled anonymous page/check metadata. Response fields may be provider- or configuration-dependent. See the API guide for review/save/activation and asynchronous run semantics.",
         "x-audience": "automation",
         "security": [
           {
             "Session": []
-          }
+          },
+          {}
         ],
         "parameters": [],
         "responses": {
@@ -3548,12 +3899,13 @@
           "Discovery and operations"
         ],
         "summary": "Execute a named operation on a target",
-        "description": "result envelope containing the operation-defined JSON value. Long-running plans may return result.run_id and result.status.\n\nAccess: Configured target capability and caller’s operation grant; some executors require Administrator. Response fields may be provider- or configuration-dependent. See the API guide for review/save/activation and asynchronous run semantics.",
+        "description": "result envelope containing the operation-defined JSON value. Long-running plans may return result.run_id and result.status.\n\nAccess: Configured target capability and operation grant; explicitly configured anonymous dashboard reads also allowed; some executors require Administrator. Response fields may be provider- or configuration-dependent. See the API guide for review/save/activation and asynchronous run semantics.",
         "x-audience": "automation",
         "security": [
           {
             "Session": []
-          }
+          },
+          {}
         ],
         "parameters": [
           {
@@ -3576,7 +3928,7 @@
             "$ref": "#/components/parameters/Action"
           },
           {
-            "$ref": "#/components/parameters/CSRF"
+            "$ref": "#/components/parameters/OptionalCSRF"
           }
         ],
         "responses": {
@@ -4265,6 +4617,15 @@
           ]
         },
         "description": "Required on every write, including login and read-only operation POSTs."
+      },
+      "OptionalCSRF": {
+        "name": "X-Declarack-CSRF",
+        "in": "header",
+        "required": false,
+        "schema": {
+          "type": "string"
+        },
+        "description": "Required with a cookie session. Explicitly configured anonymous dashboard reads omit CSRF; anonymous writes remain forbidden."
       },
       "CSRF": {
         "name": "X-Declarack-CSRF",

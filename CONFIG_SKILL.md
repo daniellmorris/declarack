@@ -76,8 +76,8 @@ real deployment destinations. Stay within the user's requested setup scope.
 - **Deployment/bootstrap:** container mounts, Docker socket, environment variables,
   Docker secrets, selected config path and data-volume persistence.
 - **System YAML:** `targets`, `operations`, `views`, `environments`, `pages`,
-  `checks`, `notifications`, `notification_defaults`, `batches`, `integration_templates`, `roles` and optional installation `auth`.
-  At least one target is required.
+  `checks`, `notifications`, `notification_defaults`, `batches`, `integration_templates`, `configuration_forms`, `roles` and optional installation `auth`.
+  Empty `targets: {}` is supported for first-time setup.
 - **Application source:** a managed application's Compose YAML and its saved
   stack/project source. This is different from Declarack's own system config.
 - **Runtime state:** saved application-source metadata, checks, operation history
@@ -425,3 +425,21 @@ The [Codex/Claude plugin](docs/AI_PLUGINS.md) packages two shared skills and a
 client-managed stdio connector to this same endpoint. It adds no workload tools or
 permissions. Connection credentials stay in a private local file outside the plugin,
 not YAML, chat or manifests. Settings → MCP includes installation instructions.
+
+### Guided check configuration forms
+
+Checks offers Create/Edit using installation-configurable workflows. See
+[guided check setup](docs/ENVIRONMENTS_AND_CHECKS.md#guided-check-setup).
+`configuration_forms.checks-select` and `configuration_forms.checks-edit` replace
+the complete built-in workflow definitions in `backend/configuration/forms.yaml`.
+Operation schemas supply typed probe inputs. Preserve review/digest/save and
+separate activation bindings; backend safety rules always apply. Draft probe
+tests do not persist results or send alerts. Use YAML to change an existing
+check's target/operation or consolidate definitions from multiple documents.
+
+Notification setup also uses `configuration_forms`: adapters supply service forms
+with `purpose: notification`, typed `fields` and a JSONata `profile` expression.
+The shared `notifications-select`/`notifications-edit` workflows handle creation
+and reviewed save/activation. Existing destinations remain URL/file-reference
+profiles; no service-specific fields are persisted separately. See
+[service form authoring](docs/NOTIFICATIONS.md#configurable-service-forms).

@@ -11,6 +11,16 @@ import {
   previewNotification,
   templateContract,
 } from "./notification-templates.mjs";
+import {
+  checkForm,
+  checkOptions,
+  checkReview,
+  checkStatus,
+} from "./checks.mjs";
+import {
+  notificationSetup,
+  notificationSetupReview,
+} from "./notification-setup.mjs";
 import { operation } from "./operations.mjs";
 
 const revision = (state) => `demo-${state.revision}`;
@@ -313,8 +323,41 @@ export async function handle(state, path, method = "GET", body = {}) {
   }
   if (path === "v1/runs" && method === "GET")
     return { runs: clone(state.runs), limit: 100 };
+  if (path === "v1/settings/notification-setup" && method === "GET")
+    return notificationSetup(state, {}, settings(state));
+  if (path === "v1/settings/notification-setup/form" && method === "POST") {
+    sameRevision(state, body);
+    return notificationSetup(state, body, settings(state));
+  }
+  if (path === "v1/settings/notification-setup/review" && method === "POST")
+    return notificationSetupReview(state, body, revision(state), review);
+  if (path.startsWith("v1/settings/checks") && method === "GET")
+    return checkForm(
+      state,
+      { id: new URLSearchParams(path.split("?")[1]).get("id") },
+      settings(state),
+    );
+  if (path === "v1/settings/checks/options" && method === "POST")
+    return checkOptions(configuration(state.files), body);
+  if (path === "v1/settings/checks/form" && method === "POST") {
+    sameRevision(state, body);
+    return checkForm(state, body, settings(state));
+  }
+  if (path === "v1/settings/checks/review" && method === "POST")
+    return checkReview(state, body, revision(state), review);
+  if (path === "v1/settings/checks/test" && method === "POST")
+    fail(
+      "Browser simulation: live probe tests require a connected Declarack server.",
+    );
   if (path === "v1/checks" && method === "GET")
-    return { checks: [], enabled: false };
+    return { checks: checkStatus(state), enabled: false };
+  if (path.startsWith("v1/checks/") && method === "GET") {
+    const check = checkStatus(state).find(
+      (item) => item.id === decodeURIComponent(path.slice("v1/checks/".length)),
+    );
+    if (!check) fail("Unknown check.", 404);
+    return { check, history: [] };
+  }
   const match = path.match(/^v1\/targets\/([^/]+)\/operations\/([^/]+)\/run$/);
   if (match && method === "POST") {
     const result = operation(

@@ -53,7 +53,10 @@ Send `Content-Type: application/json` for JSON bodies. Login has no existing-ses
 CSRF requirement. Session discovery can recover the current token for an existing
 cookie. Cross-site writes are rejected; if supplied, `Origin` must match the
 server origin. Scripts may omit `Origin`. Use HTTPS outside a trusted local setup.
-There are no API keys, Basic Auth, or bearer-token login endpoints. A credential
+The management REST API uses sessions, with no API-key or HTTP Basic login.
+MCP has its own scoped bearer-token boundary at `/mcp`; those tokens do not
+authenticate `/api/v1` management calls. Selected anonymous read routes are an
+explicit exception to session authentication; see [public access](AUTHORIZATION.md). A credential
 profile for an upstream system is **not** an API login credential.
 
 A 401 requires signing in again. Account/role changes can revoke sessions; do not

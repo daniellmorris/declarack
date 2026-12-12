@@ -248,5 +248,17 @@
     "wait": "/nightly-backup",
     "route": "#/environments/root/pages/management",
     "surface": "demo"
+  },
+  {
+    "id": "check-setup",
+    "file": "docs/site/assets/screenshots/check-setup.jpg",
+    "wait": "Consecutive failures before alerting",
+    "fullPage": true
+  },
+  {
+    "id": "notification-setup",
+    "file": "docs/site/assets/screenshots/notification-setup.jpg",
+    "wait": "Webhook token C",
+    "fullPage": true
   }
 ]

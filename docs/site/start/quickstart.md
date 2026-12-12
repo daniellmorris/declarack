@@ -1,58 +1,88 @@
 # Get started with Declarack
 
-Choose a real Docker installation, a sample-data preview, or the API tutorial.
-All commands below run from the repository root.
+## Install the released container
 
-## Prerequisites
+Install Docker and Compose, then create a working directory with this
+`compose.yaml`. Use the version tag for the release you want to run. The example
+uses v0.5.1. Check the [release page](https://github.com/daniellmorris/declarack/releases/latest)
+for newer tags.
 
-For Docker management, install Docker with Compose and ensure the engine is running.
-For the source-based API tutorial, use Python 3.12+ and Node 22.12+ instead.
-The examples use Linux containers, including on Docker Desktop.
+```yaml
+services:
+  declarack:
+    image: ghcr.io/daniellmorris/declarack:v0.5.1
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      DECLARACK_PASSWORD: "${DECLARACK_PASSWORD:?Set a bootstrap password}"
+    volumes:
+      - declarack-data:/data
+      - /var/run/docker.sock:/var/run/docker.sock
+volumes:
+  declarack-data:
+```
+
+Set a strong `DECLARACK_PASSWORD` in your shell, then run these commands beside
+`compose.yaml`:
+
+```sh
+docker compose pull
+docker compose up -d
+```
+
+If GHCR requires authentication, sign in with `docker login ghcr.io` using an
+account with package read access. If your release provides a container archive,
+verify it against the accompanying `SHA256SUMS`, load it with
+`docker load -i declarack-linux-amd64.tar.gz`, and use the loaded image reference
+in Compose. Start it with `docker compose up -d --pull never`.
+
+Open [Declarack on port 8080](http://127.0.0.1:8080) and sign in as **admin** with
+the bootstrap password. The password seeds the first account. The named volume
+retains accounts, configuration and history. Mounting the Docker socket grants
+administrative access to that engine.
+
+## Connect your first target
+
+With the socket mounted, Declarack detects the local Docker engine on first
+startup and creates a target. Open **Targets**, select the local engine and open
+an inventory page to verify the connection.
+
+For a fresh installation where you want to choose the first connection yourself,
+seed a configuration folder before starting:
+
+1. Create `config/00-system.yaml` containing `targets: {}`.
+2. Add `DECLARACK_CONFIG: /etc/declarack/config` to the service environment and
+   `./config:/etc/declarack/config:ro` to its mounts. Omit the Docker socket mount
+   if none of your targets need it.
+3. Start Declarack with a fresh data volume. Sign in and go to **Targets → Add
+   integration**. Pick a template and fill in the connection details as seen
+   from the container. For an HTTP API, enter a base URL reachable by Declarack.
+   For SSH, mount the required credentials and configure a profile first.
+4. Review the YAML, test the connection, save and activate configuration. Open
+   the target to confirm it appears. See the [configuration workflow](../guides/configuration-workflow.md).
+
+You can also use **Set up with AI** on an empty installation. Open **Settings →
+MCP**, create a scoped token and follow the client setup instructions. Have the
+assistant prepare the first target, review the proposed configuration, then
+activate the saved revision. See [AI setup](../docs/MCP.md).
+
+Proceed to the [guided checks and alerts tutorial](../tutorials/checks.md) when
+the target is reachable.
+
+## Build from source
+
+For development, clone the repo and build from its Compose file. Set the
+bootstrap password in your shell before starting.
 
 ```sh
 git clone https://github.com/daniellmorris/declarack.git
 cd declarack
-```
-
-The repository is public; cloning it does not require GitHub credentials.
-Tagged builds and container archives are available on the
-[releases page](https://github.com/daniellmorris/declarack/releases).
-
-## Run against your Docker engine
-
-```sh
-export DECLARACK_PASSWORD='choose-a-strong-local-password'
 docker compose up -d --build
 ```
 
-Open [http://127.0.0.1:8080](http://127.0.0.1:8080), sign in as **admin**, and use the
-password you exported. The default bootstrap detects a standalone engine or a local
-Swarm manager. You should see inventory from that engine, not sample data.
-
-The base Compose file mounts the Docker socket and persists application data in
-`declarack-data`. Socket access gives administrative control of the engine.
-Keep this installation on loopback or behind your normal authenticated HTTPS access.
-
-## Enable guided integration setup
-
-The **Add integration** wizard saves new files, so it needs folder-backed settings.
-Follow [the configuration workflow](../guides/configuration-workflow.md) to mount a
-writable folder. Then open **Targets → Add integration**, choose a template, review
-the generated YAML, test the connection, save, and activate configuration.
-
-A target is a connection. An environment is an optional group of targets; adding a
-connection does not require a new environment. [Read the terminology](concepts.md).
-
-## Explore sample data instead
-
-```sh
-docker build -t declarack .
-docker run --rm -e DECLARACK_MODE=demo -p 127.0.0.1:8080:8080 declarack
-```
-
-Stop the other port-8080 installation first, or publish this preview on a different
-host port. Demo mode uses sample inventory and temporary data; it does not prove
-that real Docker mutations, SSH connections or container cloning work.
+To explore sample data without connecting an engine, open the
+[browser playground](https://daniellmorris.com/declarack/demo/).
 
 ## Learn the framework without Docker
 

@@ -187,3 +187,13 @@ Settings → MCP shows Codex/Claude plugin installation choices, direct MCP setu
 and the starter prompt. This browser-only
 demo cannot accept external MCP connections or issue access tokens; install Declarack
 to use [authenticated MCP setup](MCP.md).
+
+## Guided configuration forms
+
+Checks and notification destination setup use the same exported YAML workflow
+definitions as the controller. Probe inputs use exported built-in operation
+schemas. Review/save/activation are simulated in browser storage; live probes,
+scheduled collection and outbound notification delivery remain disabled.
+Custom operation-input forms require a real backend. No real credentials should
+be entered in the playground. Notification review summaries hide URL contents,
+but saved synthetic documents still contain the entered values.

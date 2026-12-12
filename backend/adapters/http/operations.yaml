@@ -1,0 +1,19 @@
+operations:
+  checks.http-response:
+    title: HTTP response (successful GET)
+    read_only: true
+    check_safe: true
+    bindings:
+      http:
+        executor: http.request
+        path: /
+        output: text
+  checks.http-json:
+    title: HTTP JSON response (custom health condition)
+    read_only: true
+    check_safe: true
+    bindings:
+      http:
+        executor: http.request
+        path: /
+        output: json

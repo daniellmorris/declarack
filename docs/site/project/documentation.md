@@ -251,3 +251,37 @@ response descriptions when handler behavior changes.
 Run the backend API-reference tests, build the docs to validate links, and keep the
 first-call tutorial aligned with the runnable training API. No OpenAPI UI, external
 script, or schema-validation dependency is included in the runtime image.
+
+## Coverage and accuracy
+
+Keep the public landing page, README, configuration guide, operator workflows and
+AI authoring instructions aligned with the implemented schema. A complete review
+includes these reader paths, not only a successful static build:
+
+| Area | Maintained references |
+| --- | --- |
+| First install and empty-server setup | Quickstart, configuration workflow, MCP and AI plugins |
+| Configuration authority and recovery | Storage, configuration folders, configuration reference |
+| Connections and credentials | Integration templates, credentials, registry/Git sources |
+| Pages, forms and data mapping | Pages/views, custom pages, workflow, generic capabilities and table references |
+| Docker/Compose/Swarm execution | Docker actions, resource plans, volume/batch guide and detailed Portainer coverage |
+| Checks, alerts and public visibility | Checks, notifications, authorization and their tutorials |
+| Accounts, delegation and TLS | Users/TLS, authorization and explicitly labeled authorization roadmap |
+| Automation clients | HTTP API guide, generated catalog/OpenAPI, MCP and plugin skills |
+| Examples and screenshots | Runnable tutorial, snippet catalog, multi-environment lab and screenshot scene plan |
+| Product positioning | Landing comparison, README and the [source-backed comparison](../docs/COMPARISON.md) |
+
+Describe the current repository and flag when a released installation can lag it.
+Label built-in workflows, custom configuration and absent features separately.
+A generic SSH command is not a shipped protocol monitor, a public check view is
+not a complete incident portal, and a configuration save is not activation.
+Distinguish a delivery retry from an outage reminder and a process history record
+from a complete audit trail. Keep architecture/design proposals visibly separate
+from implemented guarantees.
+
+For external comparisons, link primary upstream documentation, note the review
+date and edition scope, and preserve the other tool's actual strengths. Avoid
+unsupported parity percentages, unmeasured performance claims or target counts
+that imply every transport works in the controller's headless environment.
+Link/example validation proves structure, not every remote protocol or provider's
+end-to-end delivery. Update verification statements when that evidence changes.

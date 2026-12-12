@@ -117,6 +117,9 @@ export default function NotificationsPage({ api, saved, revision }) {
     <>
       <div className="page-head">
         <h1>Notifications</h1>
+        <Button asChild>
+          <a href="#/settings/~notifications/~new">Set up destination</a>
+        </Button>
       </div>
       <p className="mb-4 text-muted-foreground">
         Declarack sends messages directly to your email or chat service. No
@@ -136,9 +139,9 @@ export default function NotificationsPage({ api, saved, revision }) {
             get its bot token, webhook or email login details.
           </li>
           <li>
-            Create a destination below. Choose an ID such as{" "}
-            <code>my-phone</code>, give it a name, and enter your destination
-            URL using the examples.
+            Choose Set up destination for guided service forms, or enter an
+            Apprise URL below. Choose an ID such as <code>my-phone</code>, give
+            it a name, and enter your destination URL using the examples.
           </li>
           <li>
             Select <strong>Validate &amp; review destination</strong>, save the

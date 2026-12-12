@@ -159,7 +159,7 @@ cleanup still bounds abandoned PTYs.
 
 ## Account activity and audit scope
 
-**Settings → Administrators → Recent account activity** is read-only. Account
+**Settings → Users → Recent account activity** is read-only. Account
 events are stored as generic documents in `framework.auth.audit`; the newest
 1,000 are retained, and `GET /api/v1/users/activity` returns the newest 100 in
 `{"events":[...]}`. The endpoint requires an authenticated administrator and is

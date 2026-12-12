@@ -4,7 +4,36 @@
 persisted result history. Start with the folder from the
 [dashboard tutorial](dashboard.md). Only the Training API is required for this check.
 
-## 1. Add the check fragment
+## 1. Create a check and route alerts
+
+This walkthrough uses the guided forms in the current Declarack build. If your
+installed release does not have **Create check**, use the YAML example below.
+
+1. In **Checks → Create check**, select the Training API target and the
+   `tutorial.health` probe. Choose **Configure check**.
+2. Enter `tutorial-readiness` as the ID and **Training API readiness** as its
+   display name. Set the interval to 10 seconds, the failure threshold to two
+   and the recovery threshold to one. In **Health condition**, enter
+   `status = "ok"`.
+3. Choose **Test probe now** and confirm it passes. This draft test runs once
+   without recording history or sending alerts. Choose **Review check**, **Save
+   configuration**, and **Activate configuration**.
+4. Open **Settings → Notifications → Set up destination**. Choose your service,
+   enter its details, review, save and activate. Back on **Notifications**,
+   select the destination and choose **Send test to active destination**. This
+   sends a real message. Confirm delivery in the history.
+5. Back in **Checks**, open the readiness check and choose **Edit check**.
+   Under **Notification destinations**, select the destination you tested.
+   Review, save and activate again. Future failure and recovery transitions
+   will notify that destination.
+
+To practice the failure and recovery steps below without sending alerts, leave
+the destination unselected. See [notification setup](../docs/NOTIFICATIONS.md)
+for provider credentials and delivery troubleshooting.
+
+### YAML alternative
+
+Use this fragment instead of creating the same check through the form.
 
 ```sh
 cp examples/tutorial-api/checks.yaml /tmp/declarack-tutorial-config/20-checks.yaml

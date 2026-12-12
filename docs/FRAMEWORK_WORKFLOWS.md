@@ -26,7 +26,8 @@ every Docker option. Standalone container **edit/replace/duplicate** now uses
 [tracked server-owned plans](RESOURCE_CLONING_AND_PLANS.md), structured row editors,
 and retained backups. Creating a container does not automatically start it or pull
 a missing image. Swarm engine-level container creation still acts on the manager engine.
-Service creation, private registry credential management and GitOps remain gaps.
+Dedicated service creation and automatic GitOps remain gaps. Named target-scoped
+registry credentials are implemented; see [registry profiles](REGISTRIES_AND_GIT_SOURCES.md).
 
 ## Typed operation inputs and defaults
 
@@ -157,3 +158,12 @@ refer to existing IDs; they do not create secrets or reveal secret contents.
 Rollback requires `PreviousSpec` and uses Docker's `rollback=previous` behavior,
 including its previous-spec registry-auth reference. This does not add a registry
 credential UI.
+
+## Settings workflows
+
+The same renderer powers [guided check setup](ENVIRONMENTS_AND_CHECKS.md#guided-check-setup).
+Its workflow definitions are YAML and may be replaced under installation
+`configuration_forms`. Typed controls derive from the selected operation schema;
+resource-specific probe execution remains in adapters. A selection field can use
+`value_key` to store stable scalar IDs from an object source, instead of storing
+whole source objects. This preserves selected values when sources are reloaded.

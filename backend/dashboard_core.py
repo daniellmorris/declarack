@@ -18,6 +18,8 @@ class Dashboard:
         from backend.page_composition import compose
         config, global_pages, bound_pages = compose(config, registry)
         self.registry = registry
+        from backend.configuration.forms import definitions as configuration_forms
+        self.configuration_forms = configuration_forms(config, registry.configuration_forms)
         self.operations = dict(registry.operations)
         self.views = dict(registry.views)
         self.integration_templates = dict(registry.integration_templates)

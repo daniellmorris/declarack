@@ -5,6 +5,7 @@ import UsersPage from "../features/auth/users-page";
 import IntegrationSetup from "../features/settings/integration-setup";
 import OperationRuns from "../features/operations/operation-runs";
 import Environments from "../features/environments/target-cards";
+import ConfiguredSetup from "../features/settings/configured-setup";
 import Checks from "../features/checks/checks-page";
 import BatchPage from "../features/operations/batch-page";
 import CustomPage from "../features/dashboards/custom-page";
@@ -94,6 +95,21 @@ export default function WorkspaceContent({ view, api, revision, reload }) {
         runId={featureId}
       />
     );
+  if (checksPage && (featureId === "~new" || routeParts?.at(-1) === "~edit"))
+    return capabilities && !capabilities.administrator ? (
+      <Alert>Administrator access is required for check setup.</Alert>
+    ) : (
+      <ConfiguredSetup
+        key={featureId}
+        api={api}
+        reload={reload}
+        endpoint={
+          "v1/settings/checks" +
+          (featureId === "~new" ? "" : "?id=" + encodeURIComponent(featureId))
+        }
+        backHref="#/~checks"
+      />
+    );
   if (checksPage)
     return (
       <Checks
@@ -169,6 +185,15 @@ export default function WorkspaceContent({ view, api, revision, reload }) {
           />
         ) : section === "roles" ? (
           <RolesPage api={api} revision={revision} onSaved={reload} />
+        ) : section === "notifications" && item === "~new" ? (
+          <ConfiguredSetup
+            api={api}
+            reload={reload}
+            endpoint="v1/settings/notification-setup"
+            backHref="#/settings/~notifications"
+            backLabel="Back to notifications"
+            introduction="Choose a service, enter its details, then review, save and activate. No additional Apprise server or account is required."
+          />
         ) : section === "notifications" ? (
           <NotificationsPage api={api} saved={reload} revision={revision} />
         ) : section === "credentials" ? (

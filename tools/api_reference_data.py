@@ -6,6 +6,10 @@ Operation-specific contracts remain supplied by the running installation.
 
 # endpoint: (summary, request fields, response description)
 ENDPOINTS = {
+    'configuration_editor.notification_setup': ('Read notification setup forms', '', 'Configured service-selection workflow with revision, editability and pending activation.'),
+    'configuration_editor.notification_setup_action': ('Configure or review a notification destination', 'revision:string!, template:string, id:string, create:boolean, path:string, profile:object', 'form returns adapter-defined typed controls and instructions; review returns a validated ordinary configuration draft and a credential-masked summary. No delivery, save or activation.'),
+    'configuration_editor.checks': ('Read guided check setup', '', 'Configured workflow, entry values, revision, pending activation and editability; optional id query opens an existing check.'),
+    'configuration_editor.check_form': ('Select, review or test a check draft', 'revision:string, kind:string, target:string, operation:string, id:string, create:boolean, path:string, profile:object', 'options returns eligible targets/operations; form returns typed workflow controls; review returns draft, review and changes; test executes a validated probe without saving, recording history or sending alerts.'),
     'mcp.settings': ('Read MCP connection instructions and own token metadata', '', 'available, endpoint, transport, authentication and own tokens (hash IDs, names, scopes, created/expires; no raw credentials). Demo reports unavailable.'),
     'mcp.create_token': ('Create an expiring scoped MCP access token', 'name:string!, days:integer, scopes:array', 'Token metadata plus raw token shown once; HTTP 201. Browser-session administrator only. Scopes: read (required), configure, activate; lifetime 1–30 days; max 20 per user.'),
     'mcp.revoke_token': ('Revoke an MCP access token owned by this administrator', '', 'ok: true. Subsequent MCP calls using that token fail authentication.'),
@@ -60,6 +64,8 @@ ENDPOINTS = {
 }
 
 ACTIONS = {
+    'configuration_editor.notification_setup_action': ['form', 'review'],
+    'configuration_editor.check_form': ['options', 'form', 'review', 'test'],
     'import_configuration': ['review', 'activate'],
     'setup_integration': ['preview', 'test', 'save'],
     'bulk_action': ['preview', 'run'],

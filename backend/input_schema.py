@@ -137,3 +137,37 @@ def input_schema(fields, context):
         ):
             raise ConfigError(f"{context}: invalid integer bounds for {name}.")
     return fields
+
+
+def form_fields(schema, section="probe"):
+    """Project declared operation inputs into reusable workflow controls."""
+    result = []
+    for key, spec in schema.items():
+        kind = spec["type"]
+        field = {
+            "key": "input_" + key,
+            "label": key.replace("_", " ").capitalize(),
+            "section": section,
+            "required": spec.get("required", True),
+        }
+        field["type"] = {
+            "integer": "number",
+            "boolean": "checkbox",
+            "choice": "select",
+            "text": "textarea",
+            "list": "json",
+            "object": "json",
+        }.get(kind, "text")
+        if kind == "integer":
+            field.update(
+                integer=True, min=spec.get("min", 0), max=spec.get("max", 1000)
+            )
+        if kind == "choice":
+            field["choices"] = {value: value for value in spec["choices"]}
+        if kind in ("object", "list"):
+            field["json_type"] = "array" if kind == "list" else "object"
+        for constraint in ("pattern", "max_length"):
+            if constraint in spec:
+                field[constraint] = spec[constraint]
+        result.append(field)
+    return result

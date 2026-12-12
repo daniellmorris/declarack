@@ -34,6 +34,7 @@ class Registry:
         self.pages = {}
         self.integration_templates = {}
         self.role_templates = {}
+        self.configuration_forms = {}
 
     @staticmethod
     def add(store, name, value):
@@ -106,6 +107,7 @@ def discover(roots, services):
             "pages",
             "integration_templates",
             "role_templates",
+            "configuration_forms",
         ):
             files = manifest.get(kind, [])
             if not isinstance(files, list):

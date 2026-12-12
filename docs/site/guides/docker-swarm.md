@@ -23,7 +23,7 @@ may connect the controller to the manager without changing this rule.
 
 Service detail pages support reviewed specification edits, version checks and
 rollback where Docker has a previous specification. Stack workflows handle inline,
-folder, general HTTPS/SSH Git sources and legacy GitHub tags, plus deploy/update/remove/replace and explicit
+folder and general HTTPS/SSH Git sources, plus deploy/update/remove/replace and explicit
 cleanup choices. Update the stack source for stack-managed services so a later
 redeploy does not undo direct edits.
 

@@ -14,6 +14,36 @@ def editor_routes(get_settings, get_dashboard, lock, get_data):
         if settings is None or dashboard is None:raise ApiError('Configuration editing is unavailable.',404)
         return ConfigurationEditor(settings,dashboard,ConfigurationHistory(get_data()))
 
+    @app.get('/api/v1/settings/notification-setup')
+    def notification_setup():
+        from backend.configuration.notification_setup import NotificationSetup
+        with lock:return NotificationSetup(editor()).catalog()
+
+    @app.post('/api/v1/settings/notification-setup/<action>')
+    def notification_setup_action(action):
+        from backend.configuration.notification_setup import NotificationSetup
+        from backend.configuration.notifications import NotificationEditor
+        with lock:
+            if action == 'form':return NotificationSetup(editor()).form(json_body())
+            if action != 'review':raise ApiError('Unknown destination setup action.',404)
+            body=json_body()
+            result=NotificationEditor(editor()).draft(body)
+            profile={**body['profile'],'url':body['profile']['url'] if 'file' in body['profile']['url'] else {'value':'[credential-bearing URL hidden]'}}
+            return {**result,'changes':{'before':None,'after':{'id':body['id'],**profile},'warnings':['Credentials are saved in configuration history and exports. Use a mounted secret file to keep URL contents external. Saving does not activate the destination or route checks.']}}
+
+    @app.get('/api/v1/settings/checks')
+    def checks():
+        from backend.configuration.checks import CheckEditor
+        with lock:return CheckEditor(editor()).catalog(request.args.get('id'))
+
+    @app.post('/api/v1/settings/checks/<action>')
+    def check_form(action):
+        from backend.configuration.checks import CheckEditor
+        if action not in ('options','form','review','test'):raise ApiError('Unknown check setup action.',404)
+        with lock:service=CheckEditor(editor())
+        if action == 'test':return service.test(json_body())
+        with lock:return {'options': service.options, 'form': service.form, 'review': service.draft}[action](json_body())
+
     @app.get('/api/v1/settings/role-templates')
     def role_templates():
         from backend.configuration.role_templates import RoleTemplateEditor

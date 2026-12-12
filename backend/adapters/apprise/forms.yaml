@@ -1,0 +1,70 @@
+configuration_forms:
+  apprise-slack:
+    purpose: notification
+    title: Slack incoming webhook
+    description: Create an incoming webhook for your Slack app and channel. Copy the three tokens after /services/ in the webhook URL. Footer is hidden by default. Slack controls the app name and avatar.
+    documentation: https://appriseit.com/services/slack/
+    fields:
+    - {key: token_a, label: Webhook token A (workspace), type: password, required: true, pattern: '^[A-Za-z0-9]+$'}
+    - {key: token_b, label: Webhook token B, type: password, required: true, pattern: '^[A-Za-z0-9]+$'}
+    - {key: token_c, label: Webhook token C, type: password, required: true, pattern: '^[A-Za-z0-9]+$'}
+    profile: '{"provider":"apprise","url":{"value":"slack://" & token_a & "/" & token_b & "/" & token_c & "?footer=no"}}'
+  apprise-discord:
+    purpose: notification
+    title: Discord webhook
+    description: In your Discord channel settings, create a webhook under Integrations. Copy its ID and token from the webhook URL. Keep the token private.
+    documentation: https://appriseit.com/services/discord/
+    fields:
+    - {key: webhook_id, label: Webhook ID, required: true, pattern: '^[0-9]+$'}
+    - {key: webhook_token, label: Webhook token, type: password, required: true, pattern: '^[A-Za-z0-9_-]+$'}
+    profile: '{"provider":"apprise","url":{"value":"discord://" & webhook_id & "/" & webhook_token & "?footer=no"}}'
+  apprise-telegram:
+    purpose: notification
+    title: Telegram bot
+    description: Create a bot with BotFather, copy its token, and send the bot a message. Enter the recipient chat ID; group IDs can be negative. Ensure the bot can post to the selected chat.
+    documentation: https://appriseit.com/services/telegram/
+    fields:
+    - {key: bot_token, label: Bot token, type: password, required: true, pattern: '^[0-9]+:[A-Za-z0-9_-]+$'}
+    - {key: chat_id, label: Recipient chat ID, required: true, pattern: '^-?[0-9]+$'}
+    profile: '{"provider":"apprise","url":{"value":"tgram://" & bot_token & "/" & chat_id}}'
+  apprise-email:
+    purpose: notification
+    title: Email (SMTP)
+    description: Use your mail provider's SMTP host, port and login or app password. STARTTLS is commonly port 587; implicit TLS commonly uses 465. Choose the settings your provider documents. No additional mail server is required.
+    documentation: https://appriseit.com/services/email/
+    defaults: {port: 587, mode: starttls}
+    fields:
+    - {key: host, label: SMTP hostname, required: true, pattern: '^[A-Za-z0-9.-]+$'}
+    - {key: port, label: SMTP port, type: number, integer: true, min: 1, max: 65535, required: true}
+    - {key: mode, label: Encryption, type: select, required: true, choices: {starttls: STARTTLS, ssl: Implicit TLS}}
+    - {key: username, label: SMTP username, required: true}
+    - {key: password, label: SMTP password or app password, type: password, required: true}
+    - {key: sender, label: Sender address, required: true}
+    - {key: recipient, label: Recipient address, required: true}
+    profile: '{"provider":"apprise","url":{"value":"mailtos://" & $encodeUrlComponent(username) & ":" & $encodeUrlComponent(password) & "@" & host & ":" & port & "/" & $encodeUrlComponent(recipient) & "?from=" & $encodeUrlComponent(sender) & "&mode=" & mode}}'
+  apprise-ntfy:
+    purpose: notification
+    title: ntfy topic
+    description: Subscribe to the same topic in your ntfy client. Enter the hosted or self-hosted server hostname. The topic is an access secret on public servers; choose an unguessable topic. For authenticated servers, use an Apprise URL with the documented authentication options.
+    documentation: https://appriseit.com/services/ntfy/
+    defaults: {host: ntfy.sh}
+    fields:
+    - {key: host, label: Server hostname, required: true, pattern: '^[A-Za-z0-9.-]+$'}
+    - {key: topic, label: Topic, type: password, required: true, pattern: '^[A-Za-z0-9_-]{1,64}$'}
+    profile: '{"provider":"apprise","url":{"value":"ntfys://" & host & "/" & topic}}'
+  apprise-url:
+    purpose: notification
+    title: Other service / Apprise URL
+    description: Use any service URL accepted by the installed Apprise library. Follow that service's instructions for tokens, recipients and URL options. No Apprise account or separate gateway is required.
+    documentation: https://appriseit.com/services/
+    fields:
+    - {key: service_url, label: Apprise service URL, type: password, required: true, max_length: 65536}
+    profile: '{"provider":"apprise","url":{"value":service_url}}'
+  apprise-file:
+    purpose: notification
+    title: Mounted URL secret file
+    description: Mount an existing secret file into the controller containing one complete Apprise URL. Only its absolute path is saved in configuration; the file must remain mounted and readable. URL contents are not read or displayed by this form.
+    documentation: https://appriseit.com/services/
+    fields:
+    - {key: secret_path, label: Mounted secret path, required: true, pattern: '^/'}
+    profile: '{"provider":"apprise","url":{"file":secret_path}}'

@@ -1,0 +1,114 @@
+import React, { useEffect, useState } from "react";
+import Workflow from "../workflows/workflow";
+import { Alert, Card } from "../../components/ui/primitives";
+import { evaluate, display } from "../../lib/view-values.mjs";
+
+// Settings workflows use the same renderer and JSONata contract as resource forms.
+export default function ConfiguredSetup({
+  api,
+  endpoint,
+  reload,
+  backHref,
+  backLabel = "Back to checks",
+  introduction = "Choose a probe, configure its schedule and alerts, then review, save and activate.",
+}) {
+  const [page, setPage] = useState(null),
+    [generation, setGeneration] = useState(0),
+    [error, setError] = useState("");
+  useEffect(() => {
+    let active = true;
+    setPage(null);
+    api(endpoint)
+      .then((value) => {
+        if (active) setPage(value);
+      })
+      .catch((error) => {
+        if (active) setError(error.message);
+      });
+    return () => {
+      active = false;
+    };
+  }, [api, endpoint]);
+  async function run(operation, inputs) {
+    let result;
+    if (operation === "save")
+      result = await api("v1/settings/changes/save", "POST", {
+        ...inputs.draft,
+        digest: inputs.digest,
+      });
+    else if (operation === "activate") {
+      result = await api("v1/settings/reload", "POST", inputs);
+      await reload();
+    } else {
+      const base = endpoint.split("?")[0];
+      result = await api(base + "/" + operation, "POST", inputs);
+    }
+    if (result.form) {
+      setPage(result);
+      setGeneration((value) => value + 1);
+    }
+    return result;
+  }
+  return (
+    <>
+      <a className="view-link" href={backHref}>
+        {backLabel}
+      </a>
+      <div className="page-head">
+        <h1>{page?.form.title || "Configuration setup"}</h1>
+      </div>
+      <p className="mb-4 text-sm text-muted-foreground">
+        {introduction}
+        <a className="view-link ml-2" href="#/settings/~notifications">
+          Manage notifications
+        </a>
+      </p>
+      {page?.description && <Alert>{page.description}</Alert>}
+      {page?.documentation && (
+        <a
+          className="view-link mb-4 block"
+          href={page.documentation}
+          target="_blank"
+          rel="noreferrer"
+        >
+          Service setup instructions
+        </a>
+      )}
+      {error && <Alert variant="destructive">{error}</Alert>}
+      {!page && !error && <p role="status">Loading configuration form…</p>}
+      {page?.pending_activation && (
+        <Alert>
+          Saved configuration has changes awaiting activation. Activating
+          applies all saved changes.
+        </Alert>
+      )}
+      {page && !page.editable && (
+        <Alert>
+          Configuration is read only. Enable configuration editing to use this
+          form.
+        </Alert>
+      )}
+      {page?.editable && (
+        <Card className="detail-body">
+          <Workflow
+            key={generation}
+            definition={page.form}
+            entry={page.entry}
+            creating={page.creating}
+            feature={{
+              provider: "configuration",
+              targetLabel: page.entry.target || "Installation",
+            }}
+            {...{ run, api, evaluate, display, reload }}
+            back={() => {
+              window.location.hash = backHref.slice(1);
+            }}
+            open={(href) => {
+              window.location.hash = href;
+            }}
+          />
+        </Card>
+      )}
+    </>
+  );
+}

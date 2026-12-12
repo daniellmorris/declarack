@@ -491,6 +491,2922 @@
       }
     }
   },
+  "configuration_forms": {
+    "checks-select": {
+      "title": "Choose what to monitor",
+      "fields": [
+        {
+          "key": "target",
+          "label": "Target",
+          "type": "select",
+          "required": true,
+          "options_from": {
+            "operation": "options",
+            "inputs": {
+              "kind": "\"targets\""
+            },
+            "value": "id",
+            "label": "title"
+          }
+        },
+        {
+          "key": "operation",
+          "label": "Probe",
+          "type": "select",
+          "required": true,
+          "description": "Connection tests verify reachability. Operation probes also evaluate the returned data.",
+          "options_from": {
+            "operation": "options",
+            "depends_on": [
+              "target"
+            ],
+            "inputs": {
+              "kind": "\"operations\"",
+              "target": "form.target"
+            },
+            "value": "id",
+            "label": "title"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "label": "Configure check",
+          "operation": "form",
+          "bind": {
+            "target": "form.target",
+            "operation": "form.operation",
+            "revision": "entry.revision"
+          },
+          "primary": true
+        }
+      ]
+    },
+    "checks-edit": {
+      "title": "Configure check",
+      "defaults": {
+        "every": 60,
+        "failure_threshold": 2,
+        "recovery_threshold": 1,
+        "enabled": true,
+        "healthy": "true",
+        "notify": []
+      },
+      "sections": [
+        {
+          "id": "identity",
+          "title": "Check"
+        },
+        {
+          "id": "probe",
+          "title": "Probe inputs"
+        },
+        {
+          "id": "schedule",
+          "title": "Schedule and alerts"
+        },
+        {
+          "id": "advanced",
+          "title": "Health condition",
+          "collapsible": true,
+          "collapsed": true
+        },
+        {
+          "id": "actions",
+          "title": "Review and activate"
+        }
+      ],
+      "fields": [
+        {
+          "key": "id",
+          "label": "Check ID",
+          "section": "identity",
+          "required": true,
+          "pattern": "^[a-z][a-z0-9_.-]{0,79}$",
+          "locked": {
+            "creating": false
+          },
+          "description": "Stable identifier used in history and alert links."
+        },
+        {
+          "key": "title",
+          "label": "Display name",
+          "section": "identity",
+          "required": true
+        },
+        {
+          "key": "path",
+          "label": "Configuration document",
+          "section": "identity",
+          "required": true,
+          "locked": {
+            "creating": false
+          },
+          "description": "Existing definitions are edited in their owning document."
+        },
+        {
+          "key": "every",
+          "label": "Interval (seconds)",
+          "section": "schedule",
+          "type": "number",
+          "integer": true,
+          "required": true,
+          "min": 10,
+          "max": 86400
+        },
+        {
+          "key": "failure_threshold",
+          "label": "Consecutive failures before alerting",
+          "section": "schedule",
+          "type": "number",
+          "integer": true,
+          "required": true,
+          "min": 1,
+          "max": 100
+        },
+        {
+          "key": "recovery_threshold",
+          "label": "Consecutive successes before recovery",
+          "section": "schedule",
+          "type": "number",
+          "integer": true,
+          "required": true,
+          "min": 1,
+          "max": 100
+        },
+        {
+          "key": "enabled",
+          "label": "Enable scheduled checks after activation",
+          "section": "schedule",
+          "type": "checkbox"
+        },
+        {
+          "key": "notify",
+          "label": "Notification destinations",
+          "section": "schedule",
+          "type": "selection",
+          "source": "entry.destinations",
+          "value_key": "id",
+          "label_fields": [
+            "title"
+          ],
+          "limit": 32,
+          "empty": "No notification destinations configured. Add them in Notifications, then reopen this form.",
+          "description": "Selected destinations receive failure and recovery transitions. Leave empty to record results without alerts."
+        },
+        {
+          "key": "healthy",
+          "label": "Healthy when (JSONata)",
+          "section": "advanced",
+          "type": "textarea",
+          "format": "jsonata",
+          "max_length": 4096,
+          "required": true,
+          "when": {
+            "entry.has_operation": true
+          },
+          "description": "Evaluated against the raw operation response. Must return true or false. true accepts any successful operation; transport errors always fail."
+        }
+      ],
+      "review": "results.review.changes",
+      "actions": [
+        {
+          "label": "Review check",
+          "section": "actions",
+          "operation": "review",
+          "validate": true,
+          "store": "review",
+          "disabled": "results.saved",
+          "bind": {
+            "id": "form.id",
+            "path": "form.path",
+            "revision": "entry.revision",
+            "create": "creating"
+          },
+          "map": {
+            "profile": "($f := form; $merge([entry.profile, {\"title\":form.title,\"target\":entry.target,\"every\":form.every,\"failure_threshold\":form.failure_threshold,\"recovery_threshold\":form.recovery_threshold,\"enabled\":form.enabled,\"notify\":form.notify}, entry.has_operation ? {\"operation\":entry.operation,\"healthy\":form.healthy,\"inputs\":$merge($map(entry.input_keys[$lookup($f,\"input_\" & $) != \"\"],function($key){ {$key: $lookup($f,\"input_\" & $key)} }))} : {}]))"
+          }
+        },
+        {
+          "label": "Test probe now",
+          "section": "actions",
+          "operation": "test",
+          "bind": {
+            "id": "form.id",
+            "path": "form.path",
+            "revision": "entry.revision",
+            "create": "creating"
+          },
+          "map": {
+            "profile": "($f := form; $merge([entry.profile, {\"title\":form.title,\"target\":entry.target,\"every\":form.every,\"failure_threshold\":form.failure_threshold,\"recovery_threshold\":form.recovery_threshold,\"enabled\":form.enabled,\"notify\":form.notify}, entry.has_operation ? {\"operation\":entry.operation,\"healthy\":form.healthy,\"inputs\":$merge($map(entry.input_keys[$lookup($f,\"input_\" & $) != \"\"],function($key){ {$key: $lookup($f,\"input_\" & $key)} }))} : {}]))"
+          },
+          "output": "message",
+          "disabled": "results.saved",
+          "help": "Runs once without saving, scheduling, recording history or sending notifications."
+        },
+        {
+          "label": "Save configuration",
+          "section": "actions",
+          "operation": "save",
+          "primary": true,
+          "clean": true,
+          "needs": "results.review.review.digest",
+          "disabled": "results.saved",
+          "store": "saved",
+          "map": {
+            "draft": "results.review.draft",
+            "digest": "results.review.review.digest"
+          },
+          "success": "Configuration saved. Activate to start using this check."
+        },
+        {
+          "label": "Activate configuration",
+          "section": "actions",
+          "operation": "activate",
+          "needs": "results.saved.revision",
+          "disabled": "results.activated",
+          "store": "activated",
+          "bind": {
+            "revision": "results.saved.revision"
+          },
+          "success": "Configuration activated. Return to Checks to see results."
+        }
+      ]
+    },
+    "notifications-select": {
+      "title": "Choose a notification service",
+      "fields": [
+        {
+          "key": "template",
+          "label": "Service",
+          "type": "select",
+          "required": true,
+          "choices": {}
+        }
+      ],
+      "actions": [
+        {
+          "label": "Configure destination",
+          "operation": "form",
+          "primary": true,
+          "bind": {
+            "template": "form.template",
+            "revision": "entry.revision"
+          }
+        }
+      ]
+    },
+    "notifications-edit": {
+      "title": "Configure destination",
+      "defaults": {
+        "enabled": true
+      },
+      "sections": [
+        {
+          "id": "identity",
+          "title": "Destination"
+        },
+        {
+          "id": "service",
+          "title": "Service details"
+        },
+        {
+          "id": "actions",
+          "title": "Review and activate"
+        }
+      ],
+      "fields": [
+        {
+          "key": "id",
+          "label": "Destination ID",
+          "required": true,
+          "section": "identity",
+          "pattern": "^[a-z][a-z0-9_.-]{0,79}$"
+        },
+        {
+          "key": "label",
+          "label": "Display name",
+          "required": true,
+          "section": "identity",
+          "max_length": 120
+        },
+        {
+          "key": "path",
+          "label": "Configuration document",
+          "required": true,
+          "section": "identity"
+        },
+        {
+          "key": "enabled",
+          "label": "Enable this destination",
+          "type": "checkbox",
+          "section": "identity"
+        }
+      ],
+      "review": "results.review.changes",
+      "actions": [
+        {
+          "label": "Review destination",
+          "section": "actions",
+          "operation": "review",
+          "validate": true,
+          "disabled": "results.saved",
+          "store": "review",
+          "bind": {
+            "id": "form.id",
+            "path": "form.path",
+            "revision": "entry.revision"
+          },
+          "values": {
+            "create": true
+          },
+          "map": {
+            "profile": "placeholder"
+          }
+        },
+        {
+          "label": "Save configuration",
+          "section": "actions",
+          "operation": "save",
+          "primary": true,
+          "clean": true,
+          "needs": "results.review.review.digest",
+          "disabled": "results.saved",
+          "store": "saved",
+          "map": {
+            "draft": "results.review.draft",
+            "digest": "results.review.review.digest"
+          },
+          "success": "Destination saved. Activate configuration before testing or routing checks."
+        },
+        {
+          "label": "Activate configuration",
+          "section": "actions",
+          "operation": "activate",
+          "needs": "results.saved.revision",
+          "disabled": "results.activated",
+          "store": "activated",
+          "bind": {
+            "revision": "results.saved.revision"
+          },
+          "success": "Destination activated. Return to Notifications to send a test and route your checks."
+        }
+      ]
+    },
+    "apprise-slack": {
+      "purpose": "notification",
+      "title": "Slack incoming webhook",
+      "description": "Create an incoming webhook for your Slack app and channel. Copy the three tokens after /services/ in the webhook URL. Footer is hidden by default. Slack controls the app name and avatar.",
+      "documentation": "https://appriseit.com/services/slack/",
+      "fields": [
+        {
+          "key": "token_a",
+          "label": "Webhook token A (workspace)",
+          "type": "password",
+          "required": true,
+          "pattern": "^[A-Za-z0-9]+$"
+        },
+        {
+          "key": "token_b",
+          "label": "Webhook token B",
+          "type": "password",
+          "required": true,
+          "pattern": "^[A-Za-z0-9]+$"
+        },
+        {
+          "key": "token_c",
+          "label": "Webhook token C",
+          "type": "password",
+          "required": true,
+          "pattern": "^[A-Za-z0-9]+$"
+        }
+      ],
+      "profile": "{\"provider\":\"apprise\",\"url\":{\"value\":\"slack://\" & token_a & \"/\" & token_b & \"/\" & token_c & \"?footer=no\"}}"
+    },
+    "apprise-discord": {
+      "purpose": "notification",
+      "title": "Discord webhook",
+      "description": "In your Discord channel settings, create a webhook under Integrations. Copy its ID and token from the webhook URL. Keep the token private.",
+      "documentation": "https://appriseit.com/services/discord/",
+      "fields": [
+        {
+          "key": "webhook_id",
+          "label": "Webhook ID",
+          "required": true,
+          "pattern": "^[0-9]+$"
+        },
+        {
+          "key": "webhook_token",
+          "label": "Webhook token",
+          "type": "password",
+          "required": true,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        }
+      ],
+      "profile": "{\"provider\":\"apprise\",\"url\":{\"value\":\"discord://\" & webhook_id & \"/\" & webhook_token & \"?footer=no\"}}"
+    },
+    "apprise-telegram": {
+      "purpose": "notification",
+      "title": "Telegram bot",
+      "description": "Create a bot with BotFather, copy its token, and send the bot a message. Enter the recipient chat ID; group IDs can be negative. Ensure the bot can post to the selected chat.",
+      "documentation": "https://appriseit.com/services/telegram/",
+      "fields": [
+        {
+          "key": "bot_token",
+          "label": "Bot token",
+          "type": "password",
+          "required": true,
+          "pattern": "^[0-9]+:[A-Za-z0-9_-]+$"
+        },
+        {
+          "key": "chat_id",
+          "label": "Recipient chat ID",
+          "required": true,
+          "pattern": "^-?[0-9]+$"
+        }
+      ],
+      "profile": "{\"provider\":\"apprise\",\"url\":{\"value\":\"tgram://\" & bot_token & \"/\" & chat_id}}"
+    },
+    "apprise-email": {
+      "purpose": "notification",
+      "title": "Email (SMTP)",
+      "description": "Use your mail provider's SMTP host, port and login or app password. STARTTLS is commonly port 587; implicit TLS commonly uses 465. Choose the settings your provider documents. No additional mail server is required.",
+      "documentation": "https://appriseit.com/services/email/",
+      "defaults": {
+        "port": 587,
+        "mode": "starttls"
+      },
+      "fields": [
+        {
+          "key": "host",
+          "label": "SMTP hostname",
+          "required": true,
+          "pattern": "^[A-Za-z0-9.-]+$"
+        },
+        {
+          "key": "port",
+          "label": "SMTP port",
+          "type": "number",
+          "integer": true,
+          "min": 1,
+          "max": 65535,
+          "required": true
+        },
+        {
+          "key": "mode",
+          "label": "Encryption",
+          "type": "select",
+          "required": true,
+          "choices": {
+            "starttls": "STARTTLS",
+            "ssl": "Implicit TLS"
+          }
+        },
+        {
+          "key": "username",
+          "label": "SMTP username",
+          "required": true
+        },
+        {
+          "key": "password",
+          "label": "SMTP password or app password",
+          "type": "password",
+          "required": true
+        },
+        {
+          "key": "sender",
+          "label": "Sender address",
+          "required": true
+        },
+        {
+          "key": "recipient",
+          "label": "Recipient address",
+          "required": true
+        }
+      ],
+      "profile": "{\"provider\":\"apprise\",\"url\":{\"value\":\"mailtos://\" & $encodeUrlComponent(username) & \":\" & $encodeUrlComponent(password) & \"@\" & host & \":\" & port & \"/\" & $encodeUrlComponent(recipient) & \"?from=\" & $encodeUrlComponent(sender) & \"&mode=\" & mode}}"
+    },
+    "apprise-ntfy": {
+      "purpose": "notification",
+      "title": "ntfy topic",
+      "description": "Subscribe to the same topic in your ntfy client. Enter the hosted or self-hosted server hostname. The topic is an access secret on public servers; choose an unguessable topic. For authenticated servers, use an Apprise URL with the documented authentication options.",
+      "documentation": "https://appriseit.com/services/ntfy/",
+      "defaults": {
+        "host": "ntfy.sh"
+      },
+      "fields": [
+        {
+          "key": "host",
+          "label": "Server hostname",
+          "required": true,
+          "pattern": "^[A-Za-z0-9.-]+$"
+        },
+        {
+          "key": "topic",
+          "label": "Topic",
+          "type": "password",
+          "required": true,
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        }
+      ],
+      "profile": "{\"provider\":\"apprise\",\"url\":{\"value\":\"ntfys://\" & host & \"/\" & topic}}"
+    },
+    "apprise-url": {
+      "purpose": "notification",
+      "title": "Other service / Apprise URL",
+      "description": "Use any service URL accepted by the installed Apprise library. Follow that service's instructions for tokens, recipients and URL options. No Apprise account or separate gateway is required.",
+      "documentation": "https://appriseit.com/services/",
+      "fields": [
+        {
+          "key": "service_url",
+          "label": "Apprise service URL",
+          "type": "password",
+          "required": true,
+          "max_length": 65536
+        }
+      ],
+      "profile": "{\"provider\":\"apprise\",\"url\":{\"value\":service_url}}"
+    },
+    "apprise-file": {
+      "purpose": "notification",
+      "title": "Mounted URL secret file",
+      "description": "Mount an existing secret file into the controller containing one complete Apprise URL. Only its absolute path is saved in configuration; the file must remain mounted and readable. URL contents are not read or displayed by this form.",
+      "documentation": "https://appriseit.com/services/",
+      "fields": [
+        {
+          "key": "secret_path",
+          "label": "Mounted secret path",
+          "required": true,
+          "pattern": "^/"
+        }
+      ],
+      "profile": "{\"provider\":\"apprise\",\"url\":{\"file\":secret_path}}"
+    }
+  },
+  "check_fields": {
+    "networks.list": {
+      "docker_swarm": [
+        {
+          "key": "input_node_id",
+          "label": "Node id",
+          "section": "probe",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "docker_standalone": []
+    },
+    "networks.inspect": {
+      "docker_swarm": [
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        }
+      ],
+      "docker_standalone": [
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        }
+      ]
+    },
+    "containers.list": {
+      "docker_swarm": [
+        {
+          "key": "input_node_id",
+          "label": "Node id",
+          "section": "probe",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "docker_standalone": []
+    },
+    "images.list": {
+      "docker_standalone": []
+    },
+    "docker.disk_usage": {
+      "docker_standalone": []
+    },
+    "volumes.list": {
+      "docker_swarm": [
+        {
+          "key": "input_node_id",
+          "label": "Node id",
+          "section": "probe",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "docker_standalone": []
+    },
+    "volumes.create": {
+      "docker_swarm": [
+        {
+          "key": "input_node_id",
+          "label": "Node id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        },
+        {
+          "key": "input_name",
+          "label": "Name",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[A-Za-z0-9][A-Za-z0-9_.-]{1,127}"
+        }
+      ],
+      "docker_standalone": [
+        {
+          "key": "input_name",
+          "label": "Name",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[A-Za-z0-9][A-Za-z0-9_.-]{1,127}"
+        }
+      ]
+    },
+    "volumes.remove": {
+      "docker_swarm": [
+        {
+          "key": "input_node_id",
+          "label": "Node id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        },
+        {
+          "key": "input_name",
+          "label": "Name",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[A-Za-z0-9][A-Za-z0-9_.-]{1,127}"
+        }
+      ],
+      "docker_standalone": [
+        {
+          "key": "input_name",
+          "label": "Name",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[A-Za-z0-9][A-Za-z0-9_.-]{1,127}"
+        }
+      ]
+    },
+    "containers.inspect": {
+      "docker_swarm": [
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        }
+      ],
+      "docker_standalone": [
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        }
+      ]
+    },
+    "containers.logs": {
+      "docker_swarm": [
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        }
+      ],
+      "docker_standalone": [
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        }
+      ]
+    },
+    "containers.start": {
+      "docker_standalone": [
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        }
+      ],
+      "docker_swarm": [
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        }
+      ]
+    },
+    "containers.stop": {
+      "docker_standalone": [
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        }
+      ],
+      "docker_swarm": [
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        }
+      ]
+    },
+    "containers.restart": {
+      "docker_standalone": [
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        }
+      ],
+      "docker_swarm": [
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        }
+      ]
+    },
+    "containers.remove": {
+      "docker_standalone": [
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        }
+      ],
+      "docker_swarm": [
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        }
+      ]
+    },
+    "images.remove": {
+      "docker_standalone": [
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text"
+        }
+      ]
+    },
+    "networks.remove": {
+      "docker_standalone": [
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        }
+      ],
+      "docker_swarm": [
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        }
+      ]
+    },
+    "containers.pause": {
+      "docker_standalone": [
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        }
+      ],
+      "docker_swarm": [
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        }
+      ]
+    },
+    "containers.unpause": {
+      "docker_standalone": [
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        }
+      ],
+      "docker_swarm": [
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        }
+      ]
+    },
+    "containers.rename": {
+      "docker_standalone": [
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        },
+        {
+          "key": "input_name",
+          "label": "Name",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[A-Za-z0-9][A-Za-z0-9_.-]{1,127}"
+        }
+      ],
+      "docker_swarm": [
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        },
+        {
+          "key": "input_name",
+          "label": "Name",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[A-Za-z0-9][A-Za-z0-9_.-]{1,127}"
+        }
+      ]
+    },
+    "containers.stats": {
+      "docker_standalone": [
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        }
+      ],
+      "docker_swarm": [
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        }
+      ]
+    },
+    "images.inspect": {
+      "docker_standalone": [
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text"
+        }
+      ]
+    },
+    "images.tag": {
+      "docker_standalone": [
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text"
+        },
+        {
+          "key": "input_repository",
+          "label": "Repository",
+          "section": "probe",
+          "required": true,
+          "type": "text"
+        },
+        {
+          "key": "input_tag",
+          "label": "Tag",
+          "section": "probe",
+          "required": true,
+          "type": "text"
+        }
+      ]
+    },
+    "networks.create": {
+      "docker_standalone": [
+        {
+          "key": "input_name",
+          "label": "Name",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[A-Za-z0-9][A-Za-z0-9_.-]{1,127}"
+        },
+        {
+          "key": "input_internal",
+          "label": "Internal",
+          "section": "probe",
+          "required": true,
+          "type": "checkbox"
+        },
+        {
+          "key": "input_driver",
+          "label": "Driver",
+          "section": "probe",
+          "required": true,
+          "type": "text"
+        },
+        {
+          "key": "input_attachable",
+          "label": "Attachable",
+          "section": "probe",
+          "required": true,
+          "type": "checkbox"
+        },
+        {
+          "key": "input_options",
+          "label": "Options",
+          "section": "probe",
+          "required": true,
+          "type": "json",
+          "json_type": "object"
+        }
+      ],
+      "docker_swarm": [
+        {
+          "key": "input_name",
+          "label": "Name",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[A-Za-z0-9][A-Za-z0-9_.-]{1,127}"
+        },
+        {
+          "key": "input_internal",
+          "label": "Internal",
+          "section": "probe",
+          "required": true,
+          "type": "checkbox"
+        },
+        {
+          "key": "input_driver",
+          "label": "Driver",
+          "section": "probe",
+          "required": true,
+          "type": "text"
+        },
+        {
+          "key": "input_attachable",
+          "label": "Attachable",
+          "section": "probe",
+          "required": true,
+          "type": "checkbox"
+        },
+        {
+          "key": "input_options",
+          "label": "Options",
+          "section": "probe",
+          "required": true,
+          "type": "json",
+          "json_type": "object"
+        }
+      ]
+    },
+    "networks.connect": {
+      "docker_standalone": [
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        },
+        {
+          "key": "input_container",
+          "label": "Container",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        },
+        {
+          "key": "input_endpoint_config",
+          "label": "Endpoint config",
+          "section": "probe",
+          "required": true,
+          "type": "json",
+          "json_type": "object"
+        }
+      ],
+      "docker_swarm": [
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        },
+        {
+          "key": "input_container",
+          "label": "Container",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        },
+        {
+          "key": "input_endpoint_config",
+          "label": "Endpoint config",
+          "section": "probe",
+          "required": true,
+          "type": "json",
+          "json_type": "object"
+        }
+      ]
+    },
+    "networks.disconnect": {
+      "docker_standalone": [
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        },
+        {
+          "key": "input_container",
+          "label": "Container",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        }
+      ],
+      "docker_swarm": [
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        },
+        {
+          "key": "input_container",
+          "label": "Container",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        }
+      ]
+    },
+    "containers.terminal.open": {
+      "docker_standalone": [
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        },
+        {
+          "key": "input_shell",
+          "label": "Shell",
+          "section": "probe",
+          "required": true,
+          "type": "select",
+          "choices": {
+            "/bin/sh": "/bin/sh",
+            "/bin/bash": "/bin/bash",
+            "/bin/ash": "/bin/ash"
+          }
+        },
+        {
+          "key": "input_user",
+          "label": "User",
+          "section": "probe",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "key": "input_cols",
+          "label": "Cols",
+          "section": "probe",
+          "required": true,
+          "type": "number",
+          "integer": true,
+          "min": 20,
+          "max": 300
+        },
+        {
+          "key": "input_rows",
+          "label": "Rows",
+          "section": "probe",
+          "required": true,
+          "type": "number",
+          "integer": true,
+          "min": 5,
+          "max": 100
+        }
+      ],
+      "docker_swarm": [
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        },
+        {
+          "key": "input_shell",
+          "label": "Shell",
+          "section": "probe",
+          "required": true,
+          "type": "select",
+          "choices": {
+            "/bin/sh": "/bin/sh",
+            "/bin/bash": "/bin/bash",
+            "/bin/ash": "/bin/ash"
+          }
+        },
+        {
+          "key": "input_user",
+          "label": "User",
+          "section": "probe",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "key": "input_cols",
+          "label": "Cols",
+          "section": "probe",
+          "required": true,
+          "type": "number",
+          "integer": true,
+          "min": 20,
+          "max": 300
+        },
+        {
+          "key": "input_rows",
+          "label": "Rows",
+          "section": "probe",
+          "required": true,
+          "type": "number",
+          "integer": true,
+          "min": 5,
+          "max": 100
+        }
+      ]
+    },
+    "containers.terminal.read": {
+      "docker_standalone": [
+        {
+          "key": "input_session",
+          "label": "Session",
+          "section": "probe",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "docker_swarm": [
+        {
+          "key": "input_session",
+          "label": "Session",
+          "section": "probe",
+          "required": true,
+          "type": "text"
+        }
+      ]
+    },
+    "containers.terminal.write": {
+      "docker_standalone": [
+        {
+          "key": "input_data",
+          "label": "Data",
+          "section": "probe",
+          "required": true,
+          "type": "textarea"
+        },
+        {
+          "key": "input_session",
+          "label": "Session",
+          "section": "probe",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "docker_swarm": [
+        {
+          "key": "input_data",
+          "label": "Data",
+          "section": "probe",
+          "required": true,
+          "type": "textarea"
+        },
+        {
+          "key": "input_session",
+          "label": "Session",
+          "section": "probe",
+          "required": true,
+          "type": "text"
+        }
+      ]
+    },
+    "containers.terminal.resize": {
+      "docker_standalone": [
+        {
+          "key": "input_cols",
+          "label": "Cols",
+          "section": "probe",
+          "required": true,
+          "type": "number",
+          "integer": true,
+          "min": 20,
+          "max": 300
+        },
+        {
+          "key": "input_rows",
+          "label": "Rows",
+          "section": "probe",
+          "required": true,
+          "type": "number",
+          "integer": true,
+          "min": 5,
+          "max": 100
+        },
+        {
+          "key": "input_session",
+          "label": "Session",
+          "section": "probe",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "docker_swarm": [
+        {
+          "key": "input_cols",
+          "label": "Cols",
+          "section": "probe",
+          "required": true,
+          "type": "number",
+          "integer": true,
+          "min": 20,
+          "max": 300
+        },
+        {
+          "key": "input_rows",
+          "label": "Rows",
+          "section": "probe",
+          "required": true,
+          "type": "number",
+          "integer": true,
+          "min": 5,
+          "max": 100
+        },
+        {
+          "key": "input_session",
+          "label": "Session",
+          "section": "probe",
+          "required": true,
+          "type": "text"
+        }
+      ]
+    },
+    "containers.terminal.close": {
+      "docker_standalone": [
+        {
+          "key": "input_session",
+          "label": "Session",
+          "section": "probe",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "docker_swarm": [
+        {
+          "key": "input_session",
+          "label": "Session",
+          "section": "probe",
+          "required": true,
+          "type": "text"
+        }
+      ]
+    },
+    "containers.create": {
+      "docker_standalone": [
+        {
+          "key": "input_name",
+          "label": "Name",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[A-Za-z0-9][A-Za-z0-9_.-]{1,127}"
+        },
+        {
+          "key": "input_image",
+          "label": "Image",
+          "section": "probe",
+          "required": true,
+          "type": "text"
+        },
+        {
+          "key": "input_options",
+          "label": "Options",
+          "section": "probe",
+          "required": true,
+          "type": "json",
+          "json_type": "object"
+        }
+      ],
+      "docker_swarm": [
+        {
+          "key": "input_name",
+          "label": "Name",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[A-Za-z0-9][A-Za-z0-9_.-]{1,127}"
+        },
+        {
+          "key": "input_image",
+          "label": "Image",
+          "section": "probe",
+          "required": true,
+          "type": "text"
+        },
+        {
+          "key": "input_options",
+          "label": "Options",
+          "section": "probe",
+          "required": true,
+          "type": "json",
+          "json_type": "object"
+        }
+      ]
+    },
+    "images.pull": {
+      "docker_standalone": [
+        {
+          "key": "input_reference",
+          "label": "Reference",
+          "section": "probe",
+          "required": true,
+          "type": "text"
+        }
+      ]
+    },
+    "volumes.sizes": {
+      "docker_swarm": [
+        {
+          "key": "input_node_id",
+          "label": "Node id",
+          "section": "probe",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "docker_standalone": []
+    },
+    "containers.raw": {
+      "docker_swarm": [
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        }
+      ],
+      "docker_standalone": [
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        }
+      ]
+    },
+    "images.raw": {
+      "docker_standalone": [
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text"
+        }
+      ]
+    },
+    "networks.raw": {
+      "docker_swarm": [
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        }
+      ],
+      "docker_standalone": [
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        }
+      ]
+    },
+    "volumes.raw": {
+      "docker_standalone": [
+        {
+          "key": "input_name",
+          "label": "Name",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[A-Za-z0-9][A-Za-z0-9_.-]{1,127}"
+        }
+      ],
+      "docker_swarm": [
+        {
+          "key": "input_node_id",
+          "label": "Node id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        },
+        {
+          "key": "input_name",
+          "label": "Name",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[A-Za-z0-9][A-Za-z0-9_.-]{1,127}"
+        }
+      ]
+    },
+    "volumes.files.list": {
+      "docker_standalone": [
+        {
+          "key": "input_name",
+          "label": "Name",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[A-Za-z0-9][A-Za-z0-9_.-]{1,127}"
+        },
+        {
+          "key": "input_path",
+          "label": "Path",
+          "section": "probe",
+          "required": false,
+          "type": "textarea"
+        },
+        {
+          "key": "input_offset",
+          "label": "Offset",
+          "section": "probe",
+          "required": false,
+          "type": "number",
+          "integer": true,
+          "min": 0,
+          "max": 5000
+        }
+      ],
+      "docker_swarm": [
+        {
+          "key": "input_name",
+          "label": "Name",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[A-Za-z0-9][A-Za-z0-9_.-]{1,127}"
+        },
+        {
+          "key": "input_path",
+          "label": "Path",
+          "section": "probe",
+          "required": false,
+          "type": "textarea"
+        },
+        {
+          "key": "input_offset",
+          "label": "Offset",
+          "section": "probe",
+          "required": false,
+          "type": "number",
+          "integer": true,
+          "min": 0,
+          "max": 5000
+        },
+        {
+          "key": "input_node_id",
+          "label": "Node id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        }
+      ]
+    },
+    "volumes.files.read": {
+      "docker_standalone": [
+        {
+          "key": "input_name",
+          "label": "Name",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[A-Za-z0-9][A-Za-z0-9_.-]{1,127}"
+        },
+        {
+          "key": "input_path",
+          "label": "Path",
+          "section": "probe",
+          "required": false,
+          "type": "textarea"
+        },
+        {
+          "key": "input_offset",
+          "label": "Offset",
+          "section": "probe",
+          "required": false,
+          "type": "number",
+          "integer": true,
+          "min": 0,
+          "max": 5000
+        }
+      ],
+      "docker_swarm": [
+        {
+          "key": "input_name",
+          "label": "Name",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[A-Za-z0-9][A-Za-z0-9_.-]{1,127}"
+        },
+        {
+          "key": "input_path",
+          "label": "Path",
+          "section": "probe",
+          "required": false,
+          "type": "textarea"
+        },
+        {
+          "key": "input_offset",
+          "label": "Offset",
+          "section": "probe",
+          "required": false,
+          "type": "number",
+          "integer": true,
+          "min": 0,
+          "max": 5000
+        },
+        {
+          "key": "input_node_id",
+          "label": "Node id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        }
+      ]
+    },
+    "containers.node.raw": {
+      "docker_swarm": [
+        {
+          "key": "input_node_id",
+          "label": "Node id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        },
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        }
+      ],
+      "docker_standalone": [
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        }
+      ]
+    },
+    "networks.node.raw": {
+      "docker_swarm": [
+        {
+          "key": "input_node_id",
+          "label": "Node id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        },
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        }
+      ],
+      "docker_standalone": [
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        }
+      ]
+    },
+    "compose.list": {
+      "docker_standalone": []
+    },
+    "compose.inspect": {
+      "docker_standalone": [
+        {
+          "key": "input_name",
+          "label": "Name",
+          "section": "probe",
+          "required": true,
+          "type": "text"
+        }
+      ]
+    },
+    "compose.resources": {
+      "docker_standalone": [
+        {
+          "key": "input_name",
+          "label": "Name",
+          "section": "probe",
+          "required": true,
+          "type": "text"
+        }
+      ]
+    },
+    "compose.save": {
+      "docker_standalone": [
+        {
+          "key": "input_name",
+          "label": "Name",
+          "section": "probe",
+          "required": true,
+          "type": "text"
+        },
+        {
+          "key": "input_type",
+          "label": "Type",
+          "section": "probe",
+          "required": true,
+          "type": "select",
+          "choices": {
+            "inline": "inline",
+            "mountedfolder": "mountedfolder"
+          }
+        },
+        {
+          "key": "input_yaml",
+          "label": "Yaml",
+          "section": "probe",
+          "required": false,
+          "type": "textarea"
+        },
+        {
+          "key": "input_folder",
+          "label": "Folder",
+          "section": "probe",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "key": "input_path",
+          "label": "Path",
+          "section": "probe",
+          "required": false,
+          "type": "text"
+        }
+      ]
+    },
+    "compose.preview": {
+      "docker_standalone": [
+        {
+          "key": "input_name",
+          "label": "Name",
+          "section": "probe",
+          "required": true,
+          "type": "text"
+        }
+      ]
+    },
+    "compose.validate": {
+      "docker_standalone": [
+        {
+          "key": "input_name",
+          "label": "Name",
+          "section": "probe",
+          "required": true,
+          "type": "text"
+        }
+      ]
+    },
+    "compose.up": {
+      "docker_standalone": [
+        {
+          "key": "input_name",
+          "label": "Name",
+          "section": "probe",
+          "required": true,
+          "type": "text"
+        },
+        {
+          "key": "input_digest",
+          "label": "Digest",
+          "section": "probe",
+          "required": true,
+          "type": "text"
+        },
+        {
+          "key": "input_remove_orphans",
+          "label": "Remove orphans",
+          "section": "probe",
+          "required": false,
+          "type": "checkbox"
+        }
+      ]
+    },
+    "compose.stop": {
+      "docker_standalone": [
+        {
+          "key": "input_name",
+          "label": "Name",
+          "section": "probe",
+          "required": true,
+          "type": "text"
+        },
+        {
+          "key": "input_digest",
+          "label": "Digest",
+          "section": "probe",
+          "required": true,
+          "type": "text"
+        }
+      ]
+    },
+    "compose.start": {
+      "docker_standalone": [
+        {
+          "key": "input_name",
+          "label": "Name",
+          "section": "probe",
+          "required": true,
+          "type": "text"
+        },
+        {
+          "key": "input_digest",
+          "label": "Digest",
+          "section": "probe",
+          "required": true,
+          "type": "text"
+        }
+      ]
+    },
+    "compose.restart": {
+      "docker_standalone": [
+        {
+          "key": "input_name",
+          "label": "Name",
+          "section": "probe",
+          "required": true,
+          "type": "text"
+        },
+        {
+          "key": "input_digest",
+          "label": "Digest",
+          "section": "probe",
+          "required": true,
+          "type": "text"
+        }
+      ]
+    },
+    "compose.down": {
+      "docker_standalone": [
+        {
+          "key": "input_name",
+          "label": "Name",
+          "section": "probe",
+          "required": true,
+          "type": "text"
+        },
+        {
+          "key": "input_digest",
+          "label": "Digest",
+          "section": "probe",
+          "required": true,
+          "type": "text"
+        },
+        {
+          "key": "input_remove_orphans",
+          "label": "Remove orphans",
+          "section": "probe",
+          "required": false,
+          "type": "checkbox"
+        }
+      ]
+    },
+    "compose.host_source": {
+      "docker_standalone": [
+        {
+          "key": "input_name",
+          "label": "Name",
+          "section": "probe",
+          "required": true,
+          "type": "text"
+        }
+      ]
+    },
+    "containers.recreate.preview": {
+      "docker_standalone": [
+        {
+          "key": "input_request",
+          "label": "Request",
+          "section": "probe",
+          "required": true,
+          "type": "json",
+          "json_type": "object"
+        }
+      ]
+    },
+    "containers.recreate.apply": {
+      "docker_standalone": [
+        {
+          "key": "input_request",
+          "label": "Request",
+          "section": "probe",
+          "required": true,
+          "type": "json",
+          "json_type": "object"
+        },
+        {
+          "key": "input_digest",
+          "label": "Digest",
+          "section": "probe",
+          "required": true,
+          "type": "text"
+        }
+      ]
+    },
+    "checks.http-response": {
+      "http": []
+    },
+    "checks.http-json": {
+      "http": []
+    },
+    "ssh.command": {
+      "ssh": [
+        {
+          "key": "input_command",
+          "label": "Command",
+          "section": "probe",
+          "required": true,
+          "type": "textarea"
+        }
+      ]
+    },
+    "ssh.info": {
+      "ssh": []
+    },
+    "ssh.terminal.open": {
+      "ssh": [
+        {
+          "key": "input_shell",
+          "label": "Shell",
+          "section": "probe",
+          "required": true,
+          "type": "select",
+          "choices": {
+            "/bin/sh": "/bin/sh",
+            "/bin/bash": "/bin/bash"
+          }
+        },
+        {
+          "key": "input_cols",
+          "label": "Cols",
+          "section": "probe",
+          "required": true,
+          "type": "number",
+          "integer": true,
+          "min": 20,
+          "max": 300
+        },
+        {
+          "key": "input_rows",
+          "label": "Rows",
+          "section": "probe",
+          "required": true,
+          "type": "number",
+          "integer": true,
+          "min": 5,
+          "max": 100
+        }
+      ]
+    },
+    "ssh.terminal.read": {
+      "ssh": [
+        {
+          "key": "input_session",
+          "label": "Session",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-f0-9]{32}"
+        }
+      ]
+    },
+    "ssh.terminal.write": {
+      "ssh": [
+        {
+          "key": "input_session",
+          "label": "Session",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-f0-9]{32}"
+        },
+        {
+          "key": "input_data",
+          "label": "Data",
+          "section": "probe",
+          "required": true,
+          "type": "textarea"
+        }
+      ]
+    },
+    "ssh.terminal.resize": {
+      "ssh": [
+        {
+          "key": "input_session",
+          "label": "Session",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-f0-9]{32}"
+        },
+        {
+          "key": "input_cols",
+          "label": "Cols",
+          "section": "probe",
+          "required": true,
+          "type": "number",
+          "integer": true,
+          "min": 20,
+          "max": 300
+        },
+        {
+          "key": "input_rows",
+          "label": "Rows",
+          "section": "probe",
+          "required": true,
+          "type": "number",
+          "integer": true,
+          "min": 5,
+          "max": 100
+        }
+      ]
+    },
+    "ssh.terminal.close": {
+      "ssh": [
+        {
+          "key": "input_session",
+          "label": "Session",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-f0-9]{32}"
+        }
+      ]
+    },
+    "swarm.services.list": {
+      "docker_swarm": []
+    },
+    "swarm.services.inspect": {
+      "docker_swarm": [
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        }
+      ]
+    },
+    "swarm.nodes.list": {
+      "docker_swarm": []
+    },
+    "swarm.tasks.list": {
+      "docker_swarm": []
+    },
+    "host.metrics": {
+      "docker_swarm": [
+        {
+          "key": "input_node_id",
+          "label": "Node id",
+          "section": "probe",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "ssh": []
+    },
+    "swarm.services.scale": {
+      "docker_swarm": [
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        },
+        {
+          "key": "input_replicas",
+          "label": "Replicas",
+          "section": "probe",
+          "required": true,
+          "type": "number",
+          "integer": true,
+          "min": 0,
+          "max": 1000
+        }
+      ]
+    },
+    "swarm.services.logs": {
+      "docker_swarm": [
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        }
+      ]
+    },
+    "swarm.nodes.availability": {
+      "docker_swarm": [
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        },
+        {
+          "key": "input_availability",
+          "label": "Availability",
+          "section": "probe",
+          "required": true,
+          "type": "select",
+          "choices": {
+            "active": "active",
+            "pause": "pause",
+            "drain": "drain"
+          }
+        }
+      ]
+    },
+    "swarm.nodes.inspect": {
+      "docker_swarm": [
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        }
+      ]
+    },
+    "swarm.tasks.inspect": {
+      "docker_swarm": [
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        }
+      ]
+    },
+    "swarm.services.restart": {
+      "docker_swarm": [
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        }
+      ]
+    },
+    "swarm.services.remove": {
+      "docker_swarm": [
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        }
+      ]
+    },
+    "swarm.services.raw": {
+      "docker_swarm": [
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        }
+      ]
+    },
+    "swarm.nodes.raw": {
+      "docker_swarm": [
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        }
+      ]
+    },
+    "swarm.tasks.raw": {
+      "docker_swarm": [
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        }
+      ]
+    },
+    "swarm.services.containers": {
+      "docker_swarm": [
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        }
+      ]
+    },
+    "swarm.tasks.terminal.open": {
+      "docker_swarm": [
+        {
+          "key": "input_shell",
+          "label": "Shell",
+          "section": "probe",
+          "required": true,
+          "type": "select",
+          "choices": {
+            "/bin/sh": "/bin/sh",
+            "/bin/bash": "/bin/bash",
+            "/bin/ash": "/bin/ash"
+          }
+        },
+        {
+          "key": "input_user",
+          "label": "User",
+          "section": "probe",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "key": "input_cols",
+          "label": "Cols",
+          "section": "probe",
+          "required": true,
+          "type": "number",
+          "integer": true,
+          "min": 20,
+          "max": 300
+        },
+        {
+          "key": "input_rows",
+          "label": "Rows",
+          "section": "probe",
+          "required": true,
+          "type": "number",
+          "integer": true,
+          "min": 5,
+          "max": 100
+        },
+        {
+          "key": "input_task_id",
+          "label": "Task id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        }
+      ]
+    },
+    "swarm.tasks.terminal.read": {
+      "docker_swarm": [
+        {
+          "key": "input_session",
+          "label": "Session",
+          "section": "probe",
+          "required": true,
+          "type": "text"
+        }
+      ]
+    },
+    "swarm.tasks.terminal.write": {
+      "docker_swarm": [
+        {
+          "key": "input_data",
+          "label": "Data",
+          "section": "probe",
+          "required": true,
+          "type": "textarea"
+        },
+        {
+          "key": "input_session",
+          "label": "Session",
+          "section": "probe",
+          "required": true,
+          "type": "text"
+        }
+      ]
+    },
+    "swarm.tasks.terminal.resize": {
+      "docker_swarm": [
+        {
+          "key": "input_cols",
+          "label": "Cols",
+          "section": "probe",
+          "required": true,
+          "type": "number",
+          "integer": true,
+          "min": 20,
+          "max": 300
+        },
+        {
+          "key": "input_rows",
+          "label": "Rows",
+          "section": "probe",
+          "required": true,
+          "type": "number",
+          "integer": true,
+          "min": 5,
+          "max": 100
+        },
+        {
+          "key": "input_session",
+          "label": "Session",
+          "section": "probe",
+          "required": true,
+          "type": "text"
+        }
+      ]
+    },
+    "swarm.tasks.terminal.close": {
+      "docker_swarm": [
+        {
+          "key": "input_session",
+          "label": "Session",
+          "section": "probe",
+          "required": true,
+          "type": "text"
+        }
+      ]
+    },
+    "overview.read": {
+      "docker_swarm": []
+    },
+    "swarm.networks.inspect": {
+      "docker_swarm": [
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text"
+        }
+      ]
+    },
+    "stacks.list": {
+      "docker_swarm": []
+    },
+    "stacks.inspect": {
+      "docker_swarm": [
+        {
+          "key": "input_name",
+          "label": "Name",
+          "section": "probe",
+          "required": true,
+          "type": "text"
+        }
+      ]
+    },
+    "stacks.save": {
+      "docker_swarm": [
+        {
+          "key": "input_name",
+          "label": "Name",
+          "section": "probe",
+          "required": true,
+          "type": "text"
+        },
+        {
+          "key": "input_type",
+          "label": "Type",
+          "section": "probe",
+          "required": true,
+          "type": "text"
+        },
+        {
+          "key": "input_yaml",
+          "label": "Yaml",
+          "section": "probe",
+          "required": false,
+          "type": "textarea"
+        },
+        {
+          "key": "input_folder",
+          "label": "Folder",
+          "section": "probe",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "key": "input_git_url",
+          "label": "Git url",
+          "section": "probe",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "key": "input_ref",
+          "label": "Ref",
+          "section": "probe",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "key": "input_git_path",
+          "label": "Git path",
+          "section": "probe",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "key": "input_credential",
+          "label": "Credential",
+          "section": "probe",
+          "required": false,
+          "type": "text"
+        }
+      ]
+    },
+    "stacks.preview": {
+      "docker_swarm": [
+        {
+          "key": "input_name",
+          "label": "Name",
+          "section": "probe",
+          "required": true,
+          "type": "text"
+        }
+      ]
+    },
+    "stacks.validate": {
+      "docker_swarm": [
+        {
+          "key": "input_name",
+          "label": "Name",
+          "section": "probe",
+          "required": true,
+          "type": "text"
+        }
+      ]
+    },
+    "stacks.deploy": {
+      "docker_swarm": [
+        {
+          "key": "input_name",
+          "label": "Name",
+          "section": "probe",
+          "required": true,
+          "type": "text"
+        },
+        {
+          "key": "input_digest",
+          "label": "Digest",
+          "section": "probe",
+          "required": true,
+          "type": "text"
+        },
+        {
+          "key": "input_commit",
+          "label": "Commit",
+          "section": "probe",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "key": "input_mode",
+          "label": "Mode",
+          "section": "probe",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "key": "input_clear_volumes",
+          "label": "Clear volumes",
+          "section": "probe",
+          "required": false,
+          "type": "json",
+          "json_type": "array"
+        }
+      ]
+    },
+    "stacks.remove": {
+      "docker_swarm": [
+        {
+          "key": "input_name",
+          "label": "Name",
+          "section": "probe",
+          "required": true,
+          "type": "text"
+        }
+      ]
+    },
+    "stacks.volumes": {
+      "docker_swarm": [
+        {
+          "key": "input_name",
+          "label": "Name",
+          "section": "probe",
+          "required": true,
+          "type": "text"
+        },
+        {
+          "key": "input_digest",
+          "label": "Digest",
+          "section": "probe",
+          "required": true,
+          "type": "text"
+        },
+        {
+          "key": "input_commit",
+          "label": "Commit",
+          "section": "probe",
+          "required": false,
+          "type": "text"
+        }
+      ]
+    },
+    "configs.list": {
+      "docker_swarm": []
+    },
+    "configs.inspect": {
+      "docker_swarm": [
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text"
+        }
+      ]
+    },
+    "configs.create": {
+      "docker_swarm": [
+        {
+          "key": "input_name",
+          "label": "Name",
+          "section": "probe",
+          "required": true,
+          "type": "text"
+        },
+        {
+          "key": "input_data",
+          "label": "Data",
+          "section": "probe",
+          "required": false,
+          "type": "textarea"
+        },
+        {
+          "key": "input_base64",
+          "label": "Base64",
+          "section": "probe",
+          "required": false,
+          "type": "textarea"
+        }
+      ]
+    },
+    "configs.remove": {
+      "docker_swarm": [
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text"
+        }
+      ]
+    },
+    "secrets.list": {
+      "docker_swarm": []
+    },
+    "secrets.inspect": {
+      "docker_swarm": [
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text"
+        }
+      ]
+    },
+    "secrets.create": {
+      "docker_swarm": [
+        {
+          "key": "input_name",
+          "label": "Name",
+          "section": "probe",
+          "required": true,
+          "type": "text"
+        },
+        {
+          "key": "input_data",
+          "label": "Data",
+          "section": "probe",
+          "required": false,
+          "type": "textarea"
+        },
+        {
+          "key": "input_base64",
+          "label": "Base64",
+          "section": "probe",
+          "required": false,
+          "type": "textarea"
+        }
+      ]
+    },
+    "secrets.remove": {
+      "docker_swarm": [
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text"
+        }
+      ]
+    },
+    "configs.raw": {
+      "docker_swarm": [
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        }
+      ]
+    },
+    "secrets.raw": {
+      "docker_swarm": [
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        }
+      ]
+    },
+    "stacks.resources": {
+      "docker_swarm": [
+        {
+          "key": "input_name",
+          "label": "Name",
+          "section": "probe",
+          "required": true,
+          "type": "text"
+        }
+      ]
+    },
+    "stacks.credentials": {
+      "docker_swarm": []
+    },
+    "swarm.services.preview": {
+      "docker_swarm": [
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        },
+        {
+          "key": "input_version",
+          "label": "Version",
+          "section": "probe",
+          "required": true,
+          "type": "number",
+          "integer": true,
+          "min": 0,
+          "max": 9223372036854775807
+        },
+        {
+          "key": "input_changes",
+          "label": "Changes",
+          "section": "probe",
+          "required": true,
+          "type": "json",
+          "json_type": "object"
+        }
+      ]
+    },
+    "swarm.services.apply": {
+      "docker_swarm": [
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        },
+        {
+          "key": "input_version",
+          "label": "Version",
+          "section": "probe",
+          "required": true,
+          "type": "number",
+          "integer": true,
+          "min": 0,
+          "max": 9223372036854775807
+        },
+        {
+          "key": "input_changes",
+          "label": "Changes",
+          "section": "probe",
+          "required": true,
+          "type": "json",
+          "json_type": "object"
+        },
+        {
+          "key": "input_digest",
+          "label": "Digest",
+          "section": "probe",
+          "required": true,
+          "type": "text"
+        }
+      ]
+    },
+    "swarm.nodes.preview": {
+      "docker_swarm": [
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        },
+        {
+          "key": "input_version",
+          "label": "Version",
+          "section": "probe",
+          "required": true,
+          "type": "number",
+          "integer": true,
+          "min": 0,
+          "max": 9223372036854775807
+        },
+        {
+          "key": "input_changes",
+          "label": "Changes",
+          "section": "probe",
+          "required": true,
+          "type": "json",
+          "json_type": "object"
+        }
+      ]
+    },
+    "swarm.nodes.apply": {
+      "docker_swarm": [
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        },
+        {
+          "key": "input_version",
+          "label": "Version",
+          "section": "probe",
+          "required": true,
+          "type": "number",
+          "integer": true,
+          "min": 0,
+          "max": 9223372036854775807
+        },
+        {
+          "key": "input_changes",
+          "label": "Changes",
+          "section": "probe",
+          "required": true,
+          "type": "json",
+          "json_type": "object"
+        },
+        {
+          "key": "input_digest",
+          "label": "Digest",
+          "section": "probe",
+          "required": true,
+          "type": "text"
+        }
+      ]
+    },
+    "swarm.services.rollback": {
+      "docker_swarm": [
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        },
+        {
+          "key": "input_version",
+          "label": "Version",
+          "section": "probe",
+          "required": true,
+          "type": "number",
+          "integer": true,
+          "min": 0,
+          "max": 9223372036854775807
+        }
+      ]
+    },
+    "swarm.services.edit_info": {
+      "docker_swarm": [
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        }
+      ]
+    },
+    "swarm.nodes.edit_info": {
+      "docker_swarm": [
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        }
+      ]
+    }
+  },
   "notification_templates": {
     "defaults": {
       "title": "Declarack: {check_title} {event}",
@@ -6648,6 +9564,30 @@
               "retry_safe": false
             }
           ]
+        }
+      }
+    },
+    "checks.http-response": {
+      "title": "HTTP response (successful GET)",
+      "read_only": true,
+      "check_safe": true,
+      "bindings": {
+        "http": {
+          "executor": "http.request",
+          "path": "/",
+          "output": "text"
+        }
+      }
+    },
+    "checks.http-json": {
+      "title": "HTTP JSON response (custom health condition)",
+      "read_only": true,
+      "check_safe": true,
+      "bindings": {
+        "http": {
+          "executor": "http.request",
+          "path": "/",
+          "output": "json"
         }
       }
     },

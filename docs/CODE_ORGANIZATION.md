@@ -48,7 +48,7 @@ adapters still use the same manifest and registration interface.
 ```text
 frontend/src/
   app/                    # Shell, navigation, header and workspace view selection
-  views/
+  features/
     resources/            # Generic inventory, details, actions, related rows,
                           # terminal/file views and action state
     dashboards/           # Configured multi-target pages and charts
@@ -141,7 +141,7 @@ routing forms into ordinary reviewed drafts.
 
 `backend/configuration/environments.py` projects structured environment forms into
 source-file drafts for the shared configuration editor. The dedicated frontend
-settings page is `views/settings/environment-editor.jsx`.
+settings page is `features/settings/environment-editor.jsx`.
 
 `configuration/managed.py` owns immutable YAML document revisions and saved/active
 database pointers. `configuration/writeback.py` handles journal recovery and local
@@ -151,7 +151,7 @@ reading state; PostgreSQL uses normal transactional locking.
 ## Account and transport boundaries
 
 `configuration/role_templates.py` converts adapter role templates into ordinary
-reviewed configuration drafts; `views/settings/roles-page.jsx` owns its picker.
+reviewed configuration drafts; `features/settings/roles-page.jsx` owns its picker.
 `auth/policy.py` validates configured roles and filters presentation metadata.
 `auth/authorization.py` enforces operation grants and terminal ownership;
 `storage/locks.py` coordinates policy activation and account writes across processes.
@@ -170,7 +170,7 @@ audit log; direct calls do not all produce recorded plans.
 
 `serving.py` loads TLS certificates at startup, persists self-signed files under
 `<DECLARACK_DATA>/tls`, and accepts forwarded proto/client information only from
-explicit immediate-proxy IPs/CIDRs. The frontend `views/auth/session-gate.jsx`
+explicit immediate-proxy IPs/CIDRs. The frontend `features/auth/session-gate.jsx`
 unmounts protected children after logout, the session expiry timer or an API 401;
 the header owns the signed-in username and sign-out control. `users-page.jsx` owns the dedicated
 `#/settings/~users` list, `~new` creation and user-ID detail routes,
@@ -180,13 +180,13 @@ the shared refresh button; users/activity data subscribe to its revision. See
 
 Action output presentation uses `backend/view_schema.py` for configuration
 validation, `frontend/src/lib/action-output.mjs` for identity/extraction and result
-state transitions, `views/resources/use-resource-actions.js` for execution, and
+state transitions, `features/resources/use-resource-actions.js` for execution, and
 `components/ui/action-output.jsx` for shared viewers. `ResourceTable` anchors each
 result beneath its stable row; adapters do not own output JSX.
 
 Custom dashboard charts separate mapping and scale calculations in
 `frontend/src/lib/chart-data.mjs` from SVG geometry in
-`views/dashboards/chart-plot.jsx`. `dashboard-chart.jsx` owns source/mapping
+`features/dashboards/chart-plot.jsx`. `dashboard-chart.jsx` owns source/mapping
 status, legends and the accessible data table. Chart schema belongs to
 `backend/custom_pages.py` and typed layout/block validation in
 `backend/dashboard_blocks.py`; no adapter-specific behavior belongs in the renderer.
@@ -198,7 +198,7 @@ unchanged for sorting, search and exports. Metric/row/badge styling shares the
 semantic palette in `style.css`.
 
 Dashboard cached child tables reuse `ExpandableResourceRow` and `RelatedTable`
-from `views/resources/related-resources.jsx`. The page renderer supplies the
+from `features/resources/related-resources.jsx`. The page renderer supplies the
 existing page context plus `parent`; it does not invoke an adapter on expansion.
 `dashboard_blocks.py` validates this presentation-only child-table contract.
 
@@ -218,3 +218,17 @@ make the same package installable by each client. See [plugin setup](AI_PLUGINS.
 Run `.venv/bin/ruff check plugins/declarack/scripts` and
 `.venv/bin/python -m unittest backend.tests.test_ai_plugin` when changing the
 connector. Client secrets live outside the package.
+
+## Configuration-defined setup
+
+`configuration/forms.py` validates core, adapter and installation workflow
+definitions. `configuration/forms.yaml` owns shared setup fields and action
+bindings. `configuration/checks.py` projects guided check changes into ordinary
+reviewed drafts; scheduler eligibility and draft testing share `checks.py` rules.
+`input_schema.form_fields` converts operation input schemas into reusable controls.
+`configuration/notification_setup.py` combines service definitions with the shared
+notification editor. Apprise's service fields and URL mappings live in
+`adapters/apprise/forms.yaml`; delivery remains inside that adapter.
+`features/settings/configured-setup.jsx` hosts the shared workflow renderer and
+configuration API dispatch; it contains no service-specific inputs or URL builders.
+Demo seed generation exports the same workflows and built-in input controls.

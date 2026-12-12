@@ -67,7 +67,7 @@ Upgraders should read the [Declarack rename guide](RENAMING.md).
 The main file has these recognized top-level sections:
 
 ```yaml
-targets: {}                # Required: named connections; each target enables pages
+targets: {}                # Named connections; empty enables first-time setup
 operations: {}             # Reusable reads/writes, inputs and optional result mapping
 views: {}                  # Reusable inventory, details, forms and action bindings
 pages: {}                  # Layouts, sources, view instances and standalone forms
@@ -78,7 +78,8 @@ checks: {}                 # Scheduled connection/read evaluations
 notifications: {}          # Named Apprise destinations; see NOTIFICATIONS.md
 notification_defaults: {}  # Shared message title/body templates and optional base_url
 batches: {}                # Multi-target operation workflows
-integration_templates: {}  # Trusted setup presets
+integration_templates: {}  # Trusted connection setup presets
+configuration_forms: {}    # Shared check and notification setup workflows
 # auth: ...               # Local account bootstrap, sessions and optional anonymous dashboards
 ```
 
@@ -129,10 +130,10 @@ history loads a draft that must be reviewed and saved before activation.
 
 ## Loading and validating configuration
 
-Without `DECLARACK_CONFIG`, Declarack generates a single local Docker target. It
-checks the Docker socket to choose Swarm or standalone views. If that check
-fails, the current fallback assumes Swarm; use an explicit file to remove ambiguity.
-The Settings editor is available only when an explicit config file was loaded.
+On the first startup without `DECLARACK_CONFIG`, Declarack probes the Docker
+socket and seeds a Swarm or standalone target if reachable. If probing fails, it
+starts with `targets: {}` and offers AI/MCP setup. Settings is available for that
+empty installation too. Later restarts load the active database revision.
 
 With a file, Declarack loads exactly the targets in that file; it does not add the
 automatic local target. Mount the configuration and all referenced paths into the
@@ -899,7 +900,7 @@ what “restart” actually does.
 
 ## Settings editing and storage
 
-The Settings page reads the selected authoritative source, validates proposed YAML,
+The Settings page reads saved database documents and validates proposed YAML,
 and can test a target connection. Writes require the revision returned by the last
 read. A conflict requires reloading rather than overwriting another change.
 
@@ -914,7 +915,8 @@ full merged model and supports new execution/UI definitions; see the
 [folder guide](CONFIG_FOLDERS.md).
 
 Execution and UI definitions can still be changed in the source file/folder
-through deployment, then applied using local Reload configuration. Authentication
+through deployment, then applied using a reviewed source import (or startup
+force-load). Folder-style documents also allow these changes through reviewed GUI edits. Authentication
 and legacy-workspace changes require restart/redeploy. “Configuration alone” means no Python/JS changes; it does
 not currently mean every definition can be changed through the browser editor.
 
@@ -928,62 +930,53 @@ permission system. The current code does not offer a toggle to lift this restric
 
 ### File storage
 
-```text
-DECLARACK_CONFIG=/etc/declarack/dashboard.yaml
-DECLARACK_CONFIG_STORE=file
-DECLARACK_CONFIG_EDIT=1
-```
+`DECLARACK_CONFIG_STORE=file` (default) selects a local import/publication source.
+`DECLARACK_CONFIG` can name a file or folder. First startup imports it into the
+shared database. GUI editing defaults to enabled; `DECLARACK_CONFIG_EDIT=0` makes
+it read-only. A read-only source mount is sufficient for database-only saves.
 
-`file` is the default store. Without `DECLARACK_CONFIG_EDIT=1`, Settings is read-only.
-With it, supported changes replace the validated file atomically, retain the
-previous content as `dashboard.yaml.previous`, and update the running target model.
-Mount the **enclosing directory writable**, not a single bind-mounted file, for
-atomic replacement. This enables supported Settings edits, not unrestricted edits
-to execution definitions or auth. External file changes can use Reload configuration; authentication and legacy changes need restart.
+After external changes, use **Review import from files → Import & activate**, or
+explicitly enable `DECLARACK_CONFIG_FORCE_LOAD=1` for startup imports. To publish
+GUI changes to local files during activation, enable
+`DECLARACK_CONFIG_WRITE_BACK=1`. Only this mode requires a writable directory
+mount, even for a single file, so atomic replacement can work. Both flags default
+to off. See [publication conflicts and recovery](STORAGE.md#active-system-configuration).
 
 ### GitHub storage
 
-```text
-DECLARACK_CONFIG=/etc/declarack/dashboard.yaml
-DECLARACK_CONFIG_STORE=git
-DECLARACK_CONFIG_GIT_REPO=your-org/your-config-repo
-DECLARACK_CONFIG_GIT_BRANCH=main
-DECLARACK_CONFIG_GIT_PATH=declarack/dashboard.yaml
-DECLARACK_CONFIG_GIT_TOKEN_FILE=/run/secrets/config_git_token
-```
-
-Runtime startup still reads the **local mounted file**. Settings reads the configured
-GitHub branch/file. Saving creates a branch, file commit, and pull request; it does
-not merge the PR, pull the file into the container, or replace the running config.
-Your deployment pipeline must deliver the merged file and redeploy. Keep the
-mounted file and Git source aligned. Without a token, storage is read-only and
-only works where GitHub permits unauthenticated reads. This implementation is
-GitHub-specific, not a generic Git remote or repository watcher.
+`DECLARACK_CONFIG_STORE=git` configures a single-file GitHub source with
+`DECLARACK_CONFIG_GIT_REPO`, `DECLARACK_CONFIG_GIT_BRANCH`,
+`DECLARACK_CONFIG_GIT_PATH` and a mounted `DECLARACK_CONFIG_GIT_TOKEN_FILE`.
+GUI edits still save database revisions. **Publish to source provider** creates a
+branch, commit and pull request; it does not merge the PR or activate the database
+revision. Import the updated source explicitly or deploy it with startup force-load.
+This provider is GitHub-specific; application stack Git sources are a separate feature.
 
 ### Swarm config storage
 
-```text
-DECLARACK_CONFIG=/etc/declarack/dashboard.yaml
-DECLARACK_CONFIG_STORE=swarm
-DECLARACK_CONFIG_SERVICE=your-stack_declarack
-DECLARACK_CONFIG_SOCKET=/var/run/docker.sock
-DECLARACK_CONFIG_MOUNT=/etc/declarack/dashboard.yaml
-```
+`DECLARACK_CONFIG_STORE=swarm` uses `DECLARACK_CONFIG_SERVICE`,
+`DECLARACK_CONFIG_SOCKET` and `DECLARACK_CONFIG_MOUNT` for a single-file Swarm
+config source. GUI saves stay in the database. Explicit source publication creates
+a versioned Swarm config and updates the service attachment, which can redeploy
+the controller. Publication does not update the active database pointer. Keep the
+external service specification aligned and retain the database volume. Automatic
+`WRITE_BACK` is limited to local file/folder sources.
 
-The named service must mount a Swarm config at `DECLARACK_CONFIG_MOUNT`. Settings
-reads that attachment through the selected manager socket. Saving validates the
-revision, creates a versioned Swarm config, and updates the service's config
-attachment. Swarm then redeploys Declarack. The old config remains available for
-Docker rollback; there is no automatic config-pruning policy. Keep your external
-deployment specification aligned so a later stack deploy does not restore an old
-attachment. The settings socket is separate from targets' connection definitions.
+### Configurable setup forms
+
+`configuration_forms` defines shared workflow forms. Core forms configure check
+selection/editing and notification selection/editing; adapters contribute service
+forms, and installation YAML can replace them or add notification templates.
+See [check setup](ENVIRONMENTS_AND_CHECKS.md#guided-check-setup) and
+[notification forms](NOTIFICATIONS.md#configurable-service-forms) for the contracts.
+Forms never bypass backend input validation, administrator access or reviewed saves.
 
 ## Authentication and credential files
 
 Connection credentials and optional first-account bootstrap use
 [named credential profiles](CREDENTIALS.md), including mounted-file references.
 The GUI manages profiles under Settings → Credentials and database login accounts
-under Settings → Administrators.
+under Settings → Users.
 
 ```yaml
 auth:
@@ -1014,7 +1007,7 @@ Anonymous access is disabled when omitted. See
 [anonymous dashboard permissions](AUTHORIZATION.md#anonymous-dashboards) for
 validation, fixed-source restrictions and a complete example.
 
-Settings → Administrators manages database accounts separately from YAML. The
+Settings → Users manages database accounts separately from YAML. The
 protected Administrator role has full access; configured roles grant operations
 on specific targets. Users can have multiple roles. See [role permissions](AUTHORIZATION.md).
 HTTP Basic Auth is unsupported;
@@ -1085,7 +1078,7 @@ These configure the process/deployment, not arbitrary interpolation in system YA
 | `DECLARACK_HOST_DISK_PATH` | `/etc`; fallback worker-host path for disk measurement |
 | `DECLARACK_WORKER_SOCKET` | `/var/run/docker.sock`; fallback worker-host Docker socket |
 | `DECLARACK_CONFIG_STORE` | `file`; alternatives `git`, `swarm` |
-| `DECLARACK_CONFIG_EDIT` | File-store writes enabled only by `1` |
+| `DECLARACK_CONFIG_EDIT` | GUI document editing defaults to enabled; `0` disables it |
 | `DECLARACK_CONFIG_SOCKET` | Defaults to `DOCKER_SOCKET`; manager connection for Swarm Settings storage |
 | `DECLARACK_CONFIG_SERVICE` | Required Swarm service ID/name for Swarm Settings storage |
 | `DECLARACK_CONFIG_MOUNT` | Defaults to `DECLARACK_CONFIG`; service config attachment path |
@@ -1138,13 +1131,13 @@ default-scope alias for configured targets. Detail/workflow links use page-insta
 [the breaking page/view migration](PAGES_AND_VIEWS.md#breaking-configuration-change). Renaming target IDs does not automatically move stored records.
 
 Swarm sources support inline YAML, mounted folders, general HTTPS/SSH Git sources
-with branch/tag/commit refs, and legacy GitHub-tag sources. General Git stores
-credential references; legacy PAT records remain encrypted in database documents.
+with branch/tag/commit refs. General Git stores credential references. The
+GitHub-tag creation/PAT editor is removed; legacy records remain historical data.
 See [source retrieval and credentials](REGISTRIES_AND_GIT_SOURCES.md) for exact
 storage, authentication and deployment behavior.
 
 Standalone Compose currently supports saved inline and mounted-folder sources;
-it does not have the GitHub-backed stack source workflow. Reported Docker Compose
+general Git source setup is currently a Swarm-stack feature. Reported Docker Compose
 file paths are discovery metadata until explicitly viewed through `host_root` or
 saved as a source. Lifecycle actions require saved sources and fresh preview digests.
 
@@ -1167,6 +1160,7 @@ depends_on: [http]
 operations: [operations.yaml]
 views: [views.yaml]
 pages: [pages.yaml]
+configuration_forms: [forms.yaml]
 ```
 
 The package may register reusable connections/executors; YAML lists define named

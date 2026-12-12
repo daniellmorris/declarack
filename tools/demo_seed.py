@@ -9,9 +9,11 @@ import json
 from pathlib import Path
 
 from backend.adapter_registry import discover
+from backend.configuration.forms import definitions as configuration_forms
 from backend.configuration_types import load_yaml
 from backend.dashboard_core import Dashboard
 from backend.demo_data import CONTAINERS, NETWORKS, NODES, SERVICES, TASKS
+from backend.input_schema import form_fields
 from backend.notification_templates import contract
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -27,6 +29,14 @@ def main():
     Dashboard(config, registry)  # Validate against the actual production schema.
     seed = {
         "config": config,
+        "configuration_forms": configuration_forms({}, registry.configuration_forms),
+        "check_fields": {
+            key: {
+                provider: form_fields(binding.get("inputs", {}))
+                for provider, binding in operation["bindings"].items()
+            }
+            for key, operation in registry.operations.items()
+        },
         "notification_templates": contract(),
         "views": registry.views,
         "pages": registry.pages,

@@ -144,7 +144,7 @@ login credential or HTTP Basic Auth identity. Without a reference, use
 `DECLARACK_ADMIN_USERNAME` (default `admin`) and either `DECLARACK_PASSWORD_FILE`
 or `DECLARACK_PASSWORD` for that initial account. Once users exist, changing these
 inputs does not reset passwords, and the bootstrap password mount is no longer
-required. Use **Settings → Administrators** or the host recovery command instead.
+required. Use **Settings → Users** or the host recovery command instead.
 Accounts and their password hashes are stored separately from connection profiles.
 
 Prefer mounted-file references: inline bootstrap secrets remain in system YAML,

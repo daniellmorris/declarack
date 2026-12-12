@@ -323,6 +323,20 @@ try {
     .getByLabel("Compose path in repository", { exact: false })
     .fill("deploy/compose.yaml");
   await capture("git-stack-source");
+  await goto("#/~checks/tutorial-readiness/~edit");
+  await wait("Consecutive failures before alerting");
+  await capture("check-setup");
+  await goto("#/settings/~notifications/~new");
+  await page.getByRole("combobox", {name:"Service",exact:true}).selectOption("apprise-slack");
+  await click("Configure destination");
+  await wait("Slack incoming webhook");
+  await page.getByLabel("Destination ID", {exact:true}).fill("operations-slack");
+  await page.getByLabel("Display name", {exact:true}).fill("Operations Slack");
+  await page.getByLabel("Webhook token A (workspace)", {exact:true}).fill("T12345678");
+  await page.getByLabel("Webhook token B", {exact:true}).fill("B12345678");
+  await page.getByLabel("Webhook token C", {exact:true}).fill("abcdefghijklmnopqrstuvwxyz");
+  await page.getByRole("heading", {name:"Slack incoming webhook",exact:true}).click();
+  await capture("notification-setup");
   for (const id of only || scenes.map((scene) => scene.id))
     if (!captured.has(id)) throw Error("Scene was not captured: " + id);
   console.log(`Capture run completed (${captured.size} public assets).`);

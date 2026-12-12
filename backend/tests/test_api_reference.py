@@ -51,13 +51,16 @@ class APIReference(unittest.TestCase):
                 identifiers.append(operation['operationId'])
                 names = {p['name'] for p in operation['parameters'] if p.get('in') == 'path'}
                 self.assertEqual(names, set(re.findall(r'\{([^}]+)\}', path)))
+                parameter_ids = [(p.get('in'), p.get('name')) if '$ref' not in p else p['$ref'] for p in operation['parameters']]
+                self.assertEqual(len(parameter_ids), len(set(parameter_ids)), path)
                 headers = [p.get('$ref', '').rsplit('/', 1)[-1] for p in operation['parameters']]
                 if method.upper() in api_reference.WRITES:
                     self.assertIn('Action', headers)
                     if path != '/api/v1/auth/login':
-                        self.assertIn('CSRF', headers)
+                        self.assertTrue('CSRF' in headers or 'OptionalCSRF' in headers)
                 if path not in {'/api/v1/auth/login', '/api/v1/auth/session'}:
-                    self.assertEqual(operation['security'], [{'Session': []}])
+                    expected = [{'Session': []}, {}] if operation['operationId'].rsplit('_', 1)[0] in api_reference.ANONYMOUS_READS else [{'Session': []}]
+                    self.assertEqual(operation['security'], expected)
         self.assertEqual(len(identifiers), len(set(identifiers)))
         run = specification['paths']['/api/v1/targets/{target_id}/operations/{operation}/run']['post']
         self.assertEqual(run['responses']['200']['content']['application/json']['schema']['required'], ['result'])

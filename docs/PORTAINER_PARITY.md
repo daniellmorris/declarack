@@ -2,14 +2,15 @@
 
 Docker workflow comparison originally reviewed 2026-11-20 against Portainer's
 online Docker documentation and Declarack's adapter definitions, execution code
-and UI. Refreshed 2026-12-06 for current authorization, registry/Git sources,
+and UI. Refreshed 2026-12-10 for current authorization, registry/Git sources,
 notifications and node-inventory scope alongside the homepage comparison. This is a capability
 review, not a claim that every supported operation has a dedicated end-to-end
 integration test. Portainer documentation spans Community and Business views;
 items explicitly documented as Business-only are noted. Kubernetes, Podman, and
 Edge fleet management are outside this Docker/Swarm comparison.
 
-**Conclusion: Declarack does not have full Portainer parity.** It covers common
+**Declarack covers the core Docker/Swarm operating loop and extends it with
+configurable API interfaces, checks and alerts.** It covers common
 inventory, inspection, lifecycle operations, Compose/stack management, and remote
 Swarm terminals. Advanced deployment editors, cluster-wide engine-resource
 mutation, registry browsing/push, GitOps automation, and team/resource-level governance
@@ -135,8 +136,8 @@ Portainer reference: [stack sources, deployment options and GitOps](https://docs
 
 | Capability | Declarack | Actual scope / remaining gap |
 | --- | --- | --- |
-| Inline YAML, mounted folder, HTTPS/SSH Git source | Covered | Stack workflow separates source settings from reviewed deployment; the legacy GitHub tag source remains available. |
-| Private GitHub username/PAT | Covered | Source metadata and encrypted token/key are target-scoped records in the shared SQLite/PostgreSQL database; redeploy retrieves the saved source and credential. See storage migration guidance. |
+| Inline YAML, mounted folder, HTTPS/SSH Git source | Covered | Stack workflow separates source settings from reviewed deployment; new Git sources use named credential profiles; GitHub-tag creation is removed. |
+| Private Git repository access | Covered | Named target-allowed credential profiles authenticate HTTPS/SSH retrieval. Profiles may be inline or file-backed; legacy encrypted PAT records are retained historically. |
 | General Git ref/branch/provider support | Covered | HTTPS/SSH repository URLs support branches, tags and full commit IDs, with target-scoped credential references. |
 | Deploy/update/remove/replace, selected volume cleanup, orphan cleanup | Covered | Reviewed source digest, deployment and cleanup workflow. |
 | Stack services/tasks/networks/configs/secrets/volume references | Covered | Related-resource views distinguish ownership/references; declared volume references are not physical node inventory. |
@@ -178,6 +179,9 @@ offline infrastructure snapshots or persistent worker-agent lifecycle management
 is claimed. The browser playground's offline support concerns simulated data;
 it is not an offline snapshot of production infrastructure.
 
+See [the product comparison](COMPARISON.md) for where Declarack, Uptime Kuma and
+Portainer fit together. This page intentionally does not claim complete parity.
+
 ## Recommended next work
 
 1. Extend the new reviewed service editor with more guided field types and remaining
@@ -211,7 +215,7 @@ node scope, source modes, and governance separately.
 - `backend/adapters/swarm/stacks.py`, `backend/sources/git.py`, and
   `backend/adapters/docker/credentials.py` (source/deploy and credential execution)
 - `backend/{terminal_sessions,file_tree,batches,checks}.py and backend/adapters/docker/node_agent.py`
-- `frontend/src/views/{resources,workflows,operations,auth,settings}/` and
+- `frontend/src/features/{resources,workflows,operations,auth,settings}/` and
   `backend/auth/{policy,authorization}.py`
 
 See [framework workflow extensions](FRAMEWORK_WORKFLOWS.md) for the reusable capabilities behind these additions.

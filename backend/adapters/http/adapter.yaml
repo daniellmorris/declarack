@@ -3,3 +3,5 @@ api_version: 1
 entrypoint: adapter.py:register
 integration_templates:
 - integration-templates.yaml
+operations:
+- operations.yaml

@@ -38,11 +38,12 @@ provider-specific settings.
 ## First-time setup
 
 1. Choose a service and obtain its credentials and recipient details.
-2. Open **Settings → Notifications**. Choose **Create destination**, enter an ID
-   such as `my-phone`, give it a name, and enter the destination URL. The mounted
+2. Open **Settings → Notifications → Set up destination**. Choose a service, enter
+   an ID such as `my-phone`, give it a name, and fill in its guided fields. Use
+   **Other service / Apprise URL** for advanced transports/options. The mounted
    file option is optional; use it only if a secret file is already mounted into
    the controller and contains that URL.
-3. Select **Validate & review destination**, save the reviewed configuration, then
+3. Select **Review destination**, save the reviewed configuration, then
    **Activate configuration**. Validation checks URL syntax; it does not send a message.
 4. Select **Send test to active destination** and check delivery history for
    **Delivered**. This sends a real message using the activated credentials.
@@ -227,3 +228,66 @@ and action headers.
 
 Save reviewed drafts through `/api/v1/settings/changes/save` with their digest,
 then activate through the normal revision-checked configuration workflow.
+
+## Configurable service forms
+
+![Configuration-defined Slack setup form with destination identity and masked webhook token fields.](site/assets/screenshots/notification-setup.jpg)
+
+This disposable fixture uses invented token values and sends no message.
+
+Use **Settings → Notifications → Set up destination** for guided creation. The
+current forms cover Slack incoming webhooks, Discord webhooks, Telegram bots,
+SMTP email and ntfy topics. **Other service / Apprise URL** accepts any URL
+supported by the installed Apprise library; **Mounted URL secret file** saves only
+a reference to an existing mounted file. Guided coverage is five service-specific
+forms, not a claim that every Apprise transport has a dedicated form.
+
+Each form includes provider instructions, typed inputs and an upstream setup link.
+The form constructs the URL, including URL-encoding SMTP credentials and addresses.
+Review validates the complete destination/configuration without sending a message.
+The visible summary hides inline URL contents; the underlying saved document,
+revision history and exports still contain entered credentials. Password fields
+and a masked summary are not encryption. Use mounted secret references when URL
+contents should remain outside configuration storage.
+
+Save, activate, then return to Notifications and select the new destination to
+**Send test to active destination**. This sends a real message; inspect delivery
+history for its result. Creation does not assign the destination to any check.
+Route it through Check routing or select it in the check form, review/save and
+activate that routing too. Existing destinations remain editable as URLs or
+mounted references; service credentials are not reverse-parsed into a guided form.
+
+Service fields, defaults, descriptions, instructions links and URL mappings are
+adapter-owned YAML in `backend/adapters/apprise/forms.yaml`. Shared identity and
+review/save/activation workflows live in `backend/configuration/forms.yaml`.
+Adapters list these files under `configuration_forms` in their manifests.
+Installation YAML can override a same-ID form or add a service form:
+
+```yaml
+configuration_forms:
+  company-alerts:
+    purpose: notification
+    title: Company alerts
+    description: Use the preconfigured company ntfy server and your private topic.
+    documentation: https://appriseit.com/services/ntfy/
+    fields:
+      - key: topic
+        label: Private topic
+        type: password
+        required: true
+        pattern: '^[A-Za-z0-9_-]{1,64}$'
+    profile: '{"provider":"apprise","url":{"value":"ntfys://alerts.example.com/" & topic}}'
+```
+
+Replace the example hostname before use. A service form's `profile` is JSONata
+against normalized form values; it returns `provider` and `url`. The shared editor
+adds `label` and `enabled`. Service field keys must not collide with the shared
+`id`, `label`, `path` and `enabled` controls. No React branch or new delivery adapter
+is needed for another service accepted by Apprise. Complex authentication modes
+and provider-specific options remain available through the full URL form.
+
+The supported base IDs are `notifications-select`, `notifications-edit`,
+`checks-select` and `checks-edit`. Replacing a base form requires its complete
+workflow definition and the original review/digest/revision bindings. Defining a
+new form alone does not add an arbitrary settings route. All these setup endpoints
+remain administrator-only. See the [generated endpoint catalog](site/api/endpoints.md).
