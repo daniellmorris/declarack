@@ -10,6 +10,10 @@ bring your own HTTP APIs or SSH hosts into the same workspace.
 Manage a homelab, operate a small Swarm, or assemble an internal administration
 portal without writing a new frontend for every integration.
 
+[![Declarack fleet dashboard showing running and desired replicas across two Swarms, with a service expanded to show its tasks](docs/site/assets/screenshots/browser-demo.jpg)](https://daniellmorris.com/declarack/demo/)
+
+*Fleet dashboard with sample data. Select the screenshot to open the interactive demo.*
+
 - **One view across environments.** See configured systems together, or define
   custom pages that query multiple targets and combine their results with JSONata,
   including line/area, grouped/stacked bar, donut, gauge, progress and sparkline
