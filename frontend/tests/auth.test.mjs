@@ -101,7 +101,7 @@ test('empty administrator installation offers AI setup and MCP stays permission 
   const empty = render({ targetsPage: true, targets: [], settings: true, capabilities: { administrator: true } });
   assert.match(empty, /Set up with AI/);
   assert.match(empty, /href="#\/settings\/~mcp"/);
-  assert.match(empty, /Set up manually/);
+  assert.match(empty, /Connect a server or API/);
   const settings = render({ settingsPage: true, featureId: '~mcp', settingsSections: ['configuration', 'mcp'] });
   assert.match(settings, /MCP · Set up with AI/);
   assert.match(settings, /AI client/);

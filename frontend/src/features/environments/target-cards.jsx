@@ -4,7 +4,13 @@ import { useReportLoads } from "../../app/page-load-status";
 import { SummaryPanels } from "../resources/resource-summary";
 import React, { useEffect, useMemo, useState } from "react";
 import { ArrowUpRight, Search, Server } from "lucide-react";
-import { Badge, Button, Card, Input } from "../../components/ui/primitives";
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  Input,
+} from "../../components/ui/primitives";
 import {
   collectEnvironment,
   createLimiter,
@@ -47,6 +53,9 @@ export function EnvironmentCard({
       ),
     ),
   );
+  const failedViews = views.filter(
+    (view) => sections[view.id]?.state === "error",
+  );
   const noSummary = !views.length;
   const enabled = new Set(target.views.map((feature) => feature.id));
   return (
@@ -62,6 +71,16 @@ export function EnvironmentCard({
           </p>
         </div>
       </div>
+      {failedViews.length > 0 && (
+        <Alert variant="destructive">
+          Could not load {failedViews.map((view) => view.title).join(", ")}.
+          {failedViews.map((view) => (
+            <p key={view.id} className="break-words text-sm">
+              {sections[view.id].error}
+            </p>
+          ))}
+        </Alert>
+      )}
       <div className="environment-metrics">
         {target.views.flatMap((feature) =>
           (sections[feature.id]?.cards || []).map((card, index) => {

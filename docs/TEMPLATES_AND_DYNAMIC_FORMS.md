@@ -16,7 +16,7 @@ Open **Targets → Add integration** (also available from Settings).
    including operation references, connection settings and source-file ordering.
 4. Optionally test the draft connection. This runs the connector's ordinary probe;
    it does not save the target or verify every resource permission/API endpoint.
-5. Save the integration as a new configuration fragment, then **Activate configuration**.
+5. Save the integration as a new configuration fragment, then **Activate saved changes**.
    Use **Edit saved YAML** to open that exact source file in Settings.
 
 Saving requires folder-style logical configuration documents and enabled editing

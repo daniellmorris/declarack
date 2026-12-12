@@ -1,3 +1,4 @@
+import { useDraftNavigation } from "../../app/draft-navigation";
 import React, { useEffect, useState } from "react";
 import {
   Alert,
@@ -23,6 +24,7 @@ export default function RolesPage({ api, revision, onSaved }) {
     load().catch((error) => setMessage(error.message));
   }, [revision]);
   const template = catalog?.templates.find((item) => item.id === templateId);
+  useDraftNavigation(Boolean(id || targets.length || proposal));
   async function review() {
     setBusy(true);
     setMessage("");
@@ -57,7 +59,7 @@ export default function RolesPage({ api, revision, onSaved }) {
       await load();
       await onSaved();
       setMessage(
-        "Role saved. Activate configuration, then assign it in Settings → Users.",
+        "Role saved and pending activation. Activate it before assigning it to a user.",
       );
     } catch (error) {
       setMessage(error.message);
@@ -109,7 +111,12 @@ export default function RolesPage({ api, revision, onSaved }) {
           roles.
         </p>
         {catalog?.pending_activation && (
-          <Alert>Saved changes are waiting for activation.</Alert>
+          <Alert>
+            Saved changes are waiting for activation.{" "}
+            <a className="view-link" href="#/settings">
+              Review activation in Configuration
+            </a>
+          </Alert>
         )}
         {catalog?.roles.map((role) => (
           <details

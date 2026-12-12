@@ -60,18 +60,7 @@ export default function UsersPage({ api, item, revision, canManage = true }) {
         if (!active) return;
         setRoleDefinitions(result.roles);
         setRolesReady(true);
-        if (creating)
-          setRoleIds(
-            result.roles.length
-              ? [
-                  (
-                    result.roles.find((r) => r.id === "observer") ||
-                    result.roles.find((r) => !r.protected) ||
-                    result.roles[0]
-                  ).id,
-                ]
-              : [],
-          );
+        if (creating) setRoleIds([]);
       })
       .catch((failure) => {
         if (active) setRoleError(failure.message);
@@ -361,7 +350,7 @@ export default function UsersPage({ api, item, revision, canManage = true }) {
                     })
                   }
                 >
-                  Save roles
+                  Apply role assignments
                 </Button>
               </section>
             )}
@@ -522,6 +511,16 @@ export default function UsersPage({ api, item, revision, canManage = true }) {
                 roles.
               </p>
               {!rolesReady && !roleError && <p role="status">Loading roles…</p>}
+              {rolesReady &&
+                !roleDefinitions.some((role) => !role.protected) && (
+                  <Alert>
+                    Administrator is the only available role.{" "}
+                    <a className="view-link" href="#/settings/~roles">
+                      Create a limited role
+                    </a>{" "}
+                    to grant access to specific targets and operations.
+                  </Alert>
+                )}
               <RoleChoices
                 definitions={roleDefinitions}
                 value={roleIds}

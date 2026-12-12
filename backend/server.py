@@ -143,7 +143,7 @@ def activate_settings(body):
         try:
             snapshot = SETTINGS.read() if isinstance(SETTINGS,DatabaseSettings) else configuration_snapshot(SETTINGS.path)
             if body.get("revision") != snapshot["revision"]:
-                raise OperationError("The source configuration changed. Read it again before reloading.", 409)
+                raise OperationError("Configuration changed since it was displayed. Refresh and review the saved configuration before activating.", 409)
             candidate = Dashboard(snapshot["config"], DASHBOARD.registry)
             if candidate.auth_config != DASHBOARD.auth_config:
                 raise OperationError("Authentication changes require restarting Declarack.", 409)

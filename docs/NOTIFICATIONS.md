@@ -44,11 +44,11 @@ provider-specific settings.
    file option is optional; use it only if a secret file is already mounted into
    the controller and contains that URL.
 3. Select **Review destination**, save the reviewed configuration, then
-   **Activate configuration**. Validation checks URL syntax; it does not send a message.
+   **Activate saved changes**. Validation checks URL syntax; it does not send a message.
 4. Select **Send test to active destination** and check delivery history for
    **Delivered**. This sends a real message using the activated credentials.
 5. Under **Check routing**, select a check and the destinations that should receive
-   its alerts. Review and save routing, then **Activate configuration** again.
+   its alerts. Review and save routing, then **Activate saved changes** again.
 
 Saving and activation are separate. A working test confirms the destination;
 it does not automatically assign it to checks. Alerts begin on future failure
@@ -58,7 +58,7 @@ and recovery transitions after routing is activated.
 
 Open **Settings → Notifications** to create a named destination, enter its Apprise
 URL or choose a mounted URL file, and **Validate & review destination**. Save the
-reviewed configuration, then **Activate configuration** separately. Tests always
+reviewed configuration, then **Activate saved changes** separately. Tests always
 send to the active destination, rather than an unsaved or unactivated draft.
 **Send test to active destination** queues a real message and shows its result in
 delivery history. Tests do not change health-check counters or alarm state.

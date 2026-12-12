@@ -405,7 +405,7 @@ for route, authorization, migration and data ownership rules.
 
 ## Authenticated MCP setup
 
-An empty installation supports `targets: {}`. Settings → MCP provides expiring,
+An empty installation supports `targets: {}`. Settings → AI assistant access provides expiring,
 revocable administrator tokens and connection instructions for Streamable HTTP
 clients with bearer-header support. The endpoint is `/mcp`; anonymous dashboard
 grants do not apply. This version has no OAuth sign-in. Read tokens expose saved
@@ -424,7 +424,7 @@ are server-enforced. See [MCP setup](docs/MCP.md) for limits and revocation.
 The [Codex/Claude plugin](docs/AI_PLUGINS.md) packages two shared skills and a
 client-managed stdio connector to this same endpoint. It adds no workload tools or
 permissions. Connection credentials stay in a private local file outside the plugin,
-not YAML, chat or manifests. Settings → MCP includes installation instructions.
+not YAML, chat or manifests. Settings → AI assistant access includes installation instructions.
 
 ### Guided check configuration forms
 

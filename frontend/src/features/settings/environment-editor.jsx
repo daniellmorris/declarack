@@ -1,3 +1,4 @@
+import { useDraftNavigation } from "../../app/draft-navigation";
 import React, { useEffect, useState } from "react";
 import {
   Alert,
@@ -62,6 +63,7 @@ export default function EnvironmentEditor({ api, saved }) {
   useEffect(() => {
     read("root").catch((error) => setError(error.message));
   }, []);
+  useDraftNavigation(dirty || Boolean(review));
   function change(next) {
     setValue(next);
     setDirty(true);
@@ -125,8 +127,8 @@ export default function EnvironmentEditor({ api, saved }) {
         <Card className="space-y-4 p-4">
           {!catalog.editable && (
             <Alert>
-              This configuration is read-only. You can inspect and preview;
-              enable configuration editing to save.
+              This configuration is read-only. You can inspect existing
+              environments. Enable configuration editing to make changes.
             </Alert>
           )}
           <div className="flex flex-wrap gap-3">
@@ -143,7 +145,9 @@ export default function EnvironmentEditor({ api, saved }) {
                     {entry.label} ({entry.id})
                   </option>
                 ))}
-                <option value="~new">Create environment…</option>
+                {catalog.editable && (
+                  <option value="~new">Create environment…</option>
+                )}
               </Select>
             </label>
             <Button
@@ -170,7 +174,7 @@ export default function EnvironmentEditor({ api, saved }) {
               editor.
             </Alert>
           ) : (
-            <>
+            <fieldset disabled={!catalog.editable} className="space-y-4">
               <div className="grid gap-4 sm:grid-cols-2">
                 <label>
                   Environment ID
@@ -261,7 +265,14 @@ export default function EnvironmentEditor({ api, saved }) {
                 {...{ id, value, catalog, busy, change }}
               />
               <Button
-                disabled={busy || !dirty || !id || !value.label || !path}
+                disabled={
+                  busy ||
+                  !catalog.editable ||
+                  !dirty ||
+                  !id ||
+                  !value.label ||
+                  !path
+                }
                 onClick={() =>
                   perform(async () => {
                     const result = await api(
@@ -281,7 +292,7 @@ export default function EnvironmentEditor({ api, saved }) {
               >
                 Validate & review changes
               </Button>
-            </>
+            </fieldset>
           )}
           {review && (
             <>
@@ -332,7 +343,7 @@ export default function EnvironmentEditor({ api, saved }) {
               }
             >
               {catalog.managed
-                ? "Activate configuration"
+                ? "Activate saved changes"
                 : "Reload configuration"}
             </Button>
           )}

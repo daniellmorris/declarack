@@ -1,3 +1,4 @@
+import { useDraftNavigation } from "../../app/draft-navigation";
 import React, { useEffect, useState } from "react";
 import {
   Alert,
@@ -44,13 +45,20 @@ function SecretField({ name, value, disabled, change, error }) {
         <option value="file">Mounted file path</option>
       </Select>
       {file ? (
-        <Input
-          aria-label={`${secretNames[name]} file`}
-          disabled={disabled}
-          value={value.file}
-          placeholder="/run/secrets/credential"
-          onChange={(event) => change({ file: event.target.value })}
-        />
+        <>
+          <p className="text-sm text-muted-foreground">
+            Use an absolute path visible to the Declarack server or container.
+            Review checks the path format. Test the connection to verify the
+            file can be read and used.
+          </p>
+          <Input
+            aria-label={`${secretNames[name]} file`}
+            disabled={disabled}
+            value={value.file}
+            placeholder="/run/secrets/credential"
+            onChange={(event) => change({ file: event.target.value })}
+          />
+        </>
       ) : (
         <>
           {name === "private_key" || name === "known_hosts" ? (
@@ -109,8 +117,11 @@ export default function CredentialsPage({ api, saved }) {
     [error, setError] = useState(""),
     [status, setStatus] = useState(""),
     [confirm, setConfirm] = useState(false);
+  useDraftNavigation(dirty || Boolean(review));
   function select(data, identifier) {
-    const item = data.credentials.find((entry) => entry.id === identifier);
+    const item =
+      data.credentials.find((entry) => entry.id === identifier) ||
+      (!data.editable ? data.credentials[0] : undefined);
     setId(item?.id || "");
     setCreating(!item);
     setProfile(item ? { ...item.profile } : fresh("token"));
@@ -196,7 +207,11 @@ export default function CredentialsPage({ api, saved }) {
               disabled={busy || dirty || Boolean(review)}
               onChange={(event) => select(catalog, event.target.value)}
             >
-              <option value="~new">Create credential…</option>
+              <option value="~new" disabled={!catalog.editable}>
+                {catalog.editable
+                  ? "Create credential…"
+                  : "No credentials configured"}
+              </option>
               {catalog.credentials.map((entry) => (
                 <option key={entry.id} value={entry.id}>
                   {entry.profile.label || entry.id} ({entry.id})
@@ -228,7 +243,7 @@ export default function CredentialsPage({ api, saved }) {
               Consolidate the profile in YAML first.
             </Alert>
           ) : (
-            <>
+            <fieldset disabled={!catalog.editable} className="space-y-4">
               <div className="grid gap-4 sm:grid-cols-2">
                 <label>
                   Credential ID
@@ -365,7 +380,7 @@ export default function CredentialsPage({ api, saved }) {
                   </Button>
                 )}
               </div>
-            </>
+            </fieldset>
           )}
           {review && (
             <ConfigurationReview
@@ -401,7 +416,7 @@ export default function CredentialsPage({ api, saved }) {
                 })
               }
             >
-              Activate configuration
+              Activate saved changes
             </Button>
           )}
           <a className="view-link" href="#/~integrations">

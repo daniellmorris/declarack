@@ -15,12 +15,11 @@ storage are still required; see [installation](../README.md) and
 [users and TLS](USERS_AND_TLS.md). Removing every target from an existing
 configuration is also supported, provided no remaining definition references it.
 
-The empty home/targets screen links to **Settings → MCP** and to manual integration
-setup. The MCP settings tab remains available after setup.
+The empty home and Targets screens offer **Connect a server or API** and **Set up with AI**. The latter opens **Settings → AI assistant access** for setup. AI assistant access remains available after setup.
 
 ## Install the Codex or Claude Code plugin
 
-For either client, use the [shared Declarack plugin](AI_PLUGINS.md). Settings → MCP
+For either client, use the [shared Declarack plugin](AI_PLUGINS.md). Settings → AI assistant access
 shows client-specific installation commands. The package contains shared connection
 and configuration skills plus a client-managed local connector. You enter your
 installation URL and token in a private terminal prompt; neither is embedded in
@@ -32,7 +31,7 @@ directly using the HTTP instructions below.
 
 ## Connect an assistant
 
-1. Sign in as an administrator and open **Settings → MCP**.
+1. Sign in as an administrator and open **Settings → AI assistant access**.
 2. Create a named token with a lifetime of 1–30 days (7 by default). Copy it once;
    Declarack stores only its hash. Do not use your administrator password.
 3. In an MCP client supporting remote Streamable HTTP and bearer headers, enter
@@ -90,7 +89,7 @@ accounts or create other tokens. A configuration change can enable new targets,
 operations or schedules when activated, so grant configuration/activation access
 only to trusted clients.
 
-Revoke a token in **Settings → MCP**. Revocation prevents subsequent calls
+Revoke a token in **Settings → AI assistant access**. Revocation prevents subsequent calls
 immediately; an already running request is not cancelled. Password resets,
 disabling an account, changing its roles, **Revoke sessions**, and host account
 recovery revoke all its MCP tokens too. Browser logout alone does not revoke

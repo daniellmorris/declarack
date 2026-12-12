@@ -1,3 +1,4 @@
+import { useDraftNavigation } from "../../app/draft-navigation";
 import React, { useEffect, useState } from "react";
 import {
   Alert,
@@ -15,6 +16,13 @@ import {
 import NotificationTemplateEditor from "./notification-template-editor";
 import ConfigurationReview from "./configuration-review";
 import ConfirmationDialog from "../../components/ui/confirmation-dialog";
+
+const notificationSections = [
+  ["destinations", "Destinations"],
+  ["routing", "Check routing"],
+  ["templates", "Message templates"],
+  ["delivery", "Delivery history"],
+];
 
 const fresh = () => ({
   label: "",
@@ -36,9 +44,15 @@ export default function NotificationsPage({ api, saved, revision }) {
     [status, setStatus] = useState(""),
     [confirm, setConfirm] = useState(false);
   const [templateDirty, setTemplateDirty] = useState(false);
+  const [section, setSection] = useState("destinations");
   const locked = busy || templateDirty;
   const [check, setCheck] = useState(""),
     [routes, setRoutes] = useState([]);
+  const savedRoutes =
+    catalog?.checks.find((entry) => entry.id === check)?.notify || [];
+  const routingDirty =
+    JSON.stringify([...routes].sort()) !==
+    JSON.stringify([...savedRoutes].sort());
   function select(data, identifier) {
     const item = data.notifications.find((entry) => entry.id === identifier);
     setId(item?.id || "");
@@ -113,119 +127,154 @@ export default function NotificationsPage({ api, saved, revision }) {
       ),
     );
   }
+  useDraftNavigation(dirty || templateDirty || routingDirty || Boolean(review));
   return (
     <>
       <div className="page-head">
         <h1>Notifications</h1>
-        <Button asChild>
-          <a href="#/settings/~notifications/~new">Set up destination</a>
-        </Button>
+        {section === "destinations" && catalog?.editable && (
+          <Button asChild>
+            <a href="#/settings/~notifications/~new">Set up destination</a>
+          </Button>
+        )}
       </div>
-      <p className="mb-4 text-muted-foreground">
-        Declarack sends messages directly to your email or chat service. No
-        additional server or Apprise account is needed.
-      </p>
-      <Card className="mb-4 space-y-4 p-4">
-        <h2>Set up your first notification</h2>
+      <nav
+        aria-label="Notification settings"
+        className="mb-4 flex flex-wrap gap-2"
+      >
+        {notificationSections
+          .filter(([key]) => key !== "templates" || catalog?.template_contract)
+          .map(([key, title]) => (
+            <Button
+              key={key}
+              type="button"
+              variant={section === key ? "default" : "outline"}
+              aria-pressed={section === key}
+              onClick={() => setSection(key)}
+            >
+              {title}
+            </Button>
+          ))}
+      </nav>
+      <Card
+        hidden={
+          section !== "destinations" ||
+          Boolean(catalog?.notifications.length) ||
+          !catalog?.editable
+        }
+        className="mb-4 space-y-4 p-4"
+      >
+        <h2>Set up your first alert</h2>
         <p>
-          Apprise is already included in Declarack. A destination URL is a
-          compact way to describe your service, its credentials and who receives
-          the message. It is not the address of an Apprise server, and you do
-          not need to open it in a browser.
+          Add a destination and activate it. Send a test to verify delivery,
+          then use Check routing to choose which checks send alerts. Declarack
+          sends directly to your service without an additional server or Apprise
+          account.
         </p>
-        <ol className="list-decimal space-y-2 pl-5 text-sm">
-          <li>
-            Choose a service you use, such as Telegram, Discord or email, and
-            get its bot token, webhook or email login details.
-          </li>
-          <li>
-            Choose Set up destination for guided service forms, or enter an
-            Apprise URL below. Choose an ID such as <code>my-phone</code>, give
-            it a name, and enter your destination URL using the examples.
-          </li>
-          <li>
-            Select <strong>Validate &amp; review destination</strong>, save the
-            reviewed configuration, then select{" "}
-            <strong>Activate configuration</strong>.
-          </li>
-          <li>
-            Select <strong>Send test to active destination</strong> and check
-            delivery history. Then select a check and its destinations under
-            <strong> Check routing</strong>, review and save the routing, and
-            activate again.
-          </li>
-        </ol>
         <details>
           <summary className="cursor-pointer font-medium">
-            Examples and where to get your details
+            Setup instructions
           </summary>
-          <div className="mt-4 space-y-4 text-sm">
-            <p>
-              These examples contain placeholders. Replace them with your own
-              details. You only need an account with the service you choose.
-            </p>
-            <div className="space-y-2">
-              <h3 className="font-medium">Telegram</h3>
+          <p>
+            Apprise is already included in Declarack. A destination URL is a
+            compact way to describe your service, its credentials and who
+            receives the message. It is not the address of an Apprise server,
+            and you do not need to open it in a browser.
+          </p>
+          <ol className="list-decimal space-y-2 pl-5 text-sm">
+            <li>
+              Choose a service you use, such as Telegram, Discord or email, and
+              get its bot token, webhook or email login details.
+            </li>
+            <li>
+              Choose Set up destination for guided service forms, or enter an
+              Apprise URL below. Choose an ID such as <code>my-phone</code>,
+              give it a name, and enter your destination URL using the examples.
+            </li>
+            <li>
+              Select <strong>Validate &amp; review destination</strong>, save
+              the reviewed configuration, then select{" "}
+              <strong>Activate saved changes</strong>.
+            </li>
+            <li>
+              Select <strong>Send test to active destination</strong> and check
+              delivery history. Then select a check and its destinations under
+              <strong> Check routing</strong>, review and save the routing, and
+              activate again.
+            </li>
+          </ol>
+          <details>
+            <summary className="cursor-pointer font-medium">
+              Examples and where to get your details
+            </summary>
+            <div className="mt-4 space-y-4 text-sm">
               <p>
-                Create a bot with Telegram’s BotFather, copy its token, and send
-                the bot a message. Use your chat ID as the recipient.
+                These examples contain placeholders. Replace them with your own
+                details. You only need an account with the service you choose.
               </p>
-              <code className="block break-all rounded border border-border p-2">
-                tgram://BOT_TOKEN/CHAT_ID
-              </code>
-              <a
-                className="view-link"
-                href="https://appriseit.com/services/telegram/"
-                target="_blank"
-                rel="noreferrer"
-              >
-                Telegram token and chat ID instructions
-              </a>
-            </div>
-            <div className="space-y-2">
-              <h3 className="font-medium">Discord</h3>
+              <div className="space-y-2">
+                <h3 className="font-medium">Telegram</h3>
+                <p>
+                  Create a bot with Telegram’s BotFather, copy its token, and
+                  send the bot a message. Use your chat ID as the recipient.
+                </p>
+                <code className="block break-all rounded border border-border p-2">
+                  tgram://BOT_TOKEN/CHAT_ID
+                </code>
+                <a
+                  className="view-link"
+                  href="https://appriseit.com/services/telegram/"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Telegram token and chat ID instructions
+                </a>
+              </div>
+              <div className="space-y-2">
+                <h3 className="font-medium">Discord</h3>
+                <p>
+                  Create a webhook for your Discord channel. Its copied webhook
+                  link contains the webhook ID and token; put those in this
+                  format.
+                </p>
+                <code className="block break-all rounded border border-border p-2">
+                  discord://WEBHOOK_ID/WEBHOOK_TOKEN
+                </code>
+                <a
+                  className="view-link"
+                  href="https://appriseit.com/services/discord/"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Discord webhook instructions
+                </a>
+              </div>
+              <div className="space-y-2">
+                <h3 className="font-medium">Email</h3>
+                <p>
+                  Use your existing email provider’s SMTP settings and login or
+                  app password. You do not need to host a mail server. Set the
+                  sender and recipient to the addresses you want to use.
+                </p>
+                <code className="block break-all rounded border border-border p-2">
+                  mailtos://USERNAME:PASSWORD@smtp.example.com/recipient@example.com?from=sender@example.com
+                </code>
+                <a
+                  className="view-link"
+                  href="https://appriseit.com/services/email/"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Email provider and SMTP instructions
+                </a>
+              </div>
               <p>
-                Create a webhook for your Discord channel. Its copied webhook
-                link contains the webhook ID and token; put those in this
-                format.
+                URL-encode special characters in credentials, such as %40 for @.
+                Keep the completed URL private: it can contain a password or
+                token.
               </p>
-              <code className="block break-all rounded border border-border p-2">
-                discord://WEBHOOK_ID/WEBHOOK_TOKEN
-              </code>
-              <a
-                className="view-link"
-                href="https://appriseit.com/services/discord/"
-                target="_blank"
-                rel="noreferrer"
-              >
-                Discord webhook instructions
-              </a>
             </div>
-            <div className="space-y-2">
-              <h3 className="font-medium">Email</h3>
-              <p>
-                Use your existing email provider’s SMTP settings and login or
-                app password. You do not need to host a mail server. Set the
-                sender and recipient to the addresses you want to use.
-              </p>
-              <code className="block break-all rounded border border-border p-2">
-                mailtos://USERNAME:PASSWORD@smtp.example.com/recipient@example.com?from=sender@example.com
-              </code>
-              <a
-                className="view-link"
-                href="https://appriseit.com/services/email/"
-                target="_blank"
-                rel="noreferrer"
-              >
-                Email provider and SMTP instructions
-              </a>
-            </div>
-            <p>
-              URL-encode special characters in credentials, such as %40 for @.
-              Keep the completed URL private: it can contain a password or
-              token.
-            </p>
-          </div>
+          </details>
         </details>
       </Card>
       {error && (
@@ -237,7 +286,7 @@ export default function NotificationsPage({ api, saved, revision }) {
       {!catalog && !error && <p role="status">Loading notifications…</p>}
       {catalog && (
         <>
-          <Card className="space-y-4 p-4">
+          <Card hidden={section !== "destinations"} className="space-y-4 p-4">
             <h2>Destinations</h2>
             {!catalog.editable && (
               <Alert>Configuration editing is disabled.</Alert>
@@ -418,6 +467,7 @@ export default function NotificationsPage({ api, saved, revision }) {
                         );
                         setStatus(result.message);
                         setDeliveries(await api("v1/notifications"));
+                        setSection("delivery");
                       })
                     }
                   >
@@ -436,17 +486,19 @@ export default function NotificationsPage({ api, saved, revision }) {
               </>
             )}
           </Card>
-          {catalog.template_contract && (
-            <NotificationTemplateEditor
-              catalog={catalog}
-              api={api}
-              blocked={busy || dirty || Boolean(review)}
-              onDirty={setTemplateDirty}
-              onReview={setReview}
-              onDiscard={() => setReview(null)}
-            />
-          )}
-          <Card className="my-4 space-y-4 p-4">
+          <div hidden={section !== "templates"}>
+            {catalog.template_contract && (
+              <NotificationTemplateEditor
+                catalog={catalog}
+                api={api}
+                blocked={busy || dirty || Boolean(review)}
+                onDirty={setTemplateDirty}
+                onReview={setReview}
+                onDiscard={() => setReview(null)}
+              />
+            )}
+          </div>
+          <Card hidden={section !== "routing"} className="my-4 space-y-4 p-4">
             <h2>Check routing</h2>
             <p>
               Send alerts when a check becomes failing and when it recovers.
@@ -459,7 +511,9 @@ export default function NotificationsPage({ api, saved, revision }) {
                   <Select
                     aria-label="Notification check"
                     value={check}
-                    disabled={locked || dirty || Boolean(review)}
+                    disabled={
+                      locked || dirty || routingDirty || Boolean(review)
+                    }
                     onChange={(event) => {
                       setCheck(event.target.value);
                       setRoutes(
@@ -502,13 +556,7 @@ export default function NotificationsPage({ api, saved, revision }) {
                     dirty ||
                     Boolean(review) ||
                     !catalog.editable ||
-                    JSON.stringify([...routes].sort()) ===
-                      JSON.stringify(
-                        [
-                          ...(catalog.checks.find((entry) => entry.id === check)
-                            ?.notify || []),
-                        ].sort(),
-                      )
+                    !routingDirty
                   }
                   onClick={() =>
                     perform(async () =>
@@ -524,6 +572,15 @@ export default function NotificationsPage({ api, saved, revision }) {
                 >
                   Review check routing
                 </Button>
+                {routingDirty && (
+                  <Button
+                    variant="outline"
+                    disabled={locked || Boolean(review)}
+                    onClick={() => setRoutes(savedRoutes)}
+                  >
+                    Discard routing draft
+                  </Button>
+                )}
               </>
             ) : (
               <p>No checks configured.</p>
@@ -548,7 +605,7 @@ export default function NotificationsPage({ api, saved, revision }) {
           )}
           {catalog.pending_activation && (
             <Button
-              disabled={locked || dirty || Boolean(review)}
+              disabled={locked || dirty || routingDirty || Boolean(review)}
               onClick={() =>
                 perform(async () => {
                   const result = await api("v1/settings/reload", "POST", {
@@ -560,56 +617,58 @@ export default function NotificationsPage({ api, saved, revision }) {
                 })
               }
             >
-              Activate configuration
+              Activate saved changes
             </Button>
           )}
         </>
       )}
-      <h2 className="my-4">Delivery history</h2>
-      <p className="mb-4 text-sm text-muted-foreground">
-        Delivery retries up to five times. The most recent 100 deliveries are
-        shown; 1,000 completed deliveries are retained.
-      </p>
-      <Card className="overflow-auto">
-        <Table aria-label="Notification deliveries">
-          <TableHeader>
-            <TableRow>
-              <TableHead>Time</TableHead>
-              <TableHead>Destination</TableHead>
-              <TableHead>Event</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Details</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {deliveries?.deliveries.map((row) => (
-              <TableRow key={row.id}>
-                <TableCell>
-                  {new Date(row.created * 1000).toLocaleString()}
-                </TableCell>
-                <TableCell>{row.destination}</TableCell>
-                <TableCell>{row.event}</TableCell>
-                <TableCell>
-                  {row.status} · {row.attempts} attempts
-                </TableCell>
-                <TableCell>
-                  {row.message}
-                  <details className="mt-2">
-                    <summary className="cursor-pointer">Message</summary>
-                    <p className="mt-2 break-all">{row.title}</p>
-                    <pre className="whitespace-pre-wrap break-all text-xs">
-                      {row.body}
-                    </pre>
-                  </details>
-                </TableCell>
+      <section hidden={section !== "delivery"}>
+        <h2 className="my-4">Delivery history</h2>
+        <p className="mb-4 text-sm text-muted-foreground">
+          Delivery retries up to five times. The most recent 100 deliveries are
+          shown; 1,000 completed deliveries are retained.
+        </p>
+        <Card className="overflow-auto">
+          <Table aria-label="Notification deliveries">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Time</TableHead>
+                <TableHead>Destination</TableHead>
+                <TableHead>Event</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Details</TableHead>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-        {deliveries && !deliveries.deliveries.length && (
-          <p className="empty">No deliveries yet.</p>
-        )}
-      </Card>
+            </TableHeader>
+            <TableBody>
+              {deliveries?.deliveries.map((row) => (
+                <TableRow key={row.id}>
+                  <TableCell>
+                    {new Date(row.created * 1000).toLocaleString()}
+                  </TableCell>
+                  <TableCell>{row.destination}</TableCell>
+                  <TableCell>{row.event}</TableCell>
+                  <TableCell>
+                    {row.status} · {row.attempts} attempts
+                  </TableCell>
+                  <TableCell>
+                    {row.message}
+                    <details className="mt-2">
+                      <summary className="cursor-pointer">Message</summary>
+                      <p className="mt-2 break-all">{row.title}</p>
+                      <pre className="whitespace-pre-wrap break-all text-xs">
+                        {row.body}
+                      </pre>
+                    </details>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+          {deliveries && !deliveries.deliveries.length && (
+            <p className="empty">No deliveries yet.</p>
+          )}
+        </Card>
+      </section>
       {confirm && (
         <ConfirmationDialog
           title="Remove notification destination?"

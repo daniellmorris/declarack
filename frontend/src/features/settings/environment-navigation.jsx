@@ -52,6 +52,26 @@ export default function EnvironmentNavigation({
         Removing a link hides it from navigation; it does not change
         permissions.
       </p>
+      <details className="rounded-md border border-border p-3" open>
+        <summary className="cursor-pointer font-medium">
+          Sidebar preview
+        </summary>
+        <ul className="mt-2 space-y-1 text-sm">
+          {value.navigation.map((entry, index) => (
+            <li key={index}>
+              {entry.group && (
+                <p className="mt-2 font-semibold text-muted-foreground">
+                  {entry.group}
+                </p>
+              )}
+              <span className="block px-2 py-1">
+                {entry.label || title(entry)}
+              </span>
+            </li>
+          ))}
+          {!value.navigation.length && <li>No sidebar links selected.</li>}
+        </ul>
+      </details>
       {value.navigation.map((entry, index) => (
         <div
           key={index}

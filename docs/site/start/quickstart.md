@@ -67,7 +67,7 @@ claude plugin install declarack@declarack-plugins
 ```
 
 Restart your client. In the empty Declarack workspace, choose **Set up with AI**
-and open **Settings → MCP**. Create an expiring token with **Read** and
+and open **Settings → AI assistant access**. Create an expiring token with **Read** and
 **Configure** access. Ask the client:
 
 > Use the Declarack connection skill to help me connect to my local installation.
@@ -87,8 +87,8 @@ For an existing HTTP API, try this prompt with your own URL:
 > prepare my first HTTP target at https://api.example.com. Show me the proposed
 > configuration and validation result before saving.
 
-Review the proposed change and approve the save. In Declarack **Settings**,
-select **Activate configuration**, then open **Targets** and test the new
+Review the proposed change and approve the save. In **Settings → Configuration**,
+select **Activate saved changes**, then open **Targets** and test the new
 connection. This quickstart uses the UI for activation. An assistant needs the
 separate **Activate** permission to do it through MCP.
 

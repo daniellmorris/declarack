@@ -99,7 +99,7 @@ def catalog(dashboard,settings):
     environments=mapping((snapshot or {}).get('config',{}).get('environments',{}),'environments')
     return {'templates':[{'id':key,'title':value['title'],'description':value.get('description',''),'fields':[*deepcopy(COMMON),*resolved_fields(value,(snapshot or {}).get('config',{}))]} for key,value in dashboard.integration_templates.items()],
             'environments':[{'id':key,'label':mapping(value,key).get('label',key)} for key,value in environments.items()],
-            'path_prefix':path_prefix((snapshot or {}).get('files',[])),'writable':bool(getattr(settings,'creatable',False)),'revision':snapshot['revision'] if snapshot else None}
+            'path_prefix':path_prefix((snapshot or {}).get('files',[])),'directory':bool((snapshot or {}).get('directory')),'writable':bool(getattr(settings,'creatable',False)),'revision':snapshot['revision'] if snapshot else None}
 
 
 def preview(dashboard,settings,body):

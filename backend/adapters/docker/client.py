@@ -28,7 +28,8 @@ class DockerClient:
         return docker_socket(target) if target is not None else self.context.socket
 
     def request(self, path, method="GET", body=None, *, binary=False, socket_path=None, headers=None):
-        conn = DockerConnection(socket_path or self.manager_socket())
+        path_on_host = socket_path or self.manager_socket()
+        conn = DockerConnection(path_on_host)
         try:
             payload = json.dumps(body).encode() if body is not None else None
             conn.request(
@@ -51,6 +52,11 @@ class DockerClient:
                     response.status if response.status in (400, 404, 409) else 502,
                 )
             return raw if binary else json.loads(raw) if raw else None
+        except FileNotFoundError as exc:
+            raise ApiError(
+                f"Docker socket not found at {path_on_host}. Check that the configured socket is mounted and visible to Declarack.",
+                502,
+            ) from exc
         except (OSError, http.client.HTTPException, ValueError) as exc:
             raise ApiError(f"Docker request failed: {exc}", 502) from exc
         finally:

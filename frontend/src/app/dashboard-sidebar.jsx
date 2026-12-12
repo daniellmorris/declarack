@@ -50,6 +50,7 @@ export default function DashboardSidebar({
   pages,
   environment,
   globalPage,
+  settingsPage,
   selected,
   environments,
   targets,
@@ -69,7 +70,7 @@ export default function DashboardSidebar({
     targets: ["Targets", "#/~targets"],
     checks: ["Checks", "#/~checks"],
     operations: ["Operations", "#/~runs"],
-    settings: ["Settings", "#/settings"],
+    settings: ["Settings", "#/settings/~overview"],
   };
   return (
     <aside className="sidebar">
@@ -155,7 +156,13 @@ export default function DashboardSidebar({
               {entry.group && <div className="nav-label">{entry.group}</div>}
               <a
                 href={href}
-                aria-current={location.hash === href ? "page" : undefined}
+                aria-current={
+                  location.hash === href
+                    ? "page"
+                    : entry.item === "settings" && settingsPage
+                      ? "location"
+                      : undefined
+                }
               >
                 <FeatureIcon
                   name={

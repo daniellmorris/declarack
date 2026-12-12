@@ -12,13 +12,23 @@ of independent plugin installations.
 ## Current save and activation behavior
 
 The database owns configuration. The file/folder below seeds an empty installation;
-GUI edits save logical documents in the database, then **Activate configuration**
+GUI edits save logical documents in the database, then **Activate saved changes**
 applies them. Use **Review import from files** after external edits, or set
 `DECLARACK_CONFIG_FORCE_LOAD=1` to import at each startup. Enable
 `DECLARACK_CONFIG_WRITE_BACK=1` for GUI activation to update local files. Both
 flags default off. A writable source mount is only required for write-back, not
 DB-only editing. See [storage and recovery](../docs/STORAGE.md#active-system-configuration).
 The screenshots below use the current database-managed configuration workflow.
+
+## Find configuration in Settings
+
+Open **Settings** to see connections, accounts, notifications, navigation, and
+configuration. Choose **Configuration** under **Advanced configuration** to work
+with YAML, or **Revision history** to compare and restore saved files.
+
+[![Settings overview showing links grouped by task](../assets/screenshots/settings-overview-desktop.jpg){ loading=lazy }](../assets/screenshots/settings-overview-desktop.jpg)
+
+[See how the Settings sections wrap on a narrow screen.](../assets/screenshots/settings-overview-mobile.jpg)
 
 ## Start from the supplied example
 

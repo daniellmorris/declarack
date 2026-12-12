@@ -130,12 +130,18 @@ async function capture(id, navigate = false) {
     ).scrollIntoViewIfNeeded();
   await page.evaluate(() => document.fonts.ready);
   if (only && !only.has(id)) return;
-  await page.screenshot({
-    path: path.join(root, scene.file),
-    fullPage: scene.fullPage ?? false,
-    animations: "disabled",
-    ...(scene.file.endsWith(".jpg") ? { quality: 85 } : {}),
-  });
+  const viewport = page.viewportSize();
+  if (scene.viewport) await page.setViewportSize(scene.viewport);
+  try {
+    await page.screenshot({
+      path: path.join(root, scene.file),
+      fullPage: scene.fullPage ?? false,
+      animations: "disabled",
+      ...(scene.file.endsWith(".jpg") ? { quality: 85 } : {}),
+    });
+  } finally {
+    if (scene.viewport) await page.setViewportSize(viewport);
+  }
   captured.add(id);
   console.log("Captured " + id);
 }
@@ -213,6 +219,8 @@ try {
   await capture("checks-paused");
   await click("Resume");
   // Settings sequences continue below.
+  await capture("settings-overview-desktop", true);
+  await capture("settings-overview-mobile", true);
   await capture("database-configuration", true);
   await page
     .getByLabel("Configuration source", { exact: true })
@@ -226,7 +234,7 @@ try {
   await capture("config-review");
   await click("Save configuration");
   await capture("config-saved");
-  await click("Activate configuration");
+  await click("Activate saved changes");
   await capture("config-reloaded");
   await capture("database-history", true);
   await page.locator("main select").first().selectOption("20-checks.yaml");
@@ -289,7 +297,7 @@ try {
   await capture("integration-saved");
   await goto("#/settings");
   await wait("Database-managed configuration");
-  await click("Activate configuration");
+  await click("Activate saved changes");
   await click("Test all connections");
   await capture("config-connections");
   // The static playground supplies isolated synthetic Docker/SSH inventories.

@@ -114,7 +114,7 @@ examples and the new detail/workflow routes.
 
 The active system configuration lives in the database. YAML files seed an empty
 installation and remain explicit import/export sources. GUI saves create a saved
-database revision; **Activate configuration** updates the active revision. On
+database revision; **Activate saved changes** updates the active revision. On
 restart, the active revision is loaded, not pending saved changes or edited files.
 `DECLARACK_CONFIG_FORCE_LOAD=1` imports the configured source on every startup;
 `DECLARACK_CONFIG_WRITE_BACK=1` writes local files before GUI activation. Both
