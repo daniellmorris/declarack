@@ -66,12 +66,22 @@ export default function ConfiguredSetup({
       <div className="page-head">
         <h1>{page?.form.title || "Configuration setup"}</h1>
       </div>
-      <p className="mb-4 text-sm text-muted-foreground">
-        {introduction}
-        <a className="view-link ml-2" href="#/settings/~notifications">
-          Manage notifications
-        </a>
-      </p>
+      {!page?.needs_target && (
+        <p className="mb-4 text-sm text-muted-foreground">
+          {introduction}
+          <a className="view-link ml-2" href="#/settings/~notifications">
+            Manage notifications
+          </a>
+        </p>
+      )}
+      {page?.editable && page.needs_target && (
+        <Alert>
+          Connect a target before creating a check.{" "}
+          <a className="view-link" href="#/~integrations">
+            Connect a server or API
+          </a>
+        </Alert>
+      )}
       {page?.description && <Alert>{page.description}</Alert>}
       {page?.documentation && (
         <a
@@ -91,7 +101,7 @@ export default function ConfiguredSetup({
           form.
         </Alert>
       )}
-      {page?.editable && (
+      {page?.editable && !page.needs_target && (
         <Card className="detail-body">
           {displayedRevision && (
             <ActivationPreview

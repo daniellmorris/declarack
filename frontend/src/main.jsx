@@ -41,6 +41,7 @@ async function api(path, method = "GET", body, options = {}) {
         .join("\n"),
     );
     error.details = data;
+    error.status = response.status;
     throw error;
   }
   return data;

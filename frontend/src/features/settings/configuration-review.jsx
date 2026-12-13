@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import {
   Alert,
   Badge,
@@ -44,11 +44,20 @@ export default function ConfigurationReview({
   onSave,
   onCancel,
   children,
+  actionNotice,
+  saveBlocked = false,
+  focusHeading = false,
 }) {
+  const heading = useRef(null);
+  useEffect(() => {
+    if (focusHeading) heading.current.focus();
+  }, [focusHeading, review]);
   return (
     <Card className="space-y-4 p-4" aria-label="Configuration review">
       <div className="page-head">
-        <h2>Review configuration changes</h2>
+        <h2 ref={heading} tabIndex={focusHeading ? -1 : undefined}>
+          Review configuration changes
+        </h2>
         <Badge>Valid</Badge>
       </div>
       <p>
@@ -101,8 +110,12 @@ export default function ConfigurationReview({
             : "Saving writes the source file. Reload configuration applies it separately."
           : "Saving uses this storage provider’s existing publication workflow."}
       </p>
+      {actionNotice}
       <div className="row-actions">
-        <Button disabled={busy || !review.changed} onClick={onSave}>
+        <Button
+          disabled={busy || saveBlocked || !review.changed}
+          onClick={onSave}
+        >
           {busy ? "Saving…" : review.save_label}
         </Button>
         <Button variant="outline" disabled={busy} onClick={onCancel}>

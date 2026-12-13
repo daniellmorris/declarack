@@ -80,10 +80,12 @@ class NotificationEditor:
                 if "notification_defaults"
                 in (yaml.load(file["yaml"], Loader=UniqueKeys) or {})
             ],
+            "has_targets": bool(config.get("targets")),
             "checks": [
                 {
                     "id": key,
                     "title": value.get("title", key),
+                    "target": value["target"],
                     "notify": value.get("notify", []),
                     "notification_template": value.get("notification_template", {}),
                 }

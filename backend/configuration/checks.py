@@ -53,6 +53,7 @@ class CheckEditor:
         current, _, _, dashboard = self.snapshot()
         return {
             "form": dashboard.configuration_forms["checks-select"],
+            "needs_target": not dashboard.targets,
             "entry": {"revision": current["revision"]},
             "creating": True,
             "editable": bool(current.get("editable") or current.get("writable")),
