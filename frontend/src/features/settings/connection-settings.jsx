@@ -208,7 +208,11 @@ export default function ConnectionSettings({ api, target, reload }) {
                   <Select
                     value={path}
                     disabled={dirty || busy}
-                    onChange={(event) => setPath(event.target.value)}
+                    onChange={(event) => {
+                      setPath(event.target.value);
+                      setError("");
+                      setMessage("");
+                    }}
                   >
                     {fieldDocuments.map((file) => (
                       <option key={file} value={file}>
@@ -267,7 +271,11 @@ export default function ConnectionSettings({ api, target, reload }) {
                     <Button
                       variant="outline"
                       disabled={busy}
-                      onClick={() => setChanges({})}
+                      onClick={() => {
+                        setChanges({});
+                        setError("");
+                        setMessage("");
+                      }}
                     >
                       Discard draft
                     </Button>

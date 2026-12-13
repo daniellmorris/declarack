@@ -1,7 +1,11 @@
 import { useDraftNavigation } from "../../app/draft-navigation";
-import DestinationRouting from "./destination-routing";
+import DestinationRouting, {
+  CheckIdentity,
+  NoChecks,
+  NoDestinations,
+} from "./destination-routing";
 import ActivationNotice from "./activation-notice";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Alert,
   Button,
@@ -25,6 +29,21 @@ const notificationSections = [
   ["templates", "Message templates"],
   ["delivery", "Delivery history"],
 ];
+
+function eligibleSelections(data, selections) {
+  return new Map(
+    data.notifications.flatMap(({ id }) => {
+      const selected = selections
+        .get(id)
+        ?.filter((key) =>
+          data.checks.some(
+            (check) => check.id === key && !check.notify.includes(id),
+          ),
+        );
+      return selected?.length ? [[id, selected]] : [];
+    }),
+  );
+}
 
 const fresh = () => ({
   label: "",
@@ -51,7 +70,14 @@ export default function NotificationsPage({ api, saved, revision }) {
   const [testId, setTestId] = useState(null);
   const [routingMode, setRoutingMode] = useState("destination");
   const [routingDestination, setRoutingDestination] = useState("");
-  const [routingChecks, setRoutingChecks] = useState([]);
+  const [routingDrafts, setRoutingDrafts] = useState(() => new Map());
+  const [routingIssue, setRoutingIssue] = useState(null);
+  const alertRef = useRef(null);
+  useEffect(() => {
+    if (routingIssue) alertRef.current?.focus();
+  }, [routingIssue]);
+  const routingChecks = routingDrafts.get(routingDestination) || [];
+  const bulkReview = review?.destinationRouting;
   const destinationRoutingEndpoint =
     "v1/settings/notifications/destination-routing";
   const testedDelivery =
@@ -63,7 +89,7 @@ export default function NotificationsPage({ api, saved, revision }) {
   const savedRoutes =
     catalog?.checks.find((entry) => entry.id === check)?.notify || [];
   const routingDirty =
-    routingChecks.length > 0 ||
+    routingDrafts.size > 0 ||
     JSON.stringify([...routes].sort()) !==
       JSON.stringify([...savedRoutes].sort());
   function select(data, identifier) {
@@ -76,17 +102,21 @@ export default function NotificationsPage({ api, saved, revision }) {
         (data.directory ? "45-notifications.yaml" : data.files[0]),
     );
     setDirty(false);
-    setReview(null);
   }
-  async function read(identifier = id) {
-    const data = await api("v1/settings/notifications");
+  function loadCatalog(data, identifier) {
     setCatalog(data);
     select(data, identifier);
     const selected =
       data.checks.find((item) => item.id === check) || data.checks[0];
     setCheck(selected?.id || "");
     setRoutes(selected?.notify || []);
-    setRoutingChecks([]);
+  }
+  async function read(identifier = id, selections = new Map()) {
+    const data = await api("v1/settings/notifications");
+    loadCatalog(data, identifier);
+    setReview(null);
+    setRoutingDrafts(eligibleSelections(data, selections));
+    setRoutingIssue(null);
     setRoutingDestination((destination) =>
       data.notifications.some((entry) => entry.id === destination)
         ? destination
@@ -125,6 +155,80 @@ export default function NotificationsPage({ api, saved, revision }) {
       setBusy(false);
     }
   }
+  function changeRoutingSelection(selected) {
+    const next = new Map(routingDrafts);
+    if (selected.length) next.set(routingDestination, selected);
+    else next.delete(routingDestination);
+    setRoutingDrafts(next);
+    setRoutingIssue(null);
+  }
+  async function runRouting(action) {
+    await perform(async () => {
+      setRoutingIssue(null);
+      try {
+        await action();
+      } catch (reason) {
+        const stale =
+          reason.status === 409 &&
+          reason.message.startsWith("Configuration changed");
+        setRoutingIssue({
+          message: stale
+            ? "Configuration changed since you opened routing. Refresh to review your remaining selections."
+            : reason.message,
+          stale,
+        });
+      }
+    });
+  }
+  async function reviewRouting(data, checks) {
+    const selection = {
+      revision: data.revision,
+      destination: routingDestination,
+      checks,
+    };
+    const review = await api(
+      destinationRoutingEndpoint + "/review",
+      "POST",
+      selection,
+    );
+    setReview({ review, destinationRouting: selection });
+  }
+  async function refreshRouting() {
+    let data;
+    try {
+      data = await api("v1/settings/notifications");
+    } catch (reason) {
+      setRoutingIssue({ message: reason.message, stale: true });
+      return;
+    }
+    const selections = eligibleSelections(data, routingDrafts);
+    const checks = selections.get(routingDestination);
+    loadCatalog(data, id);
+    setSavedRevision(null);
+    setStatus("");
+    setRoutingDrafts(selections);
+    if (!data.notifications.some(({ id }) => id === routingDestination)) {
+      setRoutingDestination("");
+      setReview(null);
+      setRoutingIssue({
+        message: "This destination was removed. Choose another destination.",
+      });
+    } else if (!data.editable || !checks?.length) {
+      setReview(null);
+      setRoutingIssue({
+        message: data.editable
+          ? "None of the selected checks still need this route. Choose checks to continue."
+          : "Configuration editing was disabled. You can still inspect existing routes.",
+      });
+    } else {
+      try {
+        await reviewRouting(data, checks);
+      } catch (reason) {
+        setReview(null);
+        throw reason;
+      }
+    }
+  }
   function change(value) {
     setProfile(value);
     setDirty(true);
@@ -146,6 +250,26 @@ export default function NotificationsPage({ api, saved, revision }) {
       ),
     );
   }
+  const routingNotice = routingIssue && (
+    <Alert
+      ref={alertRef}
+      tabIndex={-1}
+      variant="destructive"
+      role="alert"
+      className="space-y-2"
+    >
+      <p>{routingIssue.message}</p>
+      {routingIssue.stale && (
+        <Button
+          variant="outline"
+          disabled={busy}
+          onClick={() => runRouting(refreshRouting)}
+        >
+          Refresh and review again
+        </Button>
+      )}
+    </Alert>
+  );
   useDraftNavigation(dirty || templateDirty || routingDirty || Boolean(review));
   return (
     <>
@@ -339,12 +463,11 @@ export default function NotificationsPage({ api, saved, revision }) {
                 onChange={(event) => select(catalog, event.target.value)}
               >
                 <option value="~new">Create destination…</option>
-                {check &&
-                  catalog.notifications.map((entry) => (
-                    <option key={entry.id} value={entry.id}>
-                      {entry.profile.label || entry.id}
-                    </option>
-                  ))}
+                {catalog.notifications.map((entry) => (
+                  <option key={entry.id} value={entry.id}>
+                    {entry.profile.label || entry.id}
+                  </option>
+                ))}
               </Select>
             </label>
             {(item?.owners.length || 0) > 1 ? (
@@ -518,7 +641,10 @@ export default function NotificationsPage({ api, saved, revision }) {
                     <Button
                       variant="outline"
                       disabled={locked}
-                      onClick={() => select(catalog, creating ? "~new" : id)}
+                      onClick={() => {
+                        select(catalog, creating ? "~new" : id);
+                        setReview(null);
+                      }}
                     >
                       Discard draft
                     </Button>
@@ -539,7 +665,10 @@ export default function NotificationsPage({ api, saved, revision }) {
               />
             )}
           </div>
-          <Card hidden={section !== "routing"} className="my-4 space-y-4 p-4">
+          <Card
+            hidden={section !== "routing" || Boolean(bulkReview)}
+            className="my-4 space-y-4 p-4"
+          >
             <h2>Check routing</h2>
             {catalog.managed && !catalog.demo && (
               <div
@@ -571,6 +700,7 @@ export default function NotificationsPage({ api, saved, revision }) {
               Send alerts when a check becomes failing and when it recovers.
               Repeated samples and the first healthy result do not send alerts.
             </p>
+            {!bulkReview && routingNotice}
             {catalog.managed &&
             !catalog.demo &&
             routingMode === "destination" ? (
@@ -578,28 +708,26 @@ export default function NotificationsPage({ api, saved, revision }) {
                 catalog={catalog}
                 destination={routingDestination}
                 selected={routingChecks}
+                draftCount={routingDrafts.size}
                 disabled={locked || dirty || Boolean(review)}
                 onDestination={(destination) => {
                   setRoutingDestination(destination);
-                  setRoutingChecks([]);
+                  setRoutingIssue(null);
                 }}
-                onSelection={setRoutingChecks}
+                onSelection={changeRoutingSelection}
+                onDiscard={() => {
+                  setRoutingDrafts(new Map());
+                  setRoutingIssue(null);
+                }}
                 onReview={() =>
-                  perform(async () => {
-                    const selection = {
-                      revision: catalog.revision,
-                      destination: routingDestination,
-                      checks: routingChecks,
-                    };
-                    const review = await api(
-                      destinationRoutingEndpoint + "/review",
-                      "POST",
-                      selection,
-                    );
-                    setReview({ review, destinationRouting: selection });
-                  })
+                  runRouting(() => reviewRouting(catalog, routingChecks))
                 }
               />
+            ) : !catalog.notifications.length ? (
+              <>
+                <NoDestinations editable={catalog.editable} />
+                {!catalog.checks.length && <NoChecks catalog={catalog} />}
+              </>
             ) : catalog.checks.length ? (
               <>
                 <label className="grid gap-2">
@@ -681,24 +809,25 @@ export default function NotificationsPage({ api, saved, revision }) {
                 )}
               </>
             ) : (
-              <p>
-                No checks configured.{" "}
-                <a href="#/~checks/~new" className="view-link">
-                  Create a check
-                </a>
-              </p>
+              <NoChecks catalog={catalog} />
             )}
           </Card>
           {review && (
             <ConfigurationReview
               review={review.review}
               busy={busy || !catalog.editable}
-              onCancel={() => setReview(null)}
-              onSave={() =>
-                perform(async () => {
-                  const result = review.destinationRouting
+              focusHeading={Boolean(bulkReview)}
+              saveBlocked={Boolean(bulkReview && routingIssue?.stale)}
+              actionNotice={bulkReview && routingNotice}
+              onCancel={() => {
+                setReview(null);
+                if (!routingIssue?.stale) setRoutingIssue(null);
+              }}
+              onSave={() => {
+                const save = async () => {
+                  const result = bulkReview
                     ? await api(destinationRoutingEndpoint + "/save", "POST", {
-                        ...review.destinationRouting,
+                        ...bulkReview,
                         digest: review.review.digest,
                       })
                     : await api("v1/settings/changes/save", "POST", {
@@ -707,9 +836,14 @@ export default function NotificationsPage({ api, saved, revision }) {
                       });
                   setStatus(result.message);
                   setSavedRevision(result.local ? result.revision : null);
-                  await read(review.remove ? "~new" : id);
-                })
-              }
+                  const remaining = new Map(routingDrafts);
+                  if (bulkReview) remaining.delete(bulkReview.destination);
+                  setReview(null);
+                  if (bulkReview) setRoutingDrafts(remaining);
+                  await read(review.remove ? "~new" : id, remaining);
+                };
+                return bulkReview ? runRouting(save) : perform(save);
+              }}
             >
               {review.destinationRouting && (
                 <div className="space-y-2 text-sm">
@@ -728,8 +862,11 @@ export default function NotificationsPage({ api, saved, revision }) {
                       .find((section) => section.section === "checks")
                       ?.changed.map((key) => (
                         <li key={key}>
-                          {catalog.checks.find((entry) => entry.id === key)
-                            ?.title || key}
+                          <CheckIdentity
+                            check={catalog.checks.find(
+                              (entry) => entry.id === key,
+                            )}
+                          />
                         </li>
                       ))}
                   </ul>
@@ -759,7 +896,6 @@ export default function NotificationsPage({ api, saved, revision }) {
               onClick={() => {
                 setRoutingDestination(sentTest.destination);
                 setRoutingMode("destination");
-                setRoutingChecks([]);
                 setSection("routing");
               }}
             >

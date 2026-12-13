@@ -66,14 +66,18 @@ send to the active destination, rather than an unsaved or unactivated draft.
 delivery history. Tests do not change health-check counters or alarm state.
 
 Under **Check routing → By destination**, choose one destination and select one
-or more checks. You can select all unrouted checks at once. Existing destinations
+or more checks. Filter by name, target ID, or check ID, and select all matching
+unrouted checks at once. Switching destinations keeps each destination’s
+selections until you clear them or leave the page. Existing destinations
 remain assigned, and checks that already route to the selected destination are
 marked accordingly. Review the selected changes together, including a diff for
 each affected YAML document. For a check split across files, the edit goes to
 the document supplying its effective `notify` list, or to the last document
 defining that check if it has no list yet. Saving creates one pending revision
 even when the checks span multiple documents. Activate the revision to start
-using the routes.
+using the routes. If another session saves while you are reviewing, use
+**Refresh and review again** to keep the selected checks that still need the
+route. Review the refreshed diff before saving.
 
 Use **By check** to edit one check’s full destination list or remove a route.
 Remove references before deleting a destination. Disabling a destination
