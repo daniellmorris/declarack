@@ -12,6 +12,7 @@ from backend import server
 from backend.configuration.editor import ConfigurationEditor, activation_preview
 from backend.configuration.history import ConfigurationHistory
 from backend.configuration.managed import DatabaseSettings
+from backend.configuration.notifications import NotificationEditor
 from backend.configuration_store import FileSettings, FolderSettings
 from backend.errors import ConfigError, OperationError
 from backend.storage import Storage
@@ -54,6 +55,75 @@ class ManagedConfiguration(unittest.TestCase):
         result = editor.save({**body, "digest": review["digest"]})
         return result
 
+    def test_destination_routing_saves_multiple_source_documents_in_one_pending_revision(
+        self,
+    ):
+        fixtures = {
+            "10-destinations.yaml": """notifications:
+  email: {label: Email, provider: apprise, url: {value: 'json://127.0.0.1/email'}}
+  chat: {label: Chat, provider: apprise, url: {value: 'json://127.0.0.1/chat'}}
+""",
+            "15-placeholder.yaml": "checks:\n  alpha: null\n  beta: null\n",
+            "20-health.yaml": "checks:\n  alpha: {target: host, title: Alpha, every: 1m}\n",
+            "30-health.yaml": "checks:\n  beta: {target: host, title: Beta, every: 1m}\n",
+            "40-override.yaml": "checks:\n  alpha: {notify: [email]}\n",
+        }
+        for path, content in fixtures.items():
+            (self.folder / path).write_text(content)
+        settings = self.settings(write_back=True)
+        active = settings.active()
+        editor = ConfigurationEditor(
+            settings, self.dashboard, ConfigurationHistory(self.root / "history")
+        )
+        routing = NotificationEditor(editor)
+        body = {
+            "revision": active["revision"],
+            "destination": "chat",
+            "checks": ["alpha", "beta"],
+        }
+        review = routing.destination_routing(body)
+        self.assertEqual(
+            [entry["path"] for entry in review["source_diffs"]],
+            ["30-health.yaml", "40-override.yaml"],
+        )
+        self.assertEqual(review["sections"][0]["changed"], ["alpha", "beta"])
+        self.assertEqual(settings.read()["revision"], active["revision"])
+        with self.assertRaisesRegex(OperationError, "Review these routing changes"):
+            routing.destination_routing(
+                {**body, "checks": ["beta"], "digest": review["digest"]}, save=True
+            )
+        self.assertEqual(settings.read()["revision"], active["revision"])
+
+        saved = routing.destination_routing(
+            {**body, "digest": review["digest"]}, save=True
+        )
+        self.assertEqual(
+            saved["config"]["checks"]["alpha"]["notify"], ["email", "chat"]
+        )
+        self.assertEqual(saved["config"]["checks"]["beta"]["notify"], ["chat"])
+        self.assertEqual(settings.active()["revision"], active["revision"])
+        self.assertEqual(
+            {file["path"]: file["yaml"] for file in saved["files"]}["20-health.yaml"],
+            fixtures["20-health.yaml"],
+        )
+        for path, content in fixtures.items():
+            self.assertEqual((self.folder / path).read_text(), content)
+        with self.assertRaisesRegex(OperationError, "Configuration changed"):
+            routing.destination_routing({**body, "digest": review["digest"]}, save=True)
+        with self.assertRaisesRegex(OperationError, "already use"):
+            routing.destination_routing({**body, "revision": saved["revision"]})
+        settings.activate(saved["revision"])
+        self.assertEqual(settings.active()["revision"], saved["revision"])
+        self.assertEqual(
+            (self.folder / "20-health.yaml").read_text(), fixtures["20-health.yaml"]
+        )
+        self.assertEqual(
+            yaml.safe_load((self.folder / "40-override.yaml").read_text())["checks"][
+                "alpha"
+            ]["notify"],
+            ["email", "chat"],
+        )
+
     def test_initial_import_then_database_survives_missing_files_and_pending_save(self):
         settings = self.settings()
         initial = settings.read()["revision"]
@@ -76,9 +146,11 @@ class ManagedConfiguration(unittest.TestCase):
         active = settings.active()["revision"]
         first = self.edit(settings)["revision"]
         saved = self.edit(
-            settings, "roles:\n  observer:\n    label: Observer\n    grants:\n"
+            settings,
+            "roles:\n  observer:\n    label: Observer\n    grants:\n"
             "    - targets: [host]\n      operations: [containers.list]\n",
-            name="20-roles.yaml", existing=False,
+            name="20-roles.yaml",
+            existing=False,
         )["revision"]
 
         result = activation_preview(settings, saved)
@@ -91,7 +163,9 @@ class ManagedConfiguration(unittest.TestCase):
         self.assertEqual(result["documents"]["added"], ["20-roles.yaml"])
         self.assertEqual(result["documents"]["changed"], ["00-system.yaml"])
         self.assertNotIn("effective_diff", result)
-        diff = activation_preview(settings, saved, include_diff=True)["effective_diff"]["text"]
+        diff = activation_preview(settings, saved, include_diff=True)["effective_diff"][
+            "text"
+        ]
         self.assertIn("--- Active configuration\n+++ Saved configuration", diff)
         self.assertIn("+  observer:", diff)
         self.assertEqual(settings.active()["revision"], active)
