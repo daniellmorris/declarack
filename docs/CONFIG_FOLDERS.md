@@ -165,6 +165,8 @@ For authenticated clients:
 
 ```text
 GET  /api/v1/settings
+GET  /api/v1/settings/activation-preview/{saved_revision}
+GET  /api/v1/settings/activation-preview/{saved_revision}/diff
 POST /api/v1/settings/reload
      Content-Type: application/json
      X-Declarack-Action: 1
@@ -181,10 +183,20 @@ current model. See [the endpoint catalog](site/api/endpoints.md).
 
 ## Diagnose a target connection
 
-On a target card with a load error, administrators can use **Test again** to
-probe that target’s active connection. **View connection settings** opens the
-saved configuration documents that define the target. If multiple documents
-contribute to the target, inspect later documents for overrides.
+Use **Edit connection** on a target card, or **View connection settings** when
+the card reports a load error. The form uses installed integration templates for
+the current connection type. It shows the saved value and effective YAML document
+for each supported field. Choose a document to edit its fields; if the fields
+you need come from different documents, review and save each document separately.
+
+See the [connection editor screenshot](site/assets/screenshots/connection-editor.jpg)
+for an example with fields supplied by two documents.
+
+**Test draft connection** probes the proposed target without changing what is
+running. **Test again** on a failed card probes the active target. Use **Review
+connection changes**, save, then activate the saved revision. A guided save
+normalizes YAML formatting in the edited document and leaves the other documents
+alone. Use the YAML editor for fields or connection types without a guided form.
 
 ## Reviewed edits and recovery
 
@@ -192,8 +204,13 @@ Settings now offers **Review & save file** and **Review new file**. Review
 validates the proposed full merge, shows the source-file diff and effective
 merged-config diff, and allows inspecting the proposed merged YAML. Saving
 checks the revision again; concurrent source changes require a fresh review.
-Saving writes a database revision; **Activate saved changes** applies it separately.
-Authentication and legacy-workspace changes can require a restart.
+Saving writes a database revision. Before selecting **Activate saved changes**,
+read **What will go live?**. The preview compares the active and saved revisions
+and shows changed entries across the installation, including changes saved from
+other pages since the last activation. Document-only changes appear separately.
+Choose **View full configuration diff** for the merged YAML comparison. The diff
+can expose inline credentials. Refresh if the saved revision changed while the
+page was open. Authentication and legacy-workspace changes can require a restart.
 
 **Revision history** keeps up to 20 source snapshots per local configuration
 source in the shared database (`/data/state.sqlite` by default, or PostgreSQL). Persist

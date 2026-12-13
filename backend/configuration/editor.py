@@ -30,6 +30,54 @@ def difference(previous, proposed, label):
     return {'text':'\n'.join(selected),'truncated':truncated}
 
 
+def changed_entries(before, after):
+    return {
+        "added": sorted(set(after) - set(before)),
+        "removed": sorted(set(before) - set(after)),
+        "changed": sorted(key for key in set(before) & set(after) if before[key] != after[key]),
+    }
+
+
+def activation_preview(settings, revision, include_diff=False):
+    from backend.configuration.managed import DatabaseSettings
+
+    if not isinstance(settings, DatabaseSettings):
+        raise OperationError("Activation previews require database-managed configuration.", 409)
+    saved = settings.read()
+    if saved["revision"] != revision:
+        raise OperationError("Configuration changed. Refresh the saved revision before previewing activation.", 409)
+    active = settings.revision(saved["active_revision"])
+    old, new = active["config"], saved["config"]
+    sections = []
+    for section in sorted(set(old) | set(new)):
+        if section in old and section in new and old[section] == new[section]:
+            continue
+        before, after = old.get(section, {}), new.get(section, {})
+        entries = changed_entries(before, after) if isinstance(before, dict) and isinstance(after, dict) else changed_entries({}, {})
+        sections.append({"section": section, **entries})
+    result = {
+        "active_revision": active["revision"],
+        "saved_revision": saved["revision"],
+        "sections": sections,
+        "documents": changed_entries(
+            {file["path"]: file["yaml"] for file in active["files"]},
+            {file["path"]: file["yaml"] for file in saved["files"]},
+        ),
+    }
+    if include_diff:
+        result["effective_diff"] = difference(
+            yaml.safe_dump(old, sort_keys=True),
+            yaml.safe_dump(new, sort_keys=True),
+            "Effective configuration",
+        )
+        result["effective_diff"]["text"] = (
+            result["effective_diff"]["text"]
+            .replace("--- Effective configuration (current)", "--- Active configuration", 1)
+            .replace("+++ Effective configuration (draft)", "+++ Saved configuration", 1)
+        )
+    return result
+
+
 def activation(candidate, active):
     reasons=[]
     if candidate.auth_config!=active.auth_config:reasons.append('Authentication changes require a restart.')
@@ -63,8 +111,7 @@ class ConfigurationEditor:
         sections=[]
         for key in ('auth','roles','credentials','targets','environments','views','operations','pages','notifications','notification_defaults','checks','batches','integration_templates','configuration_forms'):
             old=original.get(key,{}) or {};new=merged.get(key,{}) or {}
-            sections.append({'section':key,'added':sorted(set(new)-set(old)), 'removed':sorted(set(old)-set(new)),
-                             'changed':sorted(name for name in set(new)&set(old) if new[name]!=old[name])})
+            sections.append({'section':key, **changed_entries(old,new)})
         identity={'source':self.history.source(self.settings),'revision':current['revision'],'path':path,'existing':existing,'yaml':content}
         digest=hashlib.sha256(json.dumps(identity,sort_keys=True).encode()).hexdigest()
         return {'valid':True,'path':path,'existing':existing,'revision':current['revision'],'digest':digest,

@@ -152,6 +152,12 @@
     "fullPage": true
   },
   {
+    "id": "connection-editor",
+    "file": "docs/site/assets/screenshots/connection-editor.jpg",
+    "wait": "Editing document",
+    "route": "#/settings/~connection/training"
+  },
+  {
     "id": "database-configuration",
     "file": "docs/site/assets/screenshots/database-configuration.jpg",
     "wait": "Configuration",

@@ -74,6 +74,72 @@ async function digest(value) {
     .map((x) => x.toString(16).padStart(2, "0"))
     .join("");
 }
+function changedEntries(before, after) {
+  return {
+    added: Object.keys(after)
+      .filter((name) => !Object.hasOwn(before, name))
+      .sort(),
+    removed: Object.keys(before)
+      .filter((name) => !Object.hasOwn(after, name))
+      .sort(),
+    changed: Object.keys(after)
+      .filter(
+        (name) =>
+          Object.hasOwn(before, name) &&
+          JSON.stringify(before[name]) !== JSON.stringify(after[name]),
+      )
+      .sort(),
+  };
+}
+function compareText(before, after, oldLabel, newLabel) {
+  return [
+    "--- " + oldLabel,
+    "+++ " + newLabel,
+    ...before.split("\n").map((line) => "-" + line),
+    ...after.split("\n").map((line) => "+" + line),
+  ].join("\n");
+}
+function activationPreview(state, requested, includeDiff) {
+  sameRevision(state, { revision: requested });
+  const before = state.active,
+    after = configuration(state.files);
+  const sections = [...new Set([...Object.keys(before), ...Object.keys(after)])]
+    .sort()
+    .filter(
+      (section) =>
+        JSON.stringify(before[section]) !== JSON.stringify(after[section]),
+    )
+    .map((section) => ({
+      section,
+      ...changedEntries(before[section] || {}, after[section] || {}),
+    }));
+  const activeFiles = state.history.find(
+    (entry) => entry.id === activeRevision(state),
+  )?.files;
+  const asDocuments = (files) =>
+    Object.fromEntries(files.map((file) => [file.path, file.yaml]));
+  const result = {
+    active_revision: activeRevision(state),
+    saved_revision: requested,
+    sections,
+    documents: activeFiles
+      ? changedEntries(asDocuments(activeFiles), asDocuments(state.files))
+      : changedEntries({}, {}),
+  };
+  if (includeDiff) {
+    const text = compareText(
+      stringify(before),
+      stringify(after),
+      "Active configuration",
+      "Saved configuration",
+    );
+    result.effective_diff = {
+      text: text.slice(0, 50000),
+      truncated: text.length > 50000,
+    };
+  }
+  return result;
+}
 async function review(state, body) {
   sameRevision(state, body);
   const files = draftFiles(state, body),
@@ -89,29 +155,14 @@ async function review(state, body) {
     "credentials",
   ].map((section) => ({
     section,
-    added: Object.keys(config[section] || {}).filter(
-      (k) => !Object.hasOwn(old[section] || {}, k),
-    ),
-    removed: Object.keys(old[section] || {}).filter(
-      (k) => !Object.hasOwn(config[section] || {}, k),
-    ),
-    changed: Object.keys(config[section] || {}).filter(
-      (k) =>
-        Object.hasOwn(old[section] || {}, k) &&
-        JSON.stringify(config[section][k]) !== JSON.stringify(old[section][k]),
-    ),
+    ...changedEntries(old[section] || {}, config[section] || {}),
   }));
-  const text =
-    "--- saved\n+++ draft\n" +
-    (state.files.find((f) => f.path === body.path)?.yaml || "")
-      .split("\n")
-      .map((l) => "-" + l)
-      .join("\n") +
-    "\n" +
-    body.yaml
-      .split("\n")
-      .map((l) => "+" + l)
-      .join("\n");
+  const text = compareText(
+    state.files.find((file) => file.path === body.path)?.yaml || "",
+    body.yaml,
+    "saved",
+    "draft",
+  );
   return {
     revision: revision(state),
     digest: await digest({ revision: revision(state), files }),
@@ -168,6 +219,15 @@ export async function handle(state, path, method = "GET", body = {}) {
         "The browser demo cannot accept external MCP connections. Install Declarack to connect your assistant.",
     };
   if (path === "v1/settings" && method === "GET") return settings(state);
+  const pending = path.match(
+    /^v1\/settings\/activation-preview\/([^/]+)(\/diff)?$/,
+  );
+  if (pending && method === "GET")
+    return activationPreview(
+      state,
+      decodeURIComponent(pending[1]),
+      Boolean(pending[2]),
+    );
   if (path === "v1/settings/review" && method === "POST")
     return review(state, body);
   if (path === "v1/settings/changes/save" && method === "POST") {

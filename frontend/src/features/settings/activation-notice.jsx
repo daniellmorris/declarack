@@ -1,7 +1,9 @@
 import React from "react";
+import ActivationPreview from "./activation-preview";
 import { Alert, Button } from "../../components/ui/primitives";
 
 export default function ActivationNotice({
+  api,
   message,
   revision,
   disabled,
@@ -16,6 +18,9 @@ export default function ActivationNotice({
         {message || "Saved changes are waiting for activation."}
       </p>
       {children}
+      {api && revision && label === "Activate saved changes" && (
+        <ActivationPreview key={revision} api={api} revision={revision} />
+      )}
       {revision && (
         <div className="flex flex-wrap items-center gap-2">
           <Button disabled={disabled} onClick={() => onActivate(revision)}>

@@ -101,6 +101,37 @@ test("configuration review binds saves to the exact draft and activation is sepa
     1,
   );
 });
+test("activation preview shows all pending configuration without exposing values by default", async () => {
+  const state = initialState();
+  const file = state.files[0];
+  const saved = await handle(state, "v1/settings", "GET");
+  const yaml = file.yaml + "\n# Document-only update\n";
+  const body = {
+    path: file.path,
+    existing: true,
+    revision: saved.revision,
+    yaml,
+  };
+  const reviewed = await handle(state, "v1/settings/review", "POST", body);
+  const next = await handle(state, "v1/settings/changes/save", "POST", {
+    ...body,
+    digest: reviewed.digest,
+  });
+  const endpoint = "v1/settings/activation-preview/" + next.revision;
+  const preview = await handle(state, endpoint);
+  assert.equal(preview.active_revision, saved.revision);
+  assert.deepEqual(preview.documents.changed, [file.path]);
+  assert.equal(preview.effective_diff, undefined);
+  assert.ok(
+    (await handle(state, endpoint + "/diff")).effective_diff.text.includes(
+      "Active configuration",
+    ),
+  );
+  await assert.rejects(
+    handle(state, "v1/settings/activation-preview/" + saved.revision),
+    /changed/,
+  );
+});
 test("unhandled operations and real connection tests fail closed", async () => {
   const state = initialState();
   await assert.rejects(handle(state, "v1/missing"), /unavailable/);

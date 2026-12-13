@@ -9,7 +9,7 @@ from unittest.mock import patch
 import yaml
 
 from backend import server
-from backend.configuration.editor import ConfigurationEditor
+from backend.configuration.editor import ConfigurationEditor, activation_preview
 from backend.configuration.history import ConfigurationHistory
 from backend.configuration.managed import DatabaseSettings
 from backend.configuration_store import FileSettings, FolderSettings
@@ -70,6 +70,43 @@ class ManagedConfiguration(unittest.TestCase):
             self.settings().active()["config"]["environments"]["root"]["label"],
             "Platform",
         )
+
+    def test_activation_preview_compares_the_saved_revision_to_the_active_one(self):
+        settings = self.settings()
+        active = settings.active()["revision"]
+        first = self.edit(settings)["revision"]
+        saved = self.edit(
+            settings, "roles:\n  observer:\n    label: Observer\n    grants:\n"
+            "    - targets: [host]\n      operations: [containers.list]\n",
+            name="20-roles.yaml", existing=False,
+        )["revision"]
+
+        result = activation_preview(settings, saved)
+        self.assertEqual(result["active_revision"], active)
+        self.assertEqual(result["saved_revision"], saved)
+        self.assertEqual(
+            {section["section"]: section["added"] for section in result["sections"]},
+            {"environments": ["root"], "roles": ["observer"]},
+        )
+        self.assertEqual(result["documents"]["added"], ["20-roles.yaml"])
+        self.assertEqual(result["documents"]["changed"], ["00-system.yaml"])
+        self.assertNotIn("effective_diff", result)
+        diff = activation_preview(settings, saved, include_diff=True)["effective_diff"]["text"]
+        self.assertIn("--- Active configuration\n+++ Saved configuration", diff)
+        self.assertIn("+  observer:", diff)
+        self.assertEqual(settings.active()["revision"], active)
+        with self.assertRaisesRegex(OperationError, "Refresh the saved revision"):
+            activation_preview(settings, first)
+        settings.activate(saved)
+        self.assertEqual(activation_preview(settings, saved)["sections"], [])
+
+    def test_activation_preview_reports_source_only_changes_separately(self):
+        settings = self.settings()
+        saved = self.edit(settings, self.original + "# Formatting note\n")["revision"]
+        result = activation_preview(settings, saved, include_diff=True)
+        self.assertEqual(result["sections"], [])
+        self.assertEqual(result["documents"]["changed"], ["00-system.yaml"])
+        self.assertEqual(result["effective_diff"]["text"], "")
 
     def test_force_load_replaces_gui_changes_and_invalid_import_retains_active(self):
         settings = self.settings()

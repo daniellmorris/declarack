@@ -238,7 +238,12 @@ export default function WorkspaceContent({ view, api, revision, reload }) {
         ) : section === "notifications" ? (
           <NotificationsPage api={api} saved={reload} revision={revision} />
         ) : section === "connection" && item ? (
-          <ConnectionSettings key={item} api={api} target={item} />
+          <ConnectionSettings
+            key={item}
+            api={api}
+            target={item}
+            reload={reload}
+          />
         ) : section === "credentials" ? (
           <CredentialsPage api={api} saved={reload} />
         ) : section === "environments" ? (

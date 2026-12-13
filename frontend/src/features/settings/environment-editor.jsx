@@ -115,6 +115,7 @@ export default function EnvironmentEditor({ api, saved }) {
         </Alert>
       )}
       <ActivationNotice
+        api={api}
         message={message}
         revision={reloadRevision}
         disabled={busy || dirty || Boolean(review)}

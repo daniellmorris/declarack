@@ -290,6 +290,7 @@ export default function NotificationsPage({ api, saved, revision }) {
         </Alert>
       )}
       <ActivationNotice
+        api={api}
         message={status}
         revision={
           savedRevision ||

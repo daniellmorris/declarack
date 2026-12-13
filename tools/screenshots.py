@@ -92,6 +92,7 @@ def main():
             config['credentials'] = {'example_ssh': {'type': 'ssh', 'label': 'Example SSH profile', 'username': 'demo', 'private_key': {'file': '/run/secrets/example-ssh-key'}, 'known_hosts': {'file': '/run/secrets/example-known-hosts'}}}
             (folder/'00-api.yaml').write_text(yaml.safe_dump(config, sort_keys=False))
             dashboard = load_yaml(ROOT/'examples/tutorial-api/dashboard.yaml')
+            dashboard['targets']['training'] = {'label': config['targets']['training']['label']}
             dashboard['targets']['staging']['base_url'] = f'http://127.0.0.1:{apis[1].server_port}'
             dashboard['environments']['root'] = {'label': 'Home', 'pages': ['tutorial-overview']}
             (folder/'10-dashboard.yaml').write_text(yaml.safe_dump(dashboard, sort_keys=False))

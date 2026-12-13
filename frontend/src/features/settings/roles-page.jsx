@@ -139,6 +139,7 @@ export default function RolesPage({ api, revision, onSaved }) {
           </Alert>
         )}
         <ActivationNotice
+          api={api}
           message={message}
           revision={
             savedRevision ||

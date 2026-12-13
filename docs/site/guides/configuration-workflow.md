@@ -12,8 +12,11 @@ of independent plugin installations.
 ## Current save and activation behavior
 
 The database owns configuration. The file/folder below seeds an empty installation;
-GUI edits save logical documents in the database, then **Activate saved changes**
-applies them. Use **Review import from files** after external edits, or set
+GUI edits save logical documents in the database. **What will go live?** compares
+the saved revision against the active revision, including pending changes from
+other Settings pages. Use **View full configuration diff** for details, then
+choose **Activate saved changes** to apply that revision. Use **Review import
+from files** after external edits, or set
 `DECLARACK_CONFIG_FORCE_LOAD=1` to import at each startup. Enable
 `DECLARACK_CONFIG_WRITE_BACK=1` for GUI activation to update local files. Both
 flags default off. A writable source mount is only required for write-back, not
@@ -59,7 +62,7 @@ docker compose -f compose.yaml -f compose.local-config.yaml up -d --build
 ```
 
 Open the GUI on port 8080. **Settings** should list source files and show **New
-file**, document editing and **Activate configuration**. A read-only source mount
+file**, document editing and **Activate saved changes**. A read-only source mount
 can seed the database; GUI saves do not require source write access unless
 write-back is enabled.
 
@@ -110,9 +113,9 @@ container instead of this host-process loopback address.
 
 <figure class="docs-screenshot" markdown="1">
 
-[![Saved integration document with Activate configuration and Edit saved YAML controls.](../assets/screenshots/integration-saved.jpg){ loading=lazy }](../assets/screenshots/integration-saved.jpg)
+[![Saved integration document with Activate saved changes and Edit saved YAML controls.](../assets/screenshots/integration-saved.jpg){ loading=lazy }](../assets/screenshots/integration-saved.jpg)
 
-<figcaption>Save integration stores the document in the database. Choose Activate configuration to apply it, or Edit saved YAML to inspect it in Settings. The default custom API template starts with a generic Resource column; customize its YAML columns for your API. Select the image to open it at full size.</figcaption>
+<figcaption>Save integration stores the document in the database. Check What will go live? and choose Activate saved changes to apply it, or Edit saved YAML to inspect it in Settings. The default custom API template starts with a generic Resource column; customize its YAML columns for your API. Select the image to open it at full size.</figcaption>
 </figure>
 
 ## Understand the merge
@@ -129,7 +132,7 @@ under `zz-integrations/` to preserve successive environment membership updates.
 
 - Select a document, edit its YAML, then choose **Review & save file**.
 - Inspect the source diff and effective merged configuration, then **Save configuration**.
-- Choose **Activate configuration** to apply the saved revision. Saving alone leaves
+- Choose **Activate saved changes** to apply the saved revision. Saving alone leaves
   the previous active configuration running, including after restart.
 - If another writer changed the saved revision, read configuration again before retrying.
 - External file edits require **Review import from files**. Activation writes back
@@ -157,7 +160,7 @@ one loads a draft and does not immediately save or activate it.
 
 [![Settings merged configuration with matching saved and active revisions.](../assets/screenshots/config-reloaded.jpg){ loading=lazy }](../assets/screenshots/config-reloaded.jpg)
 
-<figcaption>Activate configuration applies the saved database revision. Settings returns to the merged read-only preview. Select the image to open it at full size.</figcaption>
+<figcaption>Activate saved changes applies the saved database revision. Settings returns to the merged read-only preview. Select the image to open it at full size.</figcaption>
 </figure>
 
 ## Create another file
@@ -196,7 +199,7 @@ target in the displayed configuration. Testing does not save or apply changes.
 Select a source file and choose **Review & save file** after editing. Inspect
 the source diff, expand **Effective merged configuration diff**, or inspect
 **Preview merged configuration**. Choose **Back to editing** to adjust the draft,
-or **Save configuration** and then **Activate configuration** to apply it.
+or **Save configuration** and then **Activate saved changes** to apply it.
 
 Open **Revision history**, choose an earlier snapshot, and select **Restore to
 draft**. This loads the selected file without writing or applying it. Review
