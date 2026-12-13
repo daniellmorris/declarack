@@ -412,6 +412,18 @@ Read notification destination configuration.
 
 **Response:** Saved destination profiles, source owners, configuration revision and check routing. Inline URLs may contain secrets; Administrator only.
 
+### POST `/api/v1/settings/notifications/destination-routing/{action}`
+
+Review or save routing one destination to multiple checks.
+
+**Access:** Administrator (current HTTP authorization policy).
+
+**JSON body:** `revision:string!, destination:string!, checks:array!, digest:string`
+
+**Action values:** `review`, `save`.
+
+**Response:** Review returns one digest and per-document diffs for adding a destination while preserving existing routes. Save requires the reviewed digest and writes all documents in one pending revision. Database-managed configuration only.
+
 ### POST `/api/v1/settings/notifications/review`
 
 Prepare a notification destination draft.

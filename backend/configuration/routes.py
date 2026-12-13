@@ -110,6 +110,15 @@ def editor_routes(get_settings, get_dashboard, lock, get_data):
         from backend.configuration.notifications import NotificationEditor
         with lock:return NotificationEditor(editor()).routing(json_body())
 
+    @app.post("/api/v1/settings/notifications/destination-routing/<action>")
+    def notification_destination_routing(action):
+        from backend.configuration.notifications import NotificationEditor
+
+        if action not in ("review", "save"):
+            raise ApiError("Unknown destination routing action.", 404)
+        with lock:
+            return NotificationEditor(editor()).destination_routing(json_body(), save=action == "save")
+
     @app.post('/api/v1/settings/notifications/templates/review')
     def notification_template_review():
         from backend.configuration.notifications import NotificationEditor

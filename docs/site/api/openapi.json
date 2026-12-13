@@ -3435,6 +3435,115 @@
         }
       }
     },
+    "/api/v1/settings/notifications/destination-routing/{action}": {
+      "post": {
+        "operationId": "configuration_editor_notification_destination_routing_post",
+        "tags": [
+          "Configuration workflows"
+        ],
+        "summary": "Review or save routing one destination to multiple checks",
+        "description": "Review returns one digest and per-document diffs for adding a destination while preserving existing routes. Save requires the reviewed digest and writes all documents in one pending revision. Database-managed configuration only.\n\nAccess: Administrator (current HTTP authorization policy). Response fields may be provider- or configuration-dependent. See the API guide for review/save/activation and asynchronous run semantics.",
+        "x-audience": "ui-workflow",
+        "security": [
+          {
+            "Session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "action",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "review",
+                "save"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Action"
+          },
+          {
+            "$ref": "#/components/parameters/CSRF"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Review returns one digest and per-document diffs for adding a destination while preserving existing routes. Save requires the reviewed digest and writes all documents in one pending revision. Database-managed configuration only.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error502"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "revision": {
+                    "type": "string"
+                  },
+                  "destination": {
+                    "type": "string"
+                  },
+                  "checks": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "digest": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": true,
+                "required": [
+                  "revision",
+                  "destination",
+                  "checks"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/settings/notifications/review": {
       "post": {
         "operationId": "configuration_editor_notification_review_post",

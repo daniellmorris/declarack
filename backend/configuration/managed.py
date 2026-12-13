@@ -247,6 +247,9 @@ class DatabaseSettings(FolderSettings):
         }
 
     def new_path(self, name, existing=False):
+        return self._validated_path(name, existing, self.read())
+
+    def _validated_path(self, name, existing, current):
         if not self.writable:
             raise OperationError("Configuration editing is disabled.", 409)
         if (
@@ -264,13 +267,11 @@ class DatabaseSettings(FolderSettings):
             or relative.suffix.lower() not in (".yaml", ".yml")
         ):
             raise OperationError("Use a visible relative .yaml/.yml document path.")
-        if not existing and not self.directory:
+        if not existing and not current["directory"]:
             raise OperationError(
                 "Adding documents requires a folder-style configuration.", 409
             )
-        present = any(
-            file["path"] == relative.as_posix() for file in self.read()["files"]
-        )
+        present = any(file["path"] == relative.as_posix() for file in current["files"])
         if present != existing:
             raise OperationError(
                 "Document exists already." if present else "Document no longer exists.",
@@ -278,30 +279,43 @@ class DatabaseSettings(FolderSettings):
             )
         return relative
 
-    def proposed(self, name, content, revision, existing):
+    def _proposed(self, changes, revision):
         current = self.read()
         if current["revision"] != revision:
             raise OperationError(
                 "Configuration changed. Read it again before saving.", 409
             )
-        self.new_path(name, existing=existing)
-        if not isinstance(content, str):
-            raise OperationError("Provide YAML text.")
+        replacements = {}
+        for name, content, existing in changes:
+            path = self._validated_path(name, existing, current).as_posix()
+            if not isinstance(content, str):
+                raise OperationError("Provide YAML text.")
+            replacements[path] = {"path": path, "yaml": content}
         value = snapshot(
-            [f for f in current["files"] if f["path"] != name]
-            + [{"path": name, "yaml": content}],
-            self.directory,
+            [file for file in current["files"] if file["path"] not in replacements]
+            + list(replacements.values()),
+            current["directory"],
         )
         try:
             candidate = Dashboard(value["config"], self.registry)
         except (ConfigError, yaml.YAMLError) as error:
             raise OperationError(str(error)) from error
         # Preserve the same trusted-definition restriction as the single-file editor.
-        if not self.directory:
+        if not current["directory"]:
             FileSettings.validate(
-                content, Dashboard(current["config"], self.registry), current["yaml"]
+                value["yaml"],
+                Dashboard(current["config"], self.registry),
+                current["yaml"],
             )
         return value, candidate
+
+    def proposed(self, name, content, revision, existing):
+        return self._proposed([(name, content, existing)], revision)
+
+    def proposed_updates(self, updates, revision):
+        return self._proposed(
+            [(path, content, True) for path, content in updates.items()], revision
+        )
 
     def preview_new(self, name, content, revision, dashboard, existing=False):
         try:
@@ -309,29 +323,39 @@ class DatabaseSettings(FolderSettings):
         except (ConfigError, yaml.YAMLError) as error:
             raise OperationError(str(error)) from error
 
+    def _commit(self, value, revision):
+        row, state = self._state_row()
+        if state["saved"] != revision or state.get("writeback"):
+            raise OperationError(
+                "Configuration changed or activation recovery is pending.", 409
+            )
+        from backend.configuration.history import ConfigurationHistory
+
+        history = ConfigurationHistory(self.documents.storage)
+        history.record(self, self.read(), "Before configuration edit")
+        self._store_revision(value)
+        state["saved"] = value["revision"]
+        self._put_state(state, row)
+        history.record(self, self.read(), "Saved configuration")
+        self._prune()
+        return {
+            **self.read(),
+            "message": "Configuration saved in the database. Activate configuration to apply it.",
+        }
+
     def _save(self, name, content, revision, existing):
         with self.lock:
             value, _ = self.proposed(name, content, revision, existing)
-            row, state = self._state_row()
-            if state["saved"] != revision or state.get("writeback"):
-                raise OperationError(
-                    "Configuration changed or activation recovery is pending.", 409
-                )
-            from backend.configuration.history import ConfigurationHistory
-
-            history = ConfigurationHistory(self.documents.storage)
-            history.record(self, self.read(), "Before configuration edit")
-            self._store_revision(value)
-            state["saved"] = value["revision"]
-            self._put_state(state, row)
-            history.record(self, self.read(), "Saved configuration")
-            self._prune()
             return {
-                **self.read(),
+                **self._commit(value, revision),
                 "created_path": name if not existing else None,
                 "saved_path": name if existing else None,
-                "message": "Configuration saved in the database. Activate configuration to apply it.",
             }
+
+    def update_documents(self, updates, revision):
+        with self.lock:
+            value, _ = self.proposed_updates(updates, revision)
+            return self._commit(value, revision)
 
     def create(self, name, content, revision, dashboard):
         return self._save(name, content, revision, False)

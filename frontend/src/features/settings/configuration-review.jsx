@@ -43,6 +43,7 @@ export default function ConfigurationReview({
   busy,
   onSave,
   onCancel,
+  children,
 }) {
   return (
     <Card className="space-y-4 p-4" aria-label="Configuration review">
@@ -51,9 +52,11 @@ export default function ConfigurationReview({
         <Badge>Valid</Badge>
       </div>
       <p>
-        {review.path} ·{" "}
-        {review.existing ? "Update existing file" : "Create new file"}
+        {review.source_diffs
+          ? `Update ${review.source_diffs.length} configuration ${review.source_diffs.length === 1 ? "document" : "documents"}`
+          : `${review.path} · ${review.existing ? "Update existing file" : "Create new file"}`}
       </p>
+      {children}
       {review.warnings.map((message) => (
         <Alert key={message}>{message}</Alert>
       ))}
@@ -67,8 +70,17 @@ export default function ConfigurationReview({
             </Badge>
           ))}
       </div>
-      <h3>Source file diff</h3>
-      <Diff value={review.source_diff} />
+      <h3>Source file {review.source_diffs ? "diffs" : "diff"}</h3>
+      {review.source_diffs ? (
+        review.source_diffs.map(({ path, diff }) => (
+          <details key={path}>
+            <summary>{path}</summary>
+            <Diff value={diff} />
+          </details>
+        ))
+      ) : (
+        <Diff value={review.source_diff} />
+      )}
       <details>
         <summary>Effective merged configuration diff</summary>
         <Diff value={review.effective_diff} />

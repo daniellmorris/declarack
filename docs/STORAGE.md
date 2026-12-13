@@ -12,7 +12,9 @@ draft does not change the running system. **What will go live?** compares the
 active revision with the selected saved revision before **Activate saved changes**
 applies it. A restart loads the active database revision, including when import files
 are absent.
-Pending saved changes remain available after restart but are not applied silently.
+Pending saved changes remain available after restart but are not applied silently. Routing
+one notification destination to several checks commits all affected documents as
+one saved revision, even when each check is defined in a different YAML file.
 
 ```yaml
 environment:

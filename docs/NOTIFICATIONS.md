@@ -46,10 +46,11 @@ provider-specific settings.
 3. Select **Review destination**, save the reviewed configuration, then
    **Activate saved changes**. Validation checks URL syntax; it does not send a message.
 4. Select **Send test to active destination** and check delivery history for
-   **Delivered**. This sends a real message using the activated credentials.
-5. When the test shows **sent**, select **Choose which checks send alerts**. Choose
-   a check to preselect the tested destination alongside any existing destinations.
-   Review and save the routing, then **Activate saved changes** in the save confirmation.
+   **sent**. This sends a real message using the activated credentials.
+5. When the test shows **sent**, select **Choose which checks send alerts**. The
+   tested destination is selected in **Check routing → By destination**. Select
+   the checks to add, review and save the routing together, then choose
+   **Activate saved changes**.
 
 Saving and activation are separate. A working test confirms the destination;
 it does not automatically assign it to checks. Alerts begin on future failure
@@ -64,10 +65,20 @@ send to the active destination, rather than an unsaved or unactivated draft.
 **Send test to active destination** queues a real message and shows its result in
 delivery history. Tests do not change health-check counters or alarm state.
 
-Use **Check routing** to select destinations for a check, review and save routing,
-then activate. Remove references before deleting a destination. Disabling a
-destination temporarily suppresses delivery while retaining its routing.
-Destinations and routes are installation-wide administrator settings.
+Under **Check routing → By destination**, choose one destination and select one
+or more checks. You can select all unrouted checks at once. Existing destinations
+remain assigned, and checks that already route to the selected destination are
+marked accordingly. Review the selected changes together, including a diff for
+each affected YAML document. For a check split across files, the edit goes to
+the document supplying its effective `notify` list, or to the last document
+defining that check if it has no list yet. Saving creates one pending revision
+even when the checks span multiple documents. Activate the revision to start
+using the routes.
+
+Use **By check** to edit one check’s full destination list or remove a route.
+Remove references before deleting a destination. Disabling a destination
+temporarily suppresses delivery while retaining its routing. Destinations and
+routes are installation-wide administrator settings.
 
 ```yaml
 notifications:

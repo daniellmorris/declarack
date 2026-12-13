@@ -60,6 +60,7 @@ ENDPOINTS = {
     'notification_test': ('Queue a test notification', '', 'id and message for a queued test to an enabled active destination; delivery is asynchronous and retried independently of checks.'),
     'configuration_editor.notifications': ('Read notification destination configuration', '', 'Saved destination profiles, source owners, configuration revision and check routing. Inline URLs may contain secrets; Administrator only.'),
     'configuration_editor.notification_review': ('Prepare a notification destination draft', 'revision:string!, id:string!, create:boolean, remove:boolean, profile:object, path:string', 'draft and review objects; save draft fields plus review.digest through changes/save, then activate separately. Referenced destinations cannot be removed.'),
+    'configuration_editor.notification_destination_routing': ('Review or save routing one destination to multiple checks', 'revision:string!, destination:string!, checks:array!, digest:string', 'Review returns one digest and per-document diffs for adding a destination while preserving existing routes. Save requires the reviewed digest and writes all documents in one pending revision. Database-managed configuration only.'),
     'configuration_editor.notification_routing_review': ('Prepare check notification routing', 'revision:string!, check:string!, notify:array!', 'draft and review objects for one check notification list. Review/save/activation follow the normal configuration workflow.'),
     'checks_status': ('Read scheduled check status', '', 'checks status collection, including persisted observations.'),
     'check_details': ('Read a check and its history', '', 'Check status with history; see the checks guide for scheduling and retention.'),
@@ -70,6 +71,7 @@ ENDPOINTS = {
 }
 
 ACTIONS = {
+    'configuration_editor.notification_destination_routing': ['review', 'save'],
     'configuration_editor.notification_setup_action': ['form', 'review'],
     'configuration_editor.check_form': ['options', 'form', 'review', 'test'],
     'import_configuration': ['review', 'activate'],
