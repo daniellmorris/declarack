@@ -1377,7 +1377,7 @@
           "Configuration workflows"
         ],
         "summary": "Read a target’s connection settings metadata",
-        "description": "Active target label and connection type, saved document paths and pending activation state. Excludes credential values.\n\nAccess: Administrator (current HTTP authorization policy). Response fields may be provider- or configuration-dependent. See the API guide for review/save/activation and asynchronous run semantics.",
+        "description": "Active target label and connection type, saved revision and document paths, pending activation state, and guided fields with saved values and effective source files.\n\nAccess: Administrator (current HTTP authorization policy). Response fields may be provider- or configuration-dependent. See the API guide for review/save/activation and asynchronous run semantics.",
         "x-audience": "ui-workflow",
         "security": [
           {
@@ -1396,7 +1396,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Active target label and connection type, saved document paths and pending activation state. Excludes credential values.",
+            "description": "Active target label and connection type, saved revision and document paths, pending activation state, and guided fields with saved values and effective source files.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1432,6 +1432,105 @@
           },
           "503": {
             "$ref": "#/components/responses/Error503"
+          }
+        }
+      }
+    },
+    "/api/v1/settings/connections/{target_id}/review": {
+      "post": {
+        "operationId": "configuration_editor_review_target_connection_post",
+        "tags": [
+          "Configuration workflows"
+        ],
+        "summary": "Review connection changes in one source document",
+        "description": "draft and review objects. Each changed field must belong to the selected document. Save with the review digest and activate separately.\n\nAccess: Administrator (current HTTP authorization policy). Response fields may be provider- or configuration-dependent. See the API guide for review/save/activation and asynchronous run semantics.",
+        "x-audience": "ui-workflow",
+        "security": [
+          {
+            "Session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "target_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Action"
+          },
+          {
+            "$ref": "#/components/parameters/CSRF"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "draft and review objects. Each changed field must belong to the selected document. Save with the review digest and activate separately.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error502"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "revision": {
+                    "type": "string"
+                  },
+                  "path": {
+                    "type": "string"
+                  },
+                  "values": {
+                    "type": "object"
+                  }
+                },
+                "additionalProperties": true,
+                "required": [
+                  "revision",
+                  "path",
+                  "values"
+                ]
+              }
+            }
           }
         }
       }
@@ -1514,6 +1613,105 @@
                 "type": "object",
                 "properties": {},
                 "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/settings/connections/{target_id}/test-draft": {
+      "post": {
+        "operationId": "configuration_editor_test_target_connection_draft_post",
+        "tags": [
+          "Configuration workflows"
+        ],
+        "summary": "Probe one proposed target connection",
+        "description": "ok: true if the proposed connection passes. Does not save, activate or change the active connection.\n\nAccess: Administrator (current HTTP authorization policy). Response fields may be provider- or configuration-dependent. See the API guide for review/save/activation and asynchronous run semantics.",
+        "x-audience": "ui-workflow",
+        "security": [
+          {
+            "Session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "target_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Action"
+          },
+          {
+            "$ref": "#/components/parameters/CSRF"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "ok: true if the proposed connection passes. Does not save, activate or change the active connection.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error502"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "revision": {
+                    "type": "string"
+                  },
+                  "path": {
+                    "type": "string"
+                  },
+                  "values": {
+                    "type": "object"
+                  }
+                },
+                "additionalProperties": true,
+                "required": [
+                  "revision",
+                  "path",
+                  "values"
+                ]
               }
             }
           }

@@ -176,7 +176,17 @@ Read a target’s connection settings metadata.
 
 **Access:** Administrator (current HTTP authorization policy).
 
-**Response:** Active target label and connection type, saved document paths and pending activation state. Excludes credential values.
+**Response:** Active target label and connection type, saved revision and document paths, pending activation state, and guided fields with saved values and effective source files.
+
+### POST `/api/v1/settings/connections/{target_id}/review`
+
+Review connection changes in one source document.
+
+**Access:** Administrator (current HTTP authorization policy).
+
+**JSON body:** `revision:string!, path:string!, values:object!`
+
+**Response:** draft and review objects. Each changed field must belong to the selected document. Save with the review digest and activate separately.
 
 ### POST `/api/v1/settings/connections/{target_id}/test`
 
@@ -187,6 +197,16 @@ Probe one active target connection.
 **JSON body:** `{}` (empty object).
 
 **Response:** ok: true when the connector probe passes. Does not save, activate or probe other targets.
+
+### POST `/api/v1/settings/connections/{target_id}/test-draft`
+
+Probe one proposed target connection.
+
+**Access:** Administrator (current HTTP authorization policy).
+
+**JSON body:** `revision:string!, path:string!, values:object!`
+
+**Response:** ok: true if the proposed connection passes. Does not save, activate or change the active connection.
 
 ### GET `/api/v1/settings/credentials`
 

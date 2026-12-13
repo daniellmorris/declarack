@@ -2,7 +2,8 @@
 from flask import Blueprint, request
 
 from backend.api_support import ApiError, json_body
-from backend.configuration.editor import ConfigurationEditor, documents
+from backend.configuration.connections import ConnectionEditor
+from backend.configuration.editor import ConfigurationEditor
 from backend.configuration.history import ConfigurationHistory
 from backend.configuration.managed import local_settings
 
@@ -17,21 +18,22 @@ def editor_routes(get_settings, get_dashboard, lock, get_data):
     @app.get("/api/v1/settings/connections/<target_id>")
     def target_connection(target_id):
         with lock:
-            service = editor()
-            current = service.settings.read()
-            active = service.dashboard.targets.get(target_id)
-            if active is None:
-                raise ApiError("Unknown active target.", 404)
-            return {
-                "label": active[0].get("label", target_id),
-                "connection": active[0]["connection"],
-                "directory": bool(current.get("directory")),
-                "sources": [
-                    file["path"] for file in current.get("files", [])
-                    if target_id in documents([file]).get("targets", {})
-                ] if current.get("directory") else [],
-                "pending_activation": bool(current.get("pending_activation")),
-            }
+            return ConnectionEditor(editor(), target_id).catalog()
+
+    @app.post("/api/v1/settings/connections/<target_id>/review")
+    def review_target_connection(target_id):
+        with lock:
+            return ConnectionEditor(editor(), target_id).draft(json_body())
+
+    @app.post("/api/v1/settings/connections/<target_id>/test-draft")
+    def test_target_connection_draft(target_id):
+        from backend.ssh_transport import isolated_tunnels
+
+        with lock:
+            service = ConnectionEditor(editor(), target_id)
+            candidate = service.candidate(service.draft(json_body())["review"])
+        with isolated_tunnels():
+            return candidate.probe(target_id)
 
     @app.post("/api/v1/settings/connections/<target_id>/test")
     def test_target_connection(target_id):

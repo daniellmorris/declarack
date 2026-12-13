@@ -181,10 +181,20 @@ current model. See [the endpoint catalog](site/api/endpoints.md).
 
 ## Diagnose a target connection
 
-On a target card with a load error, administrators can use **Test again** to
-probe that target’s active connection. **View connection settings** opens the
-saved configuration documents that define the target. If multiple documents
-contribute to the target, inspect later documents for overrides.
+Use **Edit connection** on a target card, or **View connection settings** when
+the card reports a load error. The form uses installed integration templates for
+the current connection type. It shows the saved value and effective YAML document
+for each supported field. Choose a document to edit its fields; if the fields
+you need come from different documents, review and save each document separately.
+
+See the [connection editor screenshot](site/assets/screenshots/connection-editor.jpg)
+for an example with fields supplied by two documents.
+
+**Test draft connection** probes the proposed target without changing what is
+running. **Test again** on a failed card probes the active target. Use **Review
+connection changes**, save, then activate the saved revision. A guided save
+normalizes YAML formatting in the edited document and leaves the other documents
+alone. Use the YAML editor for fields or connection types without a guided form.
 
 ## Reviewed edits and recovery
 

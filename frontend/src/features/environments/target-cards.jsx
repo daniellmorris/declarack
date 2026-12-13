@@ -172,6 +172,13 @@ export function EnvironmentCard({
       </div>
       <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
         <div className="flex gap-2">
+          {canManageConnections && failedViews.length === 0 && (
+            <Button asChild variant="outline">
+              <a href={workspaceLink("settings", "~connection", target.id)}>
+                Edit connection
+              </a>
+            </Button>
+          )}
           <Button asChild variant="outline">
             <a href={link(target.id, target.pages?.[0]?.id)}>
               Open target

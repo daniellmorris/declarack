@@ -221,6 +221,7 @@ try {
   // Settings sequences continue below.
   await capture("settings-overview-desktop", true);
   await capture("settings-overview-mobile", true);
+  await capture("connection-editor", true);
   await capture("database-configuration", true);
   await page
     .getByLabel("Configuration source", { exact: true })
