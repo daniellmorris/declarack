@@ -1370,6 +1370,156 @@
         }
       }
     },
+    "/api/v1/settings/connections/{target_id}": {
+      "get": {
+        "operationId": "configuration_editor_target_connection_get",
+        "tags": [
+          "Configuration workflows"
+        ],
+        "summary": "Read a target’s connection settings metadata",
+        "description": "Active target label and connection type, saved document paths and pending activation state. Excludes credential values.\n\nAccess: Administrator (current HTTP authorization policy). Response fields may be provider- or configuration-dependent. See the API guide for review/save/activation and asynchronous run semantics.",
+        "x-audience": "ui-workflow",
+        "security": [
+          {
+            "Session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "target_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Active target label and connection type, saved document paths and pending activation state. Excludes credential values.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error502"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        }
+      }
+    },
+    "/api/v1/settings/connections/{target_id}/test": {
+      "post": {
+        "operationId": "configuration_editor_test_target_connection_post",
+        "tags": [
+          "Configuration workflows"
+        ],
+        "summary": "Probe one active target connection",
+        "description": "ok: true when the connector probe passes. Does not save, activate or probe other targets.\n\nAccess: Administrator (current HTTP authorization policy). Response fields may be provider- or configuration-dependent. See the API guide for review/save/activation and asynchronous run semantics.",
+        "x-audience": "ui-workflow",
+        "security": [
+          {
+            "Session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "target_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Action"
+          },
+          {
+            "$ref": "#/components/parameters/CSRF"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "ok: true when the connector probe passes. Does not save, activate or probe other targets.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error502"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/settings/credentials": {
       "get": {
         "operationId": "configuration_editor_credentials_get",
@@ -2335,7 +2485,7 @@
           "Configuration workflows"
         ],
         "summary": "List configuration setup presets",
-        "description": "Integration templates and editable destination metadata.\n\nAccess: Administrator (current HTTP authorization policy). Response fields may be provider- or configuration-dependent. See the API guide for review/save/activation and asynchronous run semantics.",
+        "description": "Integration templates and editable destination metadata. Credential selectors include compatible profile types and saved choices.\n\nAccess: Administrator (current HTTP authorization policy). Response fields may be provider- or configuration-dependent. See the API guide for review/save/activation and asynchronous run semantics.",
         "x-audience": "ui-workflow",
         "security": [
           {
@@ -2345,7 +2495,7 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Integration templates and editable destination metadata.",
+            "description": "Integration templates and editable destination metadata. Credential selectors include compatible profile types and saved choices.",
             "content": {
               "application/json": {
                 "schema": {

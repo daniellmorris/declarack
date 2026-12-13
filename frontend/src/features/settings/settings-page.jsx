@@ -1,10 +1,10 @@
 import { useDraftNavigation } from "../../app/draft-navigation";
+import ActivationNotice from "./activation-notice";
 import ConfigurationStorage from "./configuration-storage";
 import ConfigurationSnippets from "./configuration-snippets";
 import ConfigurationReview from "./configuration-review";
 import ConfigurationHistory from "./configuration-history";
 import React, { useEffect, useState } from "react";
-import { RefreshCw } from "lucide-react";
 import {
   Alert,
   Badge,
@@ -83,13 +83,13 @@ export default function SettingsPage({
       setBusy(false);
     }
   }
-  async function reloadSource() {
+  async function reloadSource(revision) {
     setBusy(true);
     setStatus(null);
     setTestResults(null);
     try {
       const result = await api("v1/settings/reload", "POST", {
-        revision: config.revision,
+        revision,
       });
       const active = await api("v1/settings");
       setConfig(active);
@@ -300,19 +300,31 @@ export default function SettingsPage({
               New file
             </Button>
           )}
-          {config?.reloadable &&
-            (!config.managed || config.pending_activation) && (
-              <Button
-                disabled={busy || Boolean(newFile) || dirty || Boolean(review)}
-                onClick={reloadSource}
-              >
-                <RefreshCw aria-hidden="true" />
-                {config?.managed
-                  ? "Activate saved changes"
-                  : "Reload configuration"}
-              </Button>
-            )}
         </div>
+        {status?.error && (
+          <Alert variant="destructive" role="alert">
+            {status.error}
+          </Alert>
+        )}
+        <ActivationNotice
+          message={status?.message}
+          revision={
+            config?.reloadable && (!config.managed || config.pending_activation)
+              ? config.revision
+              : null
+          }
+          disabled={busy || Boolean(newFile) || dirty || Boolean(review)}
+          label={
+            config?.managed ? "Activate saved changes" : "Reload configuration"
+          }
+          onActivate={reloadSource}
+        >
+          {status?.url && (
+            <a className="view-link" href={status.url}>
+              View pull request
+            </a>
+          )}
+        </ActivationNotice>
         {config?.managed && (
           <ConfigurationStorage
             key={config.revision}
@@ -552,19 +564,6 @@ export default function SettingsPage({
               </TableBody>
             </Table>
           </div>
-        )}
-        {status && (
-          <Alert
-            variant={status.error ? "destructive" : "default"}
-            role={status.error ? "alert" : "status"}
-          >
-            {status.error || status.message}
-            {status.url && (
-              <a className="view-link" href={status.url}>
-                View pull request
-              </a>
-            )}
-          </Alert>
         )}
       </Card>
     </>

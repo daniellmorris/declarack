@@ -1,4 +1,5 @@
 import { useDraftNavigation } from "../../app/draft-navigation";
+import ActivationNotice from "./activation-notice";
 import React, { useEffect, useState } from "react";
 import {
   Alert,
@@ -19,15 +20,20 @@ export default function RolesPage({ api, revision, onSaved }) {
   const [proposal, setProposal] = useState(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const [savedRevision, setSavedRevision] = useState(null);
   const load = () => api("v1/settings/role-templates").then(setCatalog);
   useEffect(() => {
-    load().catch((error) => setMessage(error.message));
+    setSavedRevision(null);
+    setMessage("");
+    setError("");
+    load().catch((error) => setError(error.message));
   }, [revision]);
   const template = catalog?.templates.find((item) => item.id === templateId);
   useDraftNavigation(Boolean(id || targets.length || proposal));
   async function review() {
     setBusy(true);
-    setMessage("");
+    setError("");
     try {
       setProposal(
         await api("v1/settings/role-templates/review", "POST", {
@@ -40,16 +46,16 @@ export default function RolesPage({ api, revision, onSaved }) {
         }),
       );
     } catch (error) {
-      setMessage(error.message);
+      setError(error.message);
     } finally {
       setBusy(false);
     }
   }
   async function save() {
     setBusy(true);
-    setMessage("");
+    setError("");
     try {
-      await api("v1/settings/changes/save", "POST", {
+      const result = await api("v1/settings/changes/save", "POST", {
         ...proposal.draft,
         digest: proposal.review.digest,
       });
@@ -57,12 +63,29 @@ export default function RolesPage({ api, revision, onSaved }) {
       setId("");
       setTargets([]);
       await load();
-      await onSaved();
+      setSavedRevision(result.local ? result.revision : null);
       setMessage(
-        "Role saved and pending activation. Activate it before assigning it to a user.",
+        result.local
+          ? "Role saved and pending activation. Activate it before assigning it to a user."
+          : result.message,
       );
     } catch (error) {
-      setMessage(error.message);
+      setError(error.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function activate(revision) {
+    setBusy(true);
+    setError("");
+    try {
+      const result = await api("v1/settings/reload", "POST", { revision });
+      setSavedRevision(null);
+      await load();
+      setMessage(result.message);
+      await onSaved();
+    } catch (error) {
+      setError(error.message);
     } finally {
       setBusy(false);
     }
@@ -110,13 +133,24 @@ export default function RolesPage({ api, revision, onSaved }) {
           Showing saved configuration. Activate changes before assigning new
           roles.
         </p>
-        {catalog?.pending_activation && (
-          <Alert>
-            Saved changes are waiting for activation.{" "}
-            <a className="view-link" href="#/settings">
-              Review activation in Configuration
-            </a>
+        {error && (
+          <Alert variant="destructive" role="alert">
+            {error}
           </Alert>
+        )}
+        <ActivationNotice
+          message={message}
+          revision={
+            savedRevision ||
+            (catalog?.pending_activation ? catalog.revision : null)
+          }
+          disabled={busy || Boolean(id || targets.length || proposal)}
+          onActivate={activate}
+        />
+        {savedRevision && catalog?.revision !== savedRevision && (
+          <a className="view-link" href="#/settings">
+            Review the latest saved revision
+          </a>
         )}
         {catalog?.roles.map((role) => (
           <details
@@ -157,7 +191,6 @@ export default function RolesPage({ api, revision, onSaved }) {
           configured role; adapter updates never expand its grants. Nothing is
           assigned automatically.
         </p>
-        {message && <Alert>{message}</Alert>}
         {!catalog && <p role="status">Loading role templates…</p>}
         {catalog && !catalog.editable && (
           <Alert>Configuration is read-only.</Alert>

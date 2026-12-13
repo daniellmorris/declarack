@@ -1,4 +1,6 @@
 import { useDraftNavigation } from "../../app/draft-navigation";
+import CredentialsPage from "./credentials-page";
+import ConfirmationDialog from "../../components/ui/confirmation-dialog";
 import React, { useEffect, useState } from "react";
 import {
   Alert,
@@ -20,18 +22,42 @@ export default function IntegrationSetup({ api, reload }) {
     [saved, setSaved] = useState(null),
     [busy, setBusy] = useState(false),
     [status, setStatus] = useState(null),
-    [dirty, setDirty] = useState(false);
+    [dirty, setDirty] = useState(false),
+    [credentialField, setCredentialField] = useState(null),
+    [credentialBusy, setCredentialBusy] = useState(false),
+    [credentialDirty, setCredentialDirty] = useState(false);
+  function closeCredential() {
+    if (credentialDirty && !window.confirm("Discard this credential draft?"))
+      return;
+    setCredentialDirty(false);
+    setCredentialField(null);
+  }
   useDraftNavigation(dirty && !saved);
   const template = catalog?.templates.find((item) => item.id === templateId),
     fields = template?.fields || [];
   const { errors } = normalizeForm(fields, values),
     valid = fields.length > 0 && !Object.keys(errors).length;
-  async function readCatalog() {
+  async function readCatalog(credential) {
     setBusy(true);
     setStatus(null);
     setPreview(null);
     try {
-      setCatalog(await api("v1/settings/integrations"));
+      const next = await api("v1/settings/integrations");
+      setCatalog(next);
+      if (credential) {
+        const field = next.templates
+          .find((item) => item.id === templateId)
+          ?.fields.find((item) => item.key === credential.key);
+        if (!Object.hasOwn(field?.choices || {}, credential.id))
+          throw new Error(
+            "Credential saved, but it is no longer available for this field.",
+          );
+        change(credential.key, credential.id);
+        setStatus({
+          message:
+            "Credential saved and selected. Continue setting up the integration.",
+        });
+      }
     } catch (error) {
       setStatus({ error: error.message });
     } finally {
@@ -146,7 +172,7 @@ export default function IntegrationSetup({ api, reload }) {
         <Button
           variant="outline"
           disabled={busy || Boolean(saved)}
-          onClick={readCatalog}
+          onClick={() => readCatalog()}
         >
           Read catalog
         </Button>
@@ -210,71 +236,85 @@ export default function IntegrationSetup({ api, reload }) {
           </p>
           <fieldset disabled={busy || Boolean(saved)} className="editor-form">
             {fields.map((field) => (
-              <label key={field.key}>
-                {field.label}
-                {field.required ? " *" : ""}
-                {field.type === "select" ? (
-                  <Select
-                    aria-label={field.label}
-                    value={values[field.key] ?? ""}
-                    onChange={(event) => change(field.key, event.target.value)}
-                  >
-                    <option value="">Choose…</option>
-                    {Object.entries(field.choices || {}).map(
-                      ([value, label]) => (
-                        <option key={value} value={value}>
-                          {label}
-                        </option>
-                      ),
-                    )}
-                  </Select>
-                ) : (
-                  <Input
-                    aria-label={field.label}
-                    type={
-                      field.type === "number"
-                        ? "number"
-                        : field.type === "checkbox"
-                          ? "checkbox"
-                          : "text"
-                    }
-                    value={
-                      field.type === "checkbox"
-                        ? undefined
-                        : (values[field.key] ?? "")
-                    }
-                    checked={
-                      field.type === "checkbox"
-                        ? Boolean(values[field.key])
-                        : undefined
-                    }
-                    min={field.min}
-                    max={field.max}
-                    maxLength={field.max_length}
-                    step={field.integer ? 1 : undefined}
-                    onChange={(event) =>
-                      change(
-                        field.key,
+              <div key={field.key} className="space-y-2">
+                <label>
+                  {field.label}
+                  {field.required ? " *" : ""}
+                  {field.type === "select" ? (
+                    <Select
+                      aria-label={field.label}
+                      value={values[field.key] ?? ""}
+                      onChange={(event) =>
+                        change(field.key, event.target.value)
+                      }
+                    >
+                      <option value="">Choose…</option>
+                      {Object.entries(field.choices || {}).map(
+                        ([value, label]) => (
+                          <option key={value} value={value}>
+                            {label}
+                          </option>
+                        ),
+                      )}
+                    </Select>
+                  ) : (
+                    <Input
+                      aria-label={field.label}
+                      type={
+                        field.type === "number"
+                          ? "number"
+                          : field.type === "checkbox"
+                            ? "checkbox"
+                            : "text"
+                      }
+                      value={
                         field.type === "checkbox"
-                          ? event.target.checked
-                          : field.type === "number" && event.target.value !== ""
-                            ? Number(event.target.value)
-                            : event.target.value,
-                      )
-                    }
-                  />
-                )}{" "}
-                {field.description && (
-                  <small className="text-muted-foreground">
-                    {field.description}
-                  </small>
+                          ? undefined
+                          : (values[field.key] ?? "")
+                      }
+                      checked={
+                        field.type === "checkbox"
+                          ? Boolean(values[field.key])
+                          : undefined
+                      }
+                      min={field.min}
+                      max={field.max}
+                      maxLength={field.max_length}
+                      step={field.integer ? 1 : undefined}
+                      onChange={(event) =>
+                        change(
+                          field.key,
+                          field.type === "checkbox"
+                            ? event.target.checked
+                            : field.type === "number" &&
+                                event.target.value !== ""
+                              ? Number(event.target.value)
+                              : event.target.value,
+                        )
+                      }
+                    />
+                  )}{" "}
+                  {field.description && (
+                    <small className="text-muted-foreground">
+                      {field.description}
+                    </small>
+                  )}
+                  {values[field.key] !== "" && errors[field.key] && (
+                    <small className="text-destructive">
+                      {errors[field.key]}
+                    </small>
+                  )}
+                </label>
+                {field.credential_types?.length > 0 && !saved && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setCredentialField(field)}
+                  >
+                    Create credential
+                  </Button>
                 )}
-                {values[field.key] !== "" && errors[field.key] && (
-                  <small className="text-destructive">
-                    {errors[field.key]}
-                  </small>
-                )}
-              </label>
+              </div>
             ))}
             <label>
               Environment (optional)
@@ -383,6 +423,34 @@ export default function IntegrationSetup({ api, reload }) {
             </div>
           )}
         </Card>
+      )}
+      {credentialField && (
+        <ConfirmationDialog
+          title="Create credential"
+          busy={credentialBusy}
+          onCancel={closeCredential}
+        >
+          <CredentialsPage
+            api={api}
+            allowedTypes={credentialField.credential_types}
+            onBusy={setCredentialBusy}
+            onDirty={setCredentialDirty}
+            onCreated={(id) => {
+              setCredentialDirty(false);
+              setCredentialField(null);
+              readCatalog({ key: credentialField.key, id });
+            }}
+          />
+          <Button
+            className="mt-4"
+            variant="outline"
+            disabled={credentialBusy}
+            data-dialog-cancel
+            onClick={closeCredential}
+          >
+            Cancel
+          </Button>
+        </ConfirmationDialog>
       )}
     </>
   );

@@ -207,7 +207,27 @@ export async function handle(state, path, method = "GET", body = {}) {
     publicConfig(parse(body.yaml));
     return { ok: true };
   }
-  if (path === "v1/settings/test" && method === "POST")
+  const connection = path.match(
+    /^v1\/settings\/connections\/([^/]+)(\/test)?$/,
+  );
+  if (connection && method === "GET" && !connection[2]) {
+    const id = decodeURIComponent(connection[1]);
+    const target = Object.hasOwn(state.active.targets || {}, id)
+      ? state.active.targets[id]
+      : null;
+    if (!target) fail("Unknown active target.", 404);
+    return {
+      label: target.label || id,
+      connection: target.connection,
+      directory: true,
+      sources: state.files
+        .filter((file) => Object.hasOwn(parse(file.yaml)?.targets || {}, id))
+        .map((file) => file.path)
+        .sort(),
+      pending_activation: state.revision !== state.activeRevision,
+    };
+  }
+  if (method === "POST" && (path === "v1/settings/test" || connection?.[2]))
     fail(
       "Connection tests require a real Declarack backend. This demo never connects to targets.",
       409,

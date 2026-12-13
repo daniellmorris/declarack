@@ -179,6 +179,13 @@ contents. Source import uses `POST /api/v1/settings/import/review` and
 `POST /api/v1/settings/import/activate` with the reviewed digest. Errors retain the
 current model. See [the endpoint catalog](site/api/endpoints.md).
 
+## Diagnose a target connection
+
+On a target card with a load error, administrators can use **Test again** to
+probe that target’s active connection. **View connection settings** opens the
+saved configuration documents that define the target. If multiple documents
+contribute to the target, inspect later documents for overrides.
+
 ## Reviewed edits and recovery
 
 Settings now offers **Review & save file** and **Review new file**. Review

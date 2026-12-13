@@ -1,4 +1,5 @@
 import FormattedValue from "../../components/ui/formatted-value";
+import { link as workspaceLink } from "../../lib/workspace-route.mjs";
 import { loadRecord } from "../../lib/load-status.mjs";
 import { useReportLoads } from "../../app/page-load-status";
 import { SummaryPanels } from "../resources/resource-summary";
@@ -25,8 +26,23 @@ export function EnvironmentCard({
   display,
   revision,
   limit,
+  canManageConnections,
 }) {
   const [sections, setSections] = useState({});
+  const [connectionTest, setConnectionTest] = useState(null);
+  async function testConnection() {
+    setConnectionTest({ busy: true });
+    try {
+      await api(
+        "v1/settings/connections/" + encodeURIComponent(target.id) + "/test",
+        "POST",
+        {},
+      );
+      setConnectionTest({ message: "Active connection passed." });
+    } catch (error) {
+      setConnectionTest({ message: error.message, failed: true });
+    }
+  }
   const views = summaryViews(target);
   useEffect(() => {
     const controller = new AbortController();
@@ -79,6 +95,29 @@ export function EnvironmentCard({
               {sections[view.id].error}
             </p>
           ))}
+          {canManageConnections && (
+            <div className="mt-3 space-y-2">
+              <div className="flex flex-wrap gap-2">
+                <Button variant="outline" asChild>
+                  <a href={workspaceLink("settings", "~connection", target.id)}>
+                    View connection settings
+                  </a>
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={testConnection}
+                  disabled={connectionTest?.busy}
+                >
+                  {connectionTest?.busy ? "Testing connection…" : "Test again"}
+                </Button>
+              </div>
+              {connectionTest?.message && (
+                <p role={connectionTest.failed ? "alert" : "status"}>
+                  {connectionTest.message}
+                </p>
+              )}
+            </div>
+          )}
         </Alert>
       )}
       <div className="environment-metrics">
@@ -153,6 +192,7 @@ export default function Environments({
   display,
   revision,
   title = "Targets",
+  canManageConnections = false,
 }) {
   const [search, setSearch] = useState("");
   const limit = useMemo(() => createLimiter(4), []);
@@ -185,7 +225,16 @@ export default function Environments({
         {targets.map((target) => (
           <div key={target.id} hidden={!matches(target)}>
             <EnvironmentCard
-              {...{ target, api, evaluate, link, display, revision, limit }}
+              {...{
+                target,
+                api,
+                evaluate,
+                link,
+                display,
+                revision,
+                limit,
+                canManageConnections,
+              }}
             />
           </div>
         ))}

@@ -170,6 +170,24 @@ Select, review or test a check draft.
 
 **Response:** options returns eligible targets/operations; form returns typed workflow controls; review returns draft, review and changes; test executes a validated probe without saving, recording history or sending alerts.
 
+### GET `/api/v1/settings/connections/{target_id}`
+
+Read a target’s connection settings metadata.
+
+**Access:** Administrator (current HTTP authorization policy).
+
+**Response:** Active target label and connection type, saved document paths and pending activation state. Excludes credential values.
+
+### POST `/api/v1/settings/connections/{target_id}/test`
+
+Probe one active target connection.
+
+**Access:** Administrator (current HTTP authorization policy).
+
+**JSON body:** `{}` (empty object).
+
+**Response:** ok: true when the connector probe passes. Does not save, activate or probe other targets.
+
 ### GET `/api/v1/settings/credentials`
 
 List credential profile editing metadata.
@@ -288,7 +306,7 @@ List configuration setup presets.
 
 **Access:** Administrator (current HTTP authorization policy).
 
-**Response:** Integration templates and editable destination metadata.
+**Response:** Integration templates and editable destination metadata. Credential selectors include compatible profile types and saved choices.
 
 ### POST `/api/v1/settings/integrations/{action}`
 

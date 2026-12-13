@@ -47,8 +47,9 @@ provider-specific settings.
    **Activate saved changes**. Validation checks URL syntax; it does not send a message.
 4. Select **Send test to active destination** and check delivery history for
    **Delivered**. This sends a real message using the activated credentials.
-5. Under **Check routing**, select a check and the destinations that should receive
-   its alerts. Review and save routing, then **Activate saved changes** again.
+5. When the test shows **sent**, select **Choose which checks send alerts**. Choose
+   a check to preselect the tested destination alongside any existing destinations.
+   Review and save the routing, then **Activate saved changes** in the save confirmation.
 
 Saving and activation are separate. A working test confirms the destination;
 it does not automatically assign it to checks. Alerts begin on future failure

@@ -41,6 +41,15 @@ class IntegrationTemplates(unittest.TestCase):
                 if item['id'].startswith('http.'):
                     self.assertTrue(all(key.startswith('new-target.') for key in fragment['views']))
         self.assertEqual(len(list(self.config.rglob('*.yaml'))),1)
+    def test_catalog_exposes_allowed_credential_types_without_secret_values(self):
+        templates = {item["id"]: item for item in catalog(self.dashboard, self.settings)["templates"]}
+        docker_ssh = templates["docker.ssh"]["fields"]
+        field = next(field for field in docker_ssh if field["key"] == "ssh_credential")
+        self.assertEqual(field["credential_types"], ["ssh"])
+        self.assertEqual(field["choices"], {"ssh": "ssh"})
+        self.assertNotIn(str(self.key), repr(field))
+        self.assertNotIn(str(self.hosts), repr(field))
+
     def test_preview_save_and_reload_are_separate_and_revision_checked(self):
         body=self.body();result,candidate=preview(self.dashboard,self.settings,body)
         saved=self.settings.create(result['path'],result['yaml'],result['revision'],self.dashboard)

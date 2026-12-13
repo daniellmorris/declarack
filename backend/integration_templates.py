@@ -84,11 +84,12 @@ def path_prefix(files):
     return 'zz-integrations/'+str(max(numbers,default=0)+1).zfill(6)+'-'
 
 
-def resolved_fields(template,config):
+def resolved_fields(template,config, *, include_credential_types=False):
     fields=deepcopy(template.get('fields',[]))
     for field in fields:
         kinds=field.pop('credential_types',None)
         if kinds:
+            if include_credential_types:field['credential_types']=kinds
             field['choices']={key:profile.get('label',key) for key,profile in config.get('credentials',{}).items() if profile['type'] in kinds}
             if not field.get('required'):field['choices']={'':'No credential',**field['choices']}
     return fields
@@ -97,7 +98,7 @@ def resolved_fields(template,config):
 def catalog(dashboard,settings):
     snapshot=(settings.read() if getattr(settings,'documents',None) is not None else configuration_snapshot(settings.path)) if settings else None
     environments=mapping((snapshot or {}).get('config',{}).get('environments',{}),'environments')
-    return {'templates':[{'id':key,'title':value['title'],'description':value.get('description',''),'fields':[*deepcopy(COMMON),*resolved_fields(value,(snapshot or {}).get('config',{}))]} for key,value in dashboard.integration_templates.items()],
+    return {'templates':[{'id':key,'title':value['title'],'description':value.get('description',''),'fields':[*deepcopy(COMMON),*resolved_fields(value,(snapshot or {}).get('config',{}),include_credential_types=True)]} for key,value in dashboard.integration_templates.items()],
             'environments':[{'id':key,'label':mapping(value,key).get('label',key)} for key,value in environments.items()],
             'path_prefix':path_prefix((snapshot or {}).get('files',[])),'directory':bool((snapshot or {}).get('directory')),'writable':bool(getattr(settings,'creatable',False)),'revision':snapshot['revision'] if snapshot else None}
 

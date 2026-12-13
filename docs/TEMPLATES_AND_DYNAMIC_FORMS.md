@@ -7,9 +7,12 @@ no Docker/Grafana/SSH setup branches.
 
 ## Add an integration
 
-Open **Targets → Add integration** (also available from Settings).
+Open **Targets → Connect a server or API** (also available from Settings).
 
 1. Choose a template and enter a unique target ID, display name and connection settings.
+   Next to a credential picker, **Create credential** opens the credential editor.
+   Review and save the profile to select it in the current form. The integration
+   and credential can be activated together after the integration is saved.
 2. Optionally choose an environment ID or type a new one. Blank leaves the target
    ungrouped. Existing environments retain their current targets and page assignments.
 3. Review the generated YAML. Declarack validates the complete merged configuration,
@@ -22,8 +25,8 @@ Open **Targets → Add integration** (also available from Settings).
 Saving requires folder-style logical configuration documents and enabled editing
 (the default; set `DECLARACK_CONFIG_EDIT=0` to disable it). GUI saves go to the
 database. A writable source mount is needed only for optional write-back.
-Single-document installations can still use the catalog, but cannot add a new
-integration fragment through this wizard. Source-provider publication remains
+Single-document installations can browse the catalog. The wizard requires a configuration
+folder to add an integration fragment. Source-provider publication remains
 separate from database activation.
 
 Installed templates cover local Docker, Docker through SSH, Swarm through SSH,

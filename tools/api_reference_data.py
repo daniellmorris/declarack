@@ -6,6 +6,8 @@ Operation-specific contracts remain supplied by the running installation.
 
 # endpoint: (summary, request fields, response description)
 ENDPOINTS = {
+    'configuration_editor.target_connection': ('Read a target’s connection settings metadata', '', 'Active target label and connection type, saved document paths and pending activation state. Excludes credential values.'),
+    'configuration_editor.test_target_connection': ('Probe one active target connection', '', 'ok: true when the connector probe passes. Does not save, activate or probe other targets.'),
     'configuration_editor.notification_setup': ('Read notification setup forms', '', 'Configured service-selection workflow with revision, editability and pending activation.'),
     'configuration_editor.notification_setup_action': ('Configure or review a notification destination', 'revision:string!, template:string, id:string, create:boolean, path:string, profile:object', 'form returns adapter-defined typed controls and instructions; review returns a validated ordinary configuration draft and a credential-masked summary. No delivery, save or activation.'),
     'configuration_editor.checks': ('Read guided check setup', '', 'Configured workflow, entry values, revision, pending activation and editability; optional id query opens an existing check.'),
@@ -39,7 +41,7 @@ ENDPOINTS = {
     'import_configuration': ('Review or activate an explicit source import', 'revision:string!, digest:string', 'review returns source_revision, digest and warnings. activate requires the reviewed digest and imports source documents into the database.'),
     'export_configuration': ('Export saved configuration documents', '', 'files array of path/yaml pairs and revision; not a database or credentials-file backup.'),
     'publish_configuration': ('Publish saved configuration to its source', 'revision:string!', 'Provider-specific publication result. Publication is not activation; source capabilities vary.'),
-    'integration_catalog': ('List configuration setup presets', '', 'Integration templates and editable destination metadata.'),
+    'integration_catalog': ('List configuration setup presets', '', 'Integration templates and editable destination metadata. Credential selectors include compatible profile types and saved choices.'),
     'setup_integration': ('Preview, test or save an integration', 'revision:string!, template:string!, values:object!, environment:string, digest:string, path:string', 'preview returns yaml, path, digest, target_id and revision; test returns ok/message; save requires digest and creates configuration documents without activating them.'),
     'validate_new_configuration_file': ('Validate a new or existing folder document', 'revision:string!, path:string!, yaml:string!, existing:boolean', 'ok: true. Requires folder-backed configuration; validates the effective merge.'),
     'create_configuration_file': ('Create a configuration document', 'revision:string!, path:string!, yaml:string!', 'Updated saved snapshot. Requires folder-backed configuration; no activation.'),

@@ -1,4 +1,5 @@
 import { useDraftNavigation } from "../../app/draft-navigation";
+import ActivationNotice from "./activation-notice";
 import React, { useEffect, useState } from "react";
 import {
   Alert,
@@ -113,16 +114,30 @@ export default function EnvironmentEditor({ api, saved }) {
           {error}
         </Alert>
       )}
-      {message && (
-        <Alert role="status">
-          {message}
-          {publication && (
-            <a className="view-link" href={publication}>
-              View publication
-            </a>
-          )}
-        </Alert>
-      )}
+      <ActivationNotice
+        message={message}
+        revision={reloadRevision}
+        disabled={busy || dirty || Boolean(review)}
+        label={
+          catalog?.managed ? "Activate saved changes" : "Reload configuration"
+        }
+        onActivate={(revision) =>
+          perform(async () => {
+            const result = await api("v1/settings/reload", "POST", {
+              revision,
+            });
+            await saved();
+            await read(id);
+            setMessage(result.message);
+          })
+        }
+      >
+        {publication && (
+          <a className="view-link" href={publication}>
+            View publication
+          </a>
+        )}
+      </ActivationNotice>
       {catalog && (
         <Card className="space-y-4 p-4">
           {!catalog.editable && (
@@ -320,32 +335,12 @@ export default function EnvironmentEditor({ api, saved }) {
                     setPublication(result.url || null);
                     setReview(null);
                     setDirty(false);
-                    const next = await read(id);
-                    setReloadRevision(result.local ? next.revision : null);
+                    await read(id);
+                    setReloadRevision(result.local ? result.revision : null);
                   })
                 }
               />
             </>
-          )}
-          {reloadRevision && (
-            <Button
-              disabled={busy || dirty || Boolean(review)}
-              onClick={() =>
-                perform(async () => {
-                  const result = await api("v1/settings/reload", "POST", {
-                    revision: reloadRevision,
-                  });
-                  await saved();
-                  await read(id);
-                  setMessage(result.message);
-                  setReloadRevision(null);
-                })
-              }
-            >
-              {catalog.managed
-                ? "Activate saved changes"
-                : "Reload configuration"}
-            </Button>
           )}
         </Card>
       )}
