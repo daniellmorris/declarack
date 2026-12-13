@@ -14,8 +14,10 @@ import { Alert, Button } from "../components/ui/primitives";
 import { display, evaluate } from "../lib/view-values.mjs";
 import { useWorkspaceLink } from "./workspace-navigation";
 import NotificationsPage from "../features/settings/notifications-page";
+import ConnectionSettings from "../features/settings/connection-settings";
 import CredentialsPage from "../features/settings/credentials-page";
 import EnvironmentEditor from "../features/settings/environment-editor";
+import { SettingsOverview } from "../features/settings/settings-navigation";
 import SettingsNavigation from "../features/settings/settings-navigation";
 import SettingsPage from "../features/settings/settings-page";
 import EnvironmentGroups from "../features/environments/environment-groups";
@@ -48,6 +50,9 @@ export default function WorkspaceContent({ view, api, revision, reload }) {
     settings,
     batches,
   } = view;
+  const canManageConnections = Boolean(
+    settings && (!capabilities || capabilities.administrator),
+  );
   if (
     capabilities &&
     !capabilities.administrator &&
@@ -129,15 +134,23 @@ export default function WorkspaceContent({ view, api, revision, reload }) {
   if (targetsPage)
     return (
       <>
-        {settings && (
+        {(!capabilities || capabilities.administrator) && settings && (
           <div className="mb-4">
             <Button asChild>
-              <a href="#/~integrations">Add integration</a>
+              <a href="#/~integrations">Connect a server or API</a>
             </Button>
           </div>
         )}
         <Environments
-          {...{ targets, api, evaluate, link, display, revision }}
+          {...{
+            targets,
+            api,
+            evaluate,
+            link,
+            display,
+            revision,
+            canManageConnections,
+          }}
         />
       </>
     );
@@ -152,6 +165,7 @@ export default function WorkspaceContent({ view, api, revision, reload }) {
           targetPage,
           routeParts,
           targets,
+          canManageConnections,
           pages,
           api,
           evaluate,
@@ -162,18 +176,45 @@ export default function WorkspaceContent({ view, api, revision, reload }) {
       />
     );
   if (settingsPage) {
+    if (capabilities?.anonymous)
+      return (
+        <Alert>
+          Sign in to open Settings. Use the Sign in button in the header.
+        </Alert>
+      );
+    if (settings === false)
+      return (
+        <Alert>
+          Your account does not have access to Settings.{" "}
+          <a className="view-link" href="#/">
+            Return to Home
+          </a>
+        </Alert>
+      );
+    const requestedSection = featureId?.startsWith("~")
+      ? featureId.slice(1)
+      : "configuration";
     const section =
-      !featureId && settingsSections
+      settingsSections &&
+      ((!featureId && !settingsSections.includes("configuration")) ||
+        (requestedSection === "overview" &&
+          !settingsSections.includes("configuration")))
         ? settingsSections[0]
-        : featureId?.startsWith("~")
-          ? featureId.slice(1)
-          : "configuration";
-    if (settingsSections && !settingsSections.includes(section))
+        : requestedSection;
+    if (
+      section !== "overview" &&
+      settingsSections &&
+      !settingsSections.includes(
+        section === "connection" ? "configuration" : section,
+      )
+    )
       return <Alert>Permission denied for this settings section.</Alert>;
     return (
       <>
         <SettingsNavigation active={section} sections={settingsSections} />
-        {section === "mcp" ? (
+        {section === "overview" ? (
+          <SettingsOverview />
+        ) : section === "mcp" ? (
           <MCPPage api={api} />
         ) : section === "users" ? (
           <UsersPage
@@ -196,6 +237,8 @@ export default function WorkspaceContent({ view, api, revision, reload }) {
           />
         ) : section === "notifications" ? (
           <NotificationsPage api={api} saved={reload} revision={revision} />
+        ) : section === "connection" && item ? (
+          <ConnectionSettings key={item} api={api} target={item} />
         ) : section === "credentials" ? (
           <CredentialsPage api={api} saved={reload} />
         ) : section === "environments" ? (

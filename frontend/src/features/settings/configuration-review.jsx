@@ -86,7 +86,7 @@ export default function ConfigurationReview({
       <p className="text-sm text-muted-foreground">
         {review.local
           ? review.managed
-            ? "Saving stores a database revision. Activate configuration applies it separately."
+            ? "Saving stores a database revision. Activate saved changes applies it separately."
             : "Saving writes the source file. Reload configuration applies it separately."
           : "Saving uses this storage provider’s existing publication workflow."}
       </p>

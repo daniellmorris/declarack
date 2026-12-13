@@ -1,3 +1,5 @@
+import { useDraftNavigation } from "../../app/draft-navigation";
+import ActivationNotice from "./activation-notice";
 import React, { useEffect, useState } from "react";
 import {
   Alert,
@@ -23,6 +25,12 @@ const fresh = (type) => ({
           known_hosts: { value: "" },
         }),
 });
+const credentialTypes = {
+  token: "Bearer token",
+  basic: "Username and password / PAT",
+  ssh: "SSH key and known hosts",
+};
+const allTypes = Object.keys(credentialTypes);
 const secretNames = {
   token: "Bearer token",
   password: "Password / access token",
@@ -44,13 +52,20 @@ function SecretField({ name, value, disabled, change, error }) {
         <option value="file">Mounted file path</option>
       </Select>
       {file ? (
-        <Input
-          aria-label={`${secretNames[name]} file`}
-          disabled={disabled}
-          value={value.file}
-          placeholder="/run/secrets/credential"
-          onChange={(event) => change({ file: event.target.value })}
-        />
+        <>
+          <p className="text-sm text-muted-foreground">
+            Use an absolute path visible to the Declarack server or container.
+            Review checks the path format. Test the connection to verify the
+            file can be read and used.
+          </p>
+          <Input
+            aria-label={`${secretNames[name]} file`}
+            disabled={disabled}
+            value={value.file}
+            placeholder="/run/secrets/credential"
+            onChange={(event) => change({ file: event.target.value })}
+          />
+        </>
       ) : (
         <>
           {name === "private_key" || name === "known_hosts" ? (
@@ -97,23 +112,38 @@ function SecretField({ name, value, disabled, change, error }) {
   );
 }
 
-export default function CredentialsPage({ api, saved }) {
+export default function CredentialsPage({
+  api,
+  saved,
+  allowedTypes = allTypes,
+  onCreated,
+  onBusy,
+  onDirty,
+}) {
   const [catalog, setCatalog] = useState(null),
     [id, setId] = useState(""),
     [creating, setCreating] = useState(true),
-    [profile, setProfile] = useState(fresh("token")),
+    [profile, setProfile] = useState(() => fresh(allowedTypes[0])),
     [path, setPath] = useState("15-credentials.yaml");
   const [dirty, setDirty] = useState(false),
     [review, setReview] = useState(null),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [status, setStatus] = useState(""),
-    [confirm, setConfirm] = useState(false);
+    [confirm, setConfirm] = useState(false),
+    [savedRevision, setSavedRevision] = useState(null);
+  useDraftNavigation(dirty || Boolean(review));
+  useEffect(
+    () => onDirty?.(dirty || Boolean(review)),
+    [dirty, review, onDirty],
+  );
   function select(data, identifier) {
-    const item = data.credentials.find((entry) => entry.id === identifier);
+    const item =
+      data.credentials.find((entry) => entry.id === identifier) ||
+      (!data.editable ? data.credentials[0] : undefined);
     setId(item?.id || "");
     setCreating(!item);
-    setProfile(item ? { ...item.profile } : fresh("token"));
+    setProfile(item ? { ...item.profile } : fresh(allowedTypes[0]));
     setPath(
       item?.owners[0] ||
         (data.directory ? "15-credentials.yaml" : data.files[0]),
@@ -137,6 +167,7 @@ export default function CredentialsPage({ api, saved }) {
   }
   async function perform(action) {
     setBusy(true);
+    onBusy?.(true);
     setError("");
     try {
       await action();
@@ -144,6 +175,7 @@ export default function CredentialsPage({ api, saved }) {
       setError(reason.message);
     } finally {
       setBusy(false);
+      onBusy?.(false);
     }
   }
   const item = catalog?.credentials.find((entry) => entry.id === id),
@@ -164,12 +196,14 @@ export default function CredentialsPage({ api, saved }) {
   }
   return (
     <>
-      <div className="page-head">
-        <h1>Credentials</h1>
-        <a className="view-link" href="#/settings">
-          Configuration
-        </a>
-      </div>
+      {!onCreated && (
+        <div className="page-head">
+          <h1>Credentials</h1>
+          <a className="view-link" href="#/settings">
+            Configuration
+          </a>
+        </div>
+      )}
       <p className="mb-4 text-muted-foreground">
         Create reusable profiles, then select them for connections, tunnels,
         registries and Git sources.
@@ -179,7 +213,27 @@ export default function CredentialsPage({ api, saved }) {
           {error}
         </Alert>
       )}
-      {status && <Alert role="status">{status}</Alert>}
+      {!onCreated && (
+        <ActivationNotice
+          message={status}
+          revision={
+            savedRevision ||
+            (catalog?.pending_activation ? catalog.revision : null)
+          }
+          disabled={busy || dirty || Boolean(review)}
+          onActivate={(revision) =>
+            perform(async () => {
+              const result = await api("v1/settings/reload", "POST", {
+                revision,
+              });
+              setSavedRevision(null);
+              await saved();
+              await read(id);
+              setStatus(result.message);
+            })
+          }
+        />
+      )}
       {catalog && (
         <Card className="space-y-4 p-4">
           {!catalog.editable && (
@@ -188,47 +242,61 @@ export default function CredentialsPage({ api, saved }) {
               not saved.
             </Alert>
           )}
-          <label>
-            Credential
-            <Select
-              aria-label="Select credential"
-              value={creating ? "~new" : id}
-              disabled={busy || dirty || Boolean(review)}
-              onChange={(event) => select(catalog, event.target.value)}
-            >
-              <option value="~new">Create credential…</option>
-              {catalog.credentials.map((entry) => (
-                <option key={entry.id} value={entry.id}>
-                  {entry.profile.label || entry.id} ({entry.id})
-                </option>
-              ))}
-            </Select>
-          </label>
-          <div className="row-actions">
-            <Button
-              variant="outline"
-              disabled={busy || dirty || Boolean(review)}
-              onClick={() => perform(() => read())}
-            >
-              Read credentials
-            </Button>
-            {(dirty || review) && (
-              <Button
-                variant="outline"
-                disabled={busy}
-                onClick={() => select(catalog, creating ? "~new" : id)}
-              >
-                Discard draft
-              </Button>
-            )}
-          </div>
+          {!onCreated && (
+            <>
+              <label>
+                Credential
+                <Select
+                  aria-label="Select credential"
+                  value={creating ? "~new" : id}
+                  disabled={busy || dirty || Boolean(review)}
+                  onChange={(event) => select(catalog, event.target.value)}
+                >
+                  <option value="~new" disabled={!catalog.editable}>
+                    {catalog.editable
+                      ? "Create credential…"
+                      : "No credentials configured"}
+                  </option>
+                  {catalog.credentials.map((entry) => (
+                    <option key={entry.id} value={entry.id}>
+                      {entry.profile.label || entry.id} ({entry.id})
+                    </option>
+                  ))}
+                </Select>
+              </label>
+              <div className="row-actions">
+                <Button
+                  variant="outline"
+                  disabled={busy || dirty || Boolean(review)}
+                  onClick={() =>
+                    perform(async () => {
+                      await read();
+                      setSavedRevision(null);
+                      setStatus("");
+                    })
+                  }
+                >
+                  Read credentials
+                </Button>
+                {(dirty || review) && (
+                  <Button
+                    variant="outline"
+                    disabled={busy}
+                    onClick={() => select(catalog, creating ? "~new" : id)}
+                  >
+                    Discard draft
+                  </Button>
+                )}
+              </div>
+            </>
+          )}
           {ambiguous ? (
             <Alert variant="destructive">
               Defined in multiple documents: {item.owners.join(", ")}.
               Consolidate the profile in YAML first.
             </Alert>
           ) : (
-            <>
+            <fieldset disabled={!catalog.editable} className="space-y-4">
               <div className="grid gap-4 sm:grid-cols-2">
                 <label>
                   Credential ID
@@ -270,9 +338,11 @@ export default function CredentialsPage({ api, saved }) {
                       })
                     }
                   >
-                    <option value="token">Bearer token</option>
-                    <option value="basic">Username and password / PAT</option>
-                    <option value="ssh">SSH key and known hosts</option>
+                    {allowedTypes.map((type) => (
+                      <option key={type} value={type}>
+                        {credentialTypes[type]}
+                      </option>
+                    ))}
                   </Select>
                 </label>
                 <label>
@@ -365,7 +435,7 @@ export default function CredentialsPage({ api, saved }) {
                   </Button>
                 )}
               </div>
-            </>
+            </fieldset>
           )}
           {review && (
             <ConfigurationReview
@@ -380,33 +450,20 @@ export default function CredentialsPage({ api, saved }) {
                     digest: review.review.digest,
                   });
                   setStatus(result.message);
+                  setSavedRevision(result.local ? result.revision : null);
                   setReview(null);
                   setDirty(false);
-                  await read(removed ? "~new" : id);
+                  if (onCreated) onCreated(id);
+                  else await read(removed ? "~new" : id);
                 })
               }
             />
           )}
-          {catalog.pending_activation && (
-            <Button
-              disabled={busy || dirty || Boolean(review)}
-              onClick={() =>
-                perform(async () => {
-                  const result = await api("v1/settings/reload", "POST", {
-                    revision: catalog.revision,
-                  });
-                  await saved();
-                  await read(id);
-                  setStatus(result.message);
-                })
-              }
-            >
-              Activate configuration
-            </Button>
+          {!onCreated && (
+            <a className="view-link" href="#/~integrations">
+              Add an integration with these credentials
+            </a>
           )}
-          <a className="view-link" href="#/~integrations">
-            Add an integration with these credentials
-          </a>
         </Card>
       )}
       {confirm && (

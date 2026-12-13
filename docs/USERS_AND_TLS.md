@@ -67,8 +67,7 @@ to the list without saving. Usernames are immutable, 1–64 ASCII characters: th
 first must be a letter or number; subsequent characters may also be `_`, `.`, `@`
 or `-`. Names are canonicalized to lowercase and unique. New and reset passwords
 must contain 12–1024 characters. The login form does not apply the new-password
-minimum to password entry. Choose one or more active roles when creating an account. The protected
-Administrator role grants full access; other roles use configured grants.
+minimum to password entry. Choose one or more active roles when creating an account. Every role selection is explicit. If Administrator is the only role available, create and activate a limited role from **Settings → Roles** before creating a limited account.
 
 Details use `#/settings/~users/USER_ID` and separate Account summary, Password,
 Access, Sessions and Activity. Password fields appear only after **Reset password**.

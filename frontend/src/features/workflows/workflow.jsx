@@ -46,6 +46,7 @@ export default function Workflow({
   api,
   onCompleted,
 }) {
+  const [touched, setTouched] = useState({});
   const [form, setForm] = useState(() => ({
     ...workflowDefaults(definition, feature.provider),
     ...entry,
@@ -88,6 +89,7 @@ export default function Workflow({
         .then((value) => {
           if (active) {
             setForm(value);
+            setTouched({});
             setResults({});
             setDirty(false);
             setInitializing(false);
@@ -118,6 +120,11 @@ export default function Workflow({
     if (pendingReset.current) return;
     const generation = ++resets.current;
     const cleared = dependentFields(definition.fields, [field.key]);
+    setTouched((previous) => ({
+      ...previous,
+      [field.key]: true,
+      ...Object.fromEntries(cleared.map((key) => [key, false])),
+    }));
     setForm((current) => ({
       ...current,
       [field.key]: value,
@@ -302,6 +309,9 @@ export default function Workflow({
 
   function renderField(field) {
     const value = form[field.key];
+    const validationError = touched[field.key]
+      ? normalized.errors[field.key]
+      : undefined;
     const disabled =
       busy ||
       resetting ||
@@ -321,10 +331,8 @@ export default function Workflow({
               )
             }
           />
-          {normalized.errors[field.key] && (
-            <p className="text-xs text-destructive">
-              {normalized.errors[field.key]}
-            </p>
+          {validationError && (
+            <p className="text-xs text-destructive">{validationError}</p>
           )}
         </div>
       );
@@ -376,7 +384,7 @@ export default function Workflow({
           key={field.key}
           {...{ field, value, disabled }}
           typedValue={normalized.values[field.key]}
-          error={normalized.errors[field.key]}
+          error={validationError}
           onChange={(value) => change(field, value)}
         />
       );
@@ -397,17 +405,15 @@ export default function Workflow({
             }
             rows={field.rows || 7}
             spellCheck={false}
-            aria-invalid={Boolean(normalized.errors[field.key])}
+            aria-invalid={Boolean(validationError)}
             disabled={disabled || initializing}
             onChange={(event) => change(field, event.target.value)}
           />
           {field.description && (
             <small className="text-muted-foreground">{field.description}</small>
           )}
-          {normalized.errors[field.key] && (
-            <small className="text-destructive">
-              {normalized.errors[field.key]}
-            </small>
+          {validationError && (
+            <small className="text-destructive">{validationError}</small>
           )}
         </label>
       );
@@ -477,10 +483,8 @@ export default function Workflow({
             }
           />
         )}
-        {normalized.errors[field.key] && (
-          <small className="text-destructive">
-            {normalized.errors[field.key]}
-          </small>
+        {validationError && (
+          <small className="text-destructive">{validationError}</small>
         )}
         {field.description && (
           <small className="text-muted-foreground">{field.description}</small>

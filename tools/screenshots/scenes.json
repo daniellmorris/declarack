@@ -95,7 +95,7 @@
   {
     "id": "config-reloaded",
     "file": "docs/site/assets/screenshots/config-reloaded.jpg",
-    "wait": "Saved configuration is active.",
+    "wait": "All saved changes are active.",
     "fullPage": true
   },
   {
@@ -133,6 +133,23 @@
     "id": "dashboard-partial-failure",
     "file": "docs/site/assets/screenshots/dashboard-partial-failure.jpg",
     "wait": "Source unavailable"
+  },
+  {
+    "id": "settings-overview-desktop",
+    "file": "docs/site/assets/screenshots/settings-overview-desktop.jpg",
+    "wait": "Advanced configuration",
+    "route": "#/settings/~overview"
+  },
+  {
+    "id": "settings-overview-mobile",
+    "file": "docs/site/assets/screenshots/settings-overview-mobile.jpg",
+    "wait": "Advanced configuration",
+    "route": "#/settings/~overview",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "fullPage": true
   },
   {
     "id": "database-configuration",

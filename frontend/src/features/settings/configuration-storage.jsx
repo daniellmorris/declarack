@@ -35,7 +35,7 @@ export default function ConfigurationStorage({
       <Alert>
         {config.pending_activation
           ? "Saved changes are waiting for activation. Restarting keeps the previous active revision."
-          : "Saved configuration is active."}{" "}
+          : "All saved changes are active."}{" "}
         {config.write_back
           ? "Activation also writes documents back to the configured files."
           : "Files are import sources; GUI edits stay in the database."}

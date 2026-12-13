@@ -7,10 +7,14 @@ import React, {
 } from "react";
 import { Alert, Button, Card, Input } from "../../components/ui/primitives";
 
+import { workspaceRoute } from "../../lib/workspace-route.mjs";
+import { DraftNavigation, confirmDiscard } from "../../app/draft-navigation";
+
 const AccountSession = createContext(null);
 
 export function SessionControls() {
   const session = useContext(AccountSession);
+  const drafts = useContext(DraftNavigation);
   if (!session || session.demo) return null;
   return (
     <div className="flex shrink-0 items-center gap-2 text-sm">
@@ -20,7 +24,10 @@ export function SessionControls() {
       <Button
         variant="outline"
         disabled={session.busy}
-        onClick={session.anonymous ? session.signin : session.logout}
+        onClick={() => {
+          if (session.anonymous) session.signin();
+          else if (confirmDiscard(drafts)) session.logout();
+        }}
       >
         {session.anonymous ? "Sign in" : "Sign out"}
       </Button>
@@ -142,7 +149,14 @@ export default function SessionGate({ api, onSession, children }) {
       <Card className="w-full max-w-sm space-y-5 p-6">
         <h1 className="text-2xl font-semibold">Sign in to Declarack</h1>
         {session?.anonymous && (
-          <Button variant="outline" onClick={() => setShowLogin(false)}>
+          <Button
+            variant="outline"
+            onClick={() => {
+              if (workspaceRoute().parts[0] === "settings")
+                window.location.hash = "#/";
+              setShowLogin(false);
+            }}
+          >
             Back to public dashboards
           </Button>
         )}

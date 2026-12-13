@@ -1,13 +1,14 @@
 import { PageLoadStatusProvider } from "./page-load-status";
 import DashboardHeader from "./dashboard-header";
 import DashboardSidebar from "./dashboard-sidebar";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { resolvePage } from "../lib/page-placement.mjs";
 
 import { WorkspaceNavigation } from "./workspace-navigation";
 import { Alert } from "../components/ui/primitives";
 import { workspaceRoute } from "../lib/workspace-route.mjs";
 
+import { DraftNavigation, confirmDiscard } from "./draft-navigation";
 import WorkspaceContent from "./workspace-content";
 
 export default function DashboardShell({
@@ -22,6 +23,7 @@ export default function DashboardShell({
   reload,
 }) {
   const [currentRoute, setRoute] = useState(workspaceRoute);
+  const drafts = useRef(new Set()).current;
   const {
     environmentId,
     parts: [routeTarget, routeFeature, item, selectedValue],
@@ -30,16 +32,30 @@ export default function DashboardShell({
   const featureId = routeTarget ? routeFeature : "root";
   const [revision, setRevision] = useState(0);
   useEffect(() => {
+    let currentHash = window.location.hash;
     const update = () => {
+      const next = window.location.hash;
+      const returningFromHistory =
+        currentHash === "#/settings/~history" && next === "#/settings";
+      if (!returningFromHistory && !confirmDiscard(drafts)) {
+        window.history.replaceState(
+          window.history.state,
+          "",
+          currentHash || location.pathname + location.search,
+        );
+        return;
+      }
+      currentHash = next;
       setRoute(workspaceRoute());
       window.scrollTo(0, 0);
     };
     window.addEventListener("hashchange", update);
     return () => window.removeEventListener("hashchange", update);
-  }, []);
+  }, [drafts]);
   useEffect(() => {
     if (
       capabilities?.anonymous &&
+      routeTarget !== "settings" &&
       (pages.length || capabilities["checks.read"]) &&
       !(capabilities["checks.read"] && routeTarget === "~checks") &&
       !(
@@ -102,7 +118,13 @@ export default function DashboardShell({
         environmentPageRoute ? featureId : "root",
       )
     : null;
-  const settingsPage = targetId === "settings" && settings;
+  const settingsPage = targetId === "settings";
+  const configurationEditor =
+    settingsPage &&
+    (!featureId || !featureId.startsWith("~") || featureId === "~history");
+  const loadKey = configurationEditor
+    ? "configuration-editor"
+    : JSON.stringify(currentRoute);
   const globalPage =
     environmentsPage ||
     customPageRoute ||
@@ -121,98 +143,100 @@ export default function DashboardShell({
     routeTarget !== "environments" &&
     (!environment || !environment.targets.includes(routeTarget));
   return (
-    <PageLoadStatusProvider key={JSON.stringify(currentRoute)}>
-      <WorkspaceNavigation environment={environment} targets={targets}>
-        <DashboardSidebar
-          {...{
-            rootEnvironment,
-            settings,
-            pages,
-            environmentPageRoute,
-            environment,
-            globalPage,
-            selected,
-            environments,
-            targets,
-            environmentsPage,
-            targetsPage,
-            checksPage,
-            runsPage,
-            batches,
-            batch,
-            customPage,
-            settingsPage,
-            feature,
-          }}
-        />
-        <div className="workspace">
-          <DashboardHeader
-            refreshable={
-              settingsPage &&
-              (["~users", "~roles"].includes(featureId) ||
-                (!featureId && settingsSections?.[0] === "users")) &&
-              item !== "~new"
-            }
+    <DraftNavigation.Provider value={drafts}>
+      <PageLoadStatusProvider key={loadKey}>
+        <WorkspaceNavigation environment={environment} targets={targets}>
+          <DashboardSidebar
             {...{
+              rootEnvironment,
+              settings,
+              pages,
               environmentPageRoute,
               environment,
               globalPage,
               selected,
-              integrationsPage,
-              customPageRoute,
-              customPage,
+              environments,
+              targets,
               environmentsPage,
               targetsPage,
-              batchPage,
-              batch,
-              runsPage,
               checksPage,
+              runsPage,
+              batches,
+              batch,
+              customPage,
               settingsPage,
               feature,
-              setRevision,
-              item,
             }}
           />
-          <main>
-            {invalidScope ? (
-              <Alert variant="destructive">
-                Target or environment is unavailable in this scope.
-              </Alert>
-            ) : (
-              <WorkspaceContent
-                view={{
-                  integrationsPage,
-                  customPageRoute,
-                  customPage,
-                  environment,
-                  batchPage,
-                  batch,
-                  runsPage,
-                  checksPage,
-                  targetsPage,
-                  environmentsPage,
-                  settingsPage,
-                  settingsSections,
-                  capabilities,
-                  feature,
-                  featureId,
-                  targetPage,
-                  routeParts: currentRoute.parts,
-                  selected,
-                  item,
-                  selectedValue,
-                  environments,
-                  targets,
-                  pages,
-                  settings,
-                  batches,
-                }}
-                {...{ api, revision, reload }}
-              />
-            )}
-          </main>
-        </div>
-      </WorkspaceNavigation>
-    </PageLoadStatusProvider>
+          <div className="workspace">
+            <DashboardHeader
+              refreshable={
+                settingsPage &&
+                (["~users", "~roles"].includes(featureId) ||
+                  (!featureId && settingsSections?.[0] === "users")) &&
+                item !== "~new"
+              }
+              {...{
+                environmentPageRoute,
+                environment,
+                globalPage,
+                selected,
+                integrationsPage,
+                customPageRoute,
+                customPage,
+                environmentsPage,
+                targetsPage,
+                batchPage,
+                batch,
+                runsPage,
+                checksPage,
+                settingsPage,
+                feature,
+                setRevision,
+                item,
+              }}
+            />
+            <main>
+              {invalidScope ? (
+                <Alert variant="destructive">
+                  Target or environment is unavailable in this scope.
+                </Alert>
+              ) : (
+                <WorkspaceContent
+                  view={{
+                    integrationsPage,
+                    customPageRoute,
+                    customPage,
+                    environment,
+                    batchPage,
+                    batch,
+                    runsPage,
+                    checksPage,
+                    targetsPage,
+                    environmentsPage,
+                    settingsPage,
+                    settingsSections,
+                    capabilities,
+                    feature,
+                    featureId,
+                    targetPage,
+                    routeParts: currentRoute.parts,
+                    selected,
+                    item,
+                    selectedValue,
+                    environments,
+                    targets,
+                    pages,
+                    settings,
+                    batches,
+                  }}
+                  {...{ api, revision, reload }}
+                />
+              )}
+            </main>
+          </div>
+        </WorkspaceNavigation>
+      </PageLoadStatusProvider>
+    </DraftNavigation.Provider>
   );
 }

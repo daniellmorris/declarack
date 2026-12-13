@@ -12,29 +12,18 @@ import ConfirmationDialog from "../../components/ui/confirmation-dialog";
 export function AISetupGuide() {
   return (
     <Card className="mb-5 space-y-3 p-5">
-      <h2 className="text-lg font-semibold">Set up with AI</h2>
+      <h1 className="text-2xl font-semibold">Connect your first target</h1>
       <p>
-        Connect your AI assistant to Declarack using MCP. It can ask about your
-        servers, suggest useful dashboards and checks, and draft configuration
-        files for you to review.
+        Connect Docker, an SSH host, or an HTTP API to see its resources in
+        Declarack. You can also use an AI assistant to help configure the
+        connection.
       </p>
-      <ol className="list-decimal space-y-1 pl-5 text-sm">
-        <li>Open Settings → MCP and create an access token.</li>
-        <li>
-          Install the Declarack plugin for Codex or Claude, then connect it
-          using your server URL and token.
-        </li>
-        <li>
-          Ask it to help configure Declarack. Review the changes before saving,
-          then activate separately.
-        </li>
-      </ol>
       <div className="flex flex-wrap gap-2">
         <Button asChild>
-          <a href="#/settings/~mcp">Connect an AI assistant</a>
+          <a href="#/~integrations">Connect a server or API</a>
         </Button>
         <Button asChild variant="outline">
-          <a href="#/~integrations">Set up manually</a>
+          <a href="#/settings/~mcp">Set up with AI</a>
         </Button>
       </div>
     </Card>
@@ -46,7 +35,7 @@ export default function MCPPage({ api }) {
   const [name, setName] = useState("");
   const [client, setClient] = useState("codex");
   const [days, setDays] = useState("7");
-  const [access, setAccess] = useState("configure");
+  const [access, setAccess] = useState("read");
   const [activate, setActivate] = useState(false);
   const [created, setCreated] = useState(null);
   const [revoking, setRevoking] = useState(null);
@@ -183,7 +172,7 @@ export default function MCPPage({ api }) {
               checked={activate}
               onChange={(e) => setActivate(e.target.checked)}
             />
-            Also allow activation of saved configuration
+            Allow this token to activate saved changes
           </label>
           <div>
             <Button disabled={busy || !info?.available || !name.trim()}>

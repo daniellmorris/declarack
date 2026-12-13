@@ -108,6 +108,16 @@ test("unhandled operations and real connection tests fail closed", async () => {
     handle(state, "v1/settings/test", "POST", {}),
     /never connects/,
   );
+  const connection = await handle(state, "v1/settings/connections/docker");
+  assert.deepEqual(
+    connection.sources,
+    state.files.map((file) => file.path),
+  );
+  assert.equal(connection.connection, state.active.targets.docker.connection);
+  await assert.rejects(
+    handle(state, "v1/settings/connections/docker/test", "POST", {}),
+    /never connects/,
+  );
   await assert.rejects(
     run(state, "docker", "containers.terminal.open", {
       id: "a".repeat(64),

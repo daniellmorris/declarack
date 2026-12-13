@@ -6,7 +6,7 @@ it does not install Declarack or add another hosted server.
 
 ## Requirements
 
-- A Declarack installation with **Settings → MCP** available and an administrator
+- A Declarack installation with **Settings → AI assistant access** available and an administrator
   account able to create an MCP token.
 - A local Codex client with plugin/marketplace support, or Claude Code with plugin
   support. These packages are not Claude web/Desktop connectors or a public
@@ -46,7 +46,7 @@ There is no manual repository clone or source-folder setup step.
 
 ## Connect the installed plugin
 
-Sign in to Declarack, open **Settings → MCP**, create a named token, and copy its
+Sign in to Declarack, open **Settings → AI assistant access**, create a named token, and copy its
 server URL and token. Read/configure access is sufficient for drafting and saving;
 activation is a separate permission.
 

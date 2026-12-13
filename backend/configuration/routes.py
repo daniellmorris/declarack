@@ -2,7 +2,7 @@
 from flask import Blueprint, request
 
 from backend.api_support import ApiError, json_body
-from backend.configuration.editor import ConfigurationEditor
+from backend.configuration.editor import ConfigurationEditor, documents
 from backend.configuration.history import ConfigurationHistory
 from backend.configuration.managed import local_settings
 
@@ -13,6 +13,35 @@ def editor_routes(get_settings, get_dashboard, lock, get_data):
         settings,dashboard=get_settings(),get_dashboard()
         if settings is None or dashboard is None:raise ApiError('Configuration editing is unavailable.',404)
         return ConfigurationEditor(settings,dashboard,ConfigurationHistory(get_data()))
+
+    @app.get("/api/v1/settings/connections/<target_id>")
+    def target_connection(target_id):
+        with lock:
+            service = editor()
+            current = service.settings.read()
+            active = service.dashboard.targets.get(target_id)
+            if active is None:
+                raise ApiError("Unknown active target.", 404)
+            return {
+                "label": active[0].get("label", target_id),
+                "connection": active[0]["connection"],
+                "directory": bool(current.get("directory")),
+                "sources": [
+                    file["path"] for file in current.get("files", [])
+                    if target_id in documents([file]).get("targets", {})
+                ] if current.get("directory") else [],
+                "pending_activation": bool(current.get("pending_activation")),
+            }
+
+    @app.post("/api/v1/settings/connections/<target_id>/test")
+    def test_target_connection(target_id):
+        from backend.ssh_transport import isolated_tunnels
+
+        dashboard = get_dashboard()
+        if dashboard is None:
+            raise ApiError("Configuration is unavailable.", 404)
+        with isolated_tunnels():
+            return dashboard.probe(target_id)
 
     @app.get('/api/v1/settings/notification-setup')
     def notification_setup():

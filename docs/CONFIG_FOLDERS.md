@@ -2,9 +2,9 @@
 
 System configuration is now database-managed. A folder is imported once into
 logical database documents; its merge rules remain unchanged. To reimport after
-external edits use Settings → **Review import from files**, or set
+external edits use **Settings → Configuration → Review import from files**, or set
 `DECLARACK_CONFIG_FORCE_LOAD=1` for startup imports. GUI edits save database
-revisions and **Activate configuration** applies them. Enable
+revisions and **Activate saved changes** applies them. Enable
 `DECLARACK_CONFIG_WRITE_BACK=1` to write files before activation. Source mounts may
 be read-only for DB-only editing. See [authority, flags and recovery](STORAGE.md#active-system-configuration).
 The filesystem mechanics below describe source import/write-back and the original
@@ -100,7 +100,7 @@ A dedicated config directory avoids accidentally loading unrelated YAML files.
 ## Reload workflow
 
 For GUI changes: edit a logical document, review the full merge, save the reviewed
-configuration, then **Activate configuration**. Source/effective diffs and digest
+configuration, then **Activate saved changes**. Source/effective diffs and digest
 checks protect the exact reviewed change. Saving does not apply it.
 
 For external file changes: edit/add/remove the import files, then use
@@ -179,13 +179,20 @@ contents. Source import uses `POST /api/v1/settings/import/review` and
 `POST /api/v1/settings/import/activate` with the reviewed digest. Errors retain the
 current model. See [the endpoint catalog](site/api/endpoints.md).
 
+## Diagnose a target connection
+
+On a target card with a load error, administrators can use **Test again** to
+probe that target’s active connection. **View connection settings** opens the
+saved configuration documents that define the target. If multiple documents
+contribute to the target, inspect later documents for overrides.
+
 ## Reviewed edits and recovery
 
 Settings now offers **Review & save file** and **Review new file**. Review
 validates the proposed full merge, shows the source-file diff and effective
 merged-config diff, and allows inspecting the proposed merged YAML. Saving
 checks the revision again; concurrent source changes require a fresh review.
-Saving writes a database revision; **Activate configuration** applies it separately.
+Saving writes a database revision; **Activate saved changes** applies it separately.
 Authentication and legacy-workspace changes can require a restart.
 
 **Revision history** keeps up to 20 source snapshots per local configuration
@@ -197,7 +204,7 @@ on one selected file: **Restore to draft**, review, save, then activate. Restore
 content is validated against the other files as they exist now. This is not an
 atomic rollback of an entire folder, and it does not remove newly added files.
 Git and Swarm-config publication remains separate from database revision history.
-Drafts remain in the open page; they are not persisted automatically.
+Drafts remain in the open page. The editor asks before discarding a draft when you navigate away. Activation checks the saved revision shown in the editor and rejects stale requests.
 
 ### Comparing historical revisions
 

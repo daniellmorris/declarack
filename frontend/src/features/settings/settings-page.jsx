@@ -1,9 +1,10 @@
+import { useDraftNavigation } from "../../app/draft-navigation";
+import ActivationNotice from "./activation-notice";
 import ConfigurationStorage from "./configuration-storage";
 import ConfigurationSnippets from "./configuration-snippets";
 import ConfigurationReview from "./configuration-review";
 import ConfigurationHistory from "./configuration-history";
 import React, { useEffect, useState } from "react";
-import { RefreshCw } from "lucide-react";
 import {
   Alert,
   Badge,
@@ -72,8 +73,9 @@ export default function SettingsPage({
       setContent(next.yaml);
       setSourceFile("");
       setStatus({
-        message:
-          "Configuration read. Activate saved changes to update the running system.",
+        message: next.pending_activation
+          ? "Saved changes are pending activation."
+          : "Configuration refreshed.",
       });
     } catch (error) {
       setStatus({ error: error.message });
@@ -81,14 +83,13 @@ export default function SettingsPage({
       setBusy(false);
     }
   }
-  async function reloadSource() {
+  async function reloadSource(revision) {
     setBusy(true);
     setStatus(null);
     setTestResults(null);
     try {
-      const next = await api("v1/settings");
       const result = await api("v1/settings/reload", "POST", {
-        revision: next.revision,
+        revision,
       });
       const active = await api("v1/settings");
       setConfig(active);
@@ -211,15 +212,7 @@ export default function SettingsPage({
       setBusy(false);
     }
   }
-  useEffect(() => {
-    if (!dirty && !newFile) return;
-    const warn = (event) => {
-      event.preventDefault();
-      event.returnValue = "";
-    };
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty, newFile]);
+  useDraftNavigation(dirty || Boolean(newFile || review));
   const revisionPath = config?.directory
     ? sourceFile
     : config?.source_path || initialPath;
@@ -285,10 +278,12 @@ export default function SettingsPage({
           </Button>
           <Button
             variant="outline"
-            disabled={busy || dirty || Boolean(review)}
+            disabled={busy || dirty || Boolean(newFile || review)}
             onClick={readSource}
           >
-            {config?.managed ? "Read configuration" : "Read source files"}
+            {config?.managed
+              ? "Refresh saved configuration"
+              : "Read source files"}
           </Button>
           {config?.creatable && (
             <Button
@@ -305,18 +300,31 @@ export default function SettingsPage({
               New file
             </Button>
           )}
-          {config?.reloadable && (
-            <Button
-              disabled={busy || Boolean(newFile) || dirty || Boolean(review)}
-              onClick={reloadSource}
-            >
-              <RefreshCw aria-hidden="true" />
-              {config?.managed
-                ? "Activate configuration"
-                : "Reload configuration"}
-            </Button>
-          )}
         </div>
+        {status?.error && (
+          <Alert variant="destructive" role="alert">
+            {status.error}
+          </Alert>
+        )}
+        <ActivationNotice
+          message={status?.message}
+          revision={
+            config?.reloadable && (!config.managed || config.pending_activation)
+              ? config.revision
+              : null
+          }
+          disabled={busy || Boolean(newFile) || dirty || Boolean(review)}
+          label={
+            config?.managed ? "Activate saved changes" : "Reload configuration"
+          }
+          onActivate={reloadSource}
+        >
+          {status?.url && (
+            <a className="view-link" href={status.url}>
+              View pull request
+            </a>
+          )}
+        </ActivationNotice>
         {config?.managed && (
           <ConfigurationStorage
             key={config.revision}
@@ -503,8 +511,9 @@ export default function SettingsPage({
         {config && (
           <form className="editor-form" onSubmit={testConnection}>
             <p className="text-sm text-muted-foreground">
-              Test every target in the configuration shown here. This does not
-              save or apply changes.
+              {config.directory
+                ? "Test all targets in the saved, merged configuration. Save any draft to include it in the test."
+                : "Test all targets in the configuration currently in the editor."}
             </p>
             <Button
               variant="outline"
@@ -555,19 +564,6 @@ export default function SettingsPage({
               </TableBody>
             </Table>
           </div>
-        )}
-        {status && (
-          <Alert
-            variant={status.error ? "destructive" : "default"}
-            role={status.error ? "alert" : "status"}
-          >
-            {status.error || status.message}
-            {status.url && (
-              <a className="view-link" href={status.url}>
-                View pull request
-              </a>
-            )}
-          </Alert>
         )}
       </Card>
     </>

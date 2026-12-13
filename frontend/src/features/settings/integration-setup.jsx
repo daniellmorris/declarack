@@ -1,3 +1,6 @@
+import { useDraftNavigation } from "../../app/draft-navigation";
+import CredentialsPage from "./credentials-page";
+import ConfirmationDialog from "../../components/ui/confirmation-dialog";
 import React, { useEffect, useState } from "react";
 import {
   Alert,
@@ -7,6 +10,7 @@ import {
   Select,
   Textarea,
 } from "../../components/ui/primitives";
+import { link } from "../../lib/workspace-route.mjs";
 import { normalizeForm } from "../../lib/workflow-values.mjs";
 export default function IntegrationSetup({ api, reload }) {
   const [catalog, setCatalog] = useState(null),
@@ -16,19 +20,44 @@ export default function IntegrationSetup({ api, reload }) {
     [path, setPath] = useState(""),
     [preview, setPreview] = useState(null),
     [saved, setSaved] = useState(null),
-    [applied, setApplied] = useState(false),
     [busy, setBusy] = useState(false),
-    [status, setStatus] = useState(null);
+    [status, setStatus] = useState(null),
+    [dirty, setDirty] = useState(false),
+    [credentialField, setCredentialField] = useState(null),
+    [credentialBusy, setCredentialBusy] = useState(false),
+    [credentialDirty, setCredentialDirty] = useState(false);
+  function closeCredential() {
+    if (credentialDirty && !window.confirm("Discard this credential draft?"))
+      return;
+    setCredentialDirty(false);
+    setCredentialField(null);
+  }
+  useDraftNavigation(dirty && !saved);
   const template = catalog?.templates.find((item) => item.id === templateId),
     fields = template?.fields || [];
   const { errors } = normalizeForm(fields, values),
     valid = fields.length > 0 && !Object.keys(errors).length;
-  async function readCatalog() {
+  async function readCatalog(credential) {
     setBusy(true);
     setStatus(null);
     setPreview(null);
     try {
-      setCatalog(await api("v1/settings/integrations"));
+      const next = await api("v1/settings/integrations");
+      setCatalog(next);
+      if (credential) {
+        const field = next.templates
+          .find((item) => item.id === templateId)
+          ?.fields.find((item) => item.key === credential.key);
+        if (!Object.hasOwn(field?.choices || {}, credential.id))
+          throw new Error(
+            "Credential saved, but it is no longer available for this field.",
+          );
+        change(credential.key, credential.id);
+        setStatus({
+          message:
+            "Credential saved and selected. Continue setting up the integration.",
+        });
+      }
     } catch (error) {
       setStatus({ error: error.message });
     } finally {
@@ -40,6 +69,8 @@ export default function IntegrationSetup({ api, reload }) {
   }, []);
   function choose(template) {
     setTemplateId(template.id);
+    setEnvironment("");
+    setDirty(false);
     setValues(
       Object.fromEntries(
         template.fields.map((field) => [
@@ -56,10 +87,10 @@ export default function IntegrationSetup({ api, reload }) {
     setPath("");
     setPreview(null);
     setSaved(null);
-    setApplied(false);
     setStatus(null);
   }
   function change(key, value) {
+    setDirty(true);
     setValues((previous) => ({ ...previous, [key]: value }));
     setPreview(null);
     setStatus(null);
@@ -111,12 +142,11 @@ export default function IntegrationSetup({ api, reload }) {
     setBusy(true);
     setStatus(null);
     try {
-      const result = await api("v1/settings/reload", "POST", {
+      await api("v1/settings/reload", "POST", {
         revision: saved.revision,
       });
       await reload();
-      setApplied(true);
-      setStatus({ message: result.message });
+      window.location.hash = link(preview.target_id);
     } catch (error) {
       setStatus({ error: error.message });
     } finally {
@@ -142,7 +172,7 @@ export default function IntegrationSetup({ api, reload }) {
         <Button
           variant="outline"
           disabled={busy || Boolean(saved)}
-          onClick={readCatalog}
+          onClick={() => readCatalog()}
         >
           Read catalog
         </Button>
@@ -157,8 +187,12 @@ export default function IntegrationSetup({ api, reload }) {
       )}
       {catalog && !catalog.writable && (
         <Alert>
-          Saving integrations requires a writable configuration folder with
-          DECLARACK_CONFIG_EDIT=1. Installed templates are shown below.
+          {catalog.directory
+            ? "Setup forms are read-only. Enable DECLARACK_CONFIG_EDIT=1 to save integrations."
+            : "Guided integration setup requires a configuration folder. This installation uses a single configuration source. Edit it in Configuration or switch to a configuration folder."}{" "}
+          <a className="view-link" href="#/settings">
+            Open configuration
+          </a>
         </Alert>
       )}
       {!template ? (
@@ -169,7 +203,11 @@ export default function IntegrationSetup({ api, reload }) {
               <p className="text-sm text-muted-foreground">
                 {template.description}
               </p>
-              <Button variant="outline" onClick={() => choose(template)}>
+              <Button
+                variant="outline"
+                disabled={!catalog.writable}
+                onClick={() => choose(template)}
+              >
                 Configure {template.title}
               </Button>
             </Card>
@@ -183,6 +221,9 @@ export default function IntegrationSetup({ api, reload }) {
               variant="outline"
               disabled={busy}
               onClick={() => {
+                if (dirty && !window.confirm("Discard this integration draft?"))
+                  return;
+                setDirty(false);
                 setTemplateId("");
                 setPreview(null);
               }}
@@ -195,71 +236,85 @@ export default function IntegrationSetup({ api, reload }) {
           </p>
           <fieldset disabled={busy || Boolean(saved)} className="editor-form">
             {fields.map((field) => (
-              <label key={field.key}>
-                {field.label}
-                {field.required ? " *" : ""}
-                {field.type === "select" ? (
-                  <Select
-                    aria-label={field.label}
-                    value={values[field.key] ?? ""}
-                    onChange={(event) => change(field.key, event.target.value)}
-                  >
-                    <option value="">Choose…</option>
-                    {Object.entries(field.choices || {}).map(
-                      ([value, label]) => (
-                        <option key={value} value={value}>
-                          {label}
-                        </option>
-                      ),
-                    )}
-                  </Select>
-                ) : (
-                  <Input
-                    aria-label={field.label}
-                    type={
-                      field.type === "number"
-                        ? "number"
-                        : field.type === "checkbox"
-                          ? "checkbox"
-                          : "text"
-                    }
-                    value={
-                      field.type === "checkbox"
-                        ? undefined
-                        : (values[field.key] ?? "")
-                    }
-                    checked={
-                      field.type === "checkbox"
-                        ? Boolean(values[field.key])
-                        : undefined
-                    }
-                    min={field.min}
-                    max={field.max}
-                    maxLength={field.max_length}
-                    step={field.integer ? 1 : undefined}
-                    onChange={(event) =>
-                      change(
-                        field.key,
+              <div key={field.key} className="space-y-2">
+                <label>
+                  {field.label}
+                  {field.required ? " *" : ""}
+                  {field.type === "select" ? (
+                    <Select
+                      aria-label={field.label}
+                      value={values[field.key] ?? ""}
+                      onChange={(event) =>
+                        change(field.key, event.target.value)
+                      }
+                    >
+                      <option value="">Choose…</option>
+                      {Object.entries(field.choices || {}).map(
+                        ([value, label]) => (
+                          <option key={value} value={value}>
+                            {label}
+                          </option>
+                        ),
+                      )}
+                    </Select>
+                  ) : (
+                    <Input
+                      aria-label={field.label}
+                      type={
+                        field.type === "number"
+                          ? "number"
+                          : field.type === "checkbox"
+                            ? "checkbox"
+                            : "text"
+                      }
+                      value={
                         field.type === "checkbox"
-                          ? event.target.checked
-                          : field.type === "number" && event.target.value !== ""
-                            ? Number(event.target.value)
-                            : event.target.value,
-                      )
-                    }
-                  />
-                )}{" "}
-                {field.description && (
-                  <small className="text-muted-foreground">
-                    {field.description}
-                  </small>
+                          ? undefined
+                          : (values[field.key] ?? "")
+                      }
+                      checked={
+                        field.type === "checkbox"
+                          ? Boolean(values[field.key])
+                          : undefined
+                      }
+                      min={field.min}
+                      max={field.max}
+                      maxLength={field.max_length}
+                      step={field.integer ? 1 : undefined}
+                      onChange={(event) =>
+                        change(
+                          field.key,
+                          field.type === "checkbox"
+                            ? event.target.checked
+                            : field.type === "number" &&
+                                event.target.value !== ""
+                              ? Number(event.target.value)
+                              : event.target.value,
+                        )
+                      }
+                    />
+                  )}{" "}
+                  {field.description && (
+                    <small className="text-muted-foreground">
+                      {field.description}
+                    </small>
+                  )}
+                  {values[field.key] !== "" && errors[field.key] && (
+                    <small className="text-destructive">
+                      {errors[field.key]}
+                    </small>
+                  )}
+                </label>
+                {field.credential_types?.length > 0 && !saved && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setCredentialField(field)}
+                  >
+                    Create credential
+                  </Button>
                 )}
-                {values[field.key] !== "" && errors[field.key] && (
-                  <small className="text-destructive">
-                    {errors[field.key]}
-                  </small>
-                )}
-              </label>
+              </div>
             ))}
             <label>
               Environment (optional)
@@ -269,6 +324,7 @@ export default function IntegrationSetup({ api, reload }) {
                 value={environment}
                 placeholder="Leave blank, choose an existing ID, or enter a new ID"
                 onChange={(event) => {
+                  setDirty(true);
                   setEnvironment(event.target.value);
                   setPreview(null);
                 }}
@@ -291,6 +347,7 @@ export default function IntegrationSetup({ api, reload }) {
                 aria-label="Configuration file"
                 value={filename}
                 onChange={(event) => {
+                  setDirty(true);
                   setPath(event.target.value);
                   setPreview(null);
                 }}
@@ -343,15 +400,12 @@ export default function IntegrationSetup({ api, reload }) {
           {saved && (
             <div className="my-4 space-y-3">
               <p>
-                {applied
-                  ? "Integration applied. The target is available under Targets."
-                  : "Saved " +
-                    saved.created_path +
-                    ". Review the file in Settings or activate configuration to apply the new target."}
+                Saved {saved.created_path}. Activate the saved changes to open
+                the new target.
               </p>
               <div className="row-actions">
-                <Button disabled={busy || applied} onClick={apply}>
-                  {applied ? "Configuration applied" : "Activate configuration"}
+                <Button disabled={busy} onClick={apply}>
+                  Activate saved changes
                 </Button>
                 <Button asChild variant="outline">
                   <a
@@ -369,6 +423,34 @@ export default function IntegrationSetup({ api, reload }) {
             </div>
           )}
         </Card>
+      )}
+      {credentialField && (
+        <ConfirmationDialog
+          title="Create credential"
+          busy={credentialBusy}
+          onCancel={closeCredential}
+        >
+          <CredentialsPage
+            api={api}
+            allowedTypes={credentialField.credential_types}
+            onBusy={setCredentialBusy}
+            onDirty={setCredentialDirty}
+            onCreated={(id) => {
+              setCredentialDirty(false);
+              setCredentialField(null);
+              readCatalog({ key: credentialField.key, id });
+            }}
+          />
+          <Button
+            className="mt-4"
+            variant="outline"
+            disabled={credentialBusy}
+            data-dialog-cancel
+            onClick={closeCredential}
+          >
+            Cancel
+          </Button>
+        </ConfirmationDialog>
       )}
     </>
   );
