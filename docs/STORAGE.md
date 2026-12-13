@@ -8,8 +8,10 @@ The database is now authoritative for system configuration as well as runtime
 state. Individual YAML documents retain their original text and folder paths in
 immutable revisions under the `framework.configuration` document namespace. A
 small state record points to the **saved** and **active** revisions. Saving a GUI
-draft does not change the running system; **Activate saved changes** does. A
-restart loads the active database revision, including when import files are absent.
+draft does not change the running system. **What will go live?** compares the
+active revision with the selected saved revision before **Activate saved changes**
+applies it. A restart loads the active database revision, including when import files
+are absent.
 Pending saved changes remain available after restart but are not applied silently.
 
 ```yaml

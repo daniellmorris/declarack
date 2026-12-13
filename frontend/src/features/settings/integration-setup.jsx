@@ -1,4 +1,5 @@
 import { useDraftNavigation } from "../../app/draft-navigation";
+import ActivationNotice from "./activation-notice";
 import CredentialsPage from "./credentials-page";
 import ConfirmationDialog from "../../components/ui/confirmation-dialog";
 import React, { useEffect, useState } from "react";
@@ -399,14 +400,14 @@ export default function IntegrationSetup({ api, reload }) {
           )}
           {saved && (
             <div className="my-4 space-y-3">
-              <p>
-                Saved {saved.created_path}. Activate the saved changes to open
-                the new target.
-              </p>
+              <ActivationNotice
+                api={api}
+                message={`Saved ${saved.created_path}. Activate the saved changes to open the new target.`}
+                revision={saved.revision}
+                disabled={busy}
+                onActivate={apply}
+              />
               <div className="row-actions">
-                <Button disabled={busy} onClick={apply}>
-                  Activate saved changes
-                </Button>
                 <Button asChild variant="outline">
                   <a
                     href={

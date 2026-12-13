@@ -140,6 +140,22 @@ Read or save system configuration.
 
 **Response:** GET returns the saved configuration snapshot including revision and source metadata. PUT saves supported edits; saving and activation are separate.
 
+### GET `/api/v1/settings/activation-preview/{revision}`
+
+Summarize what a saved revision would activate.
+
+**Access:** Administrator (current HTTP authorization policy).
+
+**Response:** Active and saved revision IDs, changed configuration entries by section, and added, updated, or removed documents. Rejects stale revisions and omits configuration values.
+
+### GET `/api/v1/settings/activation-preview/{revision}/diff`
+
+Read the effective diff for a saved revision.
+
+**Access:** Administrator (current HTTP authorization policy).
+
+**Response:** Activation summary and bounded merged YAML diff from active to saved. Administrator only; the diff can include inline credentials.
+
 ### POST `/api/v1/settings/changes/save`
 
 Save the exact reviewed draft.

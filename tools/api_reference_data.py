@@ -6,6 +6,8 @@ Operation-specific contracts remain supplied by the running installation.
 
 # endpoint: (summary, request fields, response description)
 ENDPOINTS = {
+    'configuration_editor.preview_activation': ('Summarize what a saved revision would activate', '', 'Active and saved revision IDs, changed configuration entries by section, and added, updated, or removed documents. Rejects stale revisions and omits configuration values.'),
+    'configuration_editor.activation_diff': ('Read the effective diff for a saved revision', '', 'Activation summary and bounded merged YAML diff from active to saved. Administrator only; the diff can include inline credentials.'),
     'configuration_editor.target_connection': ('Read a target’s connection settings metadata', '', 'Active target label and connection type, saved revision and document paths, pending activation state, and guided fields with saved values and effective source files.'),
     'configuration_editor.review_target_connection': ('Review connection changes in one source document', 'revision:string!, path:string!, values:object!', 'draft and review objects. Each changed field must belong to the selected document. Save with the review digest and activate separately.'),
     'configuration_editor.test_target_connection_draft': ('Probe one proposed target connection', 'revision:string!, path:string!, values:object!', 'ok: true if the proposed connection passes. Does not save, activate or change the active connection.'),

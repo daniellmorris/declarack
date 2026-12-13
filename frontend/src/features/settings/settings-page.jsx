@@ -307,6 +307,7 @@ export default function SettingsPage({
           </Alert>
         )}
         <ActivationNotice
+          api={api}
           message={status?.message}
           revision={
             config?.reloadable && (!config.managed || config.pending_activation)

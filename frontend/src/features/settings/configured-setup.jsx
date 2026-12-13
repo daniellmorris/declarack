@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import ActivationPreview from "./activation-preview";
 import Workflow from "../workflows/workflow";
 import { Alert, Card } from "../../components/ui/primitives";
 import { evaluate, display } from "../../lib/view-values.mjs";
@@ -14,10 +15,12 @@ export default function ConfiguredSetup({
 }) {
   const [page, setPage] = useState(null),
     [generation, setGeneration] = useState(0),
-    [error, setError] = useState("");
+    [error, setError] = useState(""),
+    [activationRevision, setActivationRevision] = useState(null);
   useEffect(() => {
     let active = true;
     setPage(null);
+    setActivationRevision(null);
     api(endpoint)
       .then((value) => {
         if (active) setPage(value);
@@ -31,13 +34,16 @@ export default function ConfiguredSetup({
   }, [api, endpoint]);
   async function run(operation, inputs) {
     let result;
-    if (operation === "save")
+    if (operation === "save") {
       result = await api("v1/settings/changes/save", "POST", {
         ...inputs.draft,
         digest: inputs.digest,
       });
-    else if (operation === "activate") {
+      if (result.managed) setActivationRevision(result.revision);
+    } else if (operation === "activate") {
       result = await api("v1/settings/reload", "POST", inputs);
+      setActivationRevision(null);
+      setPage((current) => ({ ...current, pending_activation: false }));
       await reload();
     } else {
       const base = endpoint.split("?")[0];
@@ -49,6 +55,9 @@ export default function ConfiguredSetup({
     }
     return result;
   }
+  const displayedRevision =
+    activationRevision ||
+    (page?.pending_activation ? page.entry?.revision : null);
   return (
     <>
       <a className="view-link" href={backHref}>
@@ -76,12 +85,6 @@ export default function ConfiguredSetup({
       )}
       {error && <Alert variant="destructive">{error}</Alert>}
       {!page && !error && <p role="status">Loading configuration form…</p>}
-      {page?.pending_activation && (
-        <Alert>
-          Saved configuration has changes awaiting activation. Activating
-          applies all saved changes.
-        </Alert>
-      )}
       {page && !page.editable && (
         <Alert>
           Configuration is read only. Enable configuration editing to use this
@@ -90,6 +93,13 @@ export default function ConfiguredSetup({
       )}
       {page?.editable && (
         <Card className="detail-body">
+          {displayedRevision && (
+            <ActivationPreview
+              key={displayedRevision}
+              revision={displayedRevision}
+              api={api}
+            />
+          )}
           <Workflow
             key={generation}
             definition={page.form}

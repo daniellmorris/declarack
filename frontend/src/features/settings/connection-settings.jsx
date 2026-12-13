@@ -176,6 +176,7 @@ export default function ConnectionSettings({ api, target, reload }) {
             {connection.connection.replaceAll("_", " ")}
           </p>
           <ActivationNotice
+            api={api}
             message={message}
             revision={
               savedRevision ||

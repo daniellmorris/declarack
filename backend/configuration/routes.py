@@ -3,7 +3,7 @@ from flask import Blueprint, request
 
 from backend.api_support import ApiError, json_body
 from backend.configuration.connections import ConnectionEditor
-from backend.configuration.editor import ConfigurationEditor
+from backend.configuration.editor import ConfigurationEditor, activation_preview
 from backend.configuration.history import ConfigurationHistory
 from backend.configuration.managed import local_settings
 
@@ -14,6 +14,16 @@ def editor_routes(get_settings, get_dashboard, lock, get_data):
         settings,dashboard=get_settings(),get_dashboard()
         if settings is None or dashboard is None:raise ApiError('Configuration editing is unavailable.',404)
         return ConfigurationEditor(settings,dashboard,ConfigurationHistory(get_data()))
+
+    @app.get("/api/v1/settings/activation-preview/<revision>")
+    def preview_activation(revision):
+        with lock:
+            return activation_preview(editor().settings, revision)
+
+    @app.get("/api/v1/settings/activation-preview/<revision>/diff")
+    def activation_diff(revision):
+        with lock:
+            return activation_preview(editor().settings, revision, include_diff=True)
 
     @app.get("/api/v1/settings/connections/<target_id>")
     def target_connection(target_id):

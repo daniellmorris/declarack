@@ -215,6 +215,7 @@ export default function CredentialsPage({
       )}
       {!onCreated && (
         <ActivationNotice
+          api={api}
           message={status}
           revision={
             savedRevision ||

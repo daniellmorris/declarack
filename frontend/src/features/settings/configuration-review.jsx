@@ -6,7 +6,10 @@ import {
   Card,
   Textarea,
 } from "../../components/ui/primitives";
-export function Diff({ value }) {
+export function Diff({
+  value,
+  truncatedMessage = "This diff is truncated. Inspect the full configuration before saving.",
+}) {
   return (
     <>
       <pre
@@ -31,11 +34,7 @@ export function Diff({ value }) {
             ))
           : "No effective changes."}
       </pre>
-      {value.truncated && (
-        <Alert>
-          This diff is truncated. Inspect the full configuration before saving.
-        </Alert>
-      )}
+      {value.truncated && <Alert>{truncatedMessage}</Alert>}
     </>
   );
 }
