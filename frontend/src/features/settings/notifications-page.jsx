@@ -23,6 +23,12 @@ import NotificationTemplateEditor from "./notification-template-editor";
 import ConfigurationReview from "./configuration-review";
 import ConfirmationDialog from "../../components/ui/confirmation-dialog";
 
+const deliveryEventLabels = {
+  failing: "Failed",
+  healthy: "Recovered",
+  test: "Test",
+};
+
 const notificationSections = [
   ["destinations", "Destinations"],
   ["routing", "Check routing"],
@@ -924,8 +930,14 @@ export default function NotificationsPage({ api, saved, revision }) {
                   <TableCell>
                     {new Date(row.created * 1000).toLocaleString()}
                   </TableCell>
-                  <TableCell>{row.destination}</TableCell>
-                  <TableCell>{row.event}</TableCell>
+                  <TableCell>
+                    {deliveries.destinations.find(
+                      ({ id }) => id === row.destination,
+                    )?.label || row.destination}
+                  </TableCell>
+                  <TableCell>
+                    {deliveryEventLabels[row.event] || row.event}
+                  </TableCell>
                   <TableCell>
                     {row.status} · {row.attempts} attempts
                   </TableCell>
