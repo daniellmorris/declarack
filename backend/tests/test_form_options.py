@@ -25,7 +25,10 @@ class FormOptions(unittest.TestCase):
         self.assertEqual([feature['id'] for feature in dashboard.public()['targets'][0]['views']],['containers'])
     def test_actions_cannot_be_automatic_option_sources(self):
         registry=discover([Path('backend/adapters')],{})
-        feature=deepcopy(registry.views['containers']);field=feature['workflow_by_provider']['docker_standalone']['fields'][1];field['options_from']['operation']='containers.remove'
+        feature = deepcopy(registry.views["containers"])
+        fields = feature["workflow_by_provider"]["docker_standalone"]["fields"]
+        image = next(field for field in fields if field["key"] == "image")
+        image["options_from"]["operation"] = "containers.remove"
         registry.views['containers']=feature
         with self.assertRaises(ConfigError):Dashboard({'targets':{'host':{'connection':'docker_socket','socket':'/tmp/docker.sock','pages':['containers']}}},registry)
     def test_on_demand_sources_require_manual_collection(self):
@@ -34,5 +37,7 @@ class FormOptions(unittest.TestCase):
         registry.views['images'].pop('environment',None)
         config={'targets':{'host':{'connection':'docker_socket','socket':'/tmp/docker.sock','pages':['containers']}}}
         with self.assertRaises(ConfigError):Dashboard(config,registry)
-        registry.views['containers']['workflow_by_provider']['docker_standalone']['fields'][1]['options_from']['manual']=True
+        fields = registry.views["containers"]["workflow_by_provider"]["docker_standalone"]["fields"]
+        image = next(field for field in fields if field["key"] == "image")
+        image["options_from"]["manual"] = True
         self.assertIn('images.list',Dashboard(config,registry).targets['host'][3])
