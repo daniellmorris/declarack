@@ -1,9 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import jsonata from "jsonata";
+import { readFile } from "node:fs/promises";
+import { parse } from "yaml";
 import {
   normalizeForm,
   initializeForm,
+  mappedReset,
   changedPaths,
   workflowDefaults,
 } from "./workflow-values.mjs";
@@ -145,4 +148,34 @@ test("source seeding omits nested identity without mutating its source", async (
   form.nested.keep = false;
   assert.equal(source.config.identity, "omit");
   assert.equal(source.config.nested.keep, true);
+});
+
+test("container operation changes preserve custom names and switch suggested defaults", async () => {
+  const views = parse(
+    await readFile(
+      new URL("../../../backend/adapters/docker/views.yaml", import.meta.url),
+      "utf8",
+    ),
+  ).views;
+  const fields = views.containers.workflow_by_provider.docker_standalone.fields;
+  const operation = fields.find(({ key }) => key === "mode");
+  assert.ok(
+    fields.indexOf(operation) < fields.findIndex(({ key }) => key === "name"),
+  );
+
+  const editor = {
+    name: "original",
+    copy_name: "original-copy",
+    running: true,
+  };
+  const reset = (mode, name) =>
+    mappedReset(
+      operation,
+      { entry: { editor }, form: { mode, name } },
+      evaluate,
+    );
+  assert.equal((await reset("duplicate", editor.name)).name, editor.copy_name);
+  assert.equal((await reset("replace", editor.copy_name)).name, editor.name);
+  assert.equal((await reset("duplicate", "custom")).name, "custom");
+  assert.equal((await reset("replace", "custom")).name, "custom");
 });

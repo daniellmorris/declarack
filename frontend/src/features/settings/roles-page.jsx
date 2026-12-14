@@ -34,6 +34,7 @@ export default function RolesPage({ api, revision, onSaved }) {
   async function review() {
     setBusy(true);
     setError("");
+    setMessage("");
     try {
       setProposal(
         await api("v1/settings/role-templates/review", "POST", {
@@ -82,8 +83,8 @@ export default function RolesPage({ api, revision, onSaved }) {
       const result = await api("v1/settings/reload", "POST", { revision });
       setSavedRevision(null);
       await load();
-      setMessage(result.message);
-      await onSaved();
+      setMessage("");
+      await onSaved(result.message);
     } catch (error) {
       setError(error.message);
     } finally {

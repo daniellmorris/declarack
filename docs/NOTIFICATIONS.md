@@ -64,6 +64,8 @@ reviewed configuration, then **Activate saved changes** separately. Tests always
 send to the active destination, rather than an unsaved or unactivated draft.
 **Send test to active destination** queues a real message and shows its result in
 delivery history. Tests do not change health-check counters or alarm state.
+Delivery history shows the active destination's display name when available.
+The **Recovered** event records a check returning to healthy after a failure.
 
 Under **Check routing → By destination**, choose one destination and select one
 or more checks. Filter by name, target ID, or check ID, and select all matching

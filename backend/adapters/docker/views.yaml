@@ -620,6 +620,27 @@ views:
         - id: review
           title: Review and execute
         fields:
+        - key: mode
+          label: Operation
+          type: select
+          choices:
+            replace: Edit / replace
+            duplicate: Duplicate
+          section: basic
+          description: Choose how to use these settings. A custom container name is kept when you switch operations.
+          reset_map:
+            name: >-
+              form.mode = "duplicate"
+                ? (form.name = entry.editor.name ? entry.editor.copy_name : form.name)
+                : (form.name = entry.editor.copy_name ? entry.editor.name : form.name)
+            start: form.mode = "replace" and entry.editor.running
+            share_mounts: 'false'
+            keep_ports: 'false'
+          when:
+            creating: false
+          locked:
+            entry.editor.supported: false
+          changes_source: true
         - key: name
           label: Container name
           required: true
@@ -662,23 +683,6 @@ views:
           section: advanced
           when:
             creating: true
-          changes_source: true
-        - key: mode
-          label: Operation
-          type: select
-          choices:
-            replace: Edit / replace
-            duplicate: Duplicate
-          section: basic
-          reset_map:
-            name: 'form.mode = "duplicate" ? entry.editor.copy_name : entry.editor.name'
-            start: form.mode = "replace" and entry.editor.running
-            share_mounts: 'false'
-            keep_ports: 'false'
-          when:
-            creating: false
-          locked:
-            entry.editor.supported: false
           changes_source: true
         - key: start
           label: Start and verify the new container

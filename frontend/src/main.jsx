@@ -50,13 +50,22 @@ async function api(path, method = "GET", body, options = {}) {
 function Bootstrap() {
   const [configuration, setConfiguration] = useState(null);
   const [failure, setFailure] = useState("");
-  const reload = () => api("v1/targets").then(setConfiguration);
+  const [reloadNotice, setReloadNotice] = useState("");
+  const reload = async (notice = "") => {
+    const next = await api("v1/targets");
+    if (typeof notice === "string" && notice) setReloadNotice(notice);
+    setConfiguration(next);
+  };
   useEffect(() => {
     const refresh = () => reload().catch((error) => setFailure(error.message));
     refresh();
+    const clearNotice = () => setReloadNotice("");
+    window.addEventListener("hashchange", clearNotice);
     window.addEventListener("declarack-permissions-changed", refresh);
-    return () =>
+    return () => {
+      window.removeEventListener("hashchange", clearNotice);
       window.removeEventListener("declarack-permissions-changed", refresh);
+    };
   }, []);
   useEffect(() => {
     if (!configuration?.authorization_revision) return;
@@ -108,6 +117,7 @@ function Bootstrap() {
       api={api}
       settings={configuration.settings}
       reload={reload}
+      reloadNotice={reloadNotice}
     />
   );
 }

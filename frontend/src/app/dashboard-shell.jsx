@@ -21,6 +21,7 @@ export default function DashboardShell({
   api,
   settings,
   reload,
+  reloadNotice,
 }) {
   const [currentRoute, setRoute] = useState(workspaceRoute);
   const drafts = useRef(new Set()).current;
@@ -197,6 +198,7 @@ export default function DashboardShell({
               }}
             />
             <main>
+              {reloadNotice && <Alert className="mb-4">{reloadNotice}</Alert>}
               {invalidScope ? (
                 <Alert variant="destructive">
                   Target or environment is unavailable in this scope.
