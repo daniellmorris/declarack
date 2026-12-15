@@ -54,6 +54,21 @@ class DeploymentCredentialTests(unittest.TestCase):
         with docker_config({}) as directory:
             self.assertEqual(directory, "/etc/declarack/docker")
 
+    def test_compose_preserves_user_plugin_without_copying_default_auth(self):
+        plugin = self.root / "cli-plugins" / "docker-compose"
+        plugin.parent.mkdir()
+        plugin.write_text("#!/bin/sh\n")
+        plugin.chmod(0o700)
+        (self.root / "config.json").write_text('{"credsStore":"desktop"}')
+        with patch.dict(os.environ, {"DOCKER_CONFIG": str(self.root)}):
+            with docker_config(self.target, compose=True) as directory:
+                config = Path(directory)
+                self.assertEqual(
+                    (config / "cli-plugins" / "docker-compose").resolve(), plugin.resolve()
+                )
+                self.assertNotIn("credsStore", json.loads((config / "config.json").read_text()))
+            self.assertFalse(config.exists())
+
     def test_image_auth_matches_registry_only_and_dockerhub_aliases(self):
         auth = json.loads(
             base64.urlsafe_b64decode(

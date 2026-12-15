@@ -298,7 +298,11 @@ export default function Workflow({
       else if (creating && action.open) open(inputs[action.open]);
       else if (action.reload) await reload();
     } catch (err) {
+      setConfirmation(null);
       setError(err.message);
+      if (err.status === 409 && action.needs === "results.preview.digest") {
+        setResults(({ preview: _preview, ...current }) => current);
+      }
       if (err.details?.run_id) setRunId(err.details.run_id);
       if (action.reload && action.reload_on_error !== false && !creating)
         await reload();

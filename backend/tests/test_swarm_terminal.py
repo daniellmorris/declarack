@@ -1,10 +1,13 @@
+import base64
 import json
+import sys
 import unittest
 from unittest.mock import patch
 
 from backend.adapters.swarm.terminal import SwarmTerminals
 from backend.adapters.swarm.terminal_relay import MAX_FRAME, messages
 from backend.errors import OperationError
+from backend.terminal_sessions import Terminals
 
 
 class SwarmTerminalTests(unittest.TestCase):
@@ -29,9 +32,14 @@ class SwarmTerminalTests(unittest.TestCase):
 
     def test_private_pinned_jobs_and_session_scope(self):
         with patch('backend.adapters.swarm.terminal.await_job', return_value='bridge-container'), \
-             patch('backend.adapters.swarm.terminal.terminals.run', return_value={'session': 'token'}) as terminal:
+             patch('backend.adapters.swarm.terminal.terminals.run', return_value={'session': 'token'}) as terminal, \
+             patch('backend.adapters.swarm.terminal.terminals.await_marker') as ready:
             result = self.pool.run(self.call, self.target, '/manager.sock', 'open', self.inputs)
         self.assertEqual(result['session'], 'token')
+        ready.assert_called_once()
+        scope, token, marker = ready.call_args.args
+        self.assertEqual((scope, token), ('/manager.sock', 'token'))
+        self.assertIn(self.jobs[0]['TaskTemplate']['ContainerSpec']['Command'][4].encode(), marker)
         self.assertEqual(len(self.jobs), 2)
         self.assertEqual(self.jobs[0]['TaskTemplate']['Placement']['Constraints'], ['node.id==worker'])
         self.assertEqual(self.jobs[1]['TaskTemplate']['Placement']['Constraints'], ['node.id==manager'])
@@ -65,6 +73,22 @@ class SwarmTerminalTests(unittest.TestCase):
             with self.assertRaises(OperationError): self.pool.run(self.call, self.target, '/s', 'open', self.inputs)
         self.assertTrue(self.pool.slots.acquire(blocking=False))
         self.pool.slots.release()
+
+    def test_readiness_marker_is_hidden_and_preserves_shell_output(self):
+        sessions = Terminals()
+        marker = b'\x1b]declarack-ready:test\x07'
+        command = [
+            sys.executable, '-c',
+            f'import os, time; os.write(1, {marker + b"shell prompt"!r}); time.sleep(10)',
+        ]
+        response = sessions.run('scope', 'open', self.inputs, command=command)
+        token = response['session']
+        try:
+            sessions.await_marker('scope', token, marker, timeout=3)
+            result = sessions.run('scope', 'read', {'session': token})
+            self.assertEqual(base64.b64decode(result['data']), b'shell prompt')
+        finally:
+            sessions.run('scope', 'close', {'session': token})
 
     def test_protocol_supports_large_output_and_split_frames(self):
         data = json.dumps({'data':'x'*90000}).encode()+b'\n'

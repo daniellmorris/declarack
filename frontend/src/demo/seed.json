@@ -7111,6 +7111,7 @@
           {
             "label": "Deploy stack",
             "operation": "stacks.deploy",
+            "await_run": true,
             "bind": {
               "name": "form.name",
               "digest": "results.preview.digest",
@@ -7133,6 +7134,7 @@
           {
             "label": "Update stack",
             "operation": "stacks.deploy",
+            "await_run": true,
             "bind": {
               "name": "form.name",
               "digest": "results.preview.digest",
@@ -7161,6 +7163,7 @@
           {
             "label": "Update stack",
             "operation": "stacks.deploy",
+            "await_run": true,
             "bind": {
               "name": "form.name",
               "digest": "results.preview.digest",
@@ -7854,7 +7857,7 @@
           "target": "$target"
         }
       ],
-      "group": "Swarm",
+      "group": "Workspace",
       "icon": "box"
     },
     "configs": {

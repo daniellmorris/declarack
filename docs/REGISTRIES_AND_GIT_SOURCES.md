@@ -119,7 +119,17 @@ Docker nodes; downloading a repository does not provision files onto workers.
 
 Preview reports the resolved commit and Compose digest. Deploy retrieves the
 source again and refuses to proceed if the ref moved or the reviewed content
-changed. Preview again to deploy a new revision. This is explicit deployment,
+changed. Preview again to deploy a new revision.
+
+An administrator's deployment appears in **Operations**, where it remains visible
+after the browser closes. Declarack checks that the services in the reviewed
+source reach Swarm's desired task counts. A paused or rolled-back update fails
+the run. If Swarm still has not converged after the verification window, the run
+reports which services need inspection. Check their tasks, correct the source,
+and preview it again before redeploying. A user granted only the deployment
+operation receives Docker's submission result in the stack editor.
+
+This is explicit deployment,
 not an automatic GitOps reconciler or webhook integration.
 
 ## Persistence and redeploy

@@ -51,7 +51,7 @@ pages:
       type: view
       view: stacks
       target: $target
-    group: Swarm
+    group: Workspace
     icon: box
   configs:
     title: Configs

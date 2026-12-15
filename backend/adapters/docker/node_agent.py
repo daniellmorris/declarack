@@ -8,6 +8,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import quote
 
+from backend.api_support import ApiError
+
 PREFIX = "declarack-result:"
 VOLUME_OPS = {"volume-inspect", "volume-sizes", "volumes", "volume-create", "volume-remove"}
 METRIC_MOUNTS = {
@@ -63,10 +65,22 @@ def stack_volumes(docker, payload, remove=False):
     if remove:
         for item in payload["items"]:
             path = "/volumes/" + quote(item["name"], safe="")
-            volume = docker(path)
-            if not owned_volume(volume, stack) or volume["CreatedAt"] != item["created"]:
-                raise ValueError("A selected volume changed after review: " + item["name"])
-            docker(path, "DELETE")
+            deadline = time.monotonic() + 15
+            while True:
+                volume = docker(path)
+                if not owned_volume(volume, stack) or volume["CreatedAt"] != item["created"]:
+                    raise ValueError("A selected volume changed after review: " + item["name"])
+                try:
+                    docker(path, "DELETE")
+                    break
+                except ApiError as error:
+                    if error.status != 409:
+                        raise
+                    # Stack removal may finish before the worker releases its
+                    # task's mount. Never force removal or skip identity checks.
+                    if time.monotonic() >= deadline:
+                        raise ApiError(f"Volume {item['name']} is still attached to a container.", 409) from error
+                    time.sleep(.5)
         return {"ok": True}
 
     names = set(payload["names"])
@@ -147,7 +161,6 @@ def main():
     from backend.adapters.docker.client import DockerClient
     from backend.adapters.docker.context import DockerContext
     from backend.adapters.docker.validation import valid_name
-    from backend.api_support import ApiError
     docker = DockerClient(DockerContext()).request
 
     try:

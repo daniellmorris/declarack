@@ -260,7 +260,7 @@ class Compose:
 
     def authenticated_run(self, target, command, **options):
         if not target.get('registry_credentials'):return run(command,**options)
-        with docker_config(target) as directory:
+        with docker_config(target, compose=True) as directory:
             return run(command,env={**os.environ,'DOCKER_CONFIG':directory},**options)
 
     def resolved(self, target, name):

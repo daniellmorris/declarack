@@ -342,6 +342,7 @@ views:
         section: deployment
       - label: Deploy stack
         operation: stacks.deploy
+        await_run: true
         bind: *id001
         values:
           mode: update
@@ -356,6 +357,7 @@ views:
         section: deployment
       - label: Update stack
         operation: stacks.deploy
+        await_run: true
         bind:
           name: form.name
           digest: results.preview.digest
@@ -378,6 +380,7 @@ views:
         section: deployment
       - label: Update stack
         operation: stacks.deploy
+        await_run: true
         bind:
           name: form.name
           digest: results.preview.digest
