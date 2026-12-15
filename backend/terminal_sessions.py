@@ -45,6 +45,36 @@ class Terminals:
             if session.get('on_close'):
                 session['on_close']()
 
+    @staticmethod
+    def drain(fd):
+        output = bytearray()
+        try:
+            while len(output) < 65536 and select.select([fd], [], [], 0)[0]:
+                chunk = os.read(fd, min(8192, 65536 - len(output)))
+                if not chunk:
+                    break
+                output.extend(chunk)
+        except OSError:
+            pass  # PTYs report EIO after the command exits.
+        return output
+
+    def await_marker(self, scope, token, marker, timeout=25):
+        deadline = time.monotonic() + timeout
+        output = bytearray()
+        while time.monotonic() < deadline:
+            with self.lock:
+                session = self.sessions.get(token)
+                if not session or session['scope'] != scope:
+                    break
+                output.extend(self.drain(session['fd']))
+                if marker in output:
+                    session['pending'] = bytes(output).replace(marker, b'', 1)
+                    return
+                if session['process'].poll() is not None or len(output) >= 65536:
+                    break
+            time.sleep(.05)
+        raise OperationError('The worker shell did not become ready. Check the selected task, then reconnect.', 502)
+
     def run(self, scope, operation, values, *, command=None, on_close=None):
         with self.lock:
             if operation == 'open':
@@ -90,15 +120,10 @@ class Terminals:
                 if count != len(payload):
                     raise OperationError('Terminal input buffer is full; some input was not sent.', 409)
                 return {'ok': True}
-            output = bytearray()
-            try:
-                while len(output) < 65536 and select.select([fd], [], [], 0)[0]:
-                    chunk = os.read(fd, min(8192, 65536 - len(output)))
-                    if not chunk:
-                        break
-                    output.extend(chunk)
-            except OSError:
-                pass  # PTYs report EIO after the command exits.
+            pending = session.pop('pending', b'')
+            output = pending + self.drain(fd)
+            if len(output) > 65536:
+                output, session['pending'] = output[:65536], output[65536:]
             closed = session['process'].poll() is not None and len(output) < 65536
             result = {'data': base64.b64encode(output).decode(), 'closed': closed}
             if closed:

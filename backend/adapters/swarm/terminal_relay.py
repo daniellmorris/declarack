@@ -110,7 +110,7 @@ def client(host, token):
     resize = threading.Event(); resize.set()
     signal.signal(signal.SIGWINCH, lambda *_: resize.set())
     original = termios.tcgetattr(0)
-    tty.setraw(0)
+    tty.setraw(0, termios.TCSANOW)
     buffer = b''
     decoder = codecs.getincrementaldecoder('utf-8')(errors='replace')
     deadline = time.monotonic() + 900
@@ -130,6 +130,8 @@ def client(host, token):
                 if not chunk: break
                 frames, buffer = messages(buffer, chunk)
                 for frame in frames:
+                    if frame.get('ready'):
+                        os.write(1, b'\x1b]declarack-ready:' + token.encode() + b'\x07')
                     if frame.get('data'): os.write(1, base64.b64decode(frame['data']))
                     if frame.get('error'): os.write(2, ('\r\n' + frame['error'] + '\r\n').encode())
                     if frame.get('closed'): return

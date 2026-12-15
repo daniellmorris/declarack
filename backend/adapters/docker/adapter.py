@@ -100,6 +100,17 @@ def register(registry, services):
         if schema.get("reference", {}).get("type") != "string":
             raise ConfigError("Image pull requires a reference input.")
 
+    def pull_failure(detail):
+        detail = detail.lower()
+        if any(pattern in detail for pattern in (
+            "unauthorized", "authentication required", "access denied",
+            "pull access denied", "insufficient_scope",
+        )):
+            return "The registry denied the image pull. Check the image name and the registry credentials configured for this target."
+        if "manifest unknown" in detail or "manifest not found" in detail:
+            return "The registry could not find this image tag or digest. Check the image reference."
+        return "Docker could not pull the image. Check the image reference, registry connectivity, and target credentials."
+
     def pull(target, binding, inputs):
         if services.get("demo_mode"):
             raise OperationError("Image pulls are unavailable in demo mode.", 409)
@@ -109,7 +120,8 @@ def register(registry, services):
         import os
         with docker_config(target) as directory:
             return {"output": run_command(["docker", "--host", "unix://" + docker_socket(target), "image", "pull", reference], timeout=120,
-                                           env={"PATH":os.environ["PATH"],"DOCKER_CONFIG":directory}).decode(errors="replace")}
+                                           env={"PATH":os.environ["PATH"],"DOCKER_CONFIG":directory},
+                                           classify_failure=pull_failure).decode(errors="replace")}
 
     registry.executor("docker.pull", "docker_socket", validate_pull, pull)
 

@@ -103,15 +103,18 @@ def decode_output(raw, mode):
         raise OperationError("Operation returned invalid structured output.", 502) from exc
 
 
-def run_command(command, *, script=b"", timeout=20, env=None):
-    with tempfile.TemporaryFile() as output:
+def run_command(command, *, script=b"", timeout=20, env=None, classify_failure=None):
+    with tempfile.TemporaryFile() as output, tempfile.TemporaryFile() as errors:
         try:
-            result = subprocess.run(command, input=script, stdout=output, stderr=subprocess.DEVNULL, timeout=timeout, check=False, **({"env":env} if env is not None else {}))
+            result = subprocess.run(command, input=script, stdout=output, stderr=errors if classify_failure else subprocess.DEVNULL, timeout=timeout, check=False, **({"env":env} if env is not None else {}))
         except subprocess.TimeoutExpired as exc:
             raise OperationError("Command timed out.", 504) from exc
         except OSError as exc:
             raise OperationError("Could not start the configured executable.", 502) from exc
         if result.returncode:
+            if classify_failure:
+                errors.seek(max(0, errors.tell() - 65536))
+                raise OperationError(classify_failure(errors.read().decode(errors="replace")), 502)
             raise OperationError(f"Command exited with status {result.returncode}.", 502)
         output.seek(0)
         raw = output.read(MAX_OUTPUT + 1)

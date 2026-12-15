@@ -118,9 +118,17 @@ class SwarmTerminals:
             result = terminals.run(socket_path, 'open', inputs, command=command, on_close=cleanup)
             session_token = result['session']
             with self.lock: self.sessions[session_token] = (socket_path, target.get('_storage'))
+            marker = b'\x1b]declarack-ready:' + token.encode() + b'\x07'
+            terminals.await_marker(socket_path, session_token, marker)
             return {**result, 'context': node_names[task['NodeID']] + ' / ' + container_id[:12]}
         except Exception:
-            cleanup()
+            if session_token:
+                try:
+                    terminals.run(socket_path, 'close', {'session': session_token})
+                except OperationError:
+                    pass  # The terminal reaper already closed the session.
+            else:
+                cleanup()
             raise
 
 

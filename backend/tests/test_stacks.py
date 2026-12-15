@@ -3,6 +3,7 @@ from unittest.mock import patch
 
 from backend import server
 from backend.adapters.docker import node_agent
+from backend.errors import OperationError
 
 
 class StackRemoval(unittest.TestCase):
@@ -31,6 +32,35 @@ class StackRemoval(unittest.TestCase):
 
 
 class StackDeployModes(unittest.TestCase):
+    def test_verification_waits_for_update_and_ignores_retained_services(self):
+        service = {
+            "Spec": {"Name": "web_app"},
+            "ServiceStatus": {"RunningTasks": 1, "DesiredTasks": 1},
+        }
+        retained = {"Spec": {"Name": "web_retained"}, "UpdateStatus": {"State": "paused"}}
+        updating = {**service, "UpdateStatus": {"State": "updating"}}
+        with patch.object(server.runtime.client, "request", side_effect=[
+            [updating, retained], [service, retained],
+        ]) as request, patch("backend.adapters.swarm.stacks.time.sleep"):
+            self.assertEqual(
+                server.runtime.stacks.verify_rollout("web", ["web_app"]),
+                "Stack rollout verified.",
+            )
+        self.assertEqual(request.call_count, 2)
+
+    def test_verification_reports_paused_or_rolled_back_updates(self):
+        for state in ("paused", "rollback_completed"):
+            service = {"Spec": {"Name": "web_app"}, "UpdateStatus": {"State": state}}
+            with self.subTest(state=state), patch.object(
+                server.runtime.client, "request", return_value=[service]
+            ), self.assertRaisesRegex(OperationError, "Inspect its tasks"):
+                server.runtime.stacks.verify_rollout("web", ["web_app"])
+
+    def test_verification_does_not_treat_missing_services_as_ready(self):
+        with patch.object(server.runtime.client, "request", return_value=[]):
+            with self.assertRaisesRegex(OperationError, "did not reach the desired state"):
+                server.runtime.stacks.verify_rollout("web", ["web_app"], timeout=0)
+
     def test_update_and_prune_control_orphans(self):
         with patch.object(server.runtime.stacks, "run_cli", return_value="deployed") as cli:
             self.assertEqual(server.runtime.stacks.deploy_stack("frontend", "update", "/tmp", "yaml"), "deployed")
@@ -91,6 +121,25 @@ volumes:
             with self.assertRaisesRegex(ValueError, "changed"):
                 node_agent.stack_volumes(docker, {"stack": "web", "items": [{"name": "web_data", "created": "before"}]}, remove=True)
         docker.assert_called_once_with("/volumes/web_data")
+
+    def test_cleanup_retries_only_in_use_and_rechecks_volume_identity(self):
+        current = {"Name": "web_data", "Scope": "local", "Driver": "local", "CreatedAt": "before",
+                   "Labels": {"com.docker.stack.namespace": "web"}}
+        selection = {"stack": "web", "items": [{"name": "web_data", "created": "before"}]}
+        outcomes = [current, server.ApiError("Volume in use", 409), current, None]
+        with patch.object(server.runtime.client, "request", side_effect=outcomes) as docker, patch(
+            "backend.adapters.docker.node_agent.time.sleep"
+        ):
+            self.assertEqual(node_agent.stack_volumes(docker, selection, remove=True), {"ok": True})
+            self.assertEqual(docker.call_count, 4)
+
+        outcomes = [current, server.ApiError("Volume in use", 409), {**current, "CreatedAt": "after"}]
+        with patch.object(server.runtime.client, "request", side_effect=outcomes) as docker, patch(
+            "backend.adapters.docker.node_agent.time.sleep"
+        ):
+            with self.assertRaisesRegex(ValueError, "changed after review"):
+                node_agent.stack_volumes(docker, selection, remove=True)
+            self.assertEqual(docker.call_count, 3)
 
     def test_discovers_only_owned_local_volumes_without_unrelated_attachments(self):
         base = {"Scope": "local", "Driver": "local", "CreatedAt": "timestamp",

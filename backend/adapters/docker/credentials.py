@@ -110,7 +110,7 @@ def registry_auth(target, image):
 
 
 @contextmanager
-def docker_config(target):
+def docker_config(target, *, compose=False):
     profiles = (target or {}).get("registry_credentials") or {}
     if not profiles:
         yield "/etc/declarack/docker"
@@ -134,4 +134,13 @@ def docker_config(target):
             path, "w", opener=lambda name, flags: os.open(name, flags, 0o600)
         ) as stream:
             json.dump({"auths": auths}, stream)
+        if compose:
+            # Retain the CLI's user-installed Compose plugin without copying its
+            # global credentials, contexts, or credential-helper configuration.
+            config_root = Path(os.environ.get("DOCKER_CONFIG") or Path.home() / ".docker")
+            plugin = config_root / "cli-plugins" / "docker-compose"
+            if plugin.is_file() and os.access(plugin, os.X_OK):
+                plugin_directory = Path(directory) / "cli-plugins"
+                plugin_directory.mkdir()
+                (plugin_directory / "docker-compose").symlink_to(plugin.resolve())
         yield directory

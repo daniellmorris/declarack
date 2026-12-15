@@ -9,6 +9,7 @@ import subprocess
 import tarfile
 import tempfile
 import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
 from contextvars import copy_context
 from pathlib import Path
@@ -31,7 +32,7 @@ from backend.adapters.docker.validation import (
 from backend.adapters.swarm.source_store import StackSources
 from backend.api_support import ApiError
 from backend.configuration_types import UniqueKeys
-from backend.errors import ConfigError
+from backend.errors import ConfigError, OperationError
 from backend.sources.git import checkout as checkout_git
 from backend.sources.git import definition as git_definition
 from backend.storage import get_storage
@@ -52,22 +53,13 @@ class StackService:
         self.context, self.client, self.jobs = context, client, jobs
         self.storage=storage or (lambda:get_storage(self.context.data))
         self.lock = threading.Lock()
-        self.deploy_lock = threading.Lock()
-        self.deploy_locks = {}
+        self.deploying = set()
 
     def source_store(self,directory=None):
         return StackSources(get_storage(directory) if directory is not None else self.storage(),self.context.current_target.get())
 
     def feature_cipher(self):
         with self.lock:return self.source_store().cipher()
-
-    def stack_lock(self):
-        target = self.context.current_target.get()
-        if not target:
-            return self.deploy_lock
-        key = target.get("ssh_tunnel") or target["socket"]
-        with self.lock:
-            return self.deploy_locks.setdefault(key, threading.Lock())
 
     def init(self,directory=None):
         return self.source_store(directory).cipher()
@@ -395,7 +387,8 @@ class StackService:
                 )
             except ApiError as error:
                 raise ApiError(
-                    "The old stack was removed. Volume cleanup did not finish and redeploy was skipped. Inspect the selected node volumes before retrying.",
+                    "The old stack was removed. Volume cleanup did not finish and redeploy was skipped. Inspect the selected node volumes before retrying."
+                    + (f" {error.message}" if error.status == 409 else ""),
                     error.status,
                     output=error.message,
                 ) from error
@@ -409,14 +402,56 @@ class StackService:
             ) from error
         return "\n".join(message for message in (removed, deployed) if message)
 
-    def stack_operation(self, name, operation, body=None):
+    def verify_rollout(self, name, services, *, timeout=90):
+        filters = quote(json.dumps({"label": [f"com.docker.stack.namespace={name}"]}))
+        deadline = time.monotonic() + timeout
+        waiting = set(services)
+        while True:
+            observed = self.client.request(f"/services?status=true&filters={filters}")
+            waiting = set(services)
+            for service in observed:
+                spec = service["Spec"]
+                service_name = spec["Name"]
+                if service_name not in waiting:
+                    continue
+                state = (service.get("UpdateStatus") or {}).get("State")
+                if state in ("paused", "rollback_paused", "rollback_completed"):
+                    outcome = "rolled back" if state == "rollback_completed" else "paused"
+                    raise OperationError(
+                        f"Swarm {outcome} the rollout for {service_name}. Inspect its tasks and correct the source before retrying.",
+                        409,
+                    )
+                status = service.get("ServiceStatus") or {}
+                desired = status.get("DesiredTasks")
+                if (
+                    desired is not None
+                    and state not in ("updating", "rollback_started")
+                    and status.get("RunningTasks", 0) + status.get("CompletedTasks", 0)
+                    >= desired
+                ):
+                    waiting.remove(service_name)
+            if not waiting:
+                return "Stack rollout verified."
+            if time.monotonic() >= deadline:
+                names = ", ".join(sorted(waiting))
+                raise OperationError(
+                    f"Swarm did not reach the desired state for {names}. Inspect the service tasks before retrying.",
+                    504,
+                )
+            time.sleep(1)
+
+    def stack_operation(self, name, operation, body=None, *, verify=False):
         valid_name(name)
         if operation not in ("preview", "validate", "deploy", "remove", "volumes"):
             raise ApiError("Unknown stack operation.", 404)
         self.client.manager()
-        lock = self.stack_lock()
-        if not lock.acquire(blocking=False):
-            raise ApiError("Another stack operation is running.", 409)
+        target = self.context.current_target.get()
+        endpoint = (target.get("ssh_tunnel") or target["socket"]) if target else self.context.socket
+        key = (endpoint, name)
+        with self.lock:
+            if key in self.deploying:
+                raise ApiError("Another operation is running for this stack.", 409)
+            self.deploying.add(key)
         try:
             if operation == "remove":
                 if self.context.demo:
@@ -485,11 +520,24 @@ class StackService:
                         "output": "Demo mode: no changes were sent to Docker.",
                         "commit": sha,
                     }
+                expected = []
+                if verify:
+                    try:
+                        definition = yaml.load(content, Loader=UniqueKeys)
+                    except (yaml.YAMLError, ConfigError) as exc:
+                        raise ApiError("Could not read the reviewed stack YAML.") from exc
+                    services = definition.get("services") if isinstance(definition, dict) else None
+                    if not isinstance(services, dict) or not services:
+                        raise ApiError("The reviewed stack must define at least one service.")
+                    expected = [f"{name}_{service}" for service in services]
                 output = self.deploy_stack(name, mode, compose.parent, content, clear)
+                if verify:
+                    output = self.verify_rollout(name, expected)
                 self.source_store().deployed(name,sha)
                 return {
                     "output": output or "Docker accepted the deployment.",
                     "commit": sha,
                 }
         finally:
-            lock.release()
+            with self.lock:
+                self.deploying.remove(key)

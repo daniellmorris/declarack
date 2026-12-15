@@ -3,8 +3,11 @@ from concurrent.futures import ThreadPoolExecutor
 from backend.adapters.docker import runtime
 from backend.adapters.docker.identifiers import DOCKER_ID, constrained
 from backend.adapters_support import command_arguments, validate_command
+from backend.dashboard_core import CURRENT_TARGET
 from backend.errors import ConfigError, OperationError
-from backend.ssh_transport import docker_socket
+from backend.identity import current_actor
+from backend.operation_runs import Step
+from backend.ssh_transport import docker_socket, isolated_tunnels
 
 
 def validate(binding, schema):
@@ -84,8 +87,35 @@ def register(registry, services):
         if binding.get("handler") not in workflows:
             raise ConfigError("Unknown Swarm workflow handler.")
 
-    registry.executor("swarm.workflow", "docker_socket", validate_workflow,
-                      lambda target, binding, inputs: runtime.workflows.swarm_feature(target, binding["handler"], inputs))
+    def workflow(target, binding, inputs):
+        actor = current_actor.get()
+        if (
+            binding["handler"] != "stacks.deploy"
+            or services.get("demo_mode")
+            or (actor and actor.get("role") != "admin")
+        ):
+            return runtime.workflows.swarm_feature(target, binding["handler"], inputs)
+
+        name = inputs["name"]
+        with runtime.context.use_target(target):
+            swarm_id = runtime.client.request("/info").get("Swarm", {}).get("Cluster", {}).get("ID")
+        if not swarm_id:
+            raise OperationError("Connect Declarack to an active Swarm manager.", 409)
+
+        def deploy(_context):
+            with runtime.context.use_target(target):
+                return runtime.stacks.stack_operation(name, "deploy", inputs, verify=True)
+
+        return services["operation_runs"]().start(
+            target=CURRENT_TARGET.get(),
+            resource=f"swarm:{swarm_id}:stack:{name}",
+            metadata={"operation": "stack-deploy", "source_name": name},
+            steps=[Step("deploy", "Deploy and verify the Swarm rollout", deploy)],
+            result=lambda context: context.get("deploy"),
+            execution_context=isolated_tunnels,
+        )
+
+    registry.executor("swarm.workflow", "docker_socket", validate_workflow, workflow)
 
     from backend.adapters.swarm.management import register as register_management
     register_management(registry, services)
