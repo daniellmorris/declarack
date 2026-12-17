@@ -9,7 +9,7 @@
       "name": "declarack",
       "source": "./plugins/declarack",
       "description": "Connect to Declarack, review configuration changes, inspect workloads, and deploy saved Docker sources.",
-      "version": "0.1.1"
+      "version": "0.2.0"
     }
   ],
   "metadata": {
