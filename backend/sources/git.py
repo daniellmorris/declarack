@@ -7,6 +7,7 @@ import shlex
 import subprocess
 import tarfile
 import tempfile
+from contextlib import contextmanager
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -18,6 +19,20 @@ from backend.errors import ConfigError, OperationError
 def definition(body, profiles):
     url = body.get("git_url", "")
     ref = body.get("ref") or "HEAD"
+    automatic = body.get("auto_deploy", False)
+    if type(automatic) is not bool:
+        raise OperationError("Automatic deployment must be enabled or disabled.")
+    if automatic:
+        if (
+            not isinstance(ref, str)
+            or ref == "HEAD"
+            or re.fullmatch(r"[0-9a-fA-F]{40,64}", ref)
+            or (ref.startswith("refs/") and not ref.startswith("refs/heads/"))
+        ):
+            raise OperationError(
+                "Choose an explicit branch to enable automatic deployment."
+            )
+        ref = ref if ref.startswith("refs/heads/") else "refs/heads/" + ref
     path = body.get("git_path") or "compose.yaml"
     credential = body.get("credential") or ""
     if (
@@ -89,7 +104,11 @@ def definition(body, profiles):
             raise OperationError(
                 "The Git credential hostname does not match this repository."
             )
-        if parsed.scheme=="ssh" and profile.get("user") and profile["user"]!=parsed.username:
+        if (
+            parsed.scheme == "ssh"
+            and profile.get("user")
+            and profile["user"] != parsed.username
+        ):
             raise OperationError("Git SSH username must match the selected credential.")
         if ("identity_file" in profile) != (parsed.scheme == "ssh"):
             raise OperationError(
@@ -101,7 +120,20 @@ def definition(body, profiles):
         "ref": ref,
         "git_path": path,
         "credential": credential,
+        **({"auto_deploy": True} if automatic else {}),
     }
+
+
+def source_identity(source):
+    """Compare deployment inputs without branch tracking policy or observed state."""
+    values = {
+        key: value
+        for key, value in source.items()
+        if key not in ("auto_deploy", "commit")
+    }
+    if isinstance(values.get("ref"), str):
+        values["ref"] = values["ref"].removeprefix("refs/heads/")
+    return values
 
 
 def run(args, directory, env):
@@ -141,7 +173,8 @@ def run(args, directory, env):
         return data
 
 
-def checkout(source, profiles, destination):
+@contextmanager
+def session(source, profiles):
     source = definition(source, profiles)
     with tempfile.TemporaryDirectory(prefix="declarack-git-") as temporary:
         root = Path(temporary)
@@ -186,7 +219,11 @@ def checkout(source, profiles, destination):
                 )
             else:
                 try:
-                    token = read_secret(profile["token_source"]) if "token_source" in profile else read_credential(profile["token_file"])
+                    token = (
+                        read_secret(profile["token_source"])
+                        if "token_source" in profile
+                        else read_credential(profile["token_file"])
+                    )
                 except (ConfigError, OSError) as error:
                     raise OperationError(
                         "Could not read the configured Git token file.", 409
@@ -206,6 +243,30 @@ def checkout(source, profiles, destination):
                 "SSH Git sources require an explicit target credential with known hosts.",
                 409,
             )
+        yield source, repo, env
+
+
+def branch_head(source, profiles):
+    with session(source, profiles) as (source, repo, env):
+        if not source.get("auto_deploy"):
+            raise OperationError("Automatic deployment requires a tracked branch.")
+        output = run(
+            ["ls-remote", "--exit-code", "--heads", source["git_url"], source["ref"]],
+            repo,
+            env,
+        )
+        digest, separator, ref = output.decode().strip().partition("\t")
+        if (
+            not separator
+            or ref != source["ref"]
+            or not re.fullmatch("[0-9a-f]{40,64}", digest)
+        ):
+            raise OperationError("Git did not return the configured branch.", 502)
+        return digest
+
+
+def checkout(source, profiles, destination):
+    with session(source, profiles) as (source, repo, env):
         run(["init", "--quiet"], repo, env)
         run(
             [
@@ -254,3 +315,17 @@ def checkout(source, profiles, destination):
                 "The selected Compose file is missing from this Git revision.", 409
             )
         return path, sha
+
+
+def cached_checkout(source, profiles, directory):
+    """Store a commit at a stable path for Compose file and bind references."""
+    directory.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix=".checkout-", dir=directory) as staging:
+        stage = Path(staging)
+        tree = stage / "source"
+        tree.mkdir()
+        path, commit = checkout(source, profiles, tree)
+        destination = directory / commit
+        if not destination.exists():
+            tree.rename(destination)
+        return destination / path.relative_to(tree), commit

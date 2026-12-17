@@ -50,6 +50,9 @@ operations:
           credential:
             type: string
             required: false
+          auto_deploy:
+            type: boolean
+            required: false
   stacks.preview:
     bindings:
       docker_swarm:

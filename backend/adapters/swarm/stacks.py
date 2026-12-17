@@ -21,6 +21,10 @@ import yaml
 from cryptography.fernet import InvalidToken
 
 from backend.adapters.docker.credentials import docker_config
+from backend.adapters.docker.git_deployments import (
+    require_tracking_access,
+    tracking_status,
+)
 from backend.adapters.docker.validation import (
     ARCHIVE_MAX,
     COMPOSE_MAX,
@@ -76,6 +80,7 @@ class StackService:
                     "deployed": deployed,
                     "commit": sha,
                     "hasToken": bool(has_token),
+                    "tracking": tracking_status(self.storage(), self.context.current_target.get(), name, json.loads(source)),
                 }
                 for name, source, deployed, sha, has_token in self.records()
             ]
@@ -100,7 +105,13 @@ class StackService:
             source=git_definition(body,settings.get('git_credentials',{}))
         else:
             raise ApiError("Choose a stack source.")
-        self.source_store().save(name,source,saved_token)
+        require_tracking_access(source)
+        target = self.context.current_target.get()
+        endpoint = (target.get("ssh_tunnel") or target["socket"]) if target else self.context.socket
+        with self.lock:
+            if (endpoint, name) in self.deploying:
+                raise ApiError("Another operation is running for this stack.", 409)
+            self.source_store().save(name, source, saved_token)
         return {"ok": True}
 
     def github_get(self, url, token, limit):
@@ -496,9 +507,11 @@ class StackService:
                         ["config", "--compose-file", "-"], compose.parent, content
                     )
                     return {"output": "Compose validation passed.", "commit": sha}
-                if hashlib.sha256(content.encode()).hexdigest() != body.get(
-                    "digest"
-                ) or sha != body.get("commit"):
+                if "tracking_source" in body and operation == "deploy":
+                    if source != body["tracking_source"] or sha != body.get("commit"):
+                        raise ApiError("The tracked source or branch changed before deployment.", 409)
+                    self.run_cli(["config", "--compose-file", "-"], compose.parent, content)
+                elif hashlib.sha256(content.encode()).hexdigest() != body.get("digest") or sha != body.get("commit"):
                     raise ApiError(
                         "The source changed. Preview it again before deploying.", 409
                     )

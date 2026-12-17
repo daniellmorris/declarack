@@ -496,9 +496,21 @@ if __name__ == "__main__":
     engine = check_engine()
     notification_engine().start()
     engine.start()
+    git_deployments = None
+    if not DEMO:
+        from backend.adapters.docker.compose import Compose
+        from backend.adapters.docker.git_deployments import GitDeployments
+
+        git_deployments = GitDeployments(
+            lambda: DASHBOARD, get_storage(DATA), operation_runs, runtime.stacks,
+            Compose(runtime.execution_services(operation_runs)),
+        )
+        git_deployments.start()
     from backend.serving import serve_application
     try:
         serve_application(app, DATA)
     finally:
+        if git_deployments:
+            git_deployments.close()
         engine.close()
         notification_engine().close()

@@ -15,15 +15,21 @@ from pathlib import Path
 from urllib.parse import urlencode
 
 from backend.adapters.docker.credentials import docker_config
+from backend.adapters.docker.git_deployments import (
+    require_tracking_access,
+    tracking_status,
+)
 from backend.adapters_support import MAX_OUTPUT
 from backend.compatibility import setting
 from backend.errors import ConfigError, OperationError
+from backend.sources.git import cached_checkout, source_identity
+from backend.sources.git import definition as git_definition
 from backend.ssh_transport import docker_socket
 from backend.storage import get_storage
 from backend.storage.documents import scope_key
 
 PROJECT = "com.docker.compose.project"
-ACTIONS = {"list", "inspect", "resources", "host_source", "save", "preview", "validate", "up", "stop", "start", "restart", "down"}
+ACTIONS = {"list", "inspect", "resources", "host_source", "credentials", "save", "preview", "validate", "up", "stop", "start", "restart", "down"}
 WRITES = {"up", "stop", "start", "restart", "down"}
 _LOCKS = {}
 _LOCK_GUARD = threading.Lock()
@@ -105,7 +111,7 @@ class Compose:
     def source(self, target, name):
         source = self.sources(target).get(name)
         if source is None:
-            raise OperationError("Source unavailable. Save inline YAML or an explicit mounted folder first; Docker host paths are not imported.", 409)
+            raise OperationError("Source unavailable. Save inline YAML, a mounted folder, or a Git source first; Docker host paths are not imported.", 409)
         return source
 
     def location(self, target, name, source):
@@ -243,7 +249,12 @@ class Compose:
                         entry["configFiles"] = labels[PROJECT + ".config_files"]
         for name, source in self.sources(target).items():
             projects.setdefault(name, {"name": name, "status": "not discovered", "discovered": False, "configFiles": ""})
-            projects[name].update(type=source["type"], saved=True)
+            projects[name].update(type=source["type"], saved=True, commit=source.get("commit"))
+            if source.get("auto_deploy"):
+                projects[name]["tracking"] = tracking_status(
+                    self.source_store(target).storage, target, name,
+                    {key: value for key, value in source.items() if key != "commit"},
+                )
         for entry in projects.values():
             entry.setdefault("saved", False)
             entry.setdefault("type", "unavailable")
@@ -265,27 +276,34 @@ class Compose:
 
     def resolved(self, target, name):
         source = self.source(target, name)
-        path = self.location(target, name, source)
+        commit = None
+        if source["type"] == "git":
+            path, commit = cached_checkout(source, target.get("git_credentials", {}), self.storage(target) / name / "git")
+        else:
+            path = self.location(target, name, source)
         if not path.is_file():
             raise OperationError("Saved Compose source is inaccessible in the dashboard filesystem.", 409)
         # Resolve .env, env_file, paths and interpolation in the source directory.
         content = run(self.command(target) + ["--project-name", name, "--project-directory", str(path.parent),
                                              "--file", str(path), "config"], cwd=path.parent)
         digest = hashlib.sha256((str(path) + "\0" + content).encode()).hexdigest()
-        return path, content, digest
+        return path, content, digest, commit
 
     def execute(self, target, action, inputs):
         if target.get("swarm"):
             raise OperationError("Compose projects require a standalone Docker target.", 409)
-        if action not in ACTIONS:
+        if action not in ACTIONS and action != "tracked_up":
             raise OperationError("Unknown Compose operation.")
         if self.services.get("demo_mode"):
             raise OperationError("Compose workflows are unavailable in demo mode.", 409)
         if action == "list":
             return self.inventory(target)
+        if action == "credentials":
+            return {"items": [{"id": name, "label": f"{name} ({profile['host']})"}
+                              for name, profile in target.get("git_credentials", {}).items()]}
         name = name_checked(inputs.get("name"))
         # Serialize saved source changes and deployment per engine and storage scope.
-        key = (docker_socket(target), str(self.storage(target)))
+        key = (target.get("ssh_tunnel") or docker_socket(target), str(self.storage(target)))
         with _LOCK_GUARD:
             lock = _LOCKS.setdefault(key, threading.Lock())
         with lock:
@@ -306,15 +324,25 @@ class Compose:
                     path = self.location(target, name, source)
                     if not path.is_file():
                         raise OperationError("Mounted Compose file is inaccessible in the dashboard filesystem.", 409)
+                elif mode == "git":
+                    source = git_definition(inputs, target.get("git_credentials", {}))
                 else:
-                    raise OperationError("Choose inline or mountedfolder source.")
-                self.source_store(target).put_json(name,source)
+                    raise OperationError("Choose an inline, mounted folder, or Git source.")
+                require_tracking_access(source)
+                store = self.source_store(target)
+                previous = store.get_json(name) or {}
+                commit = previous.pop("commit", None)
+                store.put_json(name, {**source, **({"commit": commit} if commit and source_identity(previous) == source_identity(source) else {})})
                 return {"name": name, "saved": True, **source}
             if action == "inspect":
                 entry = next((row for row in self.inventory(target)["items"] if row["name"] == name), {"name": name, "saved": False})
                 if entry["saved"]:
                     source = self.source(target, name)
                     entry.update(source)
+                    if source["type"] == "git":
+                        entry["sourceAvailability"] = "Checked when previewing or deploying"
+                        entry["sourceDependency"] = "Declarack retrieves this Compose source from Git."
+                        return entry
                     try:
                         path = self.location(target, name, source)
                         entry["sourcePath"] = str(path) if source["type"] == "mountedfolder" else ""
@@ -342,12 +370,17 @@ class Compose:
                     if not entry.get("hostFilesConfigured"):
                         entry["sourceAvailability"] = "Host paths are metadata only without a host mount. Save a source or configure a read-only host mount to view reported files."
                 return entry
-            path, content, digest = self.resolved(target, name)
+            path, content, digest, commit = self.resolved(target, name)
             if action == "preview":
-                return {"yaml": content, "digest": digest}
+                return {"yaml": content, "digest": digest, **({"commit": commit} if commit else {})}
             if action == "validate":
                 return {"output": "Compose validation passed.", "digest": digest}
-            if digest != inputs.get("digest"):
+            if action == "tracked_up":
+                source = self.source(target, name)
+                if {key: value for key, value in source.items() if key != "commit"} != inputs["tracking_source"] or commit != inputs["commit"]:
+                    raise OperationError("The tracked source or branch changed before deployment.", 409)
+                action = "up"
+            elif digest != inputs.get("digest"):
                 raise OperationError("Source or resolved environment changed. Preview again before continuing.", 409)
             if type(inputs.get("remove_orphans", False)) is not bool:
                 raise OperationError("remove_orphans must be a boolean.")
@@ -362,7 +395,11 @@ class Compose:
             runner=(lambda command,**options:self.authenticated_run(target,command,**options)) if action=='up' else run
             output = runner(self.command(target) + ["--project-name", name, "--project-directory", str(path.parent), "--file", "-"] + args,
                          cwd=path.parent, script=content.encode(), timeout=180)
-            return {"output": output or "Compose completed. Volumes retained.", "digest": digest}
+            if commit and action == "up":
+                source = self.source(target, name)
+                self.source_store(target).put_json(name, {**source, "commit": commit})
+            return {"output": output or "Compose completed. Volumes retained.", "digest": digest,
+                    **({"commit": commit} if commit else {})}
 
 
 def register(registry, services):

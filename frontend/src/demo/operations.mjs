@@ -41,6 +41,7 @@ export function operation(state, targetId, name, input) {
   }
   const r = (state.resources[targetId] ||= resourceSeed(targetId));
   if (name.startsWith("compose.")) {
+    if (name === "compose.credentials") return { items: [] };
     const label = "com.docker.compose.project";
     const members = (items, project) =>
       items.filter((item) => item.Labels?.[label] === project);
