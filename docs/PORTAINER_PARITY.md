@@ -122,7 +122,7 @@ Portainer reference: [services](https://docs.portainer.io/user/docker/services),
 | Initialize/join/leave Swarm, token/CA/autolock management | Missing | No complete cluster-administration interface. |
 | Cluster topology/task placement visualizer | Missing | Tables/relations are available; no equivalent visualizer. |
 | Remote worker container terminal | Covered | Task identity resolves node/container; same-image node-local relay jobs. Worker SSH is not used. |
-| Cluster-wide container/image/network lifecycle management | Partial | Containers and networks have selected/all-node inventory and node-local inspection. Direct lifecycle/network mutations still use the manager engine; image operations remain engine-scoped. Worker terminals do not broaden mutation scope. |
+| Cluster-wide container/image/network lifecycle management | Partial | Containers and networks have selected/all-node inventory, dedicated detail pages, node-local creation and actions. Overlay networks use the manager. Image workflows and reviewed container replacement are standalone-engine workflows. |
 | Swarm overlay network creation/settings | Partial — added | Correct overlay default, driver and attachable controls, and expert create JSON. Existing networks still follow Docker’s immutability limits. |
 | Configs and secrets list/create/remove/inspect | Covered | Swarm only. Docker does not return secret contents. Neither appears as native standalone Docker resources. |
 | Per-node volume inventory/sizes/create/remove | Covered | Node-selected or aggregated reads through jobs. Writes select one node. |

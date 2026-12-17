@@ -29,12 +29,12 @@ operations:
   networks.inspect:
     bindings:
       docker_swarm:
-        executor: swarm.workflow
-        handler: networks.inspect
+        executor: swarm.node_inspect
+        resource: networks
         inputs:
           id:
             type: string
-            pattern: '[a-z0-9]{12,64}'
+            pattern: '([a-z0-9]{12,64}:)?[a-z0-9]{12,64}'
       docker_standalone:
         executor: docker.request
         path: /networks/{id}
@@ -173,25 +173,12 @@ operations:
   containers.inspect:
     bindings:
       docker_swarm:
-        executor: docker.request
-        path: /containers/{id}/json
+        executor: swarm.node_inspect
+        resource: containers
         inputs:
           id:
             type: string
-            pattern: '[a-z0-9]{12,64}'
-        fields:
-        - Id
-        - Name
-        - State
-        - Image
-        - Created
-        - Path
-        - Args
-        - Platform
-        - RestartCount
-        - Mounts
-        - NetworkSettings
-        - HostConfig
+            pattern: '([a-z0-9]{12,64}:)?[a-z0-9]{12,64}'
       docker_standalone:
         executor: docker.container_manage
         action: inspect
@@ -921,3 +908,189 @@ operations:
           id:
             type: string
             pattern: '[a-z0-9]{12,64}'
+  containers.node.start:
+    bindings:
+      docker_swarm:
+        executor: swarm.exec
+        mount_profile: docker_socket
+        output: agent_json
+        write: true
+        command: [python, -m, backend.adapters.docker.node_agent, node-resource, containers, start, '{id}']
+        inputs:
+          node_id: *id004
+          id: *id004
+  containers.node.stop:
+    bindings:
+      docker_swarm:
+        executor: swarm.exec
+        mount_profile: docker_socket
+        output: agent_json
+        write: true
+        command: [python, -m, backend.adapters.docker.node_agent, node-resource, containers, stop, '{id}']
+        inputs:
+          node_id: *id004
+          id: *id004
+  containers.node.restart:
+    bindings:
+      docker_swarm:
+        executor: swarm.exec
+        mount_profile: docker_socket
+        output: agent_json
+        write: true
+        command: [python, -m, backend.adapters.docker.node_agent, node-resource, containers, restart, '{id}']
+        inputs:
+          node_id: *id004
+          id: *id004
+  containers.node.remove:
+    bindings:
+      docker_swarm:
+        executor: swarm.exec
+        mount_profile: docker_socket
+        output: agent_json
+        write: true
+        command: [python, -m, backend.adapters.docker.node_agent, node-resource, containers, remove, '{id}']
+        inputs:
+          node_id: *id004
+          id: *id004
+  containers.node.pause:
+    bindings:
+      docker_swarm:
+        executor: swarm.exec
+        mount_profile: docker_socket
+        output: agent_json
+        write: true
+        command: [python, -m, backend.adapters.docker.node_agent, node-resource, containers, pause, '{id}']
+        inputs:
+          node_id: *id004
+          id: *id004
+  containers.node.unpause:
+    bindings:
+      docker_swarm:
+        executor: swarm.exec
+        mount_profile: docker_socket
+        output: agent_json
+        write: true
+        command: [python, -m, backend.adapters.docker.node_agent, node-resource, containers, unpause, '{id}']
+        inputs:
+          node_id: *id004
+          id: *id004
+  containers.node.rename:
+    bindings:
+      docker_swarm:
+        executor: swarm.exec
+        mount_profile: docker_socket
+        output: agent_json
+        write: true
+        command: [python, -m, backend.adapters.docker.node_agent, node-resource, containers, rename, '{id}', '{name}']
+        inputs:
+          node_id: *id004
+          id: *id004
+          name:
+            type: string
+            label: Container name
+            pattern: '[A-Za-z0-9][A-Za-z0-9_.-]{1,127}'
+  containers.node.stats:
+    bindings:
+      docker_swarm:
+        executor: swarm.exec
+        mount_profile: docker_socket
+        output: agent_json
+        write: false
+        command: [python, -m, backend.adapters.docker.node_agent, node-resource, containers, stats, '{id}']
+        inputs:
+          node_id: *id004
+          id: *id004
+  containers.node.logs:
+    bindings:
+      docker_swarm:
+        executor: swarm.exec
+        mount_profile: docker_socket
+        output: agent_json
+        write: false
+        command: [python, -m, backend.adapters.docker.node_agent, node-resource, containers, logs, '{id}']
+        inputs:
+          node_id: *id004
+          id: *id004
+  networks.node.remove:
+    bindings:
+      docker_swarm:
+        executor: swarm.exec
+        mount_profile: docker_socket
+        output: agent_json
+        write: true
+        command: [python, -m, backend.adapters.docker.node_agent, node-resource, networks, remove, '{id}']
+        inputs:
+          node_id: *id004
+          id: *id004
+  networks.node.connect:
+    bindings:
+      docker_swarm:
+        executor: swarm.exec
+        mount_profile: docker_socket
+        output: agent_json
+        write: true
+        command: [python, -m, backend.adapters.docker.node_agent, node-resource, networks, connect, '{id}', '{container}', '{endpoint_config}']
+        json_inputs: [endpoint_config]
+        inputs:
+          node_id: *id004
+          id: *id004
+          container:
+            type: string
+            label: Container ID
+            pattern: '[a-z0-9]{12,64}'
+          endpoint_config:
+            type: object
+            default: {}
+  networks.node.disconnect:
+    bindings:
+      docker_swarm:
+        executor: swarm.exec
+        mount_profile: docker_socket
+        output: agent_json
+        write: true
+        command: [python, -m, backend.adapters.docker.node_agent, node-resource, networks, disconnect, '{id}', '{container}']
+        inputs:
+          node_id: *id004
+          id: *id004
+          container:
+            type: string
+            label: Container ID
+            pattern: '[a-z0-9]{12,64}'
+  containers.node.create:
+    bindings:
+      docker_swarm:
+        executor: swarm.exec
+        mount_profile: docker_socket
+        output: agent_json
+        write: true
+        command: [python, -m, backend.adapters.docker.node_agent, node-resource, containers, create, '{name}', '{image}', '{options}']
+        json_inputs: [options]
+        inputs:
+          node_id: *id004
+          name:
+            type: string
+            pattern: '[A-Za-z0-9][A-Za-z0-9_.-]{1,127}'
+          image:
+            type: string
+          options:
+            type: object
+            default: {}
+  networks.node.create:
+    bindings:
+      docker_swarm:
+        executor: swarm.exec
+        mount_profile: docker_socket
+        output: agent_json
+        write: true
+        command: [python, -m, backend.adapters.docker.node_agent, node-resource, networks, create, '{name}', '{driver}', '{options}']
+        json_inputs: [options]
+        inputs:
+          node_id: *id004
+          name:
+            type: string
+            pattern: '[A-Za-z0-9][A-Za-z0-9_.-]{1,127}'
+          driver:
+            type: string
+          options:
+            type: object
+            default: {}

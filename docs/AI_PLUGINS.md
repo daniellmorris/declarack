@@ -93,20 +93,24 @@ Ask either client:
 > show the reviewed configuration changes before saving. Ask separately before
 > activation.
 
-The plugin has two shared skills:
+The plugin includes shared skills for connection, configuration and workloads:
 
 - **declarack-connect:** establish or troubleshoot the connection, token and TLS.
 - **declarack-configure:** read guidance/examples, draft files, review the full
   merge, save approved changes and activate separately when authorized.
+- **declarack-workloads:** inspect granted Docker targets and preview, deploy
+  and track saved Swarm stacks or Compose projects.
 
 The connector starts as a short-lived client-managed stdio process. It forwards
 JSON-RPC to your configured `/mcp` endpoint with the bearer token. It has no
 listener, background daemon, telemetry or extra server deployment. Installing or
 connecting does not save or activate server configuration.
 
-**Container lifecycle management and workload deployment are not exposed by this
-version of Declarack's MCP server.** Plugin instructions cannot grant capabilities
-that the server/token does not expose. See [MCP permissions and limitations](MCP.md).
+Create a target-scoped workload token in **Settings → AI assistant access**.
+Choose inspection or inspection and deployment. Ask the assistant to show the
+review and confirm in chat if you want to approve each deploy. See [MCP
+permissions and limitations](MCP.md).
+
 
 ## Verify, rotate and update
 

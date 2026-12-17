@@ -6,9 +6,11 @@ import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, urlencode
 
+from backend.adapters.docker.identifiers import DOCKER_ID, VOLUME_NAME
 from backend.api_support import ApiError
+from backend.compatibility import is_worker
 
 PREFIX = "declarack-result:"
 VOLUME_OPS = {"volume-inspect", "volume-sizes", "volumes", "volume-create", "volume-remove"}
@@ -132,9 +134,90 @@ def metrics(local=False):
             "uptime": float(Path(paths["/host-uptime"]).read_text().split()[0]), "kernel": Path(paths["/host-kernel"]).read_text().strip()}
 
 
+CONTAINER_WRITES = {
+    "start": {},
+    "stop": {"t": 10},
+    "restart": {"t": 10},
+    "pause": {},
+    "unpause": {},
+    "rename": {},
+    "remove": {"force": "false", "v": "false"},
+}
+NETWORK_WRITES = {"remove", "connect", "disconnect"}
+
+
+def create_node_resource(client, resource, name, args):
+    if not VOLUME_NAME.fullmatch(name):
+        raise ValueError("Invalid resource name.")
+    if resource == "containers" and len(args) == 2:
+        image, options = args
+        config = json.loads(options)
+        return client.request("/containers/create?" + urlencode({"name": name}), "POST", {**config, "Image": image})
+    if resource == "networks" and len(args) == 2:
+        driver, options = args
+        if driver not in ("bridge", "macvlan", "ipvlan"):
+            raise ValueError("Choose bridge, macvlan, or ipvlan for a node-local network.")
+        config = json.loads(options)
+        if config.get("Scope", "local") != "local":
+            raise ValueError("Choose local scope for a node network.")
+        return client.request("/networks/create", "POST", {**config, "Name": name, "Driver": driver, "Scope": "local"})
+    raise ValueError("Invalid node creation arguments.")
+
+
+def node_resource(client, resource, action, args):
+    identifier, *extra = args
+    if action == "create":
+        return create_node_resource(client, resource, identifier, extra)
+    if not DOCKER_ID.fullmatch(identifier):
+        raise ValueError("Invalid Docker resource ID.")
+    path = f"/{resource}/{identifier}"
+    if resource == "containers":
+        if action == "stats" and not extra:
+            stats = client.request(path + "/stats?stream=false&one-shot=true")
+            fields = ("read", "cpu_stats", "precpu_stats", "memory_stats", "networks", "pids_stats")
+            return {key: stats[key] for key in fields if key in stats}
+        if action == "logs" and not extra:
+            raw = client.request(path + "/logs?stdout=true&stderr=true&timestamps=true&tail=100", binary=True)
+            return {"logs": client.log_text(raw).encode()[-32000:].decode(errors="replace")}
+        if action not in CONTAINER_WRITES:
+            raise ValueError("Unknown node container operation.")
+        details = client.request(path + "/json")
+        if is_worker(details.get("Config", {}).get("Labels")):
+            raise ApiError("Declarack helper containers cannot be modified.", 409)
+        query = CONTAINER_WRITES[action]
+        if action == "rename":
+            if len(extra) != 1 or not VOLUME_NAME.fullmatch(extra[0]):
+                raise ValueError("Invalid container name.")
+            query = {"name": extra[0]}
+        elif extra:
+            raise ValueError("Unexpected container arguments.")
+        method = "DELETE" if action == "remove" else "POST"
+        if method == "POST":
+            path += "/" + action
+        client.request(path + ("?" + urlencode(query) if query else ""), method)
+    elif resource == "networks" and action in NETWORK_WRITES:
+        network = client.request(path)
+        if network.get("Scope") != "local" or is_worker(network.get("Labels")):
+            raise ApiError("Choose a node-local network. Manage Swarm networks through the manager.", 409)
+        if action == "remove" and not extra:
+            client.request(path, "DELETE")
+        elif action != "remove" and len(extra) == (2 if action == "connect" else 1) and DOCKER_ID.fullmatch(extra[0]):
+            container = client.request(f"/containers/{extra[0]}/json")
+            if is_worker(container.get("Config", {}).get("Labels")):
+                raise ApiError("Declarack helper containers cannot be modified.", 409)
+            body = {"Container": extra[0]}
+            if action == "connect":
+                body["EndpointConfig"] = json.loads(extra[1])
+            client.request(path + "/" + action, "POST", body)
+        else:
+            raise ValueError("Invalid network operation arguments.")
+    else:
+        raise ValueError("Unknown node resource operation.")
+    return {"ok": True}
+
+
 def run(operation, name, docker):
     if operation in ("containers", "networks"):
-        from backend.compatibility import is_worker
         path = "/containers/json?all=true" if operation == "containers" else "/networks"
         items = [item for item in docker(path) if not is_worker(item.get("Labels") or {})]
         if operation == "containers":
@@ -161,11 +244,14 @@ def main():
     from backend.adapters.docker.client import DockerClient
     from backend.adapters.docker.context import DockerContext
     from backend.adapters.docker.validation import valid_name
-    docker = DockerClient(DockerContext()).request
+    client = DockerClient(DockerContext())
+    docker = client.request
 
     try:
         operation, *args = sys.argv[1:]
-        if operation in ("stack-volumes", "stack-volumes-remove") and len(args) == 1:
+        if operation == "node-resource" and len(args) >= 3:
+            result = node_resource(client, args[0], args[1], args[2:])
+        elif operation in ("stack-volumes", "stack-volumes-remove") and len(args) == 1:
             result = stack_volumes(docker, json.loads(args[0]), remove=operation.endswith("-remove"))
         else:
             name = valid_name(args[0]) if operation in ("volume-create", "volume-remove", "volume-inspect", "container-inspect", "network-inspect") and args else None

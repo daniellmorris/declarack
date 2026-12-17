@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "declarack",
-  "version": "0.1.1",
-  "description": "Connect to your Declarack installation and review server configuration changes with AI.",
+  "version": "0.2.0",
+  "description": "Connect to Declarack, review configuration changes, inspect workloads, and deploy saved Docker sources.",
   "author": {
     "name": "Daniel Morris",
     "url": "https://github.com/daniellmorris"

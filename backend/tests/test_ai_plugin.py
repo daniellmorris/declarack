@@ -50,7 +50,7 @@ class PluginPackage(unittest.TestCase):
         self.assertTrue(all("env" not in e and "headers" not in e for e in entries))
         self.assertEqual(
             {p.name for p in (PLUGIN / "skills").iterdir()},
-            {"declarack-connect", "declarack-configure"},
+            {"declarack-connect", "declarack-configure", "declarack-workloads"},
         )
         for path in (PLUGIN / "skills").glob("*/SKILL.md"):
             self.assertTrue((path.parent / "../../scripts/mcp.py").resolve().is_file())

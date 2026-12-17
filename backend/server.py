@@ -163,7 +163,7 @@ def activate_settings(body):
 from backend.mcp.routes import install_mcp
 
 install_mcp(app, accounts, authorization_dashboard, lambda: SETTINGS, lambda: DATA,
-            CONFIGURATION_RELOAD_LOCK, activate_settings, lambda: DEMO)
+            CONFIGURATION_RELOAD_LOCK, activate_settings, lambda: DEMO, lambda: operation_runs())
 
 
 @app.post('/api/v1/settings/import/<action>')

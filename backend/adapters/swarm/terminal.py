@@ -59,18 +59,23 @@ class SwarmTerminals:
         swarm = info.get('Swarm') or {}
         if not swarm.get('ControlAvailable'):
             raise OperationError('Worker terminals require a Swarm manager.', 409)
-        task = call('/tasks/' + inputs['task_id'])
-        status = task.get('Status') or {}
-        container_id = (status.get('ContainerStatus') or {}).get('ContainerID')
-        if status.get('State') != 'running' or not container_id or not task.get('NodeID'):
-            raise OperationError('Choose a running task with a container assigned to a node.', 409)
+        if "task_id" in inputs:
+            task = call("/tasks/" + inputs["task_id"])
+            status = task.get("Status") or {}
+            container_id = (status.get("ContainerStatus") or {}).get("ContainerID")
+            node_id = task.get("NodeID")
+            if status.get("State") != "running" or not container_id or not node_id:
+                raise OperationError("Choose a running task with a container assigned to a node.", 409)
+        else:
+            container_id = inputs["id"]
+            node_id = inputs["node_id"]
         image = target.get('agent_image')
         if not image:
             raise OperationError('Set agent_image to the published Declarack image to enable worker terminals.', 409)
         node_names = {}
-        for node_id in {task['NodeID'], swarm['NodeID']}:
-            node = call('/nodes/' + node_id)
-            node_names[node_id] = node.get('Description', {}).get('Hostname') or node_id
+        for identifier in {node_id, swarm['NodeID']}:
+            node = call('/nodes/' + identifier)
+            node_names[identifier] = node.get('Description', {}).get('Hostname') or identifier
             platform = node.get('Description', {}).get('Platform', {}).get('OS')
             if platform and platform != 'linux':
                 raise OperationError('Worker terminals require Linux nodes.', 409)
@@ -105,7 +110,7 @@ class SwarmTerminals:
                 'Labels': {JOB_LABEL: '1', TTL_LABEL: str(expires)}})['Id']
             relay_name = prefix + '-relay'
             commands = ['python', '-m', 'backend.adapters.swarm.terminal_relay']
-            worker = job_spec(relay_name, image, task['NodeID'], network,
+            worker = job_spec(relay_name, image, node_id, network,
                 [*commands, 'server', token, container_id, inputs['shell'], inputs.get('user', ''),
                  str(inputs['rows']), str(inputs['cols'])], expires, target.get('worker_socket', '/var/run/docker.sock'))
             worker_id = call('/services/create', 'POST', worker)['ID']; jobs.append(worker_id)
@@ -120,7 +125,7 @@ class SwarmTerminals:
             with self.lock: self.sessions[session_token] = (socket_path, target.get('_storage'))
             marker = b'\x1b]declarack-ready:' + token.encode() + b'\x07'
             terminals.await_marker(socket_path, session_token, marker)
-            return {**result, 'context': node_names[task['NodeID']] + ' / ' + container_id[:12]}
+            return {**result, 'context': node_names[node_id] + ' / ' + container_id[:12]}
         except Exception:
             if session_token:
                 try:

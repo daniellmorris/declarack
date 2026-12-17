@@ -36,7 +36,10 @@ def messages(buffer, chunk):
 
 
 def server(token, identifier, shell, user, rows, cols):
+    from backend.adapters.docker.client import DockerClient
+    from backend.adapters.docker.context import DockerContext
     from backend.adapters.docker.terminal import exec_command
+    from backend.compatibility import is_worker
     from backend.terminal_sessions import terminals
     with socket.socket() as listener:
         listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
@@ -59,6 +62,10 @@ def server(token, identifier, shell, user, rows, cols):
                         handshake.extend(chunk)
                     if not hmac.compare_digest(bytes(handshake).strip(), token.encode()):
                         continue
+                    client = DockerClient(DockerContext())
+                    container = client.request(f'/containers/{identifier}/json', socket_path='/var/run/docker.sock')
+                    if is_worker(container.get('Config', {}).get('Labels')):
+                        raise ValueError('Declarack helper containers cannot be opened.')
                     session = terminals.run('/var/run/docker.sock', 'open', {
                         'id': identifier, 'shell': shell, 'user': user, 'rows': rows, 'cols': cols}, command=exec_command('/var/run/docker.sock', {'id': identifier, 'shell': shell, 'user': user}))['session']
                     send(connection, {'ready': True})

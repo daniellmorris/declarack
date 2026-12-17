@@ -37,6 +37,19 @@ export default function MCPPage({ api }) {
   const [days, setDays] = useState("7");
   const [access, setAccess] = useState("read");
   const [activate, setActivate] = useState(false);
+  const [targets, setTargets] = useState([]);
+  const [serviceActions, setServiceActions] = useState([]);
+  const [operations, setOperations] = useState([]);
+  const selectedTargets = (info?.targets || []).filter((target) =>
+    targets.includes(target.id),
+  );
+  const hasSwarm = selectedTargets.some(
+    (target) => target.provider === "docker_swarm",
+  );
+  const availableOperations = [
+    ...new Set(selectedTargets.flatMap((target) => target.operations || [])),
+  ].sort();
+  const workload = access === "workload_read" || access === "workload_deploy";
   const [created, setCreated] = useState(null);
   const [revoking, setRevoking] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -59,8 +72,9 @@ export default function MCPPage({ api }) {
     null,
     2,
   );
-  const prompt =
-    "Help me configure Declarack. Read configuration_guidance and configuration_read, suggest useful next steps, and ask for the server details you need. Draft configuration files and show me the reviewed changes before saving. Ask separately before activation.";
+  const prompt = workload
+    ? "Use Declarack to list the targets this token can access and inspect the workloads. If I request a write action, show me the review and ask before applying unless I say to proceed without confirmation."
+    : "Help me configure Declarack. Read configuration_guidance and configuration_read, suggest useful next steps, and ask for the server details you need. Draft configuration files and show me the reviewed changes before saving. Ask separately before activation.";
   async function read() {
     setInfo(await api("v1/settings/mcp"));
   }
@@ -73,16 +87,26 @@ export default function MCPPage({ api }) {
     setError("");
     setCreated(null);
     try {
-      const scopes = [
-        "read",
-        ...(access === "configure" ? ["configure"] : []),
-        ...(activate ? ["activate"] : []),
-      ];
+      const scopes = workload
+        ? [
+            "workload_read",
+            ...(access === "workload_deploy" ? ["workload_deploy"] : []),
+            ...(hasSwarm ? serviceActions : []),
+            ...operations
+              .filter((operation) => availableOperations.includes(operation))
+              .map((operation) => "operation:" + operation),
+          ]
+        : [
+            "read",
+            ...(access === "configure" ? ["configure"] : []),
+            ...(activate ? ["activate"] : []),
+          ];
       setCreated(
         await api("v1/settings/mcp/tokens", "POST", {
           name,
           days: Number(days),
           scopes,
+          ...(workload ? { targets } : {}),
         }),
       );
       setName("");
@@ -119,8 +143,8 @@ export default function MCPPage({ api }) {
       <div>
         <h1 className="text-2xl font-semibold">MCP · Set up with AI</h1>
         <p className="mt-2 text-muted-foreground">
-          Let a trusted AI assistant help you write and maintain Declarack’s
-          configuration files.
+          Let a trusted AI assistant help configure Declarack or work with
+          selected targets.
         </p>
       </div>
       {error && (
@@ -132,11 +156,10 @@ export default function MCPPage({ api }) {
       <Card className="space-y-4 p-5">
         <h2 className="text-lg font-semibold">1. Create an access token</h2>
         <p className="text-sm text-muted-foreground">
-          Administrator accounts only. Tokens grant access to saved
-          configuration, which may include inline secrets. MCP provides
-          configuration tools without direct workload or account actions.
-          Password resets, role changes and session revocation also revoke MCP
-          tokens.
+          Administrator accounts only. Configuration tokens can read saved
+          configuration, which may include inline secrets. Workload tokens grant
+          access to the selected targets. Password resets, role changes and
+          session revocation revoke these tokens.
         </p>
         <form onSubmit={create} className="grid gap-4">
           <label className="grid gap-1">
@@ -164,18 +187,119 @@ export default function MCPPage({ api }) {
               <option value="configure">
                 Read, review and save configuration
               </option>
+              <option value="workload_read">
+                Inspect workloads on selected targets
+              </option>
+              <option value="workload_deploy">
+                Inspect and deploy on selected targets
+              </option>
             </Select>
           </label>
-          <label className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              checked={activate}
-              onChange={(e) => setActivate(e.target.checked)}
-            />
-            Allow this token to activate saved changes
-          </label>
+          {workload ? (
+            <fieldset className="grid gap-2">
+              <legend className="mb-1 font-medium">Targets</legend>
+              {(info?.targets || []).map((target) => (
+                <label className="flex items-center gap-2" key={target.id}>
+                  <input
+                    type="checkbox"
+                    checked={targets.includes(target.id)}
+                    onChange={(event) =>
+                      setTargets(
+                        event.target.checked
+                          ? [...targets, target.id]
+                          : targets.filter((id) => id !== target.id),
+                      )
+                    }
+                  />
+                  {target.label} ({target.id})
+                </label>
+              ))}
+              {!info?.targets?.length && (
+                <p>Add a target to create a workload token.</p>
+              )}
+              {access === "workload_deploy" && (
+                <p className="text-sm text-muted-foreground">
+                  This token can apply reviewed sources to these targets. Ask
+                  your assistant to confirm in chat if you want to approve each
+                  deployment. Previews may include inline secrets.
+                </p>
+              )}
+            </fieldset>
+          ) : (
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={activate}
+                onChange={(e) => setActivate(e.target.checked)}
+              />
+              Allow this token to activate saved changes
+            </label>
+          )}
+          {workload && hasSwarm && (
+            <fieldset className="grid gap-2">
+              <legend className="mb-1 font-medium">
+                Swarm service actions
+              </legend>
+              {Object.entries({
+                service_scale: "Scale services",
+                service_restart: "Restart services",
+                service_rollback: "Roll back services",
+              }).map(([scope, label]) => (
+                <label className="flex items-center gap-2" key={scope}>
+                  <input
+                    type="checkbox"
+                    checked={serviceActions.includes(scope)}
+                    onChange={(event) =>
+                      setServiceActions(
+                        event.target.checked
+                          ? [...serviceActions, scope]
+                          : serviceActions.filter((item) => item !== scope),
+                      )
+                    }
+                  />
+                  {label}
+                </label>
+              ))}
+            </fieldset>
+          )}
+          {workload && availableOperations.length > 0 && (
+            <details className="space-y-2">
+              <summary className="cursor-pointer font-medium">
+                Additional configured operations
+              </summary>
+              <p className="text-sm text-muted-foreground">
+                Grant individual operations on the selected targets. These
+                permissions can include writes or access to sensitive results.
+              </p>
+              <div className="grid max-h-72 gap-2 overflow-y-auto">
+                {availableOperations.map((operation) => (
+                  <label className="flex items-center gap-2" key={operation}>
+                    <input
+                      type="checkbox"
+                      checked={operations.includes(operation)}
+                      onChange={(event) =>
+                        setOperations(
+                          event.target.checked
+                            ? [...operations, operation]
+                            : operations.filter((item) => item !== operation),
+                        )
+                      }
+                    />
+                    {operation}
+                  </label>
+                ))}
+              </div>
+            </details>
+          )}
           <div>
-            <Button disabled={busy || !info?.available || !name.trim()}>
+            <Button
+              disabled={
+                busy ||
+                !info?.available ||
+                !name.trim() ||
+                (workload && !targets.length)
+              }
+            >
               Create token
             </Button>
           </div>
@@ -307,6 +431,11 @@ export default function MCPPage({ api }) {
           >
             <div>
               <strong>{token.name}</strong>
+              {token.targets?.length > 0 && (
+                <p className="text-sm text-muted-foreground">
+                  {token.targets.join(", ")}
+                </p>
+              )}
               <p className="text-sm text-muted-foreground">
                 {token.scopes.join(", ")} ·{" "}
                 {token.expires * 1000 <= Date.now() ? "Expired" : "Expires"}{" "}
