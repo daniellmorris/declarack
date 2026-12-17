@@ -1,3 +1,4 @@
+import json
 from concurrent.futures import ThreadPoolExecutor
 
 from backend.adapters.docker import runtime
@@ -12,6 +13,9 @@ from backend.ssh_transport import docker_socket, isolated_tunnels
 
 def validate(binding, schema):
     validate_command(binding, schema)
+    for name in binding.get("json_inputs", ()):
+        if schema.get(name, {}).get("type") != "object":
+            raise ConfigError("Swarm JSON command inputs must be declared objects.")
     if binding.get("mount_profile") not in ("docker_socket", "host_metrics", "none"):
         raise ConfigError("Unknown Swarm job mount profile.")
     if binding.get("all_nodes") and binding.get("write"):
@@ -36,13 +40,17 @@ def register(registry, services):
         if not info.get("Swarm", {}).get("ControlAvailable"):
             raise OperationError("This target must be an active Swarm manager.", 409)
         manager_id = info.get("Swarm", {}).get("NodeID")
+        command_inputs = {
+            **inputs,
+            **{name: json.dumps(inputs.get(name, {})) for name in binding.get("json_inputs", ())},
+        }
         identifier = manager_id if inputs["node_id"] == "manager" else inputs["node_id"]
         if identifier != "all":
             if not isinstance(identifier, str) or not DOCKER_ID.fullmatch(identifier):
                 raise OperationError("Invalid node ID.")
             node = call("/nodes/" + identifier)
             record = {"node_id": identifier, "node_name": node.get("Description", {}).get("Hostname", identifier), "manager_engine": identifier == manager_id}
-            result = services["swarm_exec"](call, target, identifier, binding, command_arguments(binding, {**inputs, "node_id": identifier}))
+            result = services["swarm_exec"](call, target, identifier, binding, command_arguments(binding, {**command_inputs, "node_id": identifier}))
             return annotate(result, record)
         if not binding.get("all_nodes"):
             raise OperationError("Select a single node.")
@@ -52,13 +60,59 @@ def register(registry, services):
             node_id = node["ID"]
             record = {"node_id": node_id, "node_name": node.get("Description", {}).get("Hostname", node_id), "manager_engine": node_id == manager_id}
             try:
-                command = command_arguments(binding, {**inputs, "node_id": node_id})
+                command = command_arguments(binding, {**command_inputs, "node_id": node_id})
                 result = services["swarm_exec"](call, target, node_id, binding, command)
                 return {**record, "result": annotate(result, record)}
             except OperationError as exc:
                 return {**record, "error": str(exc), "status": exc.status}
         with ThreadPoolExecutor(max_workers=3) as pool:
             return {"nodes": list(pool.map(run, nodes))}
+
+    def validate_inspect(binding, schema):
+        if binding.get("resource") not in ("containers", "networks"):
+            raise ConfigError("Unknown node-scoped detail resource.")
+
+    def inspect(target, binding, inputs):
+        resource = binding["resource"]
+        node_id, separator, identifier = inputs["id"].rpartition(":")
+        if not DOCKER_ID.fullmatch(identifier) or (separator and not DOCKER_ID.fullmatch(node_id)):
+            raise OperationError("Invalid node-scoped Docker resource ID.")
+        if not separator and resource == "networks":
+            detail = runtime.workflows.swarm_feature(target, "networks.inspect", {"id": identifier})
+            return {**detail, "Name": detail["name"]}
+        if separator:
+            result = execute(
+                target,
+                {
+                    "mount_profile": "docker_socket",
+                    "output": "agent_json",
+                    "write": False,
+                    "command": [
+                        "python", "-m", "backend.adapters.docker.node_agent",
+                        "container-inspect" if resource == "containers" else "network-inspect",
+                        "{id}",
+                    ],
+                },
+                {"id": identifier, "node_id": node_id},
+            )
+        else:
+            result = services["docker_request"](
+                f"/containers/{identifier}/json", socket_path=docker_socket(target)
+            )
+        node_fields = ("node_id", "node_name", "manager_engine")
+        if resource == "containers":
+            fields = (
+                "Id", "Name", "State", "Image", "Created", "Path", "Args",
+                "Platform", "RestartCount", "Mounts", "NetworkSettings", "HostConfig",
+            )
+            detail = {key: result[key] for key in (*fields, *node_fields) if key in result}
+            if separator:
+                detail["task_id"] = (result.get("Config", {}).get("Labels") or {}).get("com.docker.swarm.task.id")
+            return detail
+        fields = ("Id", "Name", "Scope", "Driver", "Ingress", "Internal", "Attachable", "IPAM", "Containers")
+        return {key: result[key] for key in (*fields, *node_fields) if key in result}
+
+    registry.executor("swarm.node_inspect", "docker_socket", validate_inspect, inspect)
 
     mutations = {"scale": "services", "restart": "services", "availability": "nodes"}
 

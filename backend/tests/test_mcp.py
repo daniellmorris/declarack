@@ -357,6 +357,10 @@ class MCPTests(unittest.TestCase):
             {"name": "x", "days": True},
             {"name": "x", "scopes": ["activate"]},
             {"name": "x", "scopes": ["read", "admin"]},
+            {"name": "x", "scopes": ["workload_read"]},
+            {"name": "x", "scopes": ["workload_read"], "targets": ["missing"]},
+            {"name": "x", "scopes": ["read", "workload_read"]},
+            {"name": "x", "scopes": ["workload_deploy"]},
         ):
             self.assertEqual(
                 self.client.post(
@@ -374,6 +378,184 @@ class MCPTests(unittest.TestCase):
             ).status_code,
             409,
         )
+
+    def test_workload_token_is_bound_to_target_and_separate_from_configuration(self):
+        dashboard = server.DASHBOARD
+        fixture = {
+            "allowed": (
+                {"label": "Allowed", "socket": "/scope.sock"},
+                {},
+                "docker_swarm",
+                {},
+            ),
+            "other": ({"label": "Other"}, {}, "docker_standalone", {}),
+        }
+        with patch.object(dashboard, "targets", fixture):
+            reader = self.create_token(["workload_read"], targets=["allowed"])["token"]
+            deployer = self.create_token(
+                ["workload_read", "workload_deploy"], targets=["allowed"]
+            )["token"]
+            self.assertEqual(
+                [
+                    row["id"]
+                    for row in self.tool("workload_targets", token=reader)[
+                        "structuredContent"
+                    ]["targets"]
+                ],
+                ["allowed"],
+            )
+            for name, arguments in (
+                ("configuration_read", {}),
+                ("workload_inventory", {"target": "other", "kind": "containers"}),
+                (
+                    "deployment_preview",
+                    {"target": "allowed", "kind": "stack", "name": "fixture"},
+                ),
+            ):
+                self.assertTrue(self.tool(name, arguments, token=reader)["isError"])
+            self.assertTrue(
+                self.tool(
+                    "deployment_apply", {"review_id": "invented"}, token=deployer
+                )["isError"]
+            )
+            fixture["allowed"][0]["socket"] = "/changed.sock"
+            self.assertEqual(
+                self.tool("workload_targets", token=reader)["structuredContent"][
+                    "targets"
+                ],
+                [],
+            )
+
+    def test_deployment_review_is_one_use_and_bound_to_token(self):
+        operations = {"stacks.preview": {}, "stacks.deploy": {}}
+        fixture = {"target": ({"label": "Fixture"}, {}, "docker_swarm", operations)}
+        dashboard = server.DASHBOARD
+        with (
+            patch.object(dashboard, "targets", fixture),
+            patch.object(dashboard, "run") as run,
+        ):
+            run.side_effect = [
+                {
+                    "yaml": "services: {}",
+                    "digest": "fixture-digest",
+                    "commit": "fixture-commit",
+                },
+                {"run_id": "fixture-run", "status": "running"},
+            ]
+            scopes = ["workload_read", "workload_deploy"]
+            owner = self.create_token(scopes, targets=["target"])["token"]
+            other = self.create_token(scopes, targets=["target"])["token"]
+            review = self.tool(
+                "deployment_preview",
+                {
+                    "target": "target",
+                    "kind": "stack",
+                    "name": "fixture",
+                },
+                token=owner,
+            )["structuredContent"]
+            args = {"review_id": review["review_id"]}
+            self.assertTrue(self.tool("deployment_apply", args, token=other)["isError"])
+            self.assertFalse(
+                self.tool("deployment_apply", args, token=owner)["isError"]
+            )
+            self.assertTrue(self.tool("deployment_apply", args, token=owner)["isError"])
+            run.assert_called_with(
+                "target",
+                "stacks.deploy",
+                {
+                    "name": "fixture",
+                    "digest": "fixture-digest",
+                    "commit": "fixture-commit",
+                    "mode": "update",
+                },
+            )
+            self.assertEqual(run.call_count, 2)
+            run.side_effect = None
+            run.return_value = {"yaml": "services: {}", "digest": "expired"}
+            with patch("backend.mcp.workloads.REVIEW_TTL", -1):
+                expired = self.tool(
+                    "deployment_preview",
+                    {"target": "target", "kind": "stack", "name": "fixture"},
+                    token=owner,
+                )["structuredContent"]
+            self.assertTrue(
+                self.tool(
+                    "deployment_apply", {"review_id": expired["review_id"]}, token=owner
+                )["isError"]
+            )
+            self.assertEqual(run.call_count, 3)
+
+    def test_service_and_configured_operation_grants(self):
+        dashboard = server.DASHBOARD
+        operations = {
+            "swarm.services.scale": {
+                "inputs": {
+                    "id": {"type": "string"},
+                    "replicas": {"type": "integer"},
+                    "version": {"type": "integer"},
+                }
+            },
+            "swarm.nodes.list": {},
+        }
+        fixture = {"target": ({"label": "Fixture"}, {}, "docker_swarm", operations)}
+        with (
+            patch.object(dashboard, "targets", fixture),
+            patch.object(dashboard, "run") as run,
+        ):
+            run.side_effect = [
+                {
+                    "ID": "service",
+                    "Version": {"Index": 42},
+                    "Spec": {
+                        "Name": "fixture",
+                        "Mode": {"Replicated": {"Replicas": 1}},
+                    },
+                },
+                {"ok": True},
+                [],
+            ]
+            owner = self.create_token(
+                ["workload_read", "service_scale", "operation:swarm.nodes.list"],
+                targets=["target"],
+            )["token"]
+            params = {"target": "target", "id": "service", "action": "restart"}
+            self.assertTrue(
+                self.tool("service_preview", params, token=owner)["isError"]
+            )
+            params.update(action="scale", replicas=3)
+            review = self.tool("service_preview", params, token=owner)[
+                "structuredContent"
+            ]
+            args = {"review_id": review["review_id"]}
+            self.assertFalse(self.tool("operation_apply", args, token=owner)["isError"])
+            run.assert_called_with(
+                "target",
+                "swarm.services.scale",
+                {"id": "service", "version": 42, "replicas": 3},
+            )
+            self.assertTrue(self.tool("operation_apply", args, token=owner)["isError"])
+            params = {"target": "target", "operation": "swarm.services.scale"}
+            self.assertTrue(
+                self.tool("operation_preview", params, token=owner)["isError"]
+            )
+            params["operation"] = "swarm.nodes.list"
+            self.assertTrue(
+                self.tool(
+                    "operation_preview",
+                    {**params, "inputs": {"unknown": True}},
+                    token=owner,
+                )["isError"]
+            )
+            review = self.tool("operation_preview", params, token=owner)[
+                "structuredContent"
+            ]
+            self.assertFalse(
+                self.tool(
+                    "operation_apply", {"review_id": review["review_id"]}, token=owner
+                )["isError"]
+            )
+            run.assert_called_with("target", "swarm.nodes.list", {})
 
 
 class MCPResourceTests(unittest.TestCase):

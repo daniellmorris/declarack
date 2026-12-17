@@ -128,10 +128,20 @@ class PortableStores(unittest.TestCase):
         principal = {"id": login["user"]["id"], "session_hash": token_hash(login["token"])}
         tokens = Tokens(accounts)
         value = tokens.create(principal, {"name": "Fixture", "scopes": ["read", "configure"]})
-        owner, user, scopes = Tokens(Accounts(self.storage)).authenticate(value["token"])
+        owner, user, scopes, grants = Tokens(Accounts(self.storage)).authenticate(value["token"])
         self.assertEqual(owner["id"], login["user"]["id"])
         self.assertEqual(user["username"], "mcp-admin")
         self.assertEqual(scopes, ["configure", "read"])
+        self.assertEqual(grants, {})
+        workload = tokens.create(
+            principal,
+            {"name": "Workloads", "scopes": ["workload_read"], "targets": ["staging"]},
+            {"staging": "fingerprint"},
+        )
+        _, _, scopes, grants = Tokens(Accounts(self.storage)).authenticate(workload["token"])
+        self.assertEqual(scopes, ["workload_read"])
+        self.assertEqual(grants, {"staging": "fingerprint"})
+        self.assertEqual(workload["targets"], ["staging"])
         record = self.storage.documents(NAMESPACE, owner["id"]).get(value["id"])
         self.assertNotIn(value["token"].encode(), bytes(record["content"]))
         tokens.revoke(principal, value["id"])

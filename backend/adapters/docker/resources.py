@@ -181,6 +181,8 @@ class DockerResources:
     def apply_docker_update(self, call, kind, item_id, action, body):
         target = f"/{kind}/{item_id}"
         item = call(target)
+        if "version" in body and body["version"] != item["Version"]["Index"]:
+            raise ApiError("This service changed. Review it again before applying.", 409)
         spec = item["Spec"]
         if action == "scale":
             replicas = body.get("replicas")

@@ -9,8 +9,8 @@ This plugin supplies a local stdio connector to the user's existing Declarack
 installation. It does not install Declarack or run another hosted service.
 Python 3.10+ must be available as `python3` to the client process.
 
-If Declarack MCP tools are already available, call `configuration_guidance` to
-verify the connection and continue with the user's task. Match tools by their
+If Declarack MCP tools are already available, call `configuration_guidance` for
+a configuration token or `workload_targets` for a workload token. Match tools by their
 logical names; clients add different plugin/server prefixes.
 
 Otherwise:
@@ -18,7 +18,8 @@ Otherwise:
 1. Ask which Declarack installation the user wants if it is not already clear.
    Direct them to sign in and open **Settings → MCP**, create a named token and
    copy its URL and token. Use `read` for guidance; `configure` adds reviewed
-   saving, and `activate` separately permits activation. Anonymous dashboards do
+   saving, and `activate` separately permits activation. For operations, choose
+   inspection or inspection and deployment and select the Docker targets. Anonymous dashboards do
    not grant MCP access.
 2. Resolve the bundled [connection helper](../../scripts/mcp.py) relative to this
    installed skill. Give the user its actual command:

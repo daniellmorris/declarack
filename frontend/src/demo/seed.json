@@ -1064,7 +1064,7 @@
           "section": "probe",
           "required": true,
           "type": "text",
-          "pattern": "[a-z0-9]{12,64}"
+          "pattern": "([a-z0-9]{12,64}:)?[a-z0-9]{12,64}"
         }
       ],
       "docker_standalone": [
@@ -1176,7 +1176,7 @@
           "section": "probe",
           "required": true,
           "type": "text",
-          "pattern": "[a-z0-9]{12,64}"
+          "pattern": "([a-z0-9]{12,64}:)?[a-z0-9]{12,64}"
         }
       ],
       "docker_standalone": [
@@ -2227,6 +2227,348 @@
         }
       ]
     },
+    "containers.node.start": {
+      "docker_swarm": [
+        {
+          "key": "input_node_id",
+          "label": "Node id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        },
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        }
+      ]
+    },
+    "containers.node.stop": {
+      "docker_swarm": [
+        {
+          "key": "input_node_id",
+          "label": "Node id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        },
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        }
+      ]
+    },
+    "containers.node.restart": {
+      "docker_swarm": [
+        {
+          "key": "input_node_id",
+          "label": "Node id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        },
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        }
+      ]
+    },
+    "containers.node.remove": {
+      "docker_swarm": [
+        {
+          "key": "input_node_id",
+          "label": "Node id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        },
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        }
+      ]
+    },
+    "containers.node.pause": {
+      "docker_swarm": [
+        {
+          "key": "input_node_id",
+          "label": "Node id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        },
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        }
+      ]
+    },
+    "containers.node.unpause": {
+      "docker_swarm": [
+        {
+          "key": "input_node_id",
+          "label": "Node id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        },
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        }
+      ]
+    },
+    "containers.node.rename": {
+      "docker_swarm": [
+        {
+          "key": "input_node_id",
+          "label": "Node id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        },
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        },
+        {
+          "key": "input_name",
+          "label": "Name",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[A-Za-z0-9][A-Za-z0-9_.-]{1,127}"
+        }
+      ]
+    },
+    "containers.node.stats": {
+      "docker_swarm": [
+        {
+          "key": "input_node_id",
+          "label": "Node id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        },
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        }
+      ]
+    },
+    "containers.node.logs": {
+      "docker_swarm": [
+        {
+          "key": "input_node_id",
+          "label": "Node id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        },
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        }
+      ]
+    },
+    "networks.node.remove": {
+      "docker_swarm": [
+        {
+          "key": "input_node_id",
+          "label": "Node id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        },
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        }
+      ]
+    },
+    "networks.node.connect": {
+      "docker_swarm": [
+        {
+          "key": "input_node_id",
+          "label": "Node id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        },
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        },
+        {
+          "key": "input_container",
+          "label": "Container",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        },
+        {
+          "key": "input_endpoint_config",
+          "label": "Endpoint config",
+          "section": "probe",
+          "required": true,
+          "type": "json",
+          "json_type": "object"
+        }
+      ]
+    },
+    "networks.node.disconnect": {
+      "docker_swarm": [
+        {
+          "key": "input_node_id",
+          "label": "Node id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        },
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        },
+        {
+          "key": "input_container",
+          "label": "Container",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        }
+      ]
+    },
+    "containers.node.create": {
+      "docker_swarm": [
+        {
+          "key": "input_node_id",
+          "label": "Node id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        },
+        {
+          "key": "input_name",
+          "label": "Name",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[A-Za-z0-9][A-Za-z0-9_.-]{1,127}"
+        },
+        {
+          "key": "input_image",
+          "label": "Image",
+          "section": "probe",
+          "required": true,
+          "type": "text"
+        },
+        {
+          "key": "input_options",
+          "label": "Options",
+          "section": "probe",
+          "required": true,
+          "type": "json",
+          "json_type": "object"
+        }
+      ]
+    },
+    "networks.node.create": {
+      "docker_swarm": [
+        {
+          "key": "input_node_id",
+          "label": "Node id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        },
+        {
+          "key": "input_name",
+          "label": "Name",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[A-Za-z0-9][A-Za-z0-9_.-]{1,127}"
+        },
+        {
+          "key": "input_driver",
+          "label": "Driver",
+          "section": "probe",
+          "required": true,
+          "type": "text"
+        },
+        {
+          "key": "input_options",
+          "label": "Options",
+          "section": "probe",
+          "required": true,
+          "type": "json",
+          "json_type": "object"
+        }
+      ]
+    },
     "compose.list": {
       "docker_standalone": []
     },
@@ -2645,6 +2987,16 @@
           "integer": true,
           "min": 0,
           "max": 1000
+        },
+        {
+          "key": "input_version",
+          "label": "Version",
+          "section": "probe",
+          "required": false,
+          "type": "number",
+          "integer": true,
+          "min": 0,
+          "max": 9223372036854775807
         }
       ]
     },
@@ -2717,6 +3069,16 @@
           "required": true,
           "type": "text",
           "pattern": "[a-z0-9]{12,64}"
+        },
+        {
+          "key": "input_version",
+          "label": "Version",
+          "section": "probe",
+          "required": false,
+          "type": "number",
+          "integer": true,
+          "min": 0,
+          "max": 9223372036854775807
         }
       ]
     },
@@ -2824,6 +3186,65 @@
         {
           "key": "input_task_id",
           "label": "Task id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        }
+      ]
+    },
+    "containers.node.terminal.open": {
+      "docker_swarm": [
+        {
+          "key": "input_shell",
+          "label": "Shell",
+          "section": "probe",
+          "required": true,
+          "type": "select",
+          "choices": {
+            "/bin/sh": "/bin/sh",
+            "/bin/bash": "/bin/bash",
+            "/bin/ash": "/bin/ash"
+          }
+        },
+        {
+          "key": "input_user",
+          "label": "User",
+          "section": "probe",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "key": "input_cols",
+          "label": "Cols",
+          "section": "probe",
+          "required": true,
+          "type": "number",
+          "integer": true,
+          "min": 20,
+          "max": 300
+        },
+        {
+          "key": "input_rows",
+          "label": "Rows",
+          "section": "probe",
+          "required": true,
+          "type": "number",
+          "integer": true,
+          "min": 5,
+          "max": 100
+        },
+        {
+          "key": "input_node_id",
+          "label": "Node id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        },
+        {
+          "key": "input_id",
+          "label": "Id",
           "section": "probe",
           "required": true,
           "type": "text",
@@ -3435,9 +3856,9 @@
     "networks": {
       "icon": "network",
       "title": "Networks",
-      "description": "Swarm shows network instances reported by each node, including node-local bridge networks. Overlay networks may appear on several nodes. Changes and detail links operate through the connected manager; inspection is pinned to the row node.",
+      "description": "Swarm shows network instances reported by each node, including node-local bridge networks. Overlay networks may appear on several nodes. Local network actions run on the node shown in the row. Manage overlay networks through the manager.",
       "operation": "networks.list",
-      "rows": "($items := $exists(nodes) ? [nodes.result.items] : $exists(items) ? items : $; $items.($merge([$,{\"_selection_key\": $exists(node_id) ? node_id & \":\" & Id : Id,\"_detail_id\": $exists(node_id) and manager_engine != true ? null : Id}])))",
+      "rows": "($items := $exists(nodes) ? [nodes.result.items] : $exists(items) ? items : $; $items.($merge([$,{\"_selection_key\": $exists(node_id) ? node_id & \":\" & Id : Id,\"_detail_id\": $exists(node_id) and manager_engine != true ? node_id & \":\" & Id : Id}])))",
       "selection_key": "_selection_key",
       "collection_status": {
         "rows": "nodes",
@@ -3495,6 +3916,10 @@
             "value": "Driver"
           },
           {
+            "label": "Node",
+            "value": "node_name"
+          },
+          {
             "label": "IPAM driver",
             "value": "ipamDriver ? ipamDriver : IPAM.Driver"
           },
@@ -3527,6 +3952,35 @@
           "bulk": true
         },
         {
+          "label": "Remove network",
+          "operation": "networks.node.remove",
+          "visible_when": "$exists(node_id) and manager_engine != true and Scope = \"local\"",
+          "row": {
+            "id": "Id",
+            "node_id": "node_id"
+          },
+          "confirmation": "Remove this network? Docker will reject removal if endpoints are attached.",
+          "icon": "trash",
+          "help": "Remove this network? Docker will reject removal if endpoints are attached.",
+          "variant": "destructive",
+          "bulk": true
+        },
+        {
+          "label": "Remove network",
+          "operation": "networks.node.remove",
+          "visible_when": "$exists(node_id) and manager_engine != true and Scope = \"local\"",
+          "row": {
+            "id": "Id",
+            "node_id": "node_id"
+          },
+          "confirmation": "Remove this network? Docker will reject removal if endpoints are attached.",
+          "icon": "trash",
+          "help": "Remove this network? Docker will reject removal if endpoints are attached.",
+          "variant": "destructive",
+          "detail": true,
+          "back": true
+        },
+        {
           "label": "Connect container",
           "operation": "networks.connect",
           "visible_when": "$not($exists(node_id)) or manager_engine = true",
@@ -3538,6 +3992,31 @@
           "confirmation": "Change this container network attachment?"
         },
         {
+          "label": "Connect container",
+          "operation": "networks.node.connect",
+          "visible_when": "$exists(node_id) and manager_engine != true and Scope = \"local\"",
+          "icon": "network",
+          "help": "Connect a container using its full Docker ID.",
+          "row": {
+            "id": "Id",
+            "node_id": "node_id"
+          },
+          "confirmation": "Change this container network attachment?"
+        },
+        {
+          "label": "Connect container",
+          "operation": "networks.node.connect",
+          "visible_when": "$exists(node_id) and manager_engine != true and Scope = \"local\"",
+          "icon": "network",
+          "help": "Connect a container using its full Docker ID.",
+          "row": {
+            "id": "Id",
+            "node_id": "node_id"
+          },
+          "confirmation": "Change this container network attachment?",
+          "detail": true
+        },
+        {
           "label": "Disconnect container",
           "operation": "networks.disconnect",
           "visible_when": "$not($exists(node_id)) or manager_engine = true",
@@ -3547,6 +4026,31 @@
             "id": "Id"
           },
           "confirmation": "Change this container network attachment?"
+        },
+        {
+          "label": "Disconnect container",
+          "operation": "networks.node.disconnect",
+          "visible_when": "$exists(node_id) and manager_engine != true and Scope = \"local\"",
+          "icon": "network",
+          "help": "Disconnect a container using its full Docker ID.",
+          "row": {
+            "id": "Id",
+            "node_id": "node_id"
+          },
+          "confirmation": "Change this container network attachment?"
+        },
+        {
+          "label": "Disconnect container",
+          "operation": "networks.node.disconnect",
+          "visible_when": "$exists(node_id) and manager_engine != true and Scope = \"local\"",
+          "icon": "network",
+          "help": "Disconnect a container using its full Docker ID.",
+          "row": {
+            "id": "Id",
+            "node_id": "node_id"
+          },
+          "confirmation": "Change this container network attachment?",
+          "detail": true
         },
         {
           "label": "Inspect JSON",
@@ -3566,6 +4070,24 @@
         },
         {
           "label": "Inspect JSON",
+          "presentation": {
+            "placement": "page",
+            "viewer": "json"
+          },
+          "operation": "networks.node.raw",
+          "icon": "json",
+          "help": "Show the complete, unmasked Docker inspect response.",
+          "immediate": true,
+          "output": "json",
+          "row": {
+            "id": "Id",
+            "node_id": "node_id"
+          },
+          "visible_when": "$exists(node_id) and manager_engine != true",
+          "detail": true
+        },
+        {
+          "label": "Inspect JSON",
           "operation": "networks.raw",
           "icon": "json",
           "help": "Show the complete, unmasked Docker inspect response.",
@@ -3574,6 +4096,7 @@
           "row": {
             "id": "Id"
           },
+          "visible_when": "$not($exists(node_id)) or manager_engine = true",
           "detail": true
         },
         {
@@ -3586,6 +4109,7 @@
           "icon": "trash",
           "help": "Remove this network? Docker will reject removal if endpoints are attached.",
           "variant": "destructive",
+          "visible_when": "$not($exists(node_id)) or manager_engine = true",
           "detail": true,
           "back": true
         },
@@ -3598,6 +4122,7 @@
             "id": "Id"
           },
           "confirmation": "Change this container network attachment?",
+          "visible_when": "$not($exists(node_id)) or manager_engine = true",
           "detail": true
         },
         {
@@ -3609,6 +4134,7 @@
             "id": "Id"
           },
           "confirmation": "Change this container network attachment?",
+          "visible_when": "$not($exists(node_id)) or manager_engine = true",
           "detail": true
         }
       ],
@@ -3686,14 +4212,138 @@
             "null": "None"
           }
         }
-      ]
+      ],
+      "workflow_by_provider": {
+        "docker_swarm": {
+          "create_only": true,
+          "create_label": "Create network",
+          "defaults": {
+            "execution_scope": "manager",
+            "internal": false,
+            "driver": "overlay",
+            "local_driver": "bridge",
+            "attachable": false,
+            "options": {}
+          },
+          "fields": [
+            {
+              "key": "execution_scope",
+              "label": "Create on",
+              "type": "select",
+              "choices": {
+                "manager": "Connected manager",
+                "node": "Selected node"
+              }
+            },
+            {
+              "key": "node_id",
+              "label": "Node",
+              "required": true,
+              "when": {
+                "form.execution_scope": "node"
+              },
+              "type": "select",
+              "options_from": {
+                "operation": "swarm.nodes.list",
+                "rows": "$",
+                "value": "ID",
+                "label": "Description.Hostname"
+              }
+            },
+            {
+              "key": "name",
+              "label": "Network name",
+              "required": true
+            },
+            {
+              "key": "internal",
+              "label": "Internal network (no external connectivity)",
+              "type": "checkbox"
+            },
+            {
+              "key": "driver",
+              "label": "Network driver",
+              "required": true,
+              "when": {
+                "form.execution_scope": "manager"
+              }
+            },
+            {
+              "key": "local_driver",
+              "label": "Local network driver",
+              "type": "select",
+              "required": true,
+              "choices": {
+                "bridge": "Bridge",
+                "macvlan": "Macvlan",
+                "ipvlan": "IPvlan"
+              },
+              "when": {
+                "form.execution_scope": "node"
+              }
+            },
+            {
+              "key": "attachable",
+              "label": "Allow standalone container attachments",
+              "type": "checkbox"
+            },
+            {
+              "key": "options",
+              "label": "Advanced network options (Docker create JSON)",
+              "type": "json",
+              "rows": 10,
+              "description": "Set IPAM (subnets/gateways), Labels, Options, or EnableIPv6. Name, Driver, Internal and Attachable are supplied by the fields above."
+            }
+          ],
+          "actions": [
+            {
+              "label": "Create network",
+              "operation": "networks.create",
+              "when": {
+                "form.execution_scope": "manager"
+              },
+              "bind": {
+                "name": "form.name",
+                "internal": "form.internal",
+                "driver": "form.driver",
+                "attachable": "form.attachable",
+                "options": "form.options"
+              },
+              "validate": true,
+              "primary": true,
+              "back": true,
+              "icon": "plus",
+              "help": "Create network"
+            },
+            {
+              "label": "Create local network on node",
+              "operation": "networks.node.create",
+              "when": {
+                "form.execution_scope": "node"
+              },
+              "bind": {
+                "node_id": "form.node_id",
+                "name": "form.name",
+                "driver": "form.local_driver"
+              },
+              "map": {
+                "options": "$merge([form.options, {\"Internal\": form.internal, \"Attachable\": form.attachable}])"
+              },
+              "validate": true,
+              "primary": true,
+              "back": true,
+              "icon": "plus"
+            }
+          ]
+        }
+      }
     },
     "containers": {
       "icon": "box",
       "title": "Containers",
-      "description": "Standalone shows this engine. Swarm inventories every selected node using short-lived jobs. Lifecycle actions and editable detail links apply to the connected manager engine; worker containers can be inspected here and managed through their service or task.",
+      "description": "Standalone shows this engine. Swarm inventories selected nodes using short-lived jobs and runs row actions on the node shown. Swarm can replace service tasks after direct container changes. For lasting changes, edit the service.",
       "operation": "containers.list",
-      "rows": "($items := $exists(nodes) ? [nodes.result.items] : $exists(items) ? items : $; $items.($merge([$,{\"_selection_key\": $exists(node_id) ? node_id & \":\" & Id : Id,\"_detail_id\": $exists(node_id) and manager_engine != true ? null : Id}])))",
+      "rows": "($items := $exists(nodes) ? [nodes.result.items] : $exists(items) ? items : $; $items.($merge([$,{\"_selection_key\": $exists(node_id) ? node_id & \":\" & Id : Id,\"_detail_id\": $exists(node_id) and manager_engine != true ? node_id & \":\" & Id : Id}])))",
       "selection_key": "_selection_key",
       "collection_status": {
         "rows": "nodes",
@@ -3786,6 +4436,10 @@
             "value": "State.Status"
           },
           {
+            "label": "Node",
+            "value": "node_name"
+          },
+          {
             "label": "Image ID",
             "value": "Image"
           },
@@ -3826,8 +4480,42 @@
       "actions": [
         {
           "label": "Load logs",
+          "operation": "containers.node.logs",
+          "immediate": true,
+          "presentation": {
+            "placement": "row",
+            "viewer": "text"
+          },
+          "row": {
+            "id": "Id",
+            "node_id": "node_id"
+          },
+          "output": "logs",
+          "icon": "logs",
+          "visible_when": "$exists(node_id) and manager_engine != true"
+        },
+        {
+          "label": "Load logs",
+          "operation": "containers.node.logs",
+          "immediate": true,
+          "presentation": {
+            "placement": "page",
+            "viewer": "text"
+          },
+          "row": {
+            "id": "Id",
+            "node_id": "node_id"
+          },
+          "output": "logs",
+          "icon": "logs",
+          "visible_when": "$exists(node_id) and manager_engine != true",
+          "detail": true
+        },
+        {
+          "label": "Load logs",
           "immediate": true,
           "operation": "containers.logs",
+          "visible_when": "$not($exists(node_id)) or manager_engine = true",
           "detail": true,
           "row": {
             "id": "Id"
@@ -3850,6 +4538,34 @@
           "bulk": true
         },
         {
+          "label": "Start container",
+          "operation": "containers.node.start",
+          "row": {
+            "id": "Id",
+            "node_id": "node_id"
+          },
+          "confirmation": "Start this container? Swarm may replace a service task after a direct container change.",
+          "icon": "play",
+          "help": "Start this container?",
+          "visible_when": "$exists(node_id) and manager_engine != true",
+          "enabled_when": "(State = \"exited\" or State = \"created\")",
+          "bulk": true
+        },
+        {
+          "label": "Start container",
+          "operation": "containers.node.start",
+          "row": {
+            "id": "Id",
+            "node_id": "node_id"
+          },
+          "confirmation": "Start this container? Swarm may replace a service task after a direct container change.",
+          "icon": "play",
+          "help": "Start this container?",
+          "visible_when": "$exists(node_id) and manager_engine != true",
+          "enabled_when": "(State.Status = \"exited\" or State.Status = \"created\")",
+          "detail": true
+        },
+        {
           "label": "Stop container",
           "operation": "containers.stop",
           "row": {
@@ -3863,6 +4579,34 @@
           "bulk": true
         },
         {
+          "label": "Stop container",
+          "operation": "containers.node.stop",
+          "row": {
+            "id": "Id",
+            "node_id": "node_id"
+          },
+          "confirmation": "Stop this container? Applications may become unavailable. Swarm may replace a service task after a direct container change.",
+          "icon": "stop",
+          "help": "Stop this container? Applications may become unavailable.",
+          "visible_when": "$exists(node_id) and manager_engine != true",
+          "enabled_when": "(State = \"running\")",
+          "bulk": true
+        },
+        {
+          "label": "Stop container",
+          "operation": "containers.node.stop",
+          "row": {
+            "id": "Id",
+            "node_id": "node_id"
+          },
+          "confirmation": "Stop this container? Applications may become unavailable. Swarm may replace a service task after a direct container change.",
+          "icon": "stop",
+          "help": "Stop this container? Applications may become unavailable.",
+          "visible_when": "$exists(node_id) and manager_engine != true",
+          "enabled_when": "(State.Status = \"running\")",
+          "detail": true
+        },
+        {
           "label": "Restart container",
           "operation": "containers.restart",
           "row": {
@@ -3874,6 +4618,34 @@
           "visible_when": "$not($exists(node_id)) or manager_engine = true",
           "enabled_when": "(State = \"running\")",
           "bulk": true
+        },
+        {
+          "label": "Restart container",
+          "operation": "containers.node.restart",
+          "row": {
+            "id": "Id",
+            "node_id": "node_id"
+          },
+          "confirmation": "Restart this container? Applications will be briefly interrupted. Swarm may replace a service task after a direct container change.",
+          "icon": "restart",
+          "help": "Restart this container? Applications will be briefly interrupted.",
+          "visible_when": "$exists(node_id) and manager_engine != true",
+          "enabled_when": "(State = \"running\")",
+          "bulk": true
+        },
+        {
+          "label": "Restart container",
+          "operation": "containers.node.restart",
+          "row": {
+            "id": "Id",
+            "node_id": "node_id"
+          },
+          "confirmation": "Restart this container? Applications will be briefly interrupted. Swarm may replace a service task after a direct container change.",
+          "icon": "restart",
+          "help": "Restart this container? Applications will be briefly interrupted.",
+          "visible_when": "$exists(node_id) and manager_engine != true",
+          "enabled_when": "(State.Status = \"running\")",
+          "detail": true
         },
         {
           "label": "Remove container",
@@ -3890,6 +4662,37 @@
           "bulk": true
         },
         {
+          "label": "Remove container",
+          "operation": "containers.node.remove",
+          "row": {
+            "id": "Id",
+            "node_id": "node_id"
+          },
+          "confirmation": "Remove this stopped container? Its writable layer will be deleted; volumes are retained. Swarm may replace a service task after a direct container change.",
+          "icon": "trash",
+          "help": "Remove this stopped container? Its writable layer will be deleted; volumes are retained.",
+          "variant": "destructive",
+          "visible_when": "$exists(node_id) and manager_engine != true",
+          "enabled_when": "(State != \"running\" and State != \"paused\")",
+          "bulk": true
+        },
+        {
+          "label": "Remove container",
+          "operation": "containers.node.remove",
+          "row": {
+            "id": "Id",
+            "node_id": "node_id"
+          },
+          "confirmation": "Remove this stopped container? Its writable layer will be deleted; volumes are retained. Swarm may replace a service task after a direct container change.",
+          "icon": "trash",
+          "help": "Remove this stopped container? Its writable layer will be deleted; volumes are retained.",
+          "variant": "destructive",
+          "visible_when": "$exists(node_id) and manager_engine != true",
+          "enabled_when": "(State.Status != \"running\" and State.Status != \"paused\")",
+          "detail": true,
+          "back": true
+        },
+        {
           "label": "Pause container",
           "operation": "containers.pause",
           "icon": "pause",
@@ -3901,6 +4704,34 @@
           "visible_when": "$not($exists(node_id)) or manager_engine = true",
           "enabled_when": "(State = \"running\")",
           "bulk": true
+        },
+        {
+          "label": "Pause container",
+          "operation": "containers.node.pause",
+          "icon": "pause",
+          "help": "Suspend all container processes without stopping them.",
+          "row": {
+            "id": "Id",
+            "node_id": "node_id"
+          },
+          "confirmation": "Suspend all container processes without stopping them. Swarm may replace a service task after a direct container change.",
+          "visible_when": "$exists(node_id) and manager_engine != true",
+          "enabled_when": "(State = \"running\")",
+          "bulk": true
+        },
+        {
+          "label": "Pause container",
+          "operation": "containers.node.pause",
+          "icon": "pause",
+          "help": "Suspend all container processes without stopping them.",
+          "row": {
+            "id": "Id",
+            "node_id": "node_id"
+          },
+          "confirmation": "Suspend all container processes without stopping them. Swarm may replace a service task after a direct container change.",
+          "visible_when": "$exists(node_id) and manager_engine != true",
+          "enabled_when": "(State.Status = \"running\")",
+          "detail": true
         },
         {
           "label": "Resume container",
@@ -3916,6 +4747,34 @@
           "bulk": true
         },
         {
+          "label": "Resume container",
+          "operation": "containers.node.unpause",
+          "icon": "play",
+          "help": "Resume a paused container.",
+          "row": {
+            "id": "Id",
+            "node_id": "node_id"
+          },
+          "confirmation": "Resume a paused container. Swarm may replace a service task after a direct container change.",
+          "visible_when": "$exists(node_id) and manager_engine != true",
+          "enabled_when": "(State = \"paused\")",
+          "bulk": true
+        },
+        {
+          "label": "Resume container",
+          "operation": "containers.node.unpause",
+          "icon": "play",
+          "help": "Resume a paused container.",
+          "row": {
+            "id": "Id",
+            "node_id": "node_id"
+          },
+          "confirmation": "Resume a paused container. Swarm may replace a service task after a direct container change.",
+          "visible_when": "$exists(node_id) and manager_engine != true",
+          "enabled_when": "(State.Status = \"paused\")",
+          "detail": true
+        },
+        {
           "label": "Rename container",
           "operation": "containers.rename",
           "visible_when": "$not($exists(node_id)) or manager_engine = true",
@@ -3925,6 +4784,31 @@
             "id": "Id"
           },
           "confirmation": "Change the Docker container name."
+        },
+        {
+          "label": "Rename container",
+          "operation": "containers.node.rename",
+          "visible_when": "$exists(node_id) and manager_engine != true",
+          "icon": "edit",
+          "help": "Change the Docker container name.",
+          "row": {
+            "id": "Id",
+            "node_id": "node_id"
+          },
+          "confirmation": "Change the Docker container name. Swarm may replace a service task after a direct container change."
+        },
+        {
+          "label": "Rename container",
+          "operation": "containers.node.rename",
+          "visible_when": "$exists(node_id) and manager_engine != true",
+          "icon": "edit",
+          "help": "Change the Docker container name.",
+          "row": {
+            "id": "Id",
+            "node_id": "node_id"
+          },
+          "confirmation": "Change the Docker container name. Swarm may replace a service task after a direct container change.",
+          "detail": true
         },
         {
           "label": "Container stats",
@@ -3941,6 +4825,41 @@
             "id": "Id"
           },
           "output": "$"
+        },
+        {
+          "label": "Container stats",
+          "immediate": true,
+          "presentation": {
+            "placement": "row",
+            "viewer": "structured"
+          },
+          "operation": "containers.node.stats",
+          "visible_when": "$exists(node_id) and manager_engine != true",
+          "icon": "activity",
+          "help": "Collect one CPU, memory, network and process snapshot.",
+          "row": {
+            "id": "Id",
+            "node_id": "node_id"
+          },
+          "output": "$"
+        },
+        {
+          "label": "Container stats",
+          "immediate": true,
+          "presentation": {
+            "placement": "page",
+            "viewer": "structured"
+          },
+          "operation": "containers.node.stats",
+          "visible_when": "$exists(node_id) and manager_engine != true",
+          "icon": "activity",
+          "help": "Collect one CPU, memory, network and process snapshot.",
+          "row": {
+            "id": "Id",
+            "node_id": "node_id"
+          },
+          "output": "$",
+          "detail": true
         },
         {
           "label": "Open terminal",
@@ -4006,6 +4925,24 @@
         },
         {
           "label": "Inspect JSON",
+          "presentation": {
+            "placement": "page",
+            "viewer": "json"
+          },
+          "operation": "containers.node.raw",
+          "icon": "json",
+          "help": "Show the complete, unmasked Docker inspect response.",
+          "immediate": true,
+          "output": "json",
+          "row": {
+            "id": "Id",
+            "node_id": "node_id"
+          },
+          "visible_when": "$exists(node_id) and manager_engine != true",
+          "detail": true
+        },
+        {
+          "label": "Inspect JSON",
           "operation": "containers.raw",
           "icon": "json",
           "help": "Show the complete, unmasked Docker inspect response.",
@@ -4014,6 +4951,7 @@
           "row": {
             "id": "Id"
           },
+          "visible_when": "$not($exists(node_id)) or manager_engine = true",
           "detail": true
         },
         {
@@ -4026,6 +4964,7 @@
           "icon": "play",
           "help": "Start this container?",
           "enabled_when": "State.Status = \"exited\" or State.Status = \"created\"",
+          "visible_when": "$not($exists(node_id)) or manager_engine = true",
           "detail": true
         },
         {
@@ -4038,6 +4977,7 @@
           "icon": "stop",
           "help": "Stop this container? Applications may become unavailable.",
           "enabled_when": "State.Status = \"running\"",
+          "visible_when": "$not($exists(node_id)) or manager_engine = true",
           "detail": true
         },
         {
@@ -4050,6 +4990,7 @@
           "icon": "restart",
           "help": "Restart this container? Applications will be briefly interrupted.",
           "enabled_when": "State.Status = \"running\"",
+          "visible_when": "$not($exists(node_id)) or manager_engine = true",
           "detail": true
         },
         {
@@ -4063,6 +5004,7 @@
           "help": "Remove this stopped container? Its writable layer will be deleted; volumes are retained.",
           "variant": "destructive",
           "enabled_when": "State.Status != \"running\" and State.Status != \"paused\"",
+          "visible_when": "$not($exists(node_id)) or manager_engine = true",
           "detail": true,
           "back": true
         },
@@ -4076,6 +5018,7 @@
           },
           "confirmation": "Suspend all container processes without stopping them.",
           "enabled_when": "State.Status = \"running\"",
+          "visible_when": "$not($exists(node_id)) or manager_engine = true",
           "detail": true
         },
         {
@@ -4088,6 +5031,7 @@
           },
           "confirmation": "Resume a paused container.",
           "enabled_when": "State.Status = \"paused\"",
+          "visible_when": "$not($exists(node_id)) or manager_engine = true",
           "detail": true
         },
         {
@@ -4099,6 +5043,7 @@
             "id": "Id"
           },
           "confirmation": "Change the Docker container name.",
+          "visible_when": "$not($exists(node_id)) or manager_engine = true",
           "detail": true
         },
         {
@@ -4115,6 +5060,7 @@
             "id": "Id"
           },
           "output": "$",
+          "visible_when": "$not($exists(node_id)) or manager_engine = true",
           "detail": true
         },
         {
@@ -4133,6 +5079,7 @@
             "close": "containers.terminal.close"
           },
           "enabled_when": "State.Status = \"running\"",
+          "visible_when": "$not($exists(node_id)) or manager_engine = true",
           "detail": true
         },
         {
@@ -4154,7 +5101,72 @@
             "limits": "five-minute idle timeout; fifteen-minute maximum session."
           },
           "enabled_when": "State = \"running\"",
-          "visible_when": "$exists(node_id) and manager_engine != true and $exists(task_id)"
+          "visible_when": "$exists(node_id) and manager_engine != true and $boolean(task_id)"
+        },
+        {
+          "label": "Open terminal",
+          "operation": "swarm.tasks.terminal.open",
+          "icon": "terminal",
+          "help": "Open a shell in this task container using a temporary node relay.",
+          "row": {
+            "task_id": "task_id"
+          },
+          "terminal": {
+            "description": "Choose a shell installed in the container. Leave user blank to use its configured user.",
+            "identity": "task_id",
+            "title": "Node container terminal",
+            "read": "swarm.tasks.terminal.read",
+            "write": "swarm.tasks.terminal.write",
+            "resize": "swarm.tasks.terminal.resize",
+            "close": "swarm.tasks.terminal.close",
+            "limits": "five-minute idle timeout; fifteen-minute maximum session."
+          },
+          "enabled_when": "State.Status = \"running\"",
+          "visible_when": "$exists(node_id) and manager_engine != true and $boolean(task_id)",
+          "detail": true
+        },
+        {
+          "label": "Open terminal",
+          "operation": "containers.node.terminal.open",
+          "icon": "terminal",
+          "help": "Open a shell on the selected node using a temporary relay.",
+          "row": {
+            "id": "Id",
+            "node_id": "node_id"
+          },
+          "terminal": {
+            "description": "Choose a shell installed in the container. Leave user blank to use its configured user.",
+            "title": "Node container terminal",
+            "read": "swarm.tasks.terminal.read",
+            "write": "swarm.tasks.terminal.write",
+            "resize": "swarm.tasks.terminal.resize",
+            "close": "swarm.tasks.terminal.close",
+            "limits": "five-minute idle timeout; fifteen-minute maximum session."
+          },
+          "enabled_when": "State = \"running\"",
+          "visible_when": "$exists(node_id) and manager_engine != true and $not($boolean(task_id))"
+        },
+        {
+          "label": "Open terminal",
+          "operation": "containers.node.terminal.open",
+          "icon": "terminal",
+          "help": "Open a shell on the selected node using a temporary relay.",
+          "row": {
+            "id": "Id",
+            "node_id": "node_id"
+          },
+          "terminal": {
+            "description": "Choose a shell installed in the container. Leave user blank to use its configured user.",
+            "title": "Node container terminal",
+            "read": "swarm.tasks.terminal.read",
+            "write": "swarm.tasks.terminal.write",
+            "resize": "swarm.tasks.terminal.resize",
+            "close": "swarm.tasks.terminal.close",
+            "limits": "five-minute idle timeout; fifteen-minute maximum session."
+          },
+          "enabled_when": "State.Status = \"running\"",
+          "visible_when": "$exists(node_id) and manager_engine != true and $not($boolean(task_id))",
+          "detail": true
         },
         {
           "label": "Terminal read",
@@ -4221,6 +5233,94 @@
         }
       },
       "workflow_by_provider": {
+        "docker_swarm": {
+          "create_only": true,
+          "create_label": "Create container",
+          "fields": [
+            {
+              "key": "execution_scope",
+              "label": "Create on",
+              "type": "select",
+              "choices": {
+                "manager": "Connected manager",
+                "node": "Selected node"
+              }
+            },
+            {
+              "key": "node_id",
+              "label": "Node",
+              "required": true,
+              "when": {
+                "form.execution_scope": "node"
+              },
+              "type": "select",
+              "options_from": {
+                "operation": "swarm.nodes.list",
+                "rows": "$",
+                "value": "ID",
+                "label": "Description.Hostname"
+              }
+            },
+            {
+              "key": "name",
+              "label": "Container name",
+              "required": true
+            },
+            {
+              "key": "image",
+              "label": "Local image reference",
+              "required": true,
+              "description": "Pull the image first. The container is created stopped; advanced options can override image defaults."
+            },
+            {
+              "key": "options",
+              "label": "Advanced container options (Docker create JSON)",
+              "type": "json",
+              "rows": 14,
+              "description": "Set Env, Cmd, Entrypoint, Labels, ExposedPorts, Healthcheck, HostConfig (binds, ports, restart policy and limits), or NetworkingConfig. Image is supplied above."
+            }
+          ],
+          "actions": [
+            {
+              "label": "Create container",
+              "operation": "containers.create",
+              "when": {
+                "form.execution_scope": "manager"
+              },
+              "icon": "plus",
+              "help": "Create a stopped container using an existing image.",
+              "bind": {
+                "name": "form.name",
+                "image": "form.image",
+                "options": "form.options"
+              },
+              "validate": true,
+              "primary": true,
+              "back": true
+            },
+            {
+              "label": "Create container on node",
+              "operation": "containers.node.create",
+              "when": {
+                "form.execution_scope": "node"
+              },
+              "bind": {
+                "node_id": "form.node_id",
+                "name": "form.name",
+                "image": "form.image",
+                "options": "form.options"
+              },
+              "validate": true,
+              "primary": true,
+              "back": true,
+              "icon": "plus"
+            }
+          ],
+          "defaults": {
+            "execution_scope": "manager",
+            "options": {}
+          }
+        },
         "docker_standalone": {
           "embedded": true,
           "create_label": "Create container",
@@ -7937,12 +9037,12 @@
     "networks.inspect": {
       "bindings": {
         "docker_swarm": {
-          "executor": "swarm.workflow",
-          "handler": "networks.inspect",
+          "executor": "swarm.node_inspect",
+          "resource": "networks",
           "inputs": {
             "id": {
               "type": "string",
-              "pattern": "[a-z0-9]{12,64}"
+              "pattern": "([a-z0-9]{12,64}:)?[a-z0-9]{12,64}"
             }
           }
         },
@@ -8142,28 +9242,14 @@
     "containers.inspect": {
       "bindings": {
         "docker_swarm": {
-          "executor": "docker.request",
-          "path": "/containers/{id}/json",
+          "executor": "swarm.node_inspect",
+          "resource": "containers",
           "inputs": {
             "id": {
               "type": "string",
-              "pattern": "[a-z0-9]{12,64}"
+              "pattern": "([a-z0-9]{12,64}:)?[a-z0-9]{12,64}"
             }
-          },
-          "fields": [
-            "Id",
-            "Name",
-            "State",
-            "Image",
-            "Created",
-            "Path",
-            "Args",
-            "Platform",
-            "RestartCount",
-            "Mounts",
-            "NetworkSettings",
-            "HostConfig"
-          ]
+          }
         },
         "docker_standalone": {
           "executor": "docker.container_manage",
@@ -9281,6 +10367,462 @@
         }
       }
     },
+    "containers.node.start": {
+      "bindings": {
+        "docker_swarm": {
+          "executor": "swarm.exec",
+          "mount_profile": "docker_socket",
+          "output": "agent_json",
+          "write": true,
+          "command": [
+            "python",
+            "-m",
+            "backend.adapters.docker.node_agent",
+            "node-resource",
+            "containers",
+            "start",
+            "{id}"
+          ],
+          "inputs": {
+            "node_id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            },
+            "id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            }
+          }
+        }
+      }
+    },
+    "containers.node.stop": {
+      "bindings": {
+        "docker_swarm": {
+          "executor": "swarm.exec",
+          "mount_profile": "docker_socket",
+          "output": "agent_json",
+          "write": true,
+          "command": [
+            "python",
+            "-m",
+            "backend.adapters.docker.node_agent",
+            "node-resource",
+            "containers",
+            "stop",
+            "{id}"
+          ],
+          "inputs": {
+            "node_id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            },
+            "id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            }
+          }
+        }
+      }
+    },
+    "containers.node.restart": {
+      "bindings": {
+        "docker_swarm": {
+          "executor": "swarm.exec",
+          "mount_profile": "docker_socket",
+          "output": "agent_json",
+          "write": true,
+          "command": [
+            "python",
+            "-m",
+            "backend.adapters.docker.node_agent",
+            "node-resource",
+            "containers",
+            "restart",
+            "{id}"
+          ],
+          "inputs": {
+            "node_id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            },
+            "id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            }
+          }
+        }
+      }
+    },
+    "containers.node.remove": {
+      "bindings": {
+        "docker_swarm": {
+          "executor": "swarm.exec",
+          "mount_profile": "docker_socket",
+          "output": "agent_json",
+          "write": true,
+          "command": [
+            "python",
+            "-m",
+            "backend.adapters.docker.node_agent",
+            "node-resource",
+            "containers",
+            "remove",
+            "{id}"
+          ],
+          "inputs": {
+            "node_id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            },
+            "id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            }
+          }
+        }
+      }
+    },
+    "containers.node.pause": {
+      "bindings": {
+        "docker_swarm": {
+          "executor": "swarm.exec",
+          "mount_profile": "docker_socket",
+          "output": "agent_json",
+          "write": true,
+          "command": [
+            "python",
+            "-m",
+            "backend.adapters.docker.node_agent",
+            "node-resource",
+            "containers",
+            "pause",
+            "{id}"
+          ],
+          "inputs": {
+            "node_id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            },
+            "id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            }
+          }
+        }
+      }
+    },
+    "containers.node.unpause": {
+      "bindings": {
+        "docker_swarm": {
+          "executor": "swarm.exec",
+          "mount_profile": "docker_socket",
+          "output": "agent_json",
+          "write": true,
+          "command": [
+            "python",
+            "-m",
+            "backend.adapters.docker.node_agent",
+            "node-resource",
+            "containers",
+            "unpause",
+            "{id}"
+          ],
+          "inputs": {
+            "node_id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            },
+            "id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            }
+          }
+        }
+      }
+    },
+    "containers.node.rename": {
+      "bindings": {
+        "docker_swarm": {
+          "executor": "swarm.exec",
+          "mount_profile": "docker_socket",
+          "output": "agent_json",
+          "write": true,
+          "command": [
+            "python",
+            "-m",
+            "backend.adapters.docker.node_agent",
+            "node-resource",
+            "containers",
+            "rename",
+            "{id}",
+            "{name}"
+          ],
+          "inputs": {
+            "node_id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            },
+            "id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            },
+            "name": {
+              "type": "string",
+              "label": "Container name",
+              "pattern": "[A-Za-z0-9][A-Za-z0-9_.-]{1,127}"
+            }
+          }
+        }
+      }
+    },
+    "containers.node.stats": {
+      "bindings": {
+        "docker_swarm": {
+          "executor": "swarm.exec",
+          "mount_profile": "docker_socket",
+          "output": "agent_json",
+          "write": false,
+          "command": [
+            "python",
+            "-m",
+            "backend.adapters.docker.node_agent",
+            "node-resource",
+            "containers",
+            "stats",
+            "{id}"
+          ],
+          "inputs": {
+            "node_id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            },
+            "id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            }
+          }
+        }
+      }
+    },
+    "containers.node.logs": {
+      "bindings": {
+        "docker_swarm": {
+          "executor": "swarm.exec",
+          "mount_profile": "docker_socket",
+          "output": "agent_json",
+          "write": false,
+          "command": [
+            "python",
+            "-m",
+            "backend.adapters.docker.node_agent",
+            "node-resource",
+            "containers",
+            "logs",
+            "{id}"
+          ],
+          "inputs": {
+            "node_id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            },
+            "id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            }
+          }
+        }
+      }
+    },
+    "networks.node.remove": {
+      "bindings": {
+        "docker_swarm": {
+          "executor": "swarm.exec",
+          "mount_profile": "docker_socket",
+          "output": "agent_json",
+          "write": true,
+          "command": [
+            "python",
+            "-m",
+            "backend.adapters.docker.node_agent",
+            "node-resource",
+            "networks",
+            "remove",
+            "{id}"
+          ],
+          "inputs": {
+            "node_id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            },
+            "id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            }
+          }
+        }
+      }
+    },
+    "networks.node.connect": {
+      "bindings": {
+        "docker_swarm": {
+          "executor": "swarm.exec",
+          "mount_profile": "docker_socket",
+          "output": "agent_json",
+          "write": true,
+          "command": [
+            "python",
+            "-m",
+            "backend.adapters.docker.node_agent",
+            "node-resource",
+            "networks",
+            "connect",
+            "{id}",
+            "{container}",
+            "{endpoint_config}"
+          ],
+          "json_inputs": [
+            "endpoint_config"
+          ],
+          "inputs": {
+            "node_id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            },
+            "id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            },
+            "container": {
+              "type": "string",
+              "label": "Container ID",
+              "pattern": "[a-z0-9]{12,64}"
+            },
+            "endpoint_config": {
+              "type": "object",
+              "default": {}
+            }
+          }
+        }
+      }
+    },
+    "networks.node.disconnect": {
+      "bindings": {
+        "docker_swarm": {
+          "executor": "swarm.exec",
+          "mount_profile": "docker_socket",
+          "output": "agent_json",
+          "write": true,
+          "command": [
+            "python",
+            "-m",
+            "backend.adapters.docker.node_agent",
+            "node-resource",
+            "networks",
+            "disconnect",
+            "{id}",
+            "{container}"
+          ],
+          "inputs": {
+            "node_id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            },
+            "id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            },
+            "container": {
+              "type": "string",
+              "label": "Container ID",
+              "pattern": "[a-z0-9]{12,64}"
+            }
+          }
+        }
+      }
+    },
+    "containers.node.create": {
+      "bindings": {
+        "docker_swarm": {
+          "executor": "swarm.exec",
+          "mount_profile": "docker_socket",
+          "output": "agent_json",
+          "write": true,
+          "command": [
+            "python",
+            "-m",
+            "backend.adapters.docker.node_agent",
+            "node-resource",
+            "containers",
+            "create",
+            "{name}",
+            "{image}",
+            "{options}"
+          ],
+          "json_inputs": [
+            "options"
+          ],
+          "inputs": {
+            "node_id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            },
+            "name": {
+              "type": "string",
+              "pattern": "[A-Za-z0-9][A-Za-z0-9_.-]{1,127}"
+            },
+            "image": {
+              "type": "string"
+            },
+            "options": {
+              "type": "object",
+              "default": {}
+            }
+          }
+        }
+      }
+    },
+    "networks.node.create": {
+      "bindings": {
+        "docker_swarm": {
+          "executor": "swarm.exec",
+          "mount_profile": "docker_socket",
+          "output": "agent_json",
+          "write": true,
+          "command": [
+            "python",
+            "-m",
+            "backend.adapters.docker.node_agent",
+            "node-resource",
+            "networks",
+            "create",
+            "{name}",
+            "{driver}",
+            "{options}"
+          ],
+          "json_inputs": [
+            "options"
+          ],
+          "inputs": {
+            "node_id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            },
+            "name": {
+              "type": "string",
+              "pattern": "[A-Za-z0-9][A-Za-z0-9_.-]{1,127}"
+            },
+            "driver": {
+              "type": "string"
+            },
+            "options": {
+              "type": "object",
+              "default": {}
+            }
+          }
+        }
+      }
+    },
     "compose.list": {
       "bindings": {
         "docker_standalone": {
@@ -9836,6 +11378,12 @@
               "type": "integer",
               "min": 0,
               "max": 1000
+            },
+            "version": {
+              "type": "integer",
+              "min": 0,
+              "max": 9223372036854775807,
+              "required": false
             }
           }
         }
@@ -9929,6 +11477,12 @@
             "id": {
               "type": "string",
               "pattern": "[a-z0-9]{12,64}"
+            },
+            "version": {
+              "type": "integer",
+              "min": 0,
+              "max": 9223372036854775807,
+              "required": false
             }
           }
         }
@@ -10042,6 +11596,50 @@
               "max": 100
             },
             "task_id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            }
+          }
+        }
+      }
+    },
+    "containers.node.terminal.open": {
+      "bindings": {
+        "docker_swarm": {
+          "executor": "swarm.terminal",
+          "operation": "open",
+          "inputs": {
+            "shell": {
+              "label": "Shell",
+              "default": "/bin/sh",
+              "type": "choice",
+              "choices": [
+                "/bin/sh",
+                "/bin/bash",
+                "/bin/ash"
+              ]
+            },
+            "user": {
+              "label": "User",
+              "placeholder": "Container default",
+              "type": "string",
+              "required": false
+            },
+            "cols": {
+              "type": "integer",
+              "min": 20,
+              "max": 300
+            },
+            "rows": {
+              "type": "integer",
+              "min": 5,
+              "max": 100
+            },
+            "node_id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            },
+            "id": {
               "type": "string",
               "pattern": "[a-z0-9]{12,64}"
             }

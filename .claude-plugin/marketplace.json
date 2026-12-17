@@ -8,11 +8,11 @@
     {
       "name": "declarack",
       "source": "./plugins/declarack",
-      "description": "Connect to your Declarack installation and review server configuration changes with AI.",
+      "description": "Connect to Declarack, review configuration changes, inspect workloads, and deploy saved Docker sources.",
       "version": "0.1.1"
     }
   ],
   "metadata": {
-    "description": "Shared Declarack setup skills and authenticated MCP connector for AI-assisted configuration."
+    "description": "Shared Declarack skills and an authenticated MCP connector for configuration and workload operations."
   }
 }

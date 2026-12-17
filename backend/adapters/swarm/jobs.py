@@ -284,10 +284,9 @@ class NodeJobs:
             raise ApiError(
                 "This node must be ready and active to run a worker job.", 409
             )
-        # Read inventories may overlap during navigation; queue briefly without
-        # retrying any Docker operation or changing write admission behavior.
-        wait = 10 if binding and not binding.get("write", False) else 0
-        if not self.slots.acquire(timeout=wait):
+        # Inventory refreshes may overlap with an action. Wait for admission
+        # before submitting a job; a submitted write is never retried here.
+        if not self.slots.acquire(timeout=10):
             raise ApiError("All node job slots are busy. Try again shortly.", 429)
         job_name = "declarack-node-" + uuid4().hex
         try:

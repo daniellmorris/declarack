@@ -283,7 +283,12 @@ export function operation(state, targetId, name, input) {
     : name.split(".")[0];
   const action = name.split(".").at(-1);
   const rows = r[kind];
-  const id = input.id || input.name;
+  const [detailNode, detailId] =
+    target.provider === "docker_swarm" &&
+    ["containers.inspect", "networks.inspect"].includes(name)
+      ? (input.id || "").split(":")
+      : [];
+  const id = detailId || input.id || input.name;
   const row = rows?.find((x) => identity(x) === id);
   if (name === "docker.disk_usage")
     return {
@@ -363,10 +368,11 @@ export function operation(state, targetId, name, input) {
             ...record,
             result: {
               items: clone(rows)
-                .filter(
-                  (_, rowIndex) =>
-                    kind === "networks" ||
-                    rowIndex % r.nodes.length === r.nodes.indexOf(node),
+                .filter((_, rowIndex) =>
+                  rows[rowIndex].node_id
+                    ? rows[rowIndex].node_id === node.ID
+                    : kind === "networks" ||
+                      rowIndex % r.nodes.length === r.nodes.indexOf(node),
                 )
                 .map((item) => ({ ...item, ...record })),
             },
@@ -451,6 +457,16 @@ export function operation(state, targetId, name, input) {
   }
   if (["inspect", "raw", "edit_info"].includes(action) && row) {
     const result = clone(row);
+    if (detailId) {
+      const node = r.nodes.find((item) => item.ID === detailNode);
+      if (!node || (row.node_id && row.node_id !== detailNode))
+        fail("Resource not found on this node.", 404);
+      Object.assign(result, {
+        node_id: node.ID,
+        node_name: node.Description.Hostname,
+        manager_engine: node.ID === r.nodes[0].ID,
+      });
+    }
     if (kind === "containers") {
       result.Name = row.Names?.[0];
       result.State = {
@@ -467,6 +483,18 @@ export function operation(state, targetId, name, input) {
       };
     }
     return result;
+  }
+  if (name === "containers.create" || name === "containers.node.create") {
+    const created = {
+      Id: crypto.randomUUID().replaceAll("-", ""),
+      Names: ["/" + input.name],
+      Image: input.image,
+      State: "created",
+    };
+    if (target.provider === "docker_swarm")
+      created.node_id = input.node_id || r.nodes[0].ID;
+    rows.push(created);
+    return clone(created);
   }
   if (
     action === "create" &&
@@ -489,7 +517,8 @@ export function operation(state, targetId, name, input) {
               Id: crypto.randomUUID().replaceAll("-", ""),
               Name: name,
               Driver: input.driver || "bridge",
-              Scope: "local",
+              Scope: input.driver === "overlay" ? "swarm" : "local",
+              ...(input.node_id ? { node_id: input.node_id } : {}),
               Containers: {},
             }
           : {

@@ -1,8 +1,8 @@
 # Set up Declarack with an AI assistant
 
-Declarack exposes an authenticated, configuration-focused MCP server at `/mcp` on
+Declarack exposes an authenticated MCP server at `/mcp` on
 its existing HTTP listener. It supplies configuration guidance, shared examples,
-suggestions and tools for writing server configuration files. No additional
+suggestions, configuration tools, workload inspection and reviewed deployments. No additional
 server or AI API key is required. You supply the AI assistant.
 
 ## Start empty
@@ -75,19 +75,28 @@ Cookies, Basic auth and query-string tokens cannot authenticate MCP.
 
 | Token scope | Permitted tools |
 | --- | --- |
-| `read` (required) | Guidance, resources, prompts and saved configuration |
+| `read` | Guidance, resources, prompts and saved configuration |
 | `configure` | Review and save configuration files |
 | `activate` | Activate a saved revision |
 
-The UI initially selects read/review/save access, with activation disabled.
-Permissions are enforced on every call, including calls to tools omitted from a
-read-only token's tool list. **Read access includes raw saved YAML**, which may
-contain inline secrets; use a trusted assistant and prefer mounted credential
-references. Documentation resources never read the contents of credential files.
-The tokens cannot run arbitrary configured operations, deploy workloads, manage
-accounts or create other tokens. A configuration change can enable new targets,
-operations or schedules when activated, so grant configuration/activation access
-only to trusted clients.
+Configuration tokens require `read`. Read access includes raw saved YAML, which
+may contain inline secrets. Use a trusted assistant and prefer mounted credential
+references. Documentation resources never read credential files. Configuration
+changes can enable new operations and schedules when activated.
+
+Workload tokens are separate from configuration tokens. Select one or more
+targets when creating the token in **Settings → AI assistant access**.
+
+| Workload scope | Permitted tools |
+| --- | --- |
+| `workload_read` | List granted targets, list workload resources and inspect details |
+| `workload_deploy` | Preview and apply saved Swarm stacks or Compose projects on the granted targets and check deployment runs |
+| `service_scale`, `service_restart`, `service_rollback` | Independently grant the corresponding reviewed service action on selected Swarm targets |
+| `operation:<name>` | Review and run that named operation where enabled on the selected targets |
+
+Each call checks the token and its target grant. If the target definition changes,
+issue a new token for it. Deployment access includes inspection. Token permissions
+apply even to tools omitted from the caller’s tool list.
 
 Revoke a token in **Settings → AI assistant access**. Revocation prevents subsequent calls
 immediately; an already running request is not cancelled. Password resets,
@@ -137,6 +146,55 @@ queue. A token's scopes authorize the calls themselves. Withhold `activate` if y
 want final activation to happen only in the UI. No autonomous setup runs just
 because a client connects.
 
+## Inspect and deploy workloads
+
+1. Call `workload_targets` to discover granted targets. Use
+   `workload_inventory` and `workload_inspect` to choose a workload. For a
+   worker container or network, pass the owning node ID separately from the
+   resource ID. Inspection returns selected fields and omits raw Docker
+   inspect data. Inventory returns at most 100 items.
+2. Call `deployment_preview` for a saved source. Choose `stack` on a Swarm
+   target or `compose` on a standalone Docker target. The preview includes
+   the source, digest and Git commit when applicable. Preview source can
+   contain inline secrets or resolved Compose environment values.
+3. Confirm in chat if you want the assistant to ask before deploying. You can
+   also instruct it to proceed without asking. The token grants server-side
+   permission. Declarack checks the token, target, current configuration,
+   expiry and the exact reviewed source. Reviews expire after 15 minutes,
+   are usable once and belong to the issuing token.
+4. Call `deployment_apply` with the review ID and poll `deployment_status`
+   with that same ID. Stack deploy uses update mode and verifies convergence.
+   Compose runs detached and reports whether Compose accepted the update.
+   Use workload inspection or the GUI to check application readiness.
+
+MCP deploys sources saved through Declarack. Existing source types, credential
+handling, digest checks and registry access follow the same adapter workflows
+as the GUI. The dedicated deployment tools use Swarm update and Compose up
+with volumes retained. Reviews and their status lookups are
+controller-local and are discarded on restart. Accepted runs remain in the
+GUI’s operation history.
+
+## Service actions and configured operations
+
+Select **Scale services**, **Restart services**, or **Roll back services** to
+grant each action independently. Use `service_preview` with the target and
+service ID. Scaling needs a replica count from 0 through 1000. Rollback
+reviews the previous Docker service specification, including which top-level
+fields changed. Use `operation_apply` with the review ID. Declarack rejects a
+stale service version, and Docker checks the version again when applying.
+Chat confirmation is optional. An accepted service action may still be rolling
+out. Check service and task inventory for convergence.
+
+For any other enabled named operation, select it under **Additional configured
+operations**. The assistant uses `workload_targets` to discover what this token
+can run, `operation_schema` to fetch the current typed inputs, and
+`operation_preview` to validate an exact request before using
+`operation_apply`. Grants follow the active configuration for that operation
+name. These reviews validate inputs and pin the request. Live state and side
+effects follow the adapter’s execution contract. Deployment and service
+actions with dedicated tools use their dedicated grants and reviews.
+Only grant operations whose side effects and output you trust.
+
 ## Transport and limitations
 
 The endpoint implements stateless JSON responses over Streamable HTTP with
@@ -148,6 +206,6 @@ There is no SSE subscription, session identifier, legacy SSE transport or stdio
 server. Authenticated GET/DELETE return 405; invalid Origin headers are rejected.
 
 The browser demo shows connection instructions but cannot accept MCP clients or
-issue real tokens. Configuration setup has no arbitrary shell/operation tool,
-automatic workload adoption or infrastructure provisioning. Browser-based OAuth
+issue real tokens. The MCP server accepts only enabled named operations explicitly granted to
+the token. The installation configuration defines their capabilities. Browser-based OAuth
 and non-administrator setup roles are future extensions.

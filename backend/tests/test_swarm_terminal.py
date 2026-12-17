@@ -59,6 +59,19 @@ class SwarmTerminalTests(unittest.TestCase):
         callback()
         self.assertNotIn('token', self.pool.sessions)
 
+    def test_direct_container_terminal_pins_the_requested_node(self):
+        inputs = {key: value for key, value in self.inputs.items() if key != "task_id"}
+        inputs.update(node_id="worker", id="c" * 64)
+        with patch("backend.adapters.swarm.terminal.await_job", return_value="bridge"), patch(
+            "backend.adapters.swarm.terminal.terminals.run", return_value={"session": "direct"}
+        ) as terminal, patch("backend.adapters.swarm.terminal.terminals.await_marker"):
+            self.pool.run(self.call, self.target, "/manager.sock", "open", inputs)
+        self.assertFalse(any(path.startswith("/tasks/") for path, _, _ in self.calls))
+        worker = self.jobs[0]["TaskTemplate"]
+        self.assertEqual(worker["Placement"]["Constraints"], ["node.id==worker"])
+        self.assertIn(inputs["id"], worker["ContainerSpec"]["Command"])
+        terminal.call_args.kwargs["on_close"]()
+
     def test_stopped_task_and_missing_image_do_not_create_jobs(self):
         self.task['Status']['State'] = 'complete'
         with self.assertRaises(OperationError): self.pool.run(self.call, self.target, '/s', 'open', self.inputs)
