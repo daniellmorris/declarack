@@ -146,9 +146,35 @@ uses an encrypted per-stack token and target encryption key, both retained in
 the configured database (and copied by legacy import). New Git
 sources use named inline/file-backed profiles instead.
 
-General Git sources are currently offered for **Swarm stacks**. Standalone
-Compose retains inline and mounted-folder source modes; it gains registry
-credentials but not the new Git source editor in this change.
+Standalone **Compose projects** use the same HTTPS or SSH Git repository, ref,
+Compose file path and named credential fields. Declarack keeps checked-out
+revisions under its Compose data directory so Compose can resolve project files
+against a stable path. Relative host bind sources must be accessible on the
+Docker engine. Keep the checkout data while deployments reference its files.
+
+### Track a GitHub branch
+
+In a stack or Compose project, set **Compose source** to **Git repository**,
+enter the GitHub URL and file path, choose an explicit branch such as `main`,
+and select **Automatically deploy branch changes** before saving the source.
+Public HTTPS repositories can leave the credential blank. Private repositories
+use the target's named Git credential. Enabling the switch requires an
+administrator. The branch can change application code or deployment settings,
+so grant push access to people you trust to deploy that workload.
+
+Declarack checks the branch approximately once a minute. It deploys the initial
+tip and each subsequently observed commit, skips an already deployed commit, and
+checks the commit again when fetching the deployment source. The stack uses
+update mode and waits for Swarm convergence. Compose validates the resolved
+project and applies detached `up` using the project's pull and build policies.
+Automatic deployments retain volumes and do not prune orphaned workloads.
+The source details show tracking state and the latest operation run, which
+records validation and deployment failures. A failed commit is eligible for
+retry after five minutes. A newer commit is eligible on the next poll.
+
+Turn tracking off and save before taking a workload down. Turning tracking off
+does not cancel a deployment that has already begun. Polling can coalesce
+multiple pushes into the latest branch tip.
 
 <figure class="docs-screenshot" markdown="1">
 

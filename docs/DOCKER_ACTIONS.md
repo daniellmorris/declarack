@@ -12,8 +12,8 @@ The table distinguishes implemented actions from candidates for broader Docker C
 | Services (Swarm) | Inventory/inspect, scale/restart/remove, logs, versioned editing and rollback | Dedicated create-service form, guided controls for every service-spec field |
 | Nodes (Swarm) | Inventory/inspect, availability, role and label editing; last-manager demotion protection | Complete Swarm initialize/join/leave, CA/autolock/token management |
 | Tasks (Swarm) | Inventory/inspect, service/container relationships, node-local container terminal | Full placement visualizer; tasks remain scheduler-owned |
-| Stacks (Swarm) | Inline/folder/general Git sources, preview/validation, deploy/update/prune/replace/remove, selected volume cleanup, private registry authentication | Automatic GitOps/webhooks, deployment windows and migration wizard |
-| Compose projects | Discovery, source adoption, inline/folder sources, reviewed up/start/stop/restart/down and orphan handling | General Git source mode, overlays/.env editor and cross-host migration |
+| Stacks (Swarm) | Inline/folder/general Git sources, preview/validation, deploy/update/prune/replace/remove, selected volume cleanup, private registry authentication, Git branch tracking | Deployment webhooks, deployment windows and migration wizard |
+| Compose projects | Discovery, source adoption, inline/folder/Git sources and branch tracking, reviewed up/start/stop/restart/down and orphan handling | Overlays/.env editor and cross-host migration |
 | Configs/secrets (Swarm) | Create, inspect metadata/usage, remove, config-content viewing | Guided reference rotation; Docker never returns secret contents |
 | Engine/storage | On-demand usage snapshots | Reviewed bulk prune and complete event/history interfaces |
 | Hosts (SSH) | On-demand metrics, configured commands and terminal | General host-device/filesystem administration; Swarm never SSHs to workers |
@@ -223,7 +223,7 @@ Save an inline Compose file or choose an explicitly mounted folder beneath
 supplies a digest; up/update, start, stop, restart and down refuse a stale digest.
 Up and down optionally remove orphaned project containers. Down retains volumes
 and saved sources. Source files are private files under the target's data directory.
-GitHub-backed Compose sources and a destructive clear-volumes workflow are not
+A destructive clear-volumes workflow is not
 implemented in this version.
 
 Docker's ConfigFiles label reports paths on the original Docker host. These are

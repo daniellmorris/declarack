@@ -33,7 +33,7 @@ class GitSourceTests(unittest.TestCase):
         original = git.run
 
         def local(args, directory, env):
-            if args[0] == "fetch":
+            if args[0] in ("fetch", "ls-remote"):
                 args = [*args[:-2], str(self.repo), args[-1]]
                 env = {**env, "GIT_ALLOW_PROTOCOL": "file"}
             return original(args, directory, env)
@@ -64,6 +64,26 @@ class GitSourceTests(unittest.TestCase):
                 self.assertEqual(sha, self.sha)
                 self.assertIn("alpine", path.read_text())
                 self.assertFalse((destination / ".git").exists())
+
+    def test_tracking_resolves_only_a_branch_and_detects_a_push(self):
+        source = {**self.source, "ref": "main", "auto_deploy": True}
+        self.assertEqual(git.definition(source, {})["ref"], "refs/heads/main")
+        self.assertEqual(git.branch_head(source, {}), self.sha)
+        path = self.repo / "compose.yaml"
+        path.write_text(path.read_text().replace("3.21", "3.22"))
+        self.cli("add", ".")
+        self.cli("commit", "-m", "next")
+        self.assertEqual(
+            git.branch_head(source, {}), self.cli("rev-parse", "HEAD").strip()
+        )
+        for ref in ("HEAD", self.sha, "refs/tags/release/v1"):
+            with (
+                self.subTest(ref=ref),
+                self.assertRaisesRegex(OperationError, "explicit branch"),
+            ):
+                git.definition({**source, "ref": ref}, {})
+        with self.assertRaises(OperationError):
+            git.branch_head({**source, "ref": "release/v1"}, {})
 
     def test_missing_refs_or_files_and_symlinks_fail(self):
         for ref, path in [("not-a-ref", "compose.yaml"), ("HEAD", "missing.yaml")]:

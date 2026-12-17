@@ -2611,7 +2611,8 @@
           "type": "select",
           "choices": {
             "inline": "inline",
-            "mountedfolder": "mountedfolder"
+            "mountedfolder": "mountedfolder",
+            "git": "git"
           }
         },
         {
@@ -2634,8 +2635,46 @@
           "section": "probe",
           "required": false,
           "type": "text"
+        },
+        {
+          "key": "input_git_url",
+          "label": "Git url",
+          "section": "probe",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "key": "input_ref",
+          "label": "Ref",
+          "section": "probe",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "key": "input_git_path",
+          "label": "Git path",
+          "section": "probe",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "key": "input_credential",
+          "label": "Credential",
+          "section": "probe",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "key": "input_auto_deploy",
+          "label": "Auto deploy",
+          "section": "probe",
+          "required": false,
+          "type": "checkbox"
         }
       ]
+    },
+    "compose.credentials": {
+      "docker_standalone": []
     },
     "compose.preview": {
       "docker_standalone": [
@@ -3408,6 +3447,13 @@
           "section": "probe",
           "required": false,
           "type": "text"
+        },
+        {
+          "key": "input_auto_deploy",
+          "label": "Auto deploy",
+          "section": "probe",
+          "required": false,
+          "type": "checkbox"
         }
       ]
     },
@@ -6102,7 +6148,7 @@
         },
         {
           "label": "Source storage",
-          "value": "type = \"mountedfolder\" ? \"Mounted folder\" : type = \"inline\" ? \"Declarack database\" : \"Not registered\""
+          "value": "type = \"mountedfolder\" ? \"Mounted folder\" : type = \"inline\" ? \"Declarack database\" : type = \"git\" ? \"Git repository\" : \"Not registered\""
         },
         {
           "label": "Source availability",
@@ -6113,6 +6159,11 @@
           "label": "Reported host config paths",
           "value": "configFiles",
           "truncate": true,
+          "optional": true
+        },
+        {
+          "label": "Branch tracking",
+          "value": "tracking.state",
           "optional": true
         }
       ],
@@ -6160,9 +6211,23 @@
         "defaults": {
           "type": "inline",
           "path": "compose.yaml",
+          "ref": "HEAD",
+          "git_path": "compose.yaml",
           "remove_orphans": false
         },
         "summary": [
+          {
+            "label": "Last deployed commit",
+            "value": "commit"
+          },
+          {
+            "label": "Branch tracking",
+            "value": "tracking.state"
+          },
+          {
+            "label": "Automatic deployment run",
+            "value": "tracking.run_id"
+          },
           {
             "label": "Management",
             "value": "managementStatus"
@@ -6205,9 +6270,10 @@
             "type": "select",
             "choices": {
               "inline": "Inline YAML (stored in Declarack)",
-              "mountedfolder": "Mounted folder (external source)"
+              "mountedfolder": "Mounted folder (external source)",
+              "git": "Git repository (HTTPS / SSH)"
             },
-            "description": "Saving registers the source without deploying or restarting the project. Application data stays in its existing Docker volumes.",
+            "description": "Save the source to manage the project. Git branch tracking can deploy automatically when enabled.",
             "changes_source": true,
             "section": "source"
           },
@@ -6245,6 +6311,65 @@
             "description": "For example compose.yaml or docker-compose.yml. Relative env files and .env resolve from this file's directory."
           },
           {
+            "key": "git_url",
+            "label": "Git repository URL",
+            "when": {
+              "form.type": "git"
+            },
+            "changes_source": true,
+            "section": "source",
+            "description": "HTTPS or ssh:// URL. GitHub, GitLab, Gitea, Forgejo and other Git servers are supported.",
+            "required": true
+          },
+          {
+            "key": "ref",
+            "label": "Git branch, tag or commit",
+            "when": {
+              "form.type": "git"
+            },
+            "changes_source": true,
+            "section": "source",
+            "description": "Defaults to HEAD. Use refs/heads/main or refs/tags/v1.0 to disambiguate names."
+          },
+          {
+            "key": "git_path",
+            "label": "Compose path in repository",
+            "when": {
+              "form.type": "git"
+            },
+            "changes_source": true,
+            "section": "source",
+            "description": "Relative path; defaults to compose.yaml. Submodules, LFS and symlinks are unsupported."
+          },
+          {
+            "key": "credential",
+            "label": "Git credential ID",
+            "when": {
+              "form.type": "git"
+            },
+            "changes_source": true,
+            "section": "source",
+            "description": "Select an allowed named profile from Settings \u2192 Credentials. Public HTTPS repositories can leave this empty.",
+            "type": "select",
+            "options_from": {
+              "operation": "compose.credentials",
+              "rows": "items",
+              "value": "id",
+              "label": "label"
+            }
+          },
+          {
+            "key": "auto_deploy",
+            "label": "Automatically deploy branch changes",
+            "type": "checkbox",
+            "when": {
+              "form.type": "git"
+            },
+            "changes_source": true,
+            "section": "source",
+            "description": "Use an explicit branch such as main. Declarack deploys its current tip and checks every minute. Turn this off before taking the workload down."
+          },
+          {
             "key": "remove_orphans",
             "label": "Remove orphaned project containers during up or down",
             "type": "checkbox",
@@ -6273,7 +6398,12 @@
               "type": "form.type",
               "yaml": "form.yaml",
               "folder": "form.folder",
-              "path": "form.path"
+              "path": "form.path",
+              "git_url": "form.git_url",
+              "ref": "form.ref",
+              "git_path": "form.git_path",
+              "credential": "form.credential",
+              "auto_deploy": "form.auto_deploy"
             },
             "validate": true,
             "reload": true,
@@ -6294,7 +6424,12 @@
               "type": "form.type",
               "yaml": "form.yaml",
               "folder": "form.folder",
-              "path": "form.path"
+              "path": "form.path",
+              "git_url": "form.git_url",
+              "ref": "form.ref",
+              "git_path": "form.git_path",
+              "credential": "form.credential",
+              "auto_deploy": "form.auto_deploy"
             },
             "validate": true,
             "reload": true,
@@ -6316,7 +6451,12 @@
               "type": "form.type",
               "yaml": "form.yaml",
               "folder": "form.folder",
-              "path": "form.path"
+              "path": "form.path",
+              "git_url": "form.git_url",
+              "ref": "form.ref",
+              "git_path": "form.git_path",
+              "credential": "form.credential",
+              "auto_deploy": "form.auto_deploy"
             },
             "validate": true,
             "reload": true,
@@ -7870,6 +8010,11 @@
         {
           "label": "Last deployed commit",
           "value": "commit"
+        },
+        {
+          "label": "Branch tracking",
+          "value": "tracking.state",
+          "optional": true
         }
       ],
       "children": {
@@ -7968,6 +8113,14 @@
           "git_path": "compose.yaml"
         },
         "summary": [
+          {
+            "label": "Branch tracking",
+            "value": "tracking.state"
+          },
+          {
+            "label": "Automatic deployment run",
+            "value": "tracking.run_id"
+          },
           {
             "label": "Last deployed commit",
             "value": "commit"
@@ -8082,6 +8235,17 @@
             }
           },
           {
+            "key": "auto_deploy",
+            "label": "Automatically deploy branch changes",
+            "type": "checkbox",
+            "when": {
+              "form.type": "git"
+            },
+            "changes_source": true,
+            "section": "source",
+            "description": "Use an explicit branch such as main. Declarack deploys its current tip and checks every minute. Turn this off before taking the workload down."
+          },
+          {
             "key": "mode",
             "label": "Update mode",
             "type": "select",
@@ -8150,7 +8314,8 @@
               "git_url": "form.git_url",
               "ref": "form.ref",
               "git_path": "form.git_path",
-              "credential": "form.credential"
+              "credential": "form.credential",
+              "auto_deploy": "form.auto_deploy"
             },
             "validate": true,
             "reload": true,
@@ -10870,7 +11035,8 @@
               "type": "choice",
               "choices": [
                 "inline",
-                "mountedfolder"
+                "mountedfolder",
+                "git"
               ]
             },
             "yaml": {
@@ -10884,8 +11050,37 @@
             "path": {
               "type": "string",
               "required": false
+            },
+            "git_url": {
+              "type": "string",
+              "required": false
+            },
+            "ref": {
+              "type": "string",
+              "required": false
+            },
+            "git_path": {
+              "type": "string",
+              "required": false
+            },
+            "credential": {
+              "type": "string",
+              "required": false
+            },
+            "auto_deploy": {
+              "type": "boolean",
+              "required": false
             }
           }
+        }
+      }
+    },
+    "compose.credentials": {
+      "read_only": true,
+      "bindings": {
+        "docker_standalone": {
+          "executor": "docker.compose",
+          "action": "credentials"
         }
       }
     },
@@ -11788,6 +11983,10 @@
             },
             "credential": {
               "type": "string",
+              "required": false
+            },
+            "auto_deploy": {
+              "type": "boolean",
               "required": false
             }
           }

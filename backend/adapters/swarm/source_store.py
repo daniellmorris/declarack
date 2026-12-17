@@ -6,6 +6,7 @@ import json
 from cryptography.fernet import Fernet
 
 from backend.errors import OperationError
+from backend.sources.git import source_identity
 from backend.storage.documents import scope_key
 
 
@@ -51,9 +52,16 @@ class StackSources:
         ]
 
     def save(self, name, source, token):
+        current = self.sources.get_json(name) or {}
+        reset = (
+            {"commit": None}
+            if source_identity(current.get("source", {})) != source_identity(source)
+            else {}
+        )
         self.patch(
             name,
             {
+                **reset,
                 "source": source,
                 "token": base64.b64encode(token).decode() if token else None,
             },

@@ -286,7 +286,7 @@ class DeploymentCredentialTests(unittest.TestCase):
             patch.object(
                 workflow,
                 "resolved",
-                return_value=(self.root / "compose.yaml", "services: {}", "reviewed"),
+                return_value=(self.root / "compose.yaml", "services: {}", "reviewed", None),
             ),
             patch(
                 "backend.adapters.docker.compose.run", return_value="stopped"

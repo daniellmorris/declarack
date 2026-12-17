@@ -28,7 +28,7 @@ operations:
             type: string
           type:
             type: choice
-            choices: [inline, mountedfolder]
+            choices: [inline, mountedfolder, git]
           yaml:
             type: text
             required: false
@@ -38,6 +38,21 @@ operations:
           path:
             type: string
             required: false
+          git_url: &optional_string
+            type: string
+            required: false
+          ref: *optional_string
+          git_path: *optional_string
+          credential: *optional_string
+          auto_deploy:
+            type: boolean
+            required: false
+  compose.credentials:
+    read_only: true
+    bindings:
+      docker_standalone:
+        executor: docker.compose
+        action: credentials
   compose.preview:
     bindings:
       docker_standalone:

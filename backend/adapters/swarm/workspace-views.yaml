@@ -97,6 +97,9 @@ views:
       value: 'running ? "Yes" : "No"'
     - label: Last deployed commit
       value: commit
+    - label: Branch tracking
+      value: tracking.state
+      optional: true
     children:
       expand_label: Show services
       identity: name
@@ -167,6 +170,10 @@ views:
         ref: HEAD
         git_path: compose.yaml
       summary:
+      - label: Branch tracking
+        value: tracking.state
+      - label: Automatic deployment run
+        value: tracking.run_id
       - label: Last deployed commit
         value: commit
       - label: Git repository
@@ -245,6 +252,14 @@ views:
           rows: items
           value: id
           label: label
+      - key: auto_deploy
+        label: Automatically deploy branch changes
+        type: checkbox
+        when:
+          form.type: git
+        changes_source: true
+        section: source
+        description: Use an explicit branch such as main. Declarack deploys its current tip and checks every minute. Turn this off before taking the workload down.
       - key: mode
         label: Update mode
         type: select
@@ -298,6 +313,7 @@ views:
           ref: form.ref
           git_path: form.git_path
           credential: form.credential
+          auto_deploy: form.auto_deploy
         validate: true
         reload: true
         reset: []

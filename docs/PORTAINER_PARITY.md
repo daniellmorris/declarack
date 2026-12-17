@@ -15,7 +15,7 @@ inventory, inspection, lifecycle operations, Compose/stack management, and remot
 Swarm terminals. Advanced deployment editors, cluster-wide engine-resource
 mutation, registry browsing/push, GitOps automation, and team/resource-level governance
 remain gaps. Target-scoped operation roles, registry credential profiles and general
-Git sources for Swarm stacks are implemented. Recent additions include a **read-only volume file browser**, configurable
+Git sources and automatic branch tracking for Swarm stacks and Compose projects are implemented. Recent additions include a **read-only volume file browser**, configurable
 **multi-target operation pages**, and **reviewed service/node editing** built on
 reusable workflow extensions. Network and container creation now accept structured
 options. These improvements do not make the overall product equivalent to Portainer.
@@ -89,8 +89,8 @@ Portainer reference: [stack deployment](https://docs.portainer.io/user/docker/st
 | View Compose YAML from host | Partial | Requires accessible reported host paths through an explicitly configured host mount, or a saved source. Docker labels do not contain the full Compose file. |
 | Inline or mounted-folder Compose sources | Covered | Saved source, preview/validation, reviewed apply. |
 | Start, stop, restart, up, down, remove orphans | Covered | Config-defined project workflow. |
-| Git-backed standalone Compose projects | Missing | Current standalone editor supports inline/folder sources, unlike the Swarm GitHub stack workflow. |
-| Standalone Git sources / multiple Compose overlays | Missing | The standalone editor supports inline/folder sources. General Git refs/providers are implemented for Swarm stacks, not standalone Compose projects. |
+| Git-backed standalone Compose projects | Covered | Supports named Git credentials, Git refs and automatic branch tracking. |
+| Multiple Compose overlays | Missing | A project source points to a single Compose file. |
 | Dedicated .env editing/import and deployment-variable management | Missing | Not a first-class project settings workflow. |
 | Automatic Git polling and redeploy webhooks | Missing | Deployments remain explicit. Scheduled checks do not redeploy applications. |
 | Template catalog, deploy-from-template, save-as-template | Missing | Example system configurations are not an application-template catalog. |
@@ -195,7 +195,7 @@ Portainer fit together. This page intentionally does not claim complete parity.
    operations before claiming cluster-wide engine management.
 5. Add reviewed pruning with resource counts and storage estimates, without
    automatically deleting attached volumes or active build caches.
-6. Add standalone Git Compose sources and deployment webhooks before a full
+6. Add deployment webhooks before a full
    GitOps controller; general Git refs/providers for Swarm stacks already ship.
 7. Expand the file browser to writable operations only with clear permissions,
    overwrite checks, confirmations, and backup expectations.
