@@ -284,9 +284,14 @@ def install_mcp(
                 else VERSIONS[0],
                 "serverInfo": {"name": "Declarack", "version": "1.0"},
                 "capabilities": {"tools": {}, "resources": {}, "prompts": {}},
-                "instructions": WORKLOAD_INSTRUCTIONS
-                if "workload_read" in g.mcp_scopes
-                else INSTRUCTIONS,
+                "instructions": "\n\n".join(
+                    text
+                    for scope, text in (
+                        ("read", INSTRUCTIONS),
+                        ("workload_read", WORKLOAD_INSTRUCTIONS),
+                    )
+                    if scope in g.mcp_scopes
+                ),
             }
         if method == "ping":
             return {}

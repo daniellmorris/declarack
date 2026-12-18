@@ -418,6 +418,29 @@ class MCPTests(unittest.TestCase):
                     "deployment_apply", {"review_id": "invented"}, token=deployer
                 )["isError"]
             )
+            combined = self.create_token(
+                ["read", "configure", "activate", "workload_read", "workload_deploy"],
+                targets=["allowed"],
+            )["token"]
+            tools = self.rpc("tools/list", token=combined).json["result"]["tools"]
+            self.assertTrue(
+                {
+                    "configuration_review",
+                    "configuration_save",
+                    "configuration_activate",
+                    "deployment_apply",
+                    "workload_inventory",
+                }
+                <= {tool["name"] for tool in tools}
+            )
+            self.assertFalse(self.tool("configuration_read", token=combined)["isError"])
+            self.assertTrue(
+                self.tool(
+                    "workload_inventory",
+                    {"target": "other", "kind": "containers"},
+                    token=combined,
+                )["isError"]
+            )
             fixture["allowed"][0]["socket"] = "/changed.sock"
             self.assertEqual(
                 self.tool("workload_targets", token=reader)["structuredContent"][
