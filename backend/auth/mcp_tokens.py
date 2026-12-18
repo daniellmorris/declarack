@@ -113,12 +113,14 @@ class Tokens:
             for scope in scopes
             if scope.startswith(OPERATION_PREFIX)
         }
+        if any(scope in CONFIG_SCOPES for scope in scopes) and "read" not in scopes:
+            raise OperationError(
+                "Configuration permissions require configuration read access."
+            )
         if configured or any(scope in WORKLOAD_SCOPES for scope in scopes):
-            if "workload_read" not in scopes or any(
-                scope in CONFIG_SCOPES for scope in scopes
-            ):
+            if "workload_read" not in scopes:
                 raise OperationError(
-                    "Use separate tokens for workload and configuration access."
+                    "Workload permissions require workload inspection access."
                 )
             if (
                 not isinstance(targets, list)

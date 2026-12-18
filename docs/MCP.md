@@ -84,8 +84,10 @@ may contain inline secrets. Use a trusted assistant and prefer mounted credentia
 references. Documentation resources never read credential files. Configuration
 changes can enable new operations and schedules when activated.
 
-Workload tokens are separate from configuration tokens. Select one or more
-targets when creating the token in **Settings → AI assistant access**.
+Select one or more targets when creating a workload token in **Settings → AI assistant access**.
+Choose **Add full configuration access** to use the same credential for both.
+Configuration access is installation-wide. Workload grants still apply only
+to the selected targets and operations.
 
 | Workload scope | Permitted tools |
 | --- | --- |

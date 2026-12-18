@@ -37,6 +37,7 @@ export default function MCPPage({ api }) {
   const [days, setDays] = useState("7");
   const [access, setAccess] = useState("read");
   const [activate, setActivate] = useState(false);
+  const [combineConfiguration, setCombineConfiguration] = useState(false);
   const [targets, setTargets] = useState([]);
   const [serviceActions, setServiceActions] = useState([]);
   const [operations, setOperations] = useState([]);
@@ -90,6 +91,7 @@ export default function MCPPage({ api }) {
       const scopes = workload
         ? [
             "workload_read",
+            ...(combineConfiguration ? ["read", "configure", "activate"] : []),
             ...(access === "workload_deploy" ? ["workload_deploy"] : []),
             ...(hasSwarm ? serviceActions : []),
             ...operations
@@ -233,6 +235,24 @@ export default function MCPPage({ api }) {
                 onChange={(e) => setActivate(e.target.checked)}
               />
               Allow this token to activate saved changes
+            </label>
+          )}
+          {workload && (
+            <label className="grid gap-1">
+              <span className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={combineConfiguration}
+                  onChange={(event) =>
+                    setCombineConfiguration(event.target.checked)
+                  }
+                />
+                Add full configuration access
+              </span>
+              <span className="text-sm text-muted-foreground">
+                This grants installation-wide configuration read, save and
+                activation. Saved configuration can include secrets.
+              </span>
             </label>
           )}
           {workload && hasSwarm && (

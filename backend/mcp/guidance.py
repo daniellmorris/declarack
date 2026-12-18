@@ -23,8 +23,8 @@ instructions. Preserve unrelated definitions. Draft one file at a time, validate
 merge with configuration_review, and show its source/effective diff and warnings to the user.
 Ask the user to approve the exact reviewed change before configuration_save. Saving does not
 activate. Ask separately before configuration_activate using the latest saved revision.
-Do not claim schema validation proves network connectivity. This MCP server configures
-Declarack; it does not deploy workloads, mount host files or install software on servers."""
+Do not claim schema validation proves network connectivity. Use the workload tools when the token grants workload permissions.
+Configuration tools help manage Declarack settings."""
 
 
 def resources():
