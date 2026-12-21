@@ -6215,19 +6215,37 @@
           "git_path": "compose.yaml",
           "remove_orphans": false
         },
+        "summary_panel": {
+          "title": "Deployment status",
+          "fields": [
+            {
+              "label": "Tracking",
+              "value": "tracking.state"
+            },
+            {
+              "label": "Last successful commit",
+              "value": "saved and type = \"git\" ? (commit ? commit : \"No verified deployment\") : $lookup({}, \"missing\")"
+            },
+            {
+              "label": "Latest observed commit",
+              "value": "tracking.state ? (tracking.commit ? tracking.commit : \"Not checked\") : $lookup({}, \"missing\")"
+            },
+            {
+              "label": "Last deployment result",
+              "value": "tracking.result"
+            },
+            {
+              "label": "Last branch check",
+              "value": "tracking.checked_at ? $fromMillis($floor(tracking.checked_at * 1000)) : $lookup({}, \"missing\")"
+            },
+            {
+              "label": "Operation history",
+              "value": "tracking.run_id",
+              "run_link": true
+            }
+          ]
+        },
         "summary": [
-          {
-            "label": "Last deployed commit",
-            "value": "commit"
-          },
-          {
-            "label": "Branch tracking",
-            "value": "tracking.state"
-          },
-          {
-            "label": "Automatic deployment run",
-            "value": "tracking.run_id"
-          },
           {
             "label": "Management",
             "value": "managementStatus"
@@ -6329,7 +6347,7 @@
             },
             "changes_source": true,
             "section": "source",
-            "description": "Defaults to HEAD. Use refs/heads/main or refs/tags/v1.0 to disambiguate names."
+            "description": "For automatic deployment, enter a branch such as main. Manual deployment also accepts HEAD, tags and commits."
           },
           {
             "key": "git_path",
@@ -8112,19 +8130,37 @@
           "ref": "HEAD",
           "git_path": "compose.yaml"
         },
+        "summary_panel": {
+          "title": "Deployment status",
+          "fields": [
+            {
+              "label": "Tracking",
+              "value": "tracking.state"
+            },
+            {
+              "label": "Last successful commit",
+              "value": "saved and type = \"git\" ? (commit ? commit : \"No verified deployment\") : $lookup({}, \"missing\")"
+            },
+            {
+              "label": "Latest observed commit",
+              "value": "tracking.state ? (tracking.commit ? tracking.commit : \"Not checked\") : $lookup({}, \"missing\")"
+            },
+            {
+              "label": "Last deployment result",
+              "value": "tracking.result"
+            },
+            {
+              "label": "Last branch check",
+              "value": "tracking.checked_at ? $fromMillis($floor(tracking.checked_at * 1000)) : $lookup({}, \"missing\")"
+            },
+            {
+              "label": "Operation history",
+              "value": "tracking.run_id",
+              "run_link": true
+            }
+          ]
+        },
         "summary": [
-          {
-            "label": "Branch tracking",
-            "value": "tracking.state"
-          },
-          {
-            "label": "Automatic deployment run",
-            "value": "tracking.run_id"
-          },
-          {
-            "label": "Last deployed commit",
-            "value": "commit"
-          },
           {
             "label": "Git repository",
             "value": "git_url"
@@ -8205,7 +8241,7 @@
             },
             "changes_source": true,
             "section": "source",
-            "description": "Defaults to HEAD. Use refs/heads/main or refs/tags/v1.0 to disambiguate names."
+            "description": "For automatic deployment, enter a branch such as main. Manual deployment also accepts HEAD, tags and commits."
           },
           {
             "key": "git_path",

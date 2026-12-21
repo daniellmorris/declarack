@@ -250,7 +250,7 @@ class Compose:
         for name, source in self.sources(target).items():
             projects.setdefault(name, {"name": name, "status": "not discovered", "discovered": False, "configFiles": ""})
             projects[name].update(type=source["type"], saved=True, commit=source.get("commit"))
-            if source.get("auto_deploy"):
+            if source["type"] == "git":
                 projects[name]["tracking"] = tracking_status(
                     self.source_store(target).storage, target, name,
                     {key: value for key, value in source.items() if key != "commit"},
@@ -289,6 +289,47 @@ class Compose:
         digest = hashlib.sha256((str(path) + "\0" + content).encode()).hexdigest()
         return path, content, digest, commit
 
+    def inspect(self, target, name):
+        entry = next((row for row in self.inventory(target)["items"] if row["name"] == name), {"name": name, "saved": False})
+        if entry["saved"]:
+            source = self.source(target, name)
+            entry.update(source)
+            if source["type"] == "git":
+                entry["sourceAvailability"] = "Checked when previewing or deploying"
+                entry["sourceDependency"] = "Declarack retrieves this Compose source from Git."
+                return entry
+            try:
+                if source["type"] == "mountedfolder":
+                    path = self.location(target, name, source)
+                    entry["sourcePath"] = str(path)
+                    entry["sourceAvailable"] = path.is_file()
+                else:
+                    entry["sourcePath"] = ""
+                    entry["sourceAvailable"] = True
+            except OperationError:
+                entry["sourcePath"] = ""
+                entry["sourceAvailable"] = False
+            entry["sourceAvailability"] = "Available" if entry["sourceAvailable"] else "Saved source is inaccessible"
+            entry["sourceDependency"] = (
+                "The Compose file and supporting files remain in the mounted source folder. "
+                "Keep it mounted and accessible for previews and lifecycle actions. "
+                "Losing this mount does not stop running containers."
+                if source["type"] == "mountedfolder" else
+                "Compose YAML is stored in Declarack's database. Referenced environment files, "
+                "build files and host bind mounts still need to be available separately."
+            )
+        else:
+            entry.update(type="inline", sourceAvailable=False)
+            entry["managementStatus"] = "Discovered only"
+            entry["sourceDependency"] = (
+                "Choose a mounted source folder or provide the original Compose YAML to manage this project. "
+                "Registering its source does not restart containers or move application data. "
+                "Keep the original project name and volume mappings."
+            )
+            if not entry.get("hostFilesConfigured"):
+                entry["sourceAvailability"] = "Host paths are metadata only without a host mount. Save a source or configure a read-only host mount to view reported files."
+        return entry
+
     def execute(self, target, action, inputs):
         if target.get("swarm"):
             raise OperationError("Compose projects require a standalone Docker target.", 409)
@@ -302,6 +343,8 @@ class Compose:
             return {"items": [{"id": name, "label": f"{name} ({profile['host']})"}
                               for name, profile in target.get("git_credentials", {}).items()]}
         name = name_checked(inputs.get("name"))
+        if action == "inspect":
+            return self.inspect(target, name)
         # Serialize saved source changes and deployment per engine and storage scope.
         key = (target.get("ssh_tunnel") or docker_socket(target), str(self.storage(target)))
         with _LOCK_GUARD:
@@ -334,48 +377,13 @@ class Compose:
                 commit = previous.pop("commit", None)
                 store.put_json(name, {**source, **({"commit": commit} if commit and source_identity(previous) == source_identity(source) else {})})
                 return {"name": name, "saved": True, **source}
-            if action == "inspect":
-                entry = next((row for row in self.inventory(target)["items"] if row["name"] == name), {"name": name, "saved": False})
-                if entry["saved"]:
-                    source = self.source(target, name)
-                    entry.update(source)
-                    if source["type"] == "git":
-                        entry["sourceAvailability"] = "Checked when previewing or deploying"
-                        entry["sourceDependency"] = "Declarack retrieves this Compose source from Git."
-                        return entry
-                    try:
-                        path = self.location(target, name, source)
-                        entry["sourcePath"] = str(path) if source["type"] == "mountedfolder" else ""
-                        entry["sourceAvailable"] = path.is_file()
-                    except OperationError:
-                        entry["sourcePath"] = ""
-                        entry["sourceAvailable"] = False
-                    entry["sourceAvailability"] = "Available" if entry["sourceAvailable"] else "Saved source is inaccessible"
-                    entry["sourceDependency"] = (
-                        "The Compose file and supporting files remain in the mounted source folder. "
-                        "Keep it mounted and accessible for previews and lifecycle actions. "
-                        "Losing this mount does not stop running containers."
-                        if source["type"] == "mountedfolder" else
-                        "Compose YAML is stored in Declarack's database. Referenced environment files, "
-                        "build files and host bind mounts still need to be available separately."
-                    )
-                else:
-                    entry.update(type="inline", sourceAvailable=False)
-                    entry["managementStatus"] = "Discovered only"
-                    entry["sourceDependency"] = (
-                        "Choose a mounted source folder or provide the original Compose YAML to manage this project. "
-                        "Registering its source does not restart containers or move application data. "
-                        "Keep the original project name and volume mappings."
-                    )
-                    if not entry.get("hostFilesConfigured"):
-                        entry["sourceAvailability"] = "Host paths are metadata only without a host mount. Save a source or configure a read-only host mount to view reported files."
-                return entry
             path, content, digest, commit = self.resolved(target, name)
             if action == "preview":
                 return {"yaml": content, "digest": digest, **({"commit": commit} if commit else {})}
             if action == "validate":
                 return {"output": "Compose validation passed.", "digest": digest}
-            if action == "tracked_up":
+            tracked = action == "tracked_up"
+            if tracked:
                 source = self.source(target, name)
                 if {key: value for key, value in source.items() if key != "commit"} != inputs["tracking_source"] or commit != inputs["commit"]:
                     raise OperationError("The tracked source or branch changed before deployment.", 409)
@@ -386,7 +394,7 @@ class Compose:
                 raise OperationError("remove_orphans must be a boolean.")
             args = [action]
             if action == "up":
-                args += ["--detach"]
+                args += ["--wait", "--wait-timeout", "90"] if tracked else ["--detach"]
             if inputs.get("remove_orphans"):
                 if action not in ("up", "down"):
                     raise OperationError("Remove orphans is supported only for up and down.")

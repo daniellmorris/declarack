@@ -4,11 +4,12 @@ import json
 import logging
 import threading
 import time
+from uuid import uuid4
 
 from backend.errors import OperationError
 from backend.identity import current_actor
-from backend.operation_runs import Step
-from backend.sources.git import branch_head
+from backend.operation_runs import RunStore, Step
+from backend.sources.git import branch_head, source_identity
 from backend.ssh_transport import isolated_tunnels
 from backend.storage.documents import scope_key
 
@@ -30,16 +31,42 @@ def tracking_store(storage, target):
 
 
 def tracking_status(storage, target, name, source):
-    if not source.get("auto_deploy"):
+    if source.get("type") != "git":
         return {}
     state = tracking_store(storage, target).get_json(name) or {}
-    if state.get("source") != source:
-        return {"state": "Waiting for first check"}
-    return {
+    enabled = source.get("auto_deploy", False)
+    if source_identity(state.get("source", {})) != source_identity(source):
+        return {"state": "Waiting for first check" if enabled else "Off"}
+    result = {
         key: state[key]
         for key in ("state", "commit", "run_id", "checked_at")
         if key in state
     }
+    if not enabled:
+        result["state"] = "Off"
+    if result.get("run_id"):
+        try:
+            run = RunStore(storage.directory, storage=storage).get(result["run_id"])
+        except OperationError as error:
+            if error.status != 404:
+                raise
+            result.pop("run_id")
+        else:
+            outcome = run["status"]
+            result["result"] = outcome.capitalize()
+            if result.get("state") == "Deploying":
+                if outcome == "completed":
+                    result["state"] = (
+                        "Up to date"
+                        if run["metadata"].get("commit") == result.get("commit")
+                        else "New commit pending"
+                    )
+                elif outcome in ("failed", "interrupted"):
+                    result["state"] = f"Deployment {outcome} · retry pending"
+    actor = current_actor.get()
+    if actor and actor.get("role") != "admin":
+        result.pop("run_id", None)
+    return result
 
 
 class GitDeployments:
@@ -126,8 +153,7 @@ class GitDeployments:
     ):
         record = status.get(name)
         previous = json.loads(bytes(record["content"])) if record else {}
-        if previous.get("source") != source:
-            previous = {}
+        same_source = previous.get("source") == source
         now = time.time()
         old_run = previous.get("run_id")
         run = None
@@ -137,26 +163,38 @@ class GitDeployments:
             except OperationError as error:
                 if error.status != 404:
                     raise
-            if run and run["status"] in ("running", "recovering"):
-                return
+        if not same_source:
+            previous = {}
         try:
             commit = branch_head(source, target.get("git_credentials", {}))
         except OperationError:
+            if run and run["status"] in ("running", "recovering") and not same_source:
+                return
             self.record(
                 status,
                 name,
                 record,
                 {
+                    **previous,
                     "source": source,
                     "state": "Could not check the branch",
                     "checked_at": now,
-                    **(
-                        {"attempt": previous["attempt"]}
-                        if "attempt" in previous
-                        else {}
-                    ),
                 },
             )
+            return
+        if run and run["status"] in ("running", "recovering"):
+            if same_source:
+                self.record(
+                    status,
+                    name,
+                    record,
+                    {
+                        **previous,
+                        "state": "Deploying",
+                        "commit": commit,
+                        "checked_at": now,
+                    },
+                )
             return
         if commit == deployed_commit:
             self.record(
@@ -168,7 +206,7 @@ class GitDeployments:
                     "state": "Up to date",
                     "commit": commit,
                     "checked_at": now,
-                    **({"run_id": old_run} if old_run else {}),
+                    **({"run_id": old_run} if run and same_source else {}),
                 },
             )
             return
@@ -177,24 +215,26 @@ class GitDeployments:
             attempt.get("commit") == commit
             and now - attempt["started_at"] < RETRY_SECONDS
         ):
-            if run and run["status"] in ("failed", "interrupted"):
-                self.record(
-                    status,
-                    name,
-                    record,
-                    {
-                        **previous,
-                        "state": "Deployment failed · retry pending",
-                        "checked_at": now,
-                    },
-                )
+            state = (
+                "Deployment interrupted · retry pending"
+                if run and run["status"] == "interrupted"
+                else "Deployment failed · retry pending"
+            )
+            self.record(
+                status,
+                name,
+                record,
+                {**previous, "state": state, "commit": commit, "checked_at": now},
+            )
             return
+        run_id = uuid4().hex
         claim = {
             "source": source,
             "state": "Deploying",
             "commit": commit,
             "checked_at": now,
             "attempt": {"commit": commit, "started_at": now},
+            "run_id": run_id,
         }
         if not self.record(status, name, record, claim):
             return
@@ -220,7 +260,8 @@ class GitDeployments:
                 )
 
         try:
-            result = self.run_store().start(
+            self.run_store().start(
+                run_id=run_id,
                 target=target_id,
                 resource=f"git:{kind}:{scope_key(target)}:{name}",
                 metadata={
@@ -238,8 +279,6 @@ class GitDeployments:
                 status, name, current, {**claim, "state": "Deployment could not start"}
             )
             return
-        current = status.get(name)
-        self.record(status, name, current, {**claim, "run_id": result["run_id"]})
 
     @staticmethod
     def record(store, name, row, value):

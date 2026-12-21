@@ -95,8 +95,9 @@ export default function OperationRuns({ api, runId, revision }) {
         <h1>{runId ? "Operation details" : "Operations"}</h1>
       </div>
       <p className="mb-4 text-sm text-muted-foreground">
-        Server-owned plans continue if the browser closes. Interrupted runs
-        require resource inspection; no automatic retry is made.
+        Server-owned plans continue if the browser closes. Inspect resources
+        after an interruption. An automated workflow may schedule a new run
+        under its retry policy.
       </p>
       {error && <Alert variant="destructive">{error}</Alert>}
       {data &&

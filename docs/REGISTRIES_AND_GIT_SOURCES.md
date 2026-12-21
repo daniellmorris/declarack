@@ -166,11 +166,15 @@ Declarack checks the branch approximately once a minute. It deploys the initial
 tip and each subsequently observed commit, skips an already deployed commit, and
 checks the commit again when fetching the deployment source. The stack uses
 update mode and waits for Swarm convergence. Compose validates the resolved
-project and applies detached `up` using the project's pull and build policies.
+project and applies `up --wait` using the project's pull and build policies.
 Automatic deployments retain volumes and do not prune orphaned workloads.
-The source details show tracking state and the latest operation run, which
-records validation and deployment failures. A failed commit is eligible for
-retry after five minutes. A newer commit is eligible on the next poll.
+The **Deployment status** panel shows the last successful commit, latest
+observed branch commit, last check, and the operation run. The run lists
+validation and deployment failures. The last successful commit is a historical
+record. A failed rollout may leave partially updated workloads, so check the
+live service or container state when diagnosing a failure. Failed or interrupted
+commits are eligible for retry after five minutes. A newer commit is eligible
+on the next poll. The scheduler preserves run IDs across controller restarts.
 
 Turn tracking off and save before taking a workload down. Turning tracking off
 does not cancel a deployment that has already begun. Polling can coalesce
