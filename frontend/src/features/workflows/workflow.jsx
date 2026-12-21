@@ -16,6 +16,7 @@ import ConfirmationDialog from "../../components/ui/confirmation-dialog";
 import {
   Alert,
   Button,
+  Card,
   Input,
   Select,
   Textarea,
@@ -64,6 +65,7 @@ export default function Workflow({
   const [resetting, setResetting] = useState(false);
   useEffect(() => () => monitor.current?.abort(), []);
   const [summary, setSummary] = useState([]);
+  const [panel, setPanel] = useState([]);
   const [confirmation, setConfirmation] = useState(null);
   const [error, setError] = useState("");
   const [output, setOutput] = useState("");
@@ -107,6 +109,18 @@ export default function Workflow({
     )
       .then((items) => {
         if (active) setSummary(items.filter(([, value]) => present(value)));
+      })
+      .catch((err) => {
+        if (active) setError(err.message);
+      });
+    Promise.all(
+      (definition.summary_panel?.fields || []).map(async (field) => ({
+        ...field,
+        value: await evaluate(field.value, entry),
+      })),
+    )
+      .then((fields) => {
+        if (active) setPanel(fields.filter((field) => present(field.value)));
       })
       .catch((err) => {
         if (active) setError(err.message);
@@ -532,6 +546,32 @@ export default function Workflow({
   const groups = definition.sections || [{ id: undefined }];
   return (
     <>
+      {panel.length > 0 && (
+        <Card
+          className="space-y-3 p-4"
+          aria-label={definition.summary_panel.title}
+        >
+          <h2 className="text-lg font-semibold">
+            {definition.summary_panel.title}
+          </h2>
+          <dl className="grid gap-3 sm:grid-cols-2">
+            {panel.map(({ label, value, run_link: runLink }) => (
+              <div key={label} className="min-w-0">
+                <dt className="text-sm text-muted-foreground">{label}</dt>
+                <dd className="break-all">
+                  {runLink && /^[a-f0-9]{32}$/.test(value) ? (
+                    <a className="view-link" href={"#/~runs/" + value}>
+                      View operation run
+                    </a>
+                  ) : (
+                    display(value)
+                  )}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </Card>
+      )}
       {summary.length > 0 && (
         <dl>
           {summary.map(([label, value]) => (

@@ -448,6 +448,28 @@ class MCPTests(unittest.TestCase):
                 ],
                 [],
             )
+            self.assertEqual(
+                self.tool("workload_targets", token=combined)["structuredContent"][
+                    "targets"
+                ],
+                [],
+            )
+            self.assertFalse(
+                self.tool("configuration_guidance", token=combined)["isError"]
+            )
+            issued = self.create_token(["read", "workload_read"], targets=["allowed"])
+            self.assertTrue(
+                self.tool(
+                    "deployment_apply", {"review_id": "unknown"}, token=issued["token"]
+                )["isError"]
+            )
+            revoked = self.client.delete(
+                "/api/v1/settings/mcp/tokens/" + issued["id"], headers=self.headers
+            )
+            self.assertEqual(revoked.status_code, 200)
+            self.assertEqual(
+                self.rpc("tools/list", token=issued["token"]).status_code, 401
+            )
 
     def test_deployment_review_is_one_use_and_bound_to_token(self):
         operations = {"stacks.preview": {}, "stacks.deploy": {}}

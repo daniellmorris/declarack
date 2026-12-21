@@ -31,6 +31,15 @@ def validate_workflow(workflow, context):
     if set(seed)-{'expression','omit'}:raise ConfigError(f'{context}: invalid form seed.')
     if not isinstance(seed.get('omit',[]),list) or any(not isinstance(path,str) or not path or any(not part for part in path.split('.')) for path in seed.get('omit',[])):raise ConfigError(f'{context}: seed omit requires field paths.')
     expressions=list(initial.values())+([seed['expression']] if 'expression' in seed else [])
+    if 'summary_panel' in workflow:
+        panel = mapping(workflow['summary_panel'], context)
+        if not isinstance(panel.get('title'), str) or not isinstance(panel.get('fields'), list):
+            raise ConfigError(f'{context}: summary panels require a title and fields.')
+        for field in panel['fields']:
+            field = mapping(field, context)
+            if not isinstance(field.get('label'), str) or type(field.get('run_link', False)) is not bool:
+                raise ConfigError(f'{context}: invalid summary panel field.')
+            expressions.append(field.get('value'))
     for field in workflow.get('fields',[]):
         field=mapping(field,context)
         if not isinstance(field.get('key'),str):raise ConfigError(f'{context}: field requires a key.')

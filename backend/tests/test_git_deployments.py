@@ -34,7 +34,7 @@ class TrackedGitDeployments(unittest.TestCase):
                 }
             )
             store = Mock()
-            store.start.return_value = {"run_id": "accepted"}
+            store.start.side_effect = lambda **args: {"run_id": args["run_id"]}
             store.get.return_value = {"status": "running"}
             tracker = GitDeployments(
                 lambda: dashboard, storage, lambda: store, Mock(), Mock()
@@ -54,7 +54,34 @@ class TrackedGitDeployments(unittest.TestCase):
             store.start.assert_called_once()
             self.assertEqual(
                 tracking_store(storage, target).get_json("fixture")["run_id"],
-                "accepted",
+                store.start.call_args.kwargs["run_id"],
+            )
+            first_id = store.start.call_args.kwargs["run_id"]
+            with patch(
+                "backend.adapters.docker.git_deployments.branch_head",
+                return_value="intermediate",
+            ):
+                tracker.poll()
+                store.start.assert_called_once()
+            with patch(
+                "backend.adapters.docker.git_deployments.branch_head",
+                return_value="newest",
+            ):
+                restarted = GitDeployments(
+                    lambda: dashboard, storage, lambda: store, Mock(), Mock()
+                )
+                restarted.poll()
+                store.start.assert_called_once()
+                self.assertEqual(
+                    tracking_store(storage, target).get_json("fixture")["commit"],
+                    "newest",
+                )
+                store.get.return_value = {"status": "interrupted"}
+                restarted.poll()
+            self.assertEqual(store.start.call_count, 2)
+            self.assertNotEqual(store.start.call_args.kwargs["run_id"], first_id)
+            self.assertEqual(
+                store.start.call_args.kwargs["metadata"]["commit"], "newest"
             )
             documents.put_json("fixture", {**source, "auto_deploy": False})
             with patch("backend.adapters.docker.git_deployments.branch_head") as head:

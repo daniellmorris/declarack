@@ -29,8 +29,8 @@ class Step:
 
 
 class RunStore:
-    def __init__(self, directory):
-        self.storage = get_storage(directory)
+    def __init__(self, directory, *, storage=None):
+        self.storage = storage if storage is not None else get_storage(directory)
         self.directory = self.storage.directory
         self.directory.mkdir(parents=True, exist_ok=True)
         self.locks = self.directory / "operation-locks"
@@ -88,16 +88,19 @@ class RunStore:
         result=None,
         execution_context=None,
         continue_on_error=False,
+        run_id=None,
     ):
         if current_actor.get() and current_actor.get().get('role') != 'admin':
             raise OperationError('Background execution requires Administrator access.', 403)
         identifiers = [step.id for step in steps]
         if not steps or len(identifiers) != len(set(identifiers)):
             raise OperationError("A plan needs uniquely named steps.")
+        if run_id is not None and (not isinstance(run_id, str) or len(run_id) != 32 or any(c not in "0123456789abcdef" for c in run_id)):
+            raise OperationError("Invalid operation run ID.")
         resource_lock = self.file_lock(
             "resource-" + hashlib.sha256(resource.encode()).hexdigest()
         )
-        run_id = uuid4().hex
+        run_id = run_id or uuid4().hex
         run_lock = None
         try:
             run_lock = self.file_lock("run-" + run_id)
