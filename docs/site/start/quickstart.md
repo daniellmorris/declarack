@@ -97,11 +97,22 @@ For an existing HTTP API, try this prompt with your own URL:
 > prepare my first HTTP target at https://api.example.com. Show me the proposed
 > configuration and validation result before saving.
 
-Review the proposed change and approve the save. In **Settings → Configuration**,
-select **Activate saved changes**, then select **Test all connections** and
-look for **Passed** beside your new target. Open **Targets** to use it.
-This quickstart uses the UI for activation. An assistant needs the separate
-**Activate** permission to do it through MCP.
+Review the proposed change and approve the save. If Codex asks whether to run
+`configuration_save`, choose **Allow** to authorize that tool call once. This is
+a Codex permission prompt. It can still appear if you opt out of chat confirmation
+by saying, “Review and save this target without waiting for another reply.”
+
+For manual activation, select **Activate saved changes** in **Settings →
+Configuration**. To have the assistant activate instead, create a new token in
+**Settings → AI assistant access**
+with **Read, review and save configuration** and **Allow this token to activate
+saved changes**. Update the connector with the new token as in step 2 and reconnect.
+Then ask the assistant to activate the saved change. You can also say, “Review,
+save, and activate this target without asking me to confirm in chat.” If Codex
+prompts to run `configuration_activate`, choose **Allow** to run it once.
+
+After activation, go to **Settings → Configuration**, select **Test all connections**,
+and look for **Passed** beside your target. Open **Targets** to use it.
 
 For a local Docker target, add `/var/run/docker.sock:/var/run/docker.sock` to the
 service mounts and run `docker compose up -d` again. This mount gives Declarack

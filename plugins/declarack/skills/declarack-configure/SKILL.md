@@ -29,15 +29,17 @@ For each requested file change:
 2. Call `configuration_review` with the proposed YAML and latest revision. Inspect
    both source and effective diffs and warnings. Correct validation errors before
    saving; do not bypass revision or digest checks.
-3. Show the concrete change and material effects to the user. Once that exact
-   review is approved, call `configuration_save` with the same draft, revision
-   and digest. If it changed or conflicts, read/review again; do not blindly retry
-   a write whose outcome is uncertain.
-4. Saving is separate from activation. If the user also approves activation and
-   the token permits it, read the latest saved revision and call
-   `configuration_activate`. Otherwise leave it saved and direct the user to
-   **Settings → Configuration → Activate configuration**. Do not repeatedly ask
-   for approval already given for the exact reviewed change.
+3. Show the concrete change and material effects. Ask for chat approval unless
+   the user explicitly opted out of save confirmation for the requested change.
+   Call `configuration_save` with the same draft, revision and digest. If it
+   changed or conflicts, read and review again. Check the saved state before
+   retrying a write whose outcome is uncertain.
+4. Activate only when the user requests it and the token permits it. Ask for
+   activation confirmation unless the user explicitly opted out for that step.
+   Read the latest saved revision and verify it contains the intended changes
+   before calling `configuration_activate`. A request to review only still stops
+   at review. If activation is left pending, direct the user to
+   **Settings → Configuration → Activate saved changes**.
 
 Report whether work was drafted, reviewed, saved or activated. Schema validation
 is not a network connectivity test. The MCP server does not mount host files,

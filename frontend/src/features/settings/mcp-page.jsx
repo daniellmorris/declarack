@@ -436,9 +436,9 @@ export default function MCPPage({ api }) {
         <p className="text-sm text-muted-foreground">
           Try “connect my Docker server”, “add a health check”, or “create a
           dashboard”. Changes use the same validation and review checks as
-          Settings. Saving and activation are separate. User approval is
-          requested by the assistant; token permissions determine what it can
-          execute.
+          Settings. You can ask the assistant to skip chat confirmation for
+          saving or activation. Your client may still prompt to allow a tool
+          call, and the token only grants the permissions you selected.
         </p>
       </Card>
       <Card className="space-y-3 p-5">
