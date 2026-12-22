@@ -55,14 +55,15 @@ def activation_preview(settings, revision, include_diff=False):
         before, after = old.get(section, {}), new.get(section, {})
         entries = changed_entries(before, after) if isinstance(before, dict) and isinstance(after, dict) else changed_entries({}, {})
         sections.append({"section": section, **entries})
+    active_documents = {file["path"]: file["yaml"] for file in active["files"]}
+    saved_documents = {file["path"]: file["yaml"] for file in saved["files"]}
+    changed = changed_entries(active_documents, saved_documents)
     result = {
         "active_revision": active["revision"],
         "saved_revision": saved["revision"],
+        "saved_at": saved["saved_at"],
         "sections": sections,
-        "documents": changed_entries(
-            {file["path"]: file["yaml"] for file in active["files"]},
-            {file["path"]: file["yaml"] for file in saved["files"]},
-        ),
+        "documents": changed,
     }
     if include_diff:
         result["effective_diff"] = difference(
@@ -75,6 +76,16 @@ def activation_preview(settings, revision, include_diff=False):
             .replace("--- Effective configuration (current)", "--- Active configuration", 1)
             .replace("+++ Effective configuration (draft)", "+++ Saved configuration", 1)
         )
+        paths = sorted(changed["added"] + changed["changed"] + changed["removed"])
+        if not sections and paths:
+            def source_text(files):
+                return "\n".join(f"# File {path}\n{files[path]}" for path in paths if path in files)
+
+            result["source_diff"] = difference(
+                source_text(active_documents),
+                source_text(saved_documents),
+                "Configuration files",
+            )
     return result
 
 

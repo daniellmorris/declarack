@@ -8,15 +8,15 @@ const changeLabels = [
   ["removed", "Removed"],
 ];
 
-function ChangeNames({ changes }) {
+function ChangeNames({ changes, limit = 4 }) {
   const groups = changeLabels.filter(([key]) => changes[key].length > 0);
   if (!groups.length) return <span>Updated</span>;
   return groups.map(([key, label]) => {
     const names = changes[key];
     return (
       <span key={key} className="mr-3 break-words">
-        {label} {names.slice(0, 4).join(", ")}
-        {names.length > 4 && ` and ${names.length - 4} more`}
+        {label} {names.slice(0, limit).join(", ")}
+        {names.length > limit && ` and ${names.length - limit} more`}
       </span>
     );
   });
@@ -46,7 +46,7 @@ export default function ActivationPreview({ api, revision }) {
 
   async function toggleDiff() {
     setError("");
-    if (showDiff || preview.effective_diff) {
+    if (showDiff || preview.effective_diff || preview.source_diff) {
       setShowDiff(!showDiff);
       return;
     }
@@ -62,12 +62,15 @@ export default function ActivationPreview({ api, revision }) {
     }
   }
 
+  const filesChanged =
+    preview && changeLabels.some(([key]) => preview.documents[key].length);
+  const diff = preview?.source_diff || preview?.effective_diff;
   return (
     <section
       aria-label="Activation preview"
       className="space-y-2 border-t border-border pt-2 text-sm"
     >
-      <h3 className="font-semibold">What will go live?</h3>
+      <h3 className="font-semibold">Pending configuration changes</h3>
       {error && (
         <p role="alert" className="text-destructive">
           {error}
@@ -79,8 +82,19 @@ export default function ActivationPreview({ api, revision }) {
       {preview && (
         <>
           <p className="text-muted-foreground">
-            Active <code>{preview.active_revision.slice(0, 12)}</code> → Saved{" "}
+            Live revision <code>{preview.active_revision.slice(0, 12)}</code>
+            {" · "}Saved revision{" "}
             <code>{preview.saved_revision.slice(0, 12)}</code>
+            {preview.saved_at && (
+              <>
+                {" · "}Saved{" "}
+                <time
+                  dateTime={new Date(preview.saved_at * 1000).toISOString()}
+                >
+                  {new Date(preview.saved_at * 1000).toLocaleString()}
+                </time>
+              </>
+            )}
           </p>
           {preview.sections.length ? (
             <ul className="space-y-1">
@@ -96,13 +110,13 @@ export default function ActivationPreview({ api, revision }) {
           ) : (
             <p>The effective configuration has no changes.</p>
           )}
-          {changeLabels.some(([key]) => preview.documents[key].length) && (
+          {filesChanged && (
             <p className="text-muted-foreground">
-              <strong>Documents</strong>{" "}
-              <ChangeNames changes={preview.documents} />
+              <strong>Changed files</strong>{" "}
+              <ChangeNames changes={preview.documents} limit={Infinity} />
             </p>
           )}
-          {preview.sections.length > 0 && (
+          {(filesChanged || preview.sections.length > 0) && (
             <Button
               variant="outline"
               disabled={loadingDiff}
@@ -114,14 +128,14 @@ export default function ActivationPreview({ api, revision }) {
                 : "View full configuration diff"}
             </Button>
           )}
-          {showDiff && preview.effective_diff && (
+          {showDiff && diff && (
             <>
               <p className="text-muted-foreground">
                 The diff can include values stored directly in configuration,
                 including credentials.
               </p>
               <Diff
-                value={preview.effective_diff}
+                value={diff}
                 truncatedMessage="This diff is truncated. Inspect both revisions before activating."
               />
             </>

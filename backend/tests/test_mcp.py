@@ -286,6 +286,37 @@ class MCPTests(unittest.TestCase):
         # Writes go to the database, without altering the seed file/folder.
         self.assertFalse((self.settings.path / "10-server.yaml").exists())
 
+    def test_two_connections_cannot_save_or_activate_a_stale_review(self):
+        second_token = self.create_token(["read", "configure", "activate"])["token"]
+        before = self.tool("configuration_read")["structuredContent"]
+        def draft(name, revision):
+            return {
+                "path": f"10-{name}.yaml",
+                "revision": revision,
+                "existing": False,
+                "yaml": f"targets:\n  {name}:\n    connection: http\n    base_url: https://example.invalid\n    pages: []\n",
+            }
+
+        first = draft("first", before["revision"])
+        second = draft("second", before["revision"])
+        first_review = self.tool("configuration_review", first)["structuredContent"]
+        second_review = self.tool("configuration_review", second, token=second_token)["structuredContent"]
+        saved = self.tool("configuration_save", {**first, "digest": first_review["digest"]})["structuredContent"]
+        stale = self.tool(
+            "configuration_save", {**second, "digest": second_review["digest"]}, token=second_token
+        )
+        self.assertTrue(stale["isError"])
+        self.assertEqual(self.settings.read()["revision"], saved["revision"])
+        second["revision"] = saved["revision"]
+        second_review = self.tool("configuration_review", second, token=second_token)["structuredContent"]
+        final = self.tool(
+            "configuration_save", {**second, "digest": second_review["digest"]}, token=second_token
+        )["structuredContent"]
+        self.assertTrue(self.tool("configuration_activate", {"revision": saved["revision"]})["isError"])
+        self.assertEqual(self.settings.active()["revision"], before["active_revision"])
+        self.assertFalse(self.tool("configuration_activate", {"revision": final["revision"]})["isError"])
+        self.assertEqual(set(server.DASHBOARD.targets), {"first", "second"})
+
     def test_invalid_yaml_paths_arguments_and_changed_draft_are_rejected(self):
         revision = self.settings.read()["revision"]
         for arguments in (
@@ -386,7 +417,7 @@ class MCPTests(unittest.TestCase):
                 {"label": "Allowed", "socket": "/scope.sock"},
                 {},
                 "docker_swarm",
-                {},
+                {"stacks.preview": {}, "stacks.deploy": {}},
             ),
             "other": ({"label": "Other"}, {}, "docker_standalone", {}),
         }
@@ -404,6 +435,9 @@ class MCPTests(unittest.TestCase):
                 ],
                 ["allowed"],
             )
+            for token, expected in ((reader, []), (deployer, ["stack"])):
+                targets = self.tool("workload_targets", token=token)["structuredContent"]["targets"]
+                self.assertEqual(targets[0]["deployment"], expected)
             for name, arguments in (
                 ("configuration_read", {}),
                 ("workload_inventory", {"target": "other", "kind": "containers"}),

@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import time
 import zlib
 from pathlib import Path
 from threading import RLock
@@ -239,6 +240,7 @@ class DatabaseSettings(FolderSettings):
             "managed": True,
             "active_revision": state["active"],
             "pending_activation": state["active"] != state["saved"],
+            "saved_at": state.get("saved_at"),
             "write_back": self.write_back,
             "writeback_pending": bool(state.get("writeback")),
             "publishable": type(self.source) not in (FileSettings, FolderSettings)
@@ -334,6 +336,8 @@ class DatabaseSettings(FolderSettings):
         history = ConfigurationHistory(self.documents.storage)
         history.record(self, self.read(), "Before configuration edit")
         self._store_revision(value)
+        if state["saved"] != value["revision"]:
+            state["saved_at"] = time.time()
         state["saved"] = value["revision"]
         self._put_state(state, row)
         history.record(self, self.read(), "Saved configuration")

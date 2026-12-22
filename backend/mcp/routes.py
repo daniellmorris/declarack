@@ -84,14 +84,14 @@ TOOLS = [
     ),
     tool(
         "configuration_save",
-        "Save the exact reviewed file after the user approves its diff. Requires its revision and digest. Does not activate.",
+        "Save the exact reviewed file using its revision and digest. Ask for chat confirmation unless the user opted out for this save. Does not activate.",
         "configure",
         {**DRAFT, "digest": {"type": "string"}},
         ["revision", "yaml", "digest"],
     ),
     tool(
         "configuration_activate",
-        "Activate saved configuration only after separate user approval. Requires the latest saved revision. Does not save a draft.",
+        "Activate the latest saved revision when requested. Ask for chat confirmation unless the user opted out for this activation. Does not save a draft.",
         "activate",
         {"revision": {"type": "string"}},
         ["revision"],

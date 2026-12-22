@@ -87,11 +87,16 @@ claude plugin install declarack@declarack-plugins
    The assistant should confirm that it reached Declarack and that the fresh
    installation has no targets yet. For remote servers, private certificates,
    or connection errors, see the [plugin setup guide](../docs/AI_PLUGINS.md).
+   The connection helper’s `check` command lists what the current token can do.
+   Use it if the assistant can connect but a save, activation, or deployment
+   tool is missing.
 
 ## 3. Add your first target through AI
 
-Give the assistant a connection address the Declarack container can reach.
-For an existing HTTP API, try this prompt with your own URL:
+For an existing HTTP API, replace `https://api.example.com` in the prompt with a
+URL the Declarack container can reach. For an API on the same Compose network,
+use its service name and container port. If you only have a local Docker
+engine, skip to that setup below.
 
 > Use the Declarack configuration skill. Read my current configuration and
 > prepare my first HTTP target at https://api.example.com. Show me the proposed
@@ -103,7 +108,9 @@ a Codex permission prompt. It can still appear if you opt out of chat confirmati
 by saying, “Review and save this target without waiting for another reply.”
 
 For manual activation, select **Activate saved changes** in **Settings →
-Configuration**. To have the assistant activate instead, create a new token in
+Configuration**. The pending changes preview shows the live and saved revisions,
+the changed files, and a diff. It also shows when the revision was saved.
+To have the assistant activate instead, create a new token in
 **Settings → AI assistant access**
 with **Read, review and save configuration** and **Allow this token to activate
 saved changes**. Update the connector with the new token as in step 2 and reconnect.

@@ -143,7 +143,8 @@ class Workloads:
                         "deployment": [
                             kind
                             for kind, (provider, preview, apply) in REVIEWS.items()
-                            if provider == dashboard.targets[key][2]
+                            if "workload_deploy" in scopes
+                            and provider == dashboard.targets[key][2]
                             and {preview, apply} <= dashboard.targets[key][3].keys()
                         ],
                     }

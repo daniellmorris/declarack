@@ -36,7 +36,8 @@ Otherwise:
    After setup, ask the user to restart their client or reconnect the MCP server.
 4. Verify configuration access with `configuration_guidance` and workload
    access with `workload_targets`, as applicable. The helper's `check` command
-   can diagnose the connection. Report which scopes were verified.
+   lists configuration actions and workload permissions by target. Report which
+   permissions were verified.
 
 Use the user's existing connection rather than replacing it unnecessarily.
 A 401 means the token is invalid, expired or revoked; create a replacement in
