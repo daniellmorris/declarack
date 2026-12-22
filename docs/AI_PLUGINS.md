@@ -122,6 +122,10 @@ Check the connection without changing server configuration:
 python3 "/absolute/path/to/installed/plugin/scripts/mcp.py" check
 ```
 
+The check lists the configuration actions granted by the token and the workload
+permissions for each available target. It reads permission information without
+loading saved configuration or applying changes.
+
 A successful check validates an authenticated MCP handshake, not every target's
 network connection. For invalid/expired/revoked tokens, create a new one in Settings
 and rerun `configure`. The connector reads the file for each request; reconnect

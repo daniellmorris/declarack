@@ -133,8 +133,11 @@ The assistant should:
    `configuration_save` with that exact draft, revision and returned `digest`.
 6. Activate only when requested and the token grants it. Ask for confirmation
    unless the user opted out for activation too. Call `configuration_activate`
-   with the latest saved `revision`. For manual activation, use **Settings →
-   Configuration → Activate saved changes**.
+   with the latest saved `revision`. If a different revision was saved in the
+   meantime, read it and verify exactly what would go live before continuing.
+   For manual activation, use **Settings → Configuration → Activate saved changes**.
+   If another client saves after your review, read the current revision and
+   review your changes again before retrying the save.
 
 Validation uses the implemented complete-merge schema. It does not prove network
 reachability, secret mount availability at execution time or live upstream

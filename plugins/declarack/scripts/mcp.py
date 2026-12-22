@@ -245,6 +245,62 @@ def serve():
             print(json.dumps(response), flush=True)
 
 
+def check():
+    connection = load()
+
+    def request(method, params):
+        response = remote(
+            {"jsonrpc": "2.0", "id": 1, "method": method, "params": params},
+            connection,
+        )
+        result = response.get("result") if isinstance(response, dict) else None
+        if not isinstance(result, dict) or result.get("isError"):
+            raise ConnectionError(f"Permission check failed during {method}.")
+        return result
+
+    request("initialize", {
+        "protocolVersion": "2025-11-25",
+        "capabilities": {},
+        "clientInfo": {"name": "declarack-plugin-check", "version": "0.1.0"},
+    })
+    catalog = request("tools/list", {}).get("tools")
+    if not isinstance(catalog, list):
+        raise ConnectionError("The server did not return an MCP tool list.")
+    tools = {tool["name"] for tool in catalog}
+    print("Declarack MCP connection passed. No server configuration was changed.")
+    permissions = [
+        label
+        for tool, label in (
+            ("configuration_read", "read"),
+            ("configuration_review", "review"),
+            ("configuration_save", "save"),
+            ("configuration_activate", "activate"),
+        )
+        if tool in tools
+    ]
+    print("Configuration permissions:", ", ".join(permissions) or "none")
+    if "workload_targets" not in tools:
+        print("Workload access: none")
+        return
+    targets = request(
+        "tools/call", {"name": "workload_targets", "arguments": {}}
+    )["structuredContent"]["targets"]
+    if not targets:
+        print("Workload access: no available targets")
+    for target in targets:
+        print(f"Workload target {target['id']}:")
+        for field, label in (
+            ("inventory", "Inspect"),
+            ("deployment", "Deploy"),
+            ("service_actions", "Service actions"),
+            ("configured_operations", "Configured operations"),
+        ):
+            values = target.get(field, [])
+            if field == "deployment" and "deployment_apply" not in tools:
+                values = []
+            print(f"  {label}: {', '.join(values) or 'none'}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command")
@@ -265,29 +321,7 @@ def main():
         if args.command == "configure":
             configure(args)
         elif args.command == "check":
-            result = remote(
-                {
-                    "jsonrpc": "2.0",
-                    "id": 1,
-                    "method": "initialize",
-                    "params": {
-                        "protocolVersion": "2025-11-25",
-                        "capabilities": {},
-                        "clientInfo": {
-                            "name": "declarack-plugin-check",
-                            "version": "0.1.0",
-                        },
-                    },
-                },
-                load(),
-            )
-            if not result or "error" in result:
-                raise ConnectionError(
-                    "The endpoint could not initialize the MCP connection."
-                )
-            print(
-                "Declarack MCP connection passed. No server configuration was changed."
-            )
+            check()
         else:
             serve()
     except OSError:

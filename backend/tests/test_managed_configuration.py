@@ -156,6 +156,7 @@ class ManagedConfiguration(unittest.TestCase):
         result = activation_preview(settings, saved)
         self.assertEqual(result["active_revision"], active)
         self.assertEqual(result["saved_revision"], saved)
+        self.assertGreater(result["saved_at"], 0)
         self.assertEqual(
             {section["section"]: section["added"] for section in result["sections"]},
             {"environments": ["root"], "roles": ["observer"]},
@@ -181,6 +182,7 @@ class ManagedConfiguration(unittest.TestCase):
         self.assertEqual(result["sections"], [])
         self.assertEqual(result["documents"]["changed"], ["00-system.yaml"])
         self.assertEqual(result["effective_diff"]["text"], "")
+        self.assertIn("+# Formatting note", result["source_diff"]["text"])
 
     def test_force_load_replaces_gui_changes_and_invalid_import_retains_active(self):
         settings = self.settings()

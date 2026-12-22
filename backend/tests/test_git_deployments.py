@@ -3,7 +3,11 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
-from backend.adapters.docker.git_deployments import GitDeployments, tracking_store
+from backend.adapters.docker.git_deployments import (
+    INTERRUPTED,
+    GitDeployments,
+    tracking_store,
+)
 from backend.storage import Storage
 
 
@@ -83,6 +87,21 @@ class TrackedGitDeployments(unittest.TestCase):
             self.assertEqual(
                 store.start.call_args.kwargs["metadata"]["commit"], "newest"
             )
+            status = tracking_store(storage, target)
+            row = status.get_json("fixture")
+            row["attempt"]["started_at"] -= 600
+            status.put_json("fixture", row)
+            with patch(
+                "backend.adapters.docker.git_deployments.branch_head",
+                return_value="newest",
+            ):
+                restarted.poll()
+                self.assertEqual(store.start.call_count, 2)
+                self.assertEqual(status.get_json("fixture")["state"], INTERRUPTED)
+                documents.put_json("fixture", {**source, "commit": "newest"})
+                restarted.poll()
+                self.assertEqual(store.start.call_count, 2)
+                self.assertEqual(status.get_json("fixture")["state"], "Up to date")
             documents.put_json("fixture", {**source, "auto_deploy": False})
             with patch("backend.adapters.docker.git_deployments.branch_head") as head:
                 tracker.poll()

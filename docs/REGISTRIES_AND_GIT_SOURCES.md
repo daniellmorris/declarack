@@ -174,9 +174,12 @@ the failed commit and its validation or rollout error. After pushing a fix,
 return to the deployment and select **Refresh status** to check for recovery.
 The last successful commit is a historical record. A failed rollout may leave
 partially updated workloads, so check the
-live service or container state when diagnosing a failure. Failed or interrupted
-commits are eligible for retry after five minutes. A newer commit is eligible
-on the next poll. The scheduler preserves run IDs across controller restarts.
+live service or container state when diagnosing a failure. Failed commits are
+eligible for retry after five minutes. If the controller stops during deployment,
+Declarack shows **Deployment outcome unknown · inspect before retry** and holds
+the interrupted commit. Inspect the live workload and operation run before using
+the reviewed manual deployment. A newer branch commit is eligible on the next
+poll. The scheduler preserves run IDs across controller restarts.
 
 Turn tracking off and save before taking a workload down. Turning tracking off
 does not cancel a deployment that has already begun. Polling can coalesce

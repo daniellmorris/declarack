@@ -15,6 +15,7 @@ from backend.storage.documents import scope_key
 
 LOG = logging.getLogger(__name__)
 RETRY_SECONDS = 300
+INTERRUPTED = "Deployment outcome unknown · inspect before retry"
 POLL_SECONDS = 60
 
 
@@ -61,8 +62,10 @@ def tracking_status(storage, target, name, source):
                         if run["metadata"].get("commit") == result.get("commit")
                         else "New commit pending"
                     )
-                elif outcome in ("failed", "interrupted"):
-                    result["state"] = f"Deployment {outcome} · retry pending"
+                elif outcome == "interrupted":
+                    result["state"] = INTERRUPTED
+                elif outcome == "failed":
+                    result["state"] = "Deployment failed · retry pending"
     actor = current_actor.get()
     if actor and actor.get("role") != "admin":
         result.pop("run_id", None)
@@ -211,15 +214,11 @@ class GitDeployments:
             )
             return
         attempt = previous.get("attempt") or {}
-        if (
-            attempt.get("commit") == commit
-            and now - attempt["started_at"] < RETRY_SECONDS
+        interrupted = run is not None and run["status"] == "interrupted"
+        if attempt.get("commit") == commit and (
+            interrupted or now - attempt["started_at"] < RETRY_SECONDS
         ):
-            state = (
-                "Deployment interrupted · retry pending"
-                if run and run["status"] == "interrupted"
-                else "Deployment failed · retry pending"
-            )
+            state = INTERRUPTED if interrupted else "Deployment failed · retry pending"
             self.record(
                 status,
                 name,

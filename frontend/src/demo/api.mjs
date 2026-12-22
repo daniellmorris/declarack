@@ -121,19 +121,31 @@ function activationPreview(state, requested, includeDiff) {
   const result = {
     active_revision: activeRevision(state),
     saved_revision: requested,
+    saved_at: state.history.find((entry) => entry.id === requested)?.created,
     sections,
     documents: activeFiles
       ? changedEntries(asDocuments(activeFiles), asDocuments(state.files))
       : changedEntries({}, {}),
   };
   if (includeDiff) {
+    const paths = [
+      ...result.documents.added,
+      ...result.documents.changed,
+      ...result.documents.removed,
+    ].sort();
+    const sourceOnly = !sections.length && paths.length > 0;
+    const source = (files) =>
+      paths
+        .filter((path) => Object.hasOwn(files, path))
+        .map((path) => `# File ${path}\n${files[path]}`)
+        .join("\n");
     const text = compareText(
-      stringify(before),
-      stringify(after),
+      sourceOnly ? source(asDocuments(activeFiles)) : stringify(before),
+      sourceOnly ? source(asDocuments(state.files)) : stringify(after),
       "Active configuration",
       "Saved configuration",
     );
-    result.effective_diff = {
+    result[sourceOnly ? "source_diff" : "effective_diff"] = {
       text: text.slice(0, 50000),
       truncated: text.length > 50000,
     };

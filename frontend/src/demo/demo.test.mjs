@@ -122,11 +122,9 @@ test("activation preview shows all pending configuration without exposing values
   assert.equal(preview.active_revision, saved.revision);
   assert.deepEqual(preview.documents.changed, [file.path]);
   assert.equal(preview.effective_diff, undefined);
-  assert.ok(
-    (await handle(state, endpoint + "/diff")).effective_diff.text.includes(
-      "Active configuration",
-    ),
-  );
+  assert.equal(preview.source_diff, undefined);
+  const diff = await handle(state, endpoint + "/diff");
+  assert.match(diff.source_diff.text, /\+# Document-only update/);
   await assert.rejects(
     handle(state, "v1/settings/activation-preview/" + saved.revision),
     /changed/,
