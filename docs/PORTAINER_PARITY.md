@@ -63,7 +63,7 @@ Portainer reference: [images](https://docs.portainer.io/user/docker/images),
 | Registry credentials / push images | Partial | Named target-scoped credential profiles support image pulls, Compose up, Swarm stack deploy and service edits. Registry browsing and image push UI remain missing. |
 | Detect newer image versions | Missing | No registry comparison indicator. |
 | Prune dangling/unused images and build cache | Missing | Disk usage is visible; individual removal does not equal reviewed bulk pruning. |
-| Network inventory, inspect, remove | Partial | Standalone engine inventory and selected/all-node Swarm inventory/inspection are available. Swarm mutations remain manager-routed. |
+| Network inventory, inspect, remove | Partial | Standalone engine inventory and selected/all-node Swarm inventory/inspection are available. Worker-local attachment and removal target the owning node. Overlay mutations use the manager. |
 | Network creation | Partial | Driver/internal/attachable fields, bridge default on Standalone, overlay default in Swarm; expert JSON supports IPAM, labels, options and IPv6. No fully guided editor for every property. |
 | Connect/disconnect containers to/from networks | Covered | Individual network actions. |
 | Volume inventory, inspect, attachments | Covered | Local volume inventory with references to attached containers. |
@@ -92,7 +92,7 @@ Portainer reference: [stack deployment](https://docs.portainer.io/user/docker/st
 | Git-backed standalone Compose projects | Covered | Supports named Git credentials, Git refs and automatic branch tracking. |
 | Multiple Compose overlays | Missing | A project source points to a single Compose file. |
 | Dedicated .env editing/import and deployment-variable management | Missing | Not a first-class project settings workflow. |
-| Automatic Git polling and redeploy webhooks | Missing | Deployments remain explicit. Scheduled checks do not redeploy applications. |
+| Automatic Git polling and redeploy webhooks | Partial | Opt-in branch tracking polls GitHub and deploys the latest observed revision. No redeploy webhook. |
 | Template catalog, deploy-from-template, save-as-template | Missing | Example system configurations are not an application-template catalog. |
 | Cross-environment migration/duplicate/rename wizard | Missing | No purpose-built transfer workflow or persistent-data migration. |
 
@@ -142,7 +142,7 @@ Portainer reference: [stack sources, deployment options and GitOps](https://docs
 | Deploy/update/remove/replace, selected volume cleanup, orphan cleanup | Covered | Reviewed source digest, deployment and cleanup workflow. |
 | Stack services/tasks/networks/configs/secrets/volume references | Covered | Related-resource views distinguish ownership/references; declared volume references are not physical node inventory. |
 | Private image registry authentication | Covered | Separate target-scoped registry profiles support private image pulls and stack deployment with worker auth forwarding. Git credentials do not authenticate registries. |
-| Automatic GitOps, webhooks, deployment windows | Missing | Explicit deploy only; checks scheduler is not a GitOps controller. |
+| Automatic GitOps, webhooks, deployment windows | Partial | Opt-in GitHub branch polling deploys tracked stacks. Redeploy webhooks and deployment windows remain gaps. |
 | Relative Git-repository bind mount provisioning | Missing | No equivalent of Portainer's documented Business-only relative-path provisioning. |
 | Application templates and cross-target migrations | Missing | Examples/config merging are different capabilities. |
 

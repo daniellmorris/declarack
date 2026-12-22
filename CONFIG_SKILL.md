@@ -105,15 +105,17 @@ example catalog: it contains alternative configurations and incomplete fragments
    available on that provider. Docker standalone has no native Swarm configs/secrets.
 2. Reuse built-in views before defining custom ones. A custom view names an
    inventory operation, JSONata rows/columns and optional details/forms/actions;
-   the target enables it in its `views` list. Custom IDs must not collide with
-   built-ins. New execution mechanisms require adapter work, not invented YAML.
+   a page binds that view to a target, and the target enables the page in
+   `pages`. Use an unused ID when defining a separate custom view. Add new
+   execution mechanisms in adapters.
 3. An operation selects a registered executor in a provider binding, with declared
    inputs and execution definitions. View/action bindings pass inputs to named
    operations. Use the installed schema for allowed request fields and validation.
 4. Environments group target IDs; they do not own the targets' view definitions.
    Explicit grouping can leave check-only targets outside environment navigation.
    Settings and auth remain top-level. Navigation visibility is not authorization.
-5. A custom page defines an ordered `blocks` list (metric/table/chart/group), unique block
+5. A custom page defines an ordered `blocks` list (metric, table, chart, group,
+   view or form), unique block
    IDs and shared `layout` settings. Groups nest blocks, default to one inner column,
    and accept inner `columns`/`gap` alongside outer `span`/`min_height`. Named sources
    refer to enabled read operations on specific targets. Page expressions receive `data.<source-name>` results;
@@ -273,9 +275,9 @@ proxy trust for HTTPS termination. There is no ACME or automatic renewal.
 Supported Docker targets have separate `registry_credentials` and
 `git_credentials` mappings. Git access and image-registry access are distinct.
 Registry profiles match image hostnames; Git profiles match host and transport.
-Select a configured Git profile in the Swarm stack editor. Read the source guide
-for persistence and current Git/Compose limitations rather than assuming parity
-between source modes.
+Select a configured Git profile in either the Swarm stack or Compose project
+editor. Read the source guide for each mode's checkout, bind-mount, and branch
+tracking behavior.
 
 For SSH, mount the identity and known-hosts files. Swarm uses a manager socket or
 manager tunnel and short-lived jobs for worker-local work; it never SSHs into
@@ -417,14 +419,17 @@ the complete merge and supplies source/effective diffs and a digest. Show those
 changes to the user before `configuration_save` with the same draft/revision/digest.
 Save and activation are separate; request approval again before
 `configuration_activate` using the latest saved revision. A token requires
-`configure` for review/save and `activate` for activation. No arbitrary operation
-or workload execution is exposed. Human approval is assistant guidance; scopes
-are server-enforced. See [MCP setup](docs/MCP.md) for limits and revocation.
+`configure` for review/save and `activate` for activation. Separately granted
+workload scopes support inspection, reviewed deployments, service actions, and
+enabled named operations on selected targets. A token can combine both kinds of
+access. Declarack enforces the grants and reviewed inputs. Chat approval for
+workload actions follows the user's preference. See [MCP setup](docs/MCP.md)
+for limits and revocation.
 
-The [Codex/Claude plugin](docs/AI_PLUGINS.md) packages two shared skills and a
-client-managed stdio connector to this same endpoint. It adds no workload tools or
-permissions. Connection credentials stay in a private local file outside the plugin,
-not YAML, chat or manifests. Settings → AI assistant access includes installation instructions.
+The [Codex/Claude plugin](docs/AI_PLUGINS.md) packages connection, configuration,
+and workload skills plus a client-managed stdio connector to this endpoint.
+Connection credentials stay in a private local file outside the plugin.
+Settings → AI assistant access includes installation instructions.
 
 ### Guided check configuration forms
 

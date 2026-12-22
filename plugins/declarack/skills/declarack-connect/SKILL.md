@@ -16,11 +16,12 @@ logical names; clients add different plugin/server prefixes.
 Otherwise:
 
 1. Ask which Declarack installation the user wants if it is not already clear.
-   Direct them to sign in and open **Settings → MCP**, create a named token and
+   Direct them to sign in and open **Settings → AI assistant access**, create a named token and
    copy its URL and token. Use `read` for guidance; `configure` adds reviewed
-   saving, and `activate` separately permits activation. For operations, choose
-   inspection or inspection and deployment and select the Docker targets. Anonymous dashboards do
-   not grant MCP access.
+   saving, and `activate` separately permits activation. For workloads, select
+   the targets and grant the required inspection, deployment, service actions,
+   or named operations. Use **Add full configuration access** if the same
+   connection should also manage configuration.
 2. Resolve the bundled [connection helper](../../scripts/mcp.py) relative to this
    installed skill. Give the user its actual command:
    `python3 "/absolute/path/to/scripts/mcp.py" configure`.
@@ -33,9 +34,9 @@ Otherwise:
    `~/.config/declarack/mcp.json`, or beneath `XDG_CONFIG_HOME` when set.
    `DECLARACK_MCP_CONFIG` selects another connection file for clients that need it.
    After setup, ask the user to restart their client or reconnect the MCP server.
-4. Verify with `configuration_guidance` once the tools become available. The
-   helper's `check` command can diagnose a connection without changing server
-   configuration. Report whether the connection was actually verified.
+4. Verify configuration access with `configuration_guidance` and workload
+   access with `workload_targets`, as applicable. The helper's `check` command
+   can diagnose the connection. Report which scopes were verified.
 
 Use the user's existing connection rather than replacing it unnecessarily.
 A 401 means the token is invalid, expired or revoked; create a replacement in
@@ -47,5 +48,5 @@ The connector rejects redirects and non-loopback plain HTTP endpoints.
 
 Both Codex and Claude use the same private connection file. Account password or
 role changes and session revocation revoke MCP tokens; normal browser logout does
-not. Tokens remain subject to server permissions. This connection currently
-exposes configuration tools, not container lifecycle operations or deployments.
+not. The tools available over the connection depend on the token's grants.
+For deployments and other workload actions, follow the packaged workload skill.

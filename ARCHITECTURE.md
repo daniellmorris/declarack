@@ -2,8 +2,7 @@
 
 For the implemented configuration schema and operational behavior, see the
 [system configuration guide](docs/CONFIGURATION.md). The main YAML configures the
-system, including its dashboard presentation. This architecture document also
-contains adoption goals; the guide distinguishes those from current behavior.
+system, including its dashboard presentation.
 
 Declarack is a configurable administration framework with Docker Swarm as its first full application. The same Python backend and React frontend can connect to a standalone Docker engine, an SSH host, or a generic upstream HTTP API. Adapters ship in the same production image. The dashboard can discover additional adapter packages from an operator-mounted directory when it starts.
 
@@ -125,25 +124,10 @@ credentials:
       file: /run/secrets/declarack_admin_password
 ```
 
-An operation can have more than one binding. Here, `volumes.list` uses a node-local collector on Swarm and an engine request on standalone Docker.
-
-```yaml
-# operations/volumes.yaml
-operations:
-  volumes.list:
-    bindings:
-      docker_swarm:
-        executor: swarm.exec
-        inputs:
-          node_id: {type: string}
-        all_nodes: true
-        command: [python, -m, backend.adapters.docker.node_agent, volumes]
-        mount_profile: docker_socket
-        output: agent_json
-      docker_standalone:
-        executor: docker.volumes
-        operation: volumes
-```
+An operation can have more than one binding. See
+the `volumes.list` definition in `backend/adapters/docker/operations.yaml`
+for the implemented example. A Swarm binding calls a node-local collector
+through `swarm.exec`, and the standalone binding requests engine-local volumes.
 
 A Docker socket target with `swarm: true` selects the `docker_swarm` binding and must reach a manager. Other Docker socket targets select `docker_standalone`. An operation call identifies the target, the operation, and its declared inputs. The core selects the matching binding before dispatch.
 
@@ -153,7 +137,12 @@ Multiple bindings for an operation should expose a documented shared result shap
 
 ## Swarm behavior
 
-Swarm uses the **manager's Docker socket** for all cluster access. An inspect operation is a direct request. An `exec` operation scoped to a Swarm node uses the same connection to start a short-lived job pinned to that node. The job runs from the dashboard image, emits structured output to stdout, and exits. The manager reads the task logs and removes the job. Worker operations have no SSH fallback or network callback.
+Swarm uses the **manager's Docker socket** for cluster resources. Service,
+node and task inspection query the manager directly. For node-local inventory,
+inspection and writes, the manager starts a short-lived job pinned to the selected
+node. The job runs from the controller image, emits structured output, and exits.
+The manager reads the task logs and removes the job. Interactive worker terminals
+use temporary Swarm relay and bridge jobs. Worker execution requires no worker SSH.
 
 An explicit **All nodes** request takes a snapshot of the selected nodes and fans out with bounded concurrency. The runner returns one result or error per node, including unavailable nodes. The view can flatten successful results into a table or calculate a summary while showing how many nodes reported. Volume writes stay scoped to one node. If a write times out and its outcome is uncertain, refresh the affected node's state before retrying.
 
@@ -163,25 +152,19 @@ Keep coordination in reusable code. Swarm owns job placement and cleanup, versio
 
 Views bind operations to reusable management UI; pages own routes, layout and target-bound view instances. For example, Volumes declares an inventory table, a node selector on Swarm, and create and remove actions. JSONata can transform rows or compute totals. Resource IDs, action inputs, and authorization remain independently validated by the backend. Details and creation forms retain their own URLs.
 
-Metrics are **on demand** for every target. Opening a view launches no collector. An explicit request can sample counters briefly and return one snapshot. Keep snapshots in memory with their timestamps. Swarm and SSH can expose the same host metrics page by returning the same fields.
+Metrics are **on demand** for every target. Opening a view launches no collector. An explicit request can sample counters briefly and return one snapshot. Manual collections return timestamped snapshots. Configured schedules can
+collect and retain history for eligible checks. Swarm and SSH can expose the same
+host metrics page by returning the same fields.
 
 The database owns the saved and active system configuration revisions. Files, folders, Git and Swarm configs supply import/publication sources. Sources seed an empty database; subsequent startup loads its active revision unless `DECLARACK_CONFIG_FORCE_LOAD=1`. Local `DECLARACK_CONFIG_WRITE_BACK=1` publishes documents with recovery journaling before activation. See [configuration storage](docs/STORAGE.md#active-system-configuration). Source providers retain these publication mechanisms:
 
 | Storage | Apply behavior |
 | --- | --- |
-| Mounted file | Atomically replace a validated file and retain the previous revision |
-| Git | Open a pull request and apply the merged revision through deployment |
-| Swarm config | Create a versioned config and update the dashboard service to mount it at the same path |
+| Local file or folder | With write-back enabled, journal publication and atomically replace changed files before activating the database revision |
+| Git | Explicit publication opens a pull request. Apply a merged source through import or force-load. |
+| Swarm config | Explicit publication creates a versioned config and updates the service attachment. Apply the updated source through import or force-load. |
 
 Validate the expected revision before saving. Prefer mounted secrets for credential values; inline profile values also persist in configuration history and exports. A Swarm config can reference an already mounted secret for first-administrator bootstrap. Swarm config storage manages the system configuration, not all application state. GUI-managed sources, legacy encrypted PATs/keys, checks and history use the shared SQLAlchemy persistence service: SQLite by default or PostgreSQL. Adapters use namespaced documents; Compose inline files are reconstructed locally. Persist the selected database. See [storage](docs/STORAGE.md) for explicit upgrade/import and execution boundaries. A fully stateless source-management mode remains an architectural goal.
-
-## Adoption
-
-1. Introduce the adapter registry and extract Networks as the first configured view. Prove the same network view works on a Swarm manager and a standalone Docker engine.
-2. Extract Volumes and Host Metrics. Verify direct engine calls, node-pinned jobs, explicit fan-out, and SSH collection with a shared metrics response. Confirm that opening a metrics page launches no work.
-3. Migrate the remaining Swarm views and prove a generic upstream HTTP integration by adding its adapter and config without changing core code. Preserve the existing single-manager setup and bookmarks during the migration.
-4. Add the Settings storage adapters and test config conflicts, reload, rollback, and mounted-secret authentication. Run live smoke tests with a Swarm manager and worker, a standalone engine, and a Linux SSH host. Measure the production image against the 50 MB compressed target.
-
 
 ## Current implementation boundaries
 

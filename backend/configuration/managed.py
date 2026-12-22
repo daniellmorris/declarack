@@ -300,7 +300,7 @@ class DatabaseSettings(FolderSettings):
             candidate = Dashboard(value["config"], self.registry)
         except (ConfigError, yaml.YAMLError) as error:
             raise OperationError(str(error)) from error
-        # Preserve the same trusted-definition restriction as the single-file editor.
+        # Only single-document sources protect these definitions from direct edits.
         if not current["directory"]:
             FileSettings.validate(
                 value["yaml"],

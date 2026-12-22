@@ -42,7 +42,10 @@ class FileSettings:
             data = mapping(yaml.load(content, Loader=UniqueKeys), "dashboard")
             original = yaml.load(previous, Loader=UniqueKeys)
             if any(data.get(key) != original.get(key) for key in ("operations", "views", "integration_templates", "auth")):
-                raise ConfigError("Operation definitions, feature definitions, and authentication are managed through deployment.")
+                raise ConfigError(
+                    "For a single-file source, import changes to operations, views, "
+                    "integration templates or authentication from the source file."
+                )
             updated = Dashboard(data, dashboard.registry)
             return updated
         except (ConfigError, yaml.YAMLError, TypeError) as exc:

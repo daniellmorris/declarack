@@ -383,9 +383,9 @@ export default function MCPPage({ api }) {
         ) : (
           <>
             <p>
-              The Declarack plugin includes shared connection and configuration
-              skills. It requires Python 3.10+ available as <code>python3</code>{" "}
-              on your computer.
+              The Declarack plugin includes connection, configuration, and
+              workload skills. It requires Python 3.10+ available as{" "}
+              <code>python3</code> on your computer.
             </p>
             <label className="grid gap-1">
               Install in {client === "codex" ? "Codex" : "Claude Code"}

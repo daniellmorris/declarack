@@ -41,8 +41,8 @@ For each requested file change:
 
 Report whether work was drafted, reviewed, saved or activated. Schema validation
 is not a network connectivity test. The MCP server does not mount host files,
-install software, provision infrastructure or expose arbitrary workload actions.
-A request to start/stop containers or deploy a stack requires another supported
-management surface; do not claim this configuration-only plugin performed it.
+install software or provision infrastructure through the configuration tools.
+Use the packaged workload skill and its target-scoped grants for deployment or
+container actions.
 Add scheduled checks/notifications only when requested. Suggestions are options,
 not authorization to apply extra configuration changes.
