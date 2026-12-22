@@ -109,7 +109,7 @@ by saying, “Review and save this target without waiting for another reply.”
 
 For manual activation, select **Activate saved changes** in **Settings →
 Configuration**. The pending changes preview shows the live and saved revisions,
-the changed files, and a diff. It also shows when the revision was saved.
+the changed files, and a diff. Newer builds also show the save time.
 To have the assistant activate instead, create a new token in
 **Settings → AI assistant access**
 with **Read, review and save configuration** and **Allow this token to activate
