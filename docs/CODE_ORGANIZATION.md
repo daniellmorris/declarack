@@ -5,6 +5,16 @@ code by the view a contributor is changing. Prefer cohesive modules with
 explicit dependencies over file-size targets, forwarding wrappers, or a generic
 service locator.
 
+## Disclosure checks
+
+The GitHub Actions disclosure check scans PR titles and descriptions, new commit
+messages, and added lines and paths in each proposed commit. It also checks
+pushes to the default branch. Gitleaks checks for credentials. Repository
+maintainers configure one literal, case-insensitive entry per line in the
+`DECLARACK_PRIVATE_BLOCKLIST` Actions secret. The workflow reports categories
+only. Keep blocklist values out of source, PR text, and logs. On pull requests
+the workflow executes the base branch's scanner and reads PR commits as data.
+
 ## Backend
 
 | Location | Owns |

@@ -196,7 +196,7 @@ class StackService:
                 "Could not read a UTF-8 Compose file at the selected source."
             ) from exc
 
-    def run_cli(self, args, directory=None, content=None):
+    def run_cli(self, args, directory=None, content=None, *, validation_details=False):
         # Pass only the runtime variables Docker needs. Keep dashboard credentials out of interpolation.
         env = {
             "PATH": os.environ["PATH"],
@@ -204,7 +204,11 @@ class StackService:
             "DOCKER_CONFIG": "/etc/declarack/docker",
         }
         settings=self.context.current_target.get() or {}
-        with docker_config(settings if args and args[0]=='deploy' else {}) as registry_directory, tempfile.TemporaryFile() as output:
+        with (
+            docker_config(settings if args and args[0] == "deploy" else {}) as registry_directory,
+            tempfile.TemporaryFile() as output,
+            tempfile.TemporaryFile() as diagnostics,
+        ):
             env['DOCKER_CONFIG']=registry_directory
             try:
                 result = subprocess.run(
@@ -213,7 +217,7 @@ class StackService:
                     env=env,
                     input=content.encode() if content is not None else b"",
                     stdout=output,
-                    stderr=subprocess.STDOUT,
+                    stderr=diagnostics if validation_details else subprocess.STDOUT,
                     timeout=90,
                     check=False,
                 )
@@ -225,6 +229,14 @@ class StackService:
                 raise ApiError("Docker CLI is unavailable.", 502) from exc
             output.seek(max(0, output.tell() - 64 * 1024))
             message = output.read().decode(errors="replace").strip()
+            if result.returncode and validation_details:
+                diagnostics.seek(max(0, diagnostics.tell() - 8192))
+                diagnostic = diagnostics.read().decode(errors="replace").strip()
+                raise OperationError(
+                    "Docker could not validate the stack source."
+                    + (f"\n{diagnostic}" if diagnostic else ""),
+                    422,
+                )
         if result.returncode:
             raise ApiError(
                 "Docker CLI rejected the operation. Inspect the output and current stack state.",
@@ -416,7 +428,6 @@ class StackService:
     def verify_rollout(self, name, services, *, timeout=90):
         filters = quote(json.dumps({"label": [f"com.docker.stack.namespace={name}"]}))
         deadline = time.monotonic() + timeout
-        waiting = set(services)
         while True:
             observed = self.client.request(f"/services?status=true&filters={filters}")
             waiting = set(services)
@@ -428,8 +439,10 @@ class StackService:
                 state = (service.get("UpdateStatus") or {}).get("State")
                 if state in ("paused", "rollback_paused", "rollback_completed"):
                     outcome = "rolled back" if state == "rollback_completed" else "paused"
+                    hint = self.rollout_hint(service)
                     raise OperationError(
-                        f"Swarm {outcome} the rollout for {service_name}. Inspect its tasks and correct the source before retrying.",
+                        f"Swarm {outcome} the rollout for {service_name}.{hint} "
+                        "Inspect its tasks and correct the source before retrying.",
                         409,
                     )
                 status = service.get("ServiceStatus") or {}
@@ -445,11 +458,51 @@ class StackService:
                 return "Stack rollout verified."
             if time.monotonic() >= deadline:
                 names = ", ".join(sorted(waiting))
+                hints = dict.fromkeys(
+                    self.rollout_hint(service)
+                    for service in observed
+                    if service["Spec"]["Name"] in waiting
+                )
                 raise OperationError(
-                    f"Swarm did not reach the desired state for {names}. Inspect the service tasks before retrying.",
+                    f"Swarm did not reach the desired state for {names}."
+                    + "".join(hints)
+                    + " Inspect the service tasks before retrying.",
                     504,
                 )
             time.sleep(1)
+
+    def rollout_hint(self, service):
+        if not service.get("ID"):
+            return ""
+        filters = quote(json.dumps({"service": [service["ID"]]}))
+        try:
+            tasks = self.client.request(f"/tasks?filters={filters}")
+        except ApiError:
+            return ""
+        started = (service.get("UpdateStatus") or {}).get("StartedAt")
+        previous = service.get("PreviousSpec") or {}
+        spec = (
+            previous
+            if (service.get("UpdateStatus") or {}).get("State") == "rollback_completed"
+            else service["Spec"]
+        )
+        image = spec.get("TaskTemplate", {}).get("ContainerSpec", {}).get("Image")
+        for task in tasks:
+            status = task.get("Status") or {}
+            task_image = task.get("Spec", {}).get("ContainerSpec", {}).get("Image")
+            if task_image != image or (
+                started and status.get("Timestamp", "") < started
+            ):
+                continue
+            reason = (status.get("Err") or "").lower()
+            if any(
+                value in reason
+                for value in (
+                    "no such image", "pull access denied", "manifest unknown", "failed to pull"
+                )
+            ):
+                return " A task could not pull its image. Check the image tag and registry access."
+        return ""
 
     def stack_operation(self, name, operation, body=None, *, verify=False):
         valid_name(name)
@@ -507,13 +560,32 @@ class StackService:
                         ["config", "--compose-file", "-"], compose.parent, content
                     )
                     return {"output": "Compose validation passed.", "commit": sha}
-                if "tracking_source" in body and operation == "deploy":
+                tracked = "tracking_source" in body and operation == "deploy"
+                if tracked:
                     if source != body["tracking_source"] or sha != body.get("commit"):
                         raise ApiError("The tracked source or branch changed before deployment.", 409)
-                    self.run_cli(["config", "--compose-file", "-"], compose.parent, content)
                 elif hashlib.sha256(content.encode()).hexdigest() != body.get("digest") or sha != body.get("commit"):
                     raise ApiError(
                         "The source changed. Preview it again before deploying.", 409
+                    )
+                expected = []
+                if verify:
+                    try:
+                        definition = yaml.load(content, Loader=UniqueKeys)
+                    except yaml.YAMLError as exc:
+                        mark = getattr(exc, "problem_mark", None)
+                        where = f" at line {mark.line + 1}, column {mark.column + 1}" if mark else ""
+                        raise OperationError(f"The stack source has invalid YAML{where}.", 422) from exc
+                    except ConfigError as exc:
+                        raise OperationError("The stack source has invalid or duplicate YAML keys.", 422) from exc
+                    services = definition.get("services") if isinstance(definition, dict) else None
+                    if not isinstance(services, dict) or not services:
+                        raise OperationError("The stack source must define at least one service.", 422)
+                    expected = [f"{name}_{service}" for service in services]
+                if tracked:
+                    self.run_cli(
+                        ["config", "--compose-file", "-"], compose.parent, content,
+                        validation_details=True,
                     )
                 if operation == "volumes":
                     return self.scan_stack_volumes(name, content)
@@ -533,16 +605,6 @@ class StackService:
                         "output": "Demo mode: no changes were sent to Docker.",
                         "commit": sha,
                     }
-                expected = []
-                if verify:
-                    try:
-                        definition = yaml.load(content, Loader=UniqueKeys)
-                    except (yaml.YAMLError, ConfigError) as exc:
-                        raise ApiError("Could not read the reviewed stack YAML.") from exc
-                    services = definition.get("services") if isinstance(definition, dict) else None
-                    if not isinstance(services, dict) or not services:
-                        raise ApiError("The reviewed stack must define at least one service.")
-                    expected = [f"{name}_{service}" for service in services]
                 output = self.deploy_stack(name, mode, compose.parent, content, clear)
                 if verify:
                     output = self.verify_rollout(name, expected)

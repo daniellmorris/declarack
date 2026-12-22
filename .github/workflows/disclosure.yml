@@ -1,0 +1,38 @@
+name: Disclosure checks
+
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, reopened, synchronize, edited, ready_for_review]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: disclosure-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  scan:
+    name: Scan for credentials and private identifiers
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # For PRs this checks out only the trusted base, including the scanner.
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Fetch pull request commits as data
+        if: github.event_name == 'pull_request_target'
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git -c 'credential.helper=!gh auth git-credential' fetch --no-tags origin "refs/pull/${PR_NUMBER}/head"
+      - name: Scan new commits and pull request text
+        env:
+          DECLARACK_PRIVATE_BLOCKLIST: ${{ secrets.DECLARACK_PRIVATE_BLOCKLIST }}
+        run: python3 tools/check_disclosure.py

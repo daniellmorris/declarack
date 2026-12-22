@@ -9,6 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from "../../components/ui/primitives";
+import { useWorkspaceLink } from "../../app/workspace-navigation";
 const when = (value) => (value ? new Date(value * 1000).toLocaleString() : "—");
 export function RunSteps({ run }) {
   if (!run) return null;
@@ -18,7 +19,11 @@ export function RunSteps({ run }) {
       <a className="view-link" href={"#/~runs/" + run.id}>
         Run {run.id.slice(0, 12)}
       </a>
-      {run.error && <Alert variant="destructive">{run.error}</Alert>}
+      {run.error && (
+        <Alert variant="destructive" role="alert">
+          {run.error}
+        </Alert>
+      )}
       {[
         ["Steps", run.steps],
         ["Declared recovery", run.recovery],
@@ -63,6 +68,7 @@ export function RunSteps({ run }) {
   );
 }
 export default function OperationRuns({ api, runId, revision }) {
+  const workspaceLink = useWorkspaceLink();
   const [data, setData] = useState(null),
     [error, setError] = useState("");
   useEffect(() => {
@@ -89,24 +95,58 @@ export default function OperationRuns({ api, runId, revision }) {
       clearInterval(timer);
     };
   }, [api, runId, revision]);
+  const metadata = runId ? data?.metadata : undefined;
+  const tracked = metadata?.operation === "git-deploy";
   return (
     <>
       <div className="page-head">
         <h1>{runId ? "Operation details" : "Operations"}</h1>
       </div>
-      <p className="mb-4 text-sm text-muted-foreground">
-        Server-owned plans continue if the browser closes. Inspect resources
-        after an interruption. An automated workflow may schedule a new run
-        under its retry policy.
-      </p>
+      {!tracked && (
+        <p className="mb-4 text-sm text-muted-foreground">
+          Server-owned plans continue if the browser closes. Inspect resources
+          after an interruption. An automated workflow may schedule a new run
+          under its retry policy.
+        </p>
+      )}
       {error && <Alert variant="destructive">{error}</Alert>}
       {data &&
         (runId ? (
           <Card className="detail-body">
-            <p>
-              {data.metadata.operation} · {data.target} · {when(data.started)}
-            </p>
+            {tracked ? (
+              <>
+                {metadata.source_view && (
+                  <a
+                    className="view-link"
+                    href={workspaceLink(
+                      data.target,
+                      metadata.source_view,
+                      metadata.source_name,
+                    )}
+                  >
+                    Back to deployment
+                  </a>
+                )}
+                <p>
+                  {metadata.source_name} · {data.target} · {when(data.started)}
+                </p>
+                <p className="break-all">
+                  Git commit <code>{metadata.commit}</code>
+                </p>
+              </>
+            ) : (
+              <p>
+                {data.metadata.operation} · {data.target} · {when(data.started)}
+              </p>
+            )}
             <RunSteps run={data} />
+            {tracked && ["failed", "interrupted"].includes(data.status) && (
+              <p>
+                Push a corrected commit to the tracked branch. Declarack checks
+                for it on the next branch poll. Refresh the deployment status to
+                confirm recovery.
+              </p>
+            )}
             <details>
               <summary>Recovery metadata and result</summary>
               <pre className="overflow-auto whitespace-pre-wrap">

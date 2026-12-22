@@ -61,6 +61,22 @@ class StackDeployModes(unittest.TestCase):
             with self.assertRaisesRegex(OperationError, "did not reach the desired state"):
                 server.runtime.stacks.verify_rollout("web", ["web_app"], timeout=0)
 
+    def test_verification_reports_an_image_pull_failure_for_the_desired_image(self):
+        service = {
+            "ID": "service-id",
+            "Spec": {
+                "Name": "web_app",
+                "TaskTemplate": {"ContainerSpec": {"Image": "example.invalid/new"}},
+            },
+        }
+        task = {
+            "Spec": {"ContainerSpec": {"Image": "example.invalid/new"}},
+            "Status": {"Err": "No such image: example.invalid/new"},
+        }
+        with patch.object(server.runtime.client, "request", side_effect=[[service], [task]]):
+            with self.assertRaisesRegex(OperationError, "could not pull its image"):
+                server.runtime.stacks.verify_rollout("web", ["web_app"], timeout=0)
+
     def test_update_and_prune_control_orphans(self):
         with patch.object(server.runtime.stacks, "run_cli", return_value="deployed") as cli:
             self.assertEqual(server.runtime.stacks.deploy_stack("frontend", "update", "/tmp", "yaml"), "deployed")

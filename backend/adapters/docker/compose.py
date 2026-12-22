@@ -284,8 +284,15 @@ class Compose:
         if not path.is_file():
             raise OperationError("Saved Compose source is inaccessible in the dashboard filesystem.", 409)
         # Resolve .env, env_file, paths and interpolation in the source directory.
-        content = run(self.command(target) + ["--project-name", name, "--project-directory", str(path.parent),
-                                             "--file", str(path), "config"], cwd=path.parent)
+        try:
+            content = run(self.command(target) + ["--project-name", name, "--project-directory", str(path.parent),
+                                                 "--file", str(path), "config"], cwd=path.parent)
+        except OperationError as error:
+            if commit and str(path) in str(error):
+                raise OperationError(
+                    str(error).replace(str(path), source["git_path"]), error.status
+                ) from error
+            raise
         digest = hashlib.sha256((str(path) + "\0" + content).encode()).hexdigest()
         return path, content, digest, commit
 
