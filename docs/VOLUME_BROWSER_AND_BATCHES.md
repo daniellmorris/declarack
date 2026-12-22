@@ -114,7 +114,7 @@ credentials:
       file: /etc/declarack/known_hosts
 ```
 
-Save and reload configuration. Open the SSH servers environment to access its batches. Select a
+Save and activate the configuration. Open the SSH servers environment to access its batches. Select a
 subset of that environment’s hosts, fill the operation's declared inputs, and run.
 Command batches show a confirmation dialog including the hosts and input values.
 There is no scheduling, automatic retry or transaction rollback for batch changes.

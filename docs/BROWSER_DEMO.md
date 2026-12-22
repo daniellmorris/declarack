@@ -50,7 +50,7 @@ only; entered values are browser-local data, not a secure credential vault.
    standalone Start form. Starting or stopping a synthetic container refreshes
    the running-count source; the form also refreshes the Containers view.
 5. Open **Settings**, select `dashboard.yaml`, change a page title or columns,
-   then **Review & save file → Save configuration → Activate configuration**.
+   then **Review & save file → Save configuration → Activate saved changes**.
    Saving and activation remain separate, just as in the real application.
 6. Try the Credentials editor using synthetic values, or copy example snippets.
 7. Reset the playground when finished.
