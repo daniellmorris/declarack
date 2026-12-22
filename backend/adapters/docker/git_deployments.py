@@ -267,6 +267,7 @@ class GitDeployments:
                 metadata={
                     "operation": "git-deploy",
                     "source_name": name,
+                    "source_view": kind,
                     "commit": commit,
                 },
                 steps=[Step("deploy", "Deploy the tracked Git commit", deploy)],

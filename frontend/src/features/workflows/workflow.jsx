@@ -551,9 +551,20 @@ export default function Workflow({
           className="space-y-3 p-4"
           aria-label={definition.summary_panel.title}
         >
-          <h2 className="text-lg font-semibold">
-            {definition.summary_panel.title}
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-lg font-semibold">
+              {definition.summary_panel.title}
+            </h2>
+            {!creating && (
+              <Button
+                variant="outline"
+                disabled={dirty || busy}
+                onClick={reload}
+              >
+                Refresh status
+              </Button>
+            )}
+          </div>
           <dl className="grid gap-3 sm:grid-cols-2">
             {panel.map(({ label, value, run_link: runLink }) => (
               <div key={label} className="min-w-0">

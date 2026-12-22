@@ -169,9 +169,11 @@ update mode and waits for Swarm convergence. Compose validates the resolved
 project and applies `up --wait` using the project's pull and build policies.
 Automatic deployments retain volumes and do not prune orphaned workloads.
 The **Deployment status** panel shows the last successful commit, latest
-observed branch commit, last check, and the operation run. The run lists
-validation and deployment failures. The last successful commit is a historical
-record. A failed rollout may leave partially updated workloads, so check the
+observed branch commit, last check, and the operation run. Open the run to see
+the failed commit and its validation or rollout error. After pushing a fix,
+return to the deployment and select **Refresh status** to check for recovery.
+The last successful commit is a historical record. A failed rollout may leave
+partially updated workloads, so check the
 live service or container state when diagnosing a failure. Failed or interrupted
 commits are eligible for retry after five minutes. A newer commit is eligible
 on the next poll. The scheduler preserves run IDs across controller restarts.
