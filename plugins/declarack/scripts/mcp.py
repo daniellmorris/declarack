@@ -253,16 +253,20 @@ def check():
             {"jsonrpc": "2.0", "id": 1, "method": method, "params": params},
             connection,
         )
-        if not response or "result" not in response or response["result"].get("isError"):
+        result = response.get("result") if isinstance(response, dict) else None
+        if not isinstance(result, dict) or result.get("isError"):
             raise ConnectionError(f"Permission check failed during {method}.")
-        return response["result"]
+        return result
 
     request("initialize", {
         "protocolVersion": "2025-11-25",
         "capabilities": {},
         "clientInfo": {"name": "declarack-plugin-check", "version": "0.1.0"},
     })
-    tools = {tool["name"] for tool in request("tools/list", {})["tools"]}
+    catalog = request("tools/list", {}).get("tools")
+    if not isinstance(catalog, list):
+        raise ConnectionError("The server did not return an MCP tool list.")
+    tools = {tool["name"] for tool in catalog}
     print("Declarack MCP connection passed. No server configuration was changed.")
     permissions = [
         label

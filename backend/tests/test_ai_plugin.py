@@ -109,6 +109,19 @@ class ConnectorTests(unittest.TestCase):
                         if body["method"] == "initialize"
                         else {"received": body["method"]}
                     )
+                    if owner.mode == "permissions":
+                        if body["method"] == "tools/list":
+                            result = {"tools": [{"name": name} for name in (
+                                "configuration_read", "configuration_review",
+                                "configuration_save", "workload_targets",
+                            )]}
+                        elif body["method"] == "tools/call":
+                            assert body["params"]["name"] == "workload_targets"
+                            result = {"structuredContent": {"targets": [{
+                                "id": "fixture",
+                                "inventory": ["containers"],
+                                "deployment": ["stack"],
+                            }]}}
                     data = json.dumps(
                         {"jsonrpc": "2.0", "id": body["id"], "result": result}
                     ).encode()
@@ -186,15 +199,25 @@ class ConnectorTests(unittest.TestCase):
         with patch.dict(os.environ, self.environment):
             connector.save({"url": self.url, "token": "replacement-token"})
             self.assertEqual(connector.load()["token"], "replacement-token")
+        self.mode = "permissions"
         result = self.run_connector([], "check")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(self.records[-1][1], "Bearer replacement-token")
+        self.assertIn("Configuration permissions: read, review, save\n", result.stdout)
+        self.assertIn("Workload target fixture:", result.stdout)
+        self.assertIn("Inspect: containers", result.stdout)
+        self.assertIn("Deploy: none", result.stdout)
+        self.assertNotIn("replacement-token", result.stdout + result.stderr)
+        self.assertEqual(
+            [request["method"] for request, _ in self.records],
+            ["initialize", "tools/list", "tools/call"],
+        )
+        self.assertTrue(all(auth == "Bearer replacement-token" for _, auth in self.records))
         self.path.unlink()
         result = self.run_connector(
             [{"jsonrpc": "2.0", "id": 1, "method": "initialize"}]
         )
         self.assertIn("error", json.loads(result.stdout))
-        self.assertEqual(len(self.records), 1)
+        self.assertEqual(len(self.records), 3)
 
     @unittest.skipIf(os.name == "nt", "POSIX mode enforcement")
     def test_world_readable_credentials_are_rejected_before_network_access(self):
