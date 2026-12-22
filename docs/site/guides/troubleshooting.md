@@ -17,7 +17,7 @@ logs. A configured view is not proof that an upstream engine/API granted every a
 | Dropdown shows no choices | Inspect its read-operation error, dependencies, mapping and explicit Load options requirement. |
 | Check is healthy during a failure | Thresholds count consecutive results; inspect the latest result and failure counter. |
 | No email/webhook after failure | Check the active destination, the check’s `notify` list, failure threshold and delivery history in Settings → Notifications. Saved changes require activation; see [notifications](../docs/NOTIFICATIONS.md). |
-| Operation says interrupted | Inspect resources and completed steps; the backend does not replay interrupted mutations. |
+| Operation says interrupted | Inspect resources and completed steps before retrying a manual write. For tracked Git deployments, check the next branch poll and the [retry behavior](../docs/REGISTRIES_AND_GIT_SOURCES.md#track-a-github-branch). |
 
 ## Read controller logs
 

@@ -11,8 +11,6 @@ inside a headless controller container.
 
 ## What is a destination URL?
 
-Apprise is already included inside Declarack's controller. You do not install
-another application, host an Apprise server or create an Apprise account.
 A **destination URL** combines the chosen service, credentials and recipient in
 Apprise's format. It is configuration text, not an Apprise server address or a
 page to open in your browser. Your existing chat or email provider receives the
@@ -43,7 +41,7 @@ provider-specific settings.
    **Other service / Apprise URL** for advanced transports/options. The mounted
    file option is optional; use it only if a secret file is already mounted into
    the controller and contains that URL.
-3. Select **Review destination**, save the reviewed configuration, then
+3. Select **Validate & review destination**, save the reviewed configuration, then
    **Activate saved changes**. Validation checks URL syntax; it does not send a message.
 4. Select **Send test to active destination** and check delivery history for
    **sent**. This sends a real message using the activated credentials.
@@ -58,12 +56,8 @@ and recovery transitions after routing is activated.
 
 ## Destinations and check routing
 
-Open **Settings → Notifications** to create a named destination, enter its Apprise
-URL or choose a mounted URL file, and **Validate & review destination**. Save the
-reviewed configuration, then **Activate saved changes** separately. Tests always
-send to the active destination, rather than an unsaved or unactivated draft.
-**Send test to active destination** queues a real message and shows its result in
-delivery history. Tests do not change health-check counters or alarm state.
+Test messages use the active destination. They appear in delivery history and
+leave the check's counters and alarm state unchanged.
 Delivery history shows the active destination's display name when available.
 The **Recovered** event records a check returning to healthy after a failure.
 
