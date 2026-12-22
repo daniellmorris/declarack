@@ -1,5 +1,8 @@
 # Set up an empty Declarack with Codex or Claude Code
 
+Start Declarack, connect your AI assistant, and use it to add and test your
+first server or API.
+
 ## 1. Start an empty container
 
 Install Docker and Compose and create a new working directory. Inside it,
@@ -47,9 +50,11 @@ the bootstrap password. The password seeds the first account. The named volume
 retains accounts, configuration and history. Use a fresh Compose project with
 a new data volume for this guide. An existing volume loads its active configuration.
 
-## 2. Install and connect the plugin
+## 2. Connect your AI assistant
 
-From any directory, run the commands for your client.
+Run Codex or Claude Code on the same computer as Declarack for this loopback
+setup. Make sure `python3` is Python 3.10 or newer. Install the Declarack plugin
+from your client's terminal.
 
 **Codex**
 
@@ -65,19 +70,25 @@ claude plugin marketplace add daniellmorris/declarack
 claude plugin install declarack@declarack-plugins
 ```
 
-Restart your client. In the empty Declarack workspace, choose **Set up with AI**
-and open **Settings → AI assistant access**. Choose **Read, review and save
-configuration** to create an expiring token. Ask the client:
+1. In Declarack, open **Settings → AI assistant access**. Give the token a name,
+   choose **Read, review and save configuration**, and select **Create token**.
+   Keep the token handy for the private prompt.
+2. Open a new Codex or Claude Code session and ask:
 
-> Use the Declarack connection skill to help me connect to my local installation.
+   > Use the Declarack connection skill to connect to my local Declarack at
+   > http://127.0.0.1:8080/mcp. Give me the setup command for the installed plugin.
 
-Run the helper command it provides in your terminal. Enter the MCP URL shown in
-Settings and paste the token into the private terminal prompt. Start a new
-client session after setup. Run the client on the same machine for this
-loopback example. See the [plugin installation and troubleshooting guide](../docs/AI_PLUGINS.md)
-for client prerequisites and remote HTTPS setup.
+3. Run the setup command in your terminal. Enter the MCP URL shown in Settings
+   and paste the token into the hidden terminal prompt. Keep the token out of chat.
+4. Restart the client or reconnect its Declarack MCP server. In a new chat, ask:
 
-## 3. Add your first target
+   > Use Declarack to read my configuration and list my configured targets.
+
+   The assistant should confirm that it reached Declarack and that the fresh
+   installation has no targets yet. For remote servers, private certificates,
+   or connection errors, see the [plugin setup guide](../docs/AI_PLUGINS.md).
+
+## 3. Add your first target through AI
 
 Give the assistant a connection address the Declarack container can reach.
 For an existing HTTP API, try this prompt with your own URL:
@@ -87,14 +98,23 @@ For an existing HTTP API, try this prompt with your own URL:
 > configuration and validation result before saving.
 
 Review the proposed change and approve the save. In **Settings → Configuration**,
-select **Activate saved changes**, then open **Targets** and test the new
-connection. This quickstart uses the UI for activation. An assistant needs the
-separate **Activate** permission to do it through MCP.
+select **Activate saved changes**, then select **Test all connections** and
+look for **Passed** beside your new target. Open **Targets** to use it.
+This quickstart uses the UI for activation. An assistant needs the separate
+**Activate** permission to do it through MCP.
 
 For a local Docker target, add `/var/run/docker.sock:/var/run/docker.sock` to the
-service mounts and recreate the container before asking the assistant to
-configure that socket. This mount gives Declarack administrative access to the
-engine. Keep the data volume when recreating the container.
+service mounts and run `docker compose up -d` again. This mount gives Declarack
+administrative access to the engine. Keep the data volume, then ask:
+
+> Use the Declarack configuration skill to add my local Docker engine through
+> /var/run/docker.sock. Show me the reviewed change before saving.
+
+After saving and activating, test the connection from **Settings → Configuration**
+as above. To have the assistant also inspect or deploy workloads, create a
+target-scoped token with the access you need. Choose **Add full configuration
+access** if you want the same token to manage configuration. See
+[MCP permissions](../docs/MCP.md#access-and-revocation).
 
 ## Other setup paths
 
