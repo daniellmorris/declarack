@@ -133,18 +133,18 @@ before changing your Compose service or data-volume mapping.
 
 ## Deploy stacks
 
-1. Open **Stacks**, create a stack or edit the source of an existing stack, and choose one source.
+1. Under **Workspace**, open **Stacks**. Create a stack or edit the source of an existing stack, and choose one source.
    - **Compose editor** stores the YAML in Declarack.
    - **Mounted folder** loads `docker-compose.yml` or `docker-compose.yaml` from a directory relative to the mounted source root. Enter `.` to use the root.
    - **Git repository (HTTPS / SSH)** supports branches, tags and commit IDs across Git providers, with target-scoped credential references. See [registry credentials and Git sources](docs/REGISTRIES_AND_GIT_SOURCES.md).
-2. Save the source and preview it. For Git sources, the preview displays the exact resolved commit. Use **Validate** to run `docker stack config`.
-3. Choose **Deploy** and confirm. Declarack checks the preview against the current Compose file and Git commit, then runs `docker stack deploy`. Check the stack’s service and task views while Swarm converges.
+2. Choose **Save source**, then **Preview**. The preview records the exact resolved commit for Git sources. Use **Validate** to run `docker stack config`.
+3. Choose **Deploy stack** for a new stack or the applicable update action for an existing stack, then confirm. Declarack checks the preview against the current Compose file and Git commit before running `docker stack deploy`. Check the stack’s service and task views while Swarm converges.
 
 For an existing stack, choose **Update in place** to keep services absent from the reviewed file, **Update and remove orphaned services** to prune those services, or **Replace stack** to validate the Compose file, remove the deployed resources, and redeploy. Replace causes downtime and keeps volumes by default. Turn on **Clear selected volumes during replacement** to scan nodes and explicitly select volumes to delete. Only existing, stack-labeled local volumes referenced by the deployed services and declared under their default stack-scoped name in the reviewed source are eligible. External, shared-driver, and volumes attached to unrelated containers are excluded. Use the same updated image for Declarack and its node jobs. If the new deployment fails after removal, inspect the cluster and redeploy when the cause is resolved.
 
 To tear down a deployed stack, open its **Source** page, choose **Remove deployed stack**, and confirm. Docker removes services and stack-owned networks, configs, and secrets. The saved source and volumes are retained. Preview and deploy the source to recreate the stack.
 
-Deployments are manual. Updating a tag or a folder does not trigger a deployment. Git retrieval and extraction are bounded; see the [source limits](docs/REGISTRIES_AND_GIT_SOURCES.md). Only regular files and directories are materialized. Use stack files from trusted sources. Target-scoped registry credential files now support private image pulls, Compose up, Swarm stack deployment with worker authentication, and reviewed service edits. Bind mount paths in service definitions must exist on the target Swarm nodes.
+Select **Automatically deploy branch changes** to track an explicit GitHub branch. Tracked stacks deploy the latest observed commit and show the outcome in **Deployment status**. Tag and folder updates use a reviewed manual deployment. Git retrieval and extraction are bounded; see the [source limits](docs/REGISTRIES_AND_GIT_SOURCES.md). Only regular files and directories are materialized. Use stack files from trusted sources. Target-scoped registry credential files now support private image pulls, Compose up, Swarm stack deployment with worker authentication, and reviewed service edits. Bind mount paths in service definitions must exist on the target Swarm nodes.
 
 ## Manage configs and secrets
 
@@ -193,14 +193,14 @@ for their helper jobs.
 
 Build and publish this same image to a registry that the Swarm nodes can pull from. Set `DECLARACK_AGENT_IMAGE` to that image reference on the manager, preferably by digest. Use the same version for the dashboard and node jobs.
 
-- In **Volumes**, choose a node or all nodes and select **Refresh volumes**. Each result shows the node, volume driver, and local container attachments. Create a named local volume on a selected node or remove an unused volume. Docker enforces its own in-use checks. Removing a volume deletes its data.
+- In **Volumes**, choose a node or all nodes to see the volume driver and local container attachments. Use **Collect volume sizes** to include size data. Create a named local volume on a selected node or remove an unused volume. Docker enforces its own in-use checks. Removing a volume deletes its data.
 - To enable host metrics, set `DECLARACK_HOST_METRICS=1` on the dashboard. Open **Host metrics**, select a node, and choose **Collect** to see CPU, memory, host disk, swap, network throughput, kernel, and uptime. Each snapshot shows its collection time. Disk capacity is measured on the filesystem containing `/etc` by default. Set `DECLARACK_HOST_DISK_PATH` to an absolute directory on a different node filesystem, such as the Docker data directory, to measure it instead.
 - Volume jobs mount the selected node’s Docker socket. If all worker sockets use an alternate path, set `DECLARACK_WORKER_SOCKET` to that host path. Metrics jobs use read-only Linux host mounts.
 - Jobs require a ready, active Linux node and a Docker Engine with support for replicated jobs. The manager pins each job by node ID, reads its JSON result via Docker task logs, and removes the job. A timed-out write can have an unknown outcome, so refresh the volume list before retrying. No inbound callback or persistent worker process is required.
 
 ## Networks and detail pages
 
-**Networks** lists Swarm overlays and networks known to the connected Docker engine. Open a network to see its scope, driver, IPAM subnets, Swarm service references, and endpoints reported by that engine. Selected/all-node inventory and node-local inspection are available. Network mutations stay manager-routed; see [scope](docs/PORTAINER_PARITY.md).
+**Networks** lists Swarm overlays and networks known to the connected Docker engine. Open a network to see its scope, driver, IPAM subnets, Swarm service references, and endpoints reported by that engine. Selected/all-node inventory and node-local inspection are available. Local network actions can target the owning node. Overlay mutations use the manager. See [Docker action coverage](docs/DOCKER_ACTIONS.md).
 
 Resource details and creation forms have their own URLs. Use the back link or your browser history to return to the inventory.
 
@@ -213,7 +213,7 @@ changes without rebuilding the application. Start with the
 
 The main YAML is Declarack's **system configuration**: it controls connections, capabilities, execution definitions, UI presentation, and authentication. Read the [complete configuration guide](docs/CONFIGURATION.md) for schemas, examples, storage modes, edit restrictions, and runtime settings. A [complete custom API example](docs/examples/http-environments.yaml) is included.
 
-The original single-manager setup works without a config file. To use configured targets, start with [dashboard.example.yaml](dashboard.example.yaml), mount it as `/etc/declarack/dashboard.yaml`, and set `DECLARACK_CONFIG=/etc/declarack/dashboard.yaml`. Mount the sockets and credential files referenced by that config. Use `auth: {provider: local, bootstrap_credential: login, session_hours: 8}`
+Without a config file, Declarack chooses a local Docker mode from the default socket. If the socket is unavailable, it starts with an empty workspace. To use configured targets, start with [dashboard.example.yaml](dashboard.example.yaml), mount it as `/etc/declarack/dashboard.yaml`, and set `DECLARACK_CONFIG=/etc/declarack/dashboard.yaml`. Mount the sockets and credential files referenced by that config. Use `auth: {provider: local, bootstrap_credential: login, session_hours: 8}`
 with a named basic `login` profile referencing a mounted password file, or use
 `DECLARACK_PASSWORD_FILE` / `DECLARACK_PASSWORD` for first-account bootstrap.
 Existing `provider: basic` / `credential` configuration must migrate to
@@ -226,13 +226,19 @@ The app discovers built-in adapters in `/app/backend/adapters` and additional pa
 
 ### Settings storage
 
-Settings can validate supported target changes and test a target connection. Changes to top-level operations, views, authentication, or legacy-workspace settings currently require deployment and restart; see the configuration guide. Choose how supported edits apply:
+Settings validates changes and can test a target connection. Saving creates a
+database revision. Activate the saved revision separately to apply it. Folder-style
+documents support reviewed operation and view changes. Single-file editors require
+a source import for those definitions. Authentication changes require a restart to
+take effect, and loading new adapter packages requires restarting the controller.
 
-- **File** is the default. Set `DECLARACK_CONFIG_EDIT=1` and mount the enclosing directory writable for atomic saves. The preceding revision is retained next to it with a `.previous` suffix.
-- **Swarm** uses `DECLARACK_CONFIG_STORE=swarm` and `DECLARACK_CONFIG_SERVICE` to select the dashboard service. The mount target defaults to `DECLARACK_CONFIG` and can be overridden with `DECLARACK_CONFIG_MOUNT`. The service update uses the manager socket, optionally overridden by `DECLARACK_CONFIG_SOCKET`. Docker service rollback can restore the prior config attachment while its config still exists.
-- **GitHub** uses `DECLARACK_CONFIG_STORE=git` with `DECLARACK_CONFIG_GIT_REPO` in `owner/repo` format. Set `DECLARACK_CONFIG_GIT_BRANCH` and `DECLARACK_CONFIG_GIT_PATH` as needed. `DECLARACK_CONFIG_GIT_TOKEN_FILE` is a mounted credential. Creating pull requests requires repository Contents and Pull Requests write access. The running dashboard still boots from the mounted file, so arrange for merged revisions to update that mount and restart or redeploy it.
+Choose a configuration import source with `DECLARACK_CONFIG_STORE`:
 
-Authentication provider/session configuration, adapter packages, and operation and view definitions are deployment settings. They cannot be changed from the dashboard's Settings editor.
+- **File** (default) reads the file or folder selected by `DECLARACK_CONFIG`. A read-only source mount works for database-only editing. Enable `DECLARACK_CONFIG_WRITE_BACK=1` and mount the source directory writable to publish local files on activation.
+- **Swarm** and **GitHub** are single-document sources. Publication to either provider is a separate action. See the [provider settings and publication steps](docs/CONFIGURATION.md#settings-editing-and-storage).
+
+See the [storage guide](docs/STORAGE.md#active-system-configuration) for import,
+activation, backups, and recovery.
 
 Run the adapter and storage tests with `python -m unittest discover -s backend/tests` after installing the Python dependencies.
 
@@ -280,7 +286,7 @@ Stack operations and the bundled Docker CLI use the selected manager connection 
 
 See [Docker GUI action coverage](docs/DOCKER_ACTIONS.md) for the implemented action matrix, configuration examples, terminal behavior, and remaining CLI coverage.
 
-Standalone Docker targets also expose **Compose projects** for discovery, saved inline/mounted sources, and reviewed lifecycle actions. Swarm task terminals use temporary node relay jobs when `agent_image` is configured. See the action coverage document for setup and constraints.
+Standalone Docker targets also expose **Compose projects** for discovery, saved inline, mounted-folder and Git sources, and reviewed lifecycle actions. GitHub branch tracking is available for Compose as well as Swarm. On Swarm, worker-local container and task terminals use temporary node relay jobs from the configured `agent_image`. See the action coverage document for setup and constraints.
 
 ## View existing Compose files from the host
 

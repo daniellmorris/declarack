@@ -10,26 +10,29 @@ of an engine does not initialize, leave or otherwise change its Swarm membership
 | Application deployment | Compose projects | Stacks and services |
 | Native configs/secrets | Not available | Swarm resources |
 | Container and network inventories | Connected engine | Selected/all node jobs with Node column and partial failures |
-| Container lifecycle / network mutations | Connected engine | Connected manager engine; worker task management uses services |
+| Container lifecycle / network mutations | Connected engine | Node-local container and network actions; cluster-wide overlay changes and service actions use the manager |
 | Images and disk usage | Connected engine | Use a separately configured standalone-engine target |
-| Volumes and host metrics | Local helper operations | Selected-node or aggregated Swarm jobs |
-| Container terminals | Docker exec on the engine | Task placement plus same-image node relay jobs |
+| Volumes | Connected engine and local helpers | Selected-node or aggregated Swarm jobs |
+| Host metrics | Configure an SSH target for Linux host metrics | On-demand Swarm node jobs |
+| Container terminals | Docker exec on the engine | Same-image node relay jobs for worker-local containers and service tasks |
 
-A worker terminal is not SSH into that worker. Declarack connects to the manager,
-resolves the task's node/container and runs a node-local relay job. An SSH tunnel
-may connect the controller to the manager without changing this rule.
+Open a worker-local container from **Containers**, or open a task container from
+**Tasks**. Declarack connects to the manager and runs a relay on the owning node.
+An optional SSH tunnel connects Declarack to the manager. Use service actions
+to manage the desired state of Swarm task containers.
 
 ## Services and stacks
 
-Service detail pages support reviewed specification edits, version checks and
-rollback where Docker has a previous specification. Stack workflows handle inline,
+Find **Stacks** under **Workspace**, beside **Cluster overview**. Service
+details support reviewed specification edits, version checks and rollback
+where Docker has a previous specification. Stack workflows handle inline,
 folder and general HTTPS/SSH Git sources, plus deploy/update/remove/replace and explicit
 cleanup choices. Update the stack source for stack-managed services so a later
 redeploy does not undo direct edits.
 
-A GitHub source credential authenticates source retrieval. It does not authenticate
-image pulls from a private container registry. Review the current source/ref limits
-in [the coverage review](../docs/PORTAINER_PARITY.md) before planning GitOps.
+Git credentials fetch the repository. Registry credentials pull private images.
+Use **Deployment status** to inspect the latest run and confirm recovery after
+pushing a corrected commit. See [Git branch tracking](../docs/REGISTRIES_AND_GIT_SOURCES.md#track-a-github-branch).
 
 ## Standalone replacement and duplication
 

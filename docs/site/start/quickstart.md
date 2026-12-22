@@ -67,8 +67,8 @@ claude plugin install declarack@declarack-plugins
 ```
 
 Restart your client. In the empty Declarack workspace, choose **Set up with AI**
-and open **Settings → AI assistant access**. Create an expiring token with **Read** and
-**Configure** access. Ask the client:
+and open **Settings → AI assistant access**. Choose **Read, review and save
+configuration** to create an expiring token. Ask the client:
 
 > Use the Declarack connection skill to help me connect to my local installation.
 

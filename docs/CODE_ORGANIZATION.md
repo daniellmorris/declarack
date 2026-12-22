@@ -37,7 +37,10 @@ the workflow executes the base branch's scanner and reads PR commits as data.
 | `adapters/docker/resources.py` | Docker inventory/network inspection and Swarm config/secret operations |
 | `adapters/docker/legacy_routes.py` | Translate legacy HTTP requests into calls to the same services used by configured operations |
 | `adapters/docker/lifecycle.py` | Tunnel retention and expired node-job cleanup |
-| `adapters/swarm/stacks.py` | Stack source persistence, credential encryption, source retrieval, deploy/replace and reviewed volume cleanup |
+| `sources/git.py` | Git credential binding, ref resolution, repository checkout and bounded source extraction |
+| `adapters/docker/git_deployments.py` | Poll tracked branches, coordinate in-flight runs and expose tracking status |
+| `adapters/docker/compose.py` | Compose discovery, saved sources, validation and project lifecycle |
+| `adapters/swarm/stacks.py` and `adapters/swarm/source_store.py` | Stack source metadata, legacy credential handling, deploy/replace, rollout verification and reviewed volume cleanup |
 | `adapters/swarm/jobs.py` | Manager-scheduled node jobs, bounded collectors and job cleanup |
 | `adapters/swarm/workflows.py` | Swarm overview and resource workflow dispatch |
 | `adapters/docker/runtime.py` | Compose the built-in service instances and default installation settings |
@@ -221,7 +224,7 @@ Python/JavaScript examples from the shared template fixture.
 
 ## AI client packages
 
-`plugins/declarack/` contains the shared connection/configuration skills, Python
+`plugins/declarack/` contains the shared connection, configuration and workload skills, Python
 stdlib stdio connector, portable manifest, and native Codex/Claude compatibility
 files. Root `.agents/plugins/marketplace.json` and `.claude-plugin/marketplace.json`
 make the same package installable by each client. See [plugin setup](AI_PLUGINS.md).

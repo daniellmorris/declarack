@@ -120,7 +120,7 @@ class GitDeployments:
                 source = value.get("source", {}) if kind == "stacks" else value
                 if source.get("type") != "git" or not source.get("auto_deploy"):
                     continue
-                # Deployment metadata on Compose records is independent of source authorization.
+                # Keep only source fields when comparing the saved source at dispatch.
                 source = {
                     key: source[key]
                     for key in (

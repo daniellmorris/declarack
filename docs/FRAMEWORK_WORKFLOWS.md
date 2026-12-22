@@ -25,9 +25,9 @@ The advanced JSON fields expose Docker structures rather than a guided editor fo
 every Docker option. Standalone container **edit/replace/duplicate** now uses
 [tracked server-owned plans](RESOURCE_CLONING_AND_PLANS.md), structured row editors,
 and retained backups. Creating a container does not automatically start it or pull
-a missing image. Swarm engine-level container creation still acts on the manager engine.
-Dedicated service creation and automatic GitOps remain gaps. Named target-scoped
-registry credentials are implemented; see [registry profiles](REGISTRIES_AND_GIT_SOURCES.md).
+a missing image. In Swarm, choose the connected manager or a specific node when
+creating a container. For services, deploy a stack. Saved Swarm and Compose
+GitHub sources can track a branch. See [branch tracking and registry credentials](REGISTRIES_AND_GIT_SOURCES.md).
 
 ## Typed operation inputs and defaults
 
