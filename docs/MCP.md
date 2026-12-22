@@ -128,11 +128,13 @@ The assistant should:
    mount files, install software, or discover arbitrary server contents itself.
 4. Draft a file and call `configuration_review` with `revision`, `yaml`, `path`,
    and `existing` (for a folder document).
-5. Show the source/effective diff and warnings and request approval. Call
+5. Show the source/effective diff and warnings. Ask for approval unless the user
+   explicitly opted out of save confirmation for the requested change. Call
    `configuration_save` with that exact draft, revision and returned `digest`.
-6. Request separate activation approval, then call `configuration_activate` with
-   the latest saved `revision`, if the token grants activation. Otherwise the user
-   activates through **Settings → Configuration**.
+6. Activate only when requested and the token grants it. Ask for confirmation
+   unless the user opted out for activation too. Call `configuration_activate`
+   with the latest saved `revision`. For manual activation, use **Settings →
+   Configuration → Activate saved changes**.
 
 Validation uses the implemented complete-merge schema. It does not prove network
 reachability, secret mount availability at execution time or live upstream
@@ -143,10 +145,9 @@ Single-document stores edit their existing document; folder stores can add files
 Saved files live in Declarack's configuration database; optional publication uses
 the existing [storage workflow](STORAGE.md#active-system-configuration).
 
-Human approval is part of the assistant instructions, not a server-side approval
-queue. A token's scopes authorize the calls themselves. Withhold `activate` if you
-want final activation to happen only in the UI. No autonomous setup runs just
-because a client connects.
+Chat confirmation is an assistant preference. The MCP client can still prompt
+for permission to run a write tool, and Declarack enforces token scopes. Withhold
+`activate` to keep final activation in the UI.
 
 ## Inspect and deploy workloads
 

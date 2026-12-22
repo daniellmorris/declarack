@@ -417,8 +417,10 @@ Use `configuration_guidance` and `configuration_read`, read the relevant guide
 and shared example resources, then draft files. `configuration_review` validates
 the complete merge and supplies source/effective diffs and a digest. Show those
 changes to the user before `configuration_save` with the same draft/revision/digest.
-Save and activation are separate; request approval again before
-`configuration_activate` using the latest saved revision. A token requires
+Ask for save confirmation unless the user explicitly opts out for the requested
+change. Activate only when requested, with a separate confirmation unless the user
+opts out for activation too. Use the latest saved revision for
+`configuration_activate`. A token requires
 `configure` for review/save and `activate` for activation. Separately granted
 workload scopes support inspection, reviewed deployments, service actions, and
 enabled named operations on selected targets. A token can combine both kinds of

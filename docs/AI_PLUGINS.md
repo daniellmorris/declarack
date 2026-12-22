@@ -97,7 +97,9 @@ The plugin includes shared skills for connection, configuration and workloads:
 
 - **declarack-connect:** establish or troubleshoot the connection, token and TLS.
 - **declarack-configure:** read guidance/examples, draft files, review the full
-  merge, save approved changes and activate separately when authorized.
+  merge, then save or activate when requested and permitted. You can opt out of
+  the assistant's chat confirmation for each step. The client may still ask you
+  to allow the MCP tool call.
 - **declarack-workloads:** inspect granted Docker targets and preview, deploy
   and track saved Swarm stacks or Compose projects.
 
