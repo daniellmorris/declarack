@@ -1,6 +1,7 @@
 import shlex
 from pathlib import Path
 
+from backend import host_metrics
 from backend.adapters_support import (
     command_arguments,
     decode_output,
@@ -20,8 +21,8 @@ def validate(binding, schema):
 def execute(target, binding, inputs):
     script = b""
     if binding.get("script") == "host_metrics":
-        source = Path(__file__).resolve().parents[1] / "docker" / "node_agent.py"
-        script = source.read_bytes().split(b'if __name__ == "__main__":')[0] + b'\nprint(json.dumps(metrics(local=True)))\n'
+        source = Path(host_metrics.__file__)
+        script = source.read_bytes() + b"\nimport json\nprint(json.dumps(metrics(local=True)))\n"
     if len(str(inputs.get("command", "")).encode()) > 4096:
         raise OperationError("SSH commands are limited to 4096 bytes.")
     command = shlex.join(command_arguments(binding, inputs))
