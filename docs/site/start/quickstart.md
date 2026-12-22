@@ -98,9 +98,10 @@ For an existing HTTP API, try this prompt with your own URL:
 > configuration and validation result before saving.
 
 Review the proposed change and approve the save. In **Settings → Configuration**,
-select **Activate saved changes**, then open **Targets** and test the new
-connection. This quickstart uses the UI for activation. An assistant needs the
-separate **Activate** permission to do it through MCP.
+select **Activate saved changes**, then select **Test all connections** and
+look for **Passed** beside your new target. Open **Targets** to use it.
+This quickstart uses the UI for activation. An assistant needs the separate
+**Activate** permission to do it through MCP.
 
 For a local Docker target, add `/var/run/docker.sock:/var/run/docker.sock` to the
 service mounts and run `docker compose up -d` again. This mount gives Declarack
@@ -109,8 +110,8 @@ administrative access to the engine. Keep the data volume, then ask:
 > Use the Declarack configuration skill to add my local Docker engine through
 > /var/run/docker.sock. Show me the reviewed change before saving.
 
-After saving and activating, select the target in **Targets** and test its
-connection. To have the assistant also inspect or deploy workloads, create a
+After saving and activating, test the connection from **Settings → Configuration**
+as above. To have the assistant also inspect or deploy workloads, create a
 target-scoped token with the access you need. Choose **Add full configuration
 access** if you want the same token to manage configuration. See
 [MCP permissions](../docs/MCP.md#access-and-revocation).
