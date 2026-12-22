@@ -14,6 +14,9 @@ maintainers configure one literal, case-insensitive entry per line in the
 `DECLARACK_PRIVATE_BLOCKLIST` Actions secret. The workflow reports categories
 only. Keep blocklist values out of source, PR text, and logs. On pull requests
 the workflow executes the base branch's scanner and reads PR commits as data.
+For public repositories subject to GitHub's default event policy, allow
+`pull_request_target` only for `.github/workflows/disclosure.yml`. The same
+workflow also uses `push` on the default branch.
 
 ## Backend
 

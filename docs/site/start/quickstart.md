@@ -9,14 +9,13 @@ create `config/00-system.yaml` with this content:
 targets: {}
 ```
 
-Create `compose.yaml` beside the `config` directory. Use the version tag for the release you want to run. The example
-uses v0.5.1. Check the [release page](https://github.com/daniellmorris/declarack/releases/latest)
-for newer tags.
+Create `compose.yaml` beside the `config` directory. This example pins a
+published build that supports combined MCP tokens and Git branch tracking.
 
 ```yaml
 services:
   declarack:
-    image: ghcr.io/daniellmorris/declarack:v0.5.1
+    image: ghcr.io/daniellmorris/declarack:sha-b420fc7186bf746fd1298f5d69595cf2aabf7bee
     restart: unless-stopped
     ports:
       - "127.0.0.1:8080:8080"

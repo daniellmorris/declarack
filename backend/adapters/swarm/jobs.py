@@ -20,6 +20,7 @@ from backend.adapters_support import decode_output
 from backend.api_support import ApiError
 from backend.compatibility import LEGACY_WORKER_LABEL, worker_expiry
 from backend.errors import OperationError
+from backend.host_metrics import METRIC_MOUNTS, now
 from backend.ssh_transport import docker_socket
 
 
@@ -42,7 +43,7 @@ class NodeJobs:
             sample = int(node_id[1:])
             gib = 1024**3
             return {
-                "sampledAt": node_agent.now(),
+                "sampledAt": now(),
                 "cpu": 14.5 + sample * 3.4,
                 "load": [0.42, 0.68, 0.71],
                 "memory": {
@@ -88,7 +89,7 @@ class NodeJobs:
                             "size_status": "available"
                             if operation == "volume-sizes"
                             else "not_collected",
-                            "sampled_at": node_agent.now()
+                            "sampled_at": now()
                             if operation == "volume-sizes"
                             else None,
                         }
@@ -125,7 +126,7 @@ class NodeJobs:
         )
         disk_path = target.get("metrics_disk_path", self.context.metrics_disk_path)
         host_metrics = profile == "host_metrics"
-        sources = dict(node_agent.METRIC_MOUNTS) if host_metrics else {}
+        sources = dict(METRIC_MOUNTS) if host_metrics else {}
         if profile == "docker_socket":
             sources[target.get("worker_socket", self.context.worker_socket)] = (
                 "/var/run/docker.sock"

@@ -1,12 +1,34 @@
+import subprocess
+import sys
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
+from backend.adapters.ssh.adapter import execute
 from backend.credentials import Credentials
 from backend.errors import ConfigError, OperationError
 from backend.server import load_dashboard
 from backend.ssh_transport import TunnelPool, TunnelSpec
+
+
+class SSHMetrics(unittest.TestCase):
+    @unittest.skipUnless(sys.platform == "linux", "requires Linux procfs")
+    def test_collector_runs_without_declarack_on_remote_host(self):
+        def isolated_python(_command, *, script):
+            with TemporaryDirectory() as directory:
+                return subprocess.check_output(
+                    [sys.executable, "-I", "-S", "-"], input=script, cwd=directory
+                )
+
+        with patch("backend.adapters.ssh.adapter.run_command", isolated_python):
+            result = execute(
+                ["ssh", "fixture"],
+                {"script": "host_metrics", "command": ["python3", "-"]},
+                {},
+            )
+        self.assertIn("MemTotal", result["memory"])
+        self.assertIn("available", result["disk"])
 
 
 class ManagedTunnel(unittest.TestCase):

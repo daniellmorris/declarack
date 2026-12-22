@@ -17,7 +17,7 @@ installed release does not have **Create check**, use the YAML example below.
    `status = "ok"`.
 3. Choose **Test probe now** and confirm it passes. This draft test runs once
    without recording history or sending alerts. Choose **Review check**, **Save
-   configuration**, and **Activate configuration**.
+   configuration**, and **Activate saved changes**.
 4. Open **Settings → Notifications → Set up destination**. Choose your service,
    enter its details, review, save and activate. Back on **Notifications**,
    select the destination and choose **Send test to active destination**. This
@@ -40,7 +40,8 @@ cp examples/tutorial-api/checks.yaml /tmp/declarack-tutorial-config/20-checks.ya
 ```
 
 In Declarack Settings, choose **Review import from files**, inspect the diff, and
-select **Import & activate**. Alternatively restart the tutorial with FORCE_LOAD=1. The fragment is:
+select **Import & activate**. To import at startup instead, restart with
+`DECLARACK_CONFIG_FORCE_LOAD=1`. The fragment is:
 
 ```yaml
 checks:
