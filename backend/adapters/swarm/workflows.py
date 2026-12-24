@@ -1,5 +1,8 @@
 """Swarm overview and resource workflow dispatch."""
 
+import json
+from urllib.parse import urlencode
+
 from backend.adapters.docker.validation import valid_name
 from backend.api_support import ApiError
 from backend.compatibility import is_worker
@@ -19,6 +22,19 @@ class SwarmWorkflows:
                 if not self.context.demo:
                     self.client.manager()
                 return task_inventory(call, values.get("id"))
+            if operation == "services.rollout":
+                if self.context.demo:
+                    return demo_docker("/services/" + values["id"])
+                self.client.manager()
+                identifier = values["id"]
+                service = self.client.request("/services/" + identifier)
+                query = urlencode({"status": "true", "filters": json.dumps({"id": [identifier]})})
+                status = self.client.request("/services?" + query)
+                if status:
+                    service["ServiceStatus"] = status[0].get("ServiceStatus")
+                return {key: service[key] for key in (
+                    "ID", "Version", "Spec", "PreviousSpec", "UpdateStatus", "ServiceStatus",
+                ) if key in service}
             if operation == "overview":
                 if self.context.demo:
                     services, nodes, tasks = (

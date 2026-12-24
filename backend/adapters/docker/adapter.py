@@ -45,7 +45,7 @@ def register(registry, services):
         result = services["docker_request"](request_path(binding, inputs), binding.get("method", "GET"),
                                             request_body(binding, inputs), socket_path=docker_socket(target), binary=logs)
         if logs:
-            return {"logs": services["docker_log_text"](result)}
+            return {"logs": services["docker_log_text"](result).encode()[-65536:].decode(errors="replace")}
         fields = binding.get("fields")
         if not fields or result is None:
             return result
@@ -124,6 +124,9 @@ def register(registry, services):
                                            classify_failure=pull_failure).decode(errors="replace")}
 
     registry.executor("docker.pull", "docker_socket", validate_pull, pull)
+
+    from backend.adapters.docker.cleanup import register as register_cleanup
+    register_cleanup(registry, services)
 
     from backend.adapters.docker.recreate import register as register_recreate
     register_recreate(registry, services)

@@ -69,3 +69,35 @@ helper requirements and limits.
 Swarm stack sources now also support general HTTPS/SSH Git URLs with branches,
 tags or commit IDs and target-scoped credential references. Registry credentials
 can be forwarded to workers for private images. See [registry credentials and Git sources](../docs/REGISTRIES_AND_GIT_SOURCES.md) for configuration and limits.
+
+## Diagnose a rollout by node
+
+Open a service to see the deployed image, replica counts, and the manager's rollout
+state and message. Expand **Rollout tasks** to see the most recent attempts first,
+with their node, image, and failure reason. Open an attempt for container details
+and task logs when Docker created a container. Use **Roll back service** when the
+service has a previous Docker specification. For a tracked stack, update its
+source as well so the next Git deployment applies the intended image.
+
+Add `swarm_images` to an existing Swarm target's `pages` to open **Swarm →
+Node images**. Select a node or **All nodes** to compare tags, image IDs, and
+digests. An unavailable node appears in collection status alongside results
+from healthy nodes. **Pull to node** asks you to confirm the selected node
+and image reference. It uses an anonymous pull on that node. For private
+images, use the stack or service deployment workflows with registry credentials.
+
+**Load logs** on containers and services and **Load task logs** on a task open
+the latest 100 lines when supported by the Docker logging driver. Select
+**Follow logs** to refresh that bounded window, **Pause** to stop, or filter the
+displayed lines and toggle timestamps. A task rejected before container creation
+has no container logs. Its error is shown in the rollout instead.
+
+## Reclaim standalone Docker disk space
+
+Add `docker_cleanup` to an existing standalone target's `pages` to open
+**Engine → Disk cleanup**. Select dangling images or stopped standalone
+containers and review the exact resources before confirming. Estimated space
+excludes shared image layers. The list excludes images used by containers and
+containers managed by Compose or Swarm. Declarack rechecks eligibility before
+each unforced removal. Container writable data is deleted and volumes are
+retained.

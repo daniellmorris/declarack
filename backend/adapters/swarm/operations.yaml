@@ -303,3 +303,19 @@ operations:
         inputs:
           session:
             type: string
+  swarm.tasks.logs:
+    on_demand: true
+    bindings:
+      docker_swarm:
+        executor: docker.request
+        path: /tasks/{id}/logs
+        output: docker_logs
+        query:
+          stdout: 'true'
+          stderr: 'true'
+          timestamps: 'true'
+          tail: 100
+        inputs:
+          id:
+            type: string
+            pattern: '[a-z0-9]{12,64}'

@@ -10,3 +10,10 @@ role_templates:
     operations:
     - ssh.info
     - ssh.command
+  ssh.systemd_reader:
+    label: SSH systemd reader
+    description: Lists failed systemd services and reads their bounded journal output.
+    operations:
+    - ssh.systemd.failed
+    - ssh.systemd.status
+    - ssh.systemd.journal

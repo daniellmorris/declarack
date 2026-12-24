@@ -42,7 +42,7 @@ Portainer reference: [Docker resource overview](https://docs.portainer.io/user/d
 | Edit/replace or duplicate an existing container | Partial — implemented | Reviewed standalone cloning/replacement, retained backups, explicit recovery and tracked runs. Fresh-storage duplicate defaults; advanced JSON for many settings. Compose and Swarm use their deployment workflows. See [limits](RESOURCE_CLONING_AND_PLANS.md). |
 | Interactive container console | Covered | Shell/user selection, interactive I/O and resize through Docker exec. |
 | Attach to the primary container process | Missing | Exec terminal is not process attachment. |
-| Container logs | Partial | Fetchable output, not a full live-tail/filter/download log viewer. |
+| Container logs | Partial | Bounded log viewer with follow, pause, timestamp toggle and filtering. No log export. |
 | Container statistics | Partial | Snapshot operation / raw data; not equivalent to live CPU, memory, network, I/O charts and process listings. |
 | Container health | Partial | Inspect state exposes Docker health and health-check output; no full health-check editor or historical charts. |
 | Commit a running container into an image | Missing | No shipped commit workflow. |
@@ -62,7 +62,7 @@ Portainer reference: [images](https://docs.portainer.io/user/docker/images),
 | Import/export images | Missing | No archive workflow. |
 | Registry credentials / push images | Partial | Named target-scoped credential profiles support image pulls, Compose up, Swarm stack deploy and service edits. Registry browsing and image push UI remain missing. |
 | Detect newer image versions | Missing | No registry comparison indicator. |
-| Prune dangling/unused images and build cache | Missing | Disk usage is visible; individual removal does not equal reviewed bulk pruning. |
+| Prune dangling/unused images and build cache | Partial | Reviewed removal of selected dangling images and stopped standalone containers. No build-cache or volume pruning. |
 | Network inventory, inspect, remove | Partial | Standalone engine inventory and selected/all-node Swarm inventory/inspection are available. Worker-local attachment and removal target the owning node. Overlay mutations use the manager. |
 | Network creation | Partial | Driver/internal/attachable fields, bridge default on Standalone, overlay default in Swarm; expert JSON supports IPAM, labels, options and IPv6. No fully guided editor for every property. |
 | Connect/disconnect containers to/from networks | Covered | Individual network actions. |
@@ -111,7 +111,7 @@ Portainer reference: [services](https://docs.portainer.io/user/docker/services),
 | Services, nodes, tasks inventory and inspect | Covered | Tables, details, raw JSON, desired/running replica visibility. |
 | Expand services into task/container rows | Covered | Task-based worker/container associations. |
 | Scale, force restart, remove a service | Covered | Versioned service updates for supported actions. |
-| Service logs | Partial | Fetchable output; not a complete live log/statistics experience. |
+| Service logs | Partial | Bounded service and task logs with follow, pause, timestamp toggle and filtering. |
 | Create a service with a dedicated form | Missing | Deploy through Compose stacks instead. |
 | Edit service image, env, labels, mounts, ports, networks, secrets/config attachments | Partial — added | Version-checked YAML-defined editor with typed structured fields, preview and apply. Includes command/args, logging and health settings. More guided fields and remaining container-spec settings are still gaps. |
 | Service resources, placement, update/restart policies | Partial | Live editor now supports placement, resource, restart/update-policy JSON with preview; not a guided control for every subfield. |
@@ -122,7 +122,7 @@ Portainer reference: [services](https://docs.portainer.io/user/docker/services),
 | Initialize/join/leave Swarm, token/CA/autolock management | Missing | No complete cluster-administration interface. |
 | Cluster topology/task placement visualizer | Missing | Tables/relations are available; no equivalent visualizer. |
 | Remote worker container terminal | Covered | Task identity resolves node/container; same-image node-local relay jobs. Worker SSH is not used. |
-| Cluster-wide container/image/network lifecycle management | Partial | Containers and networks have selected/all-node inventory, dedicated detail pages, node-local creation and actions. Overlay networks use the manager. Image workflows and reviewed container replacement are standalone-engine workflows. |
+| Cluster-wide container/image/network lifecycle management | Partial | Containers and networks have selected/all-node inventory, dedicated detail pages, node-local creation and actions. Overlay networks use the manager. Image inventory and anonymous pulls are available per node. Reviewed container replacement is a standalone-engine workflow. |
 | Swarm overlay network creation/settings | Partial — added | Correct overlay default, driver and attachable controls, and expert create JSON. Existing networks still follow Docker’s immutability limits. |
 | Configs and secrets list/create/remove/inspect | Covered | Swarm only. Docker does not return secret contents. Neither appears as native standalone Docker resources. |
 | Per-node volume inventory/sizes/create/remove | Covered | Node-selected or aggregated reads through jobs. Writes select one node. |
@@ -193,8 +193,7 @@ Portainer fit together. This page intentionally does not claim complete parity.
    explicit image-push workflows. Keep registry and Git authentication separate.
 4. Make container/image/network node scope explicit everywhere; add selected-node
    operations before claiming cluster-wide engine management.
-5. Add reviewed pruning with resource counts and storage estimates, without
-   automatically deleting attached volumes or active build caches.
+5. Extend reviewed disk cleanup to build cache with clear eligibility and storage estimates.
 6. Add deployment webhooks before a full
    GitOps controller; general Git refs/providers for Swarm stacks already ship.
 7. Expand the file browser to writable operations only with clear permissions,

@@ -13,6 +13,9 @@ from backend.ssh_transport import docker_socket, isolated_tunnels
 
 def validate(binding, schema):
     validate_command(binding, schema)
+    timeout = binding.get("timeout", 45)
+    if type(timeout) is not int or not 1 <= timeout <= 120:
+        raise ConfigError("Swarm job timeout must be between 1 and 120 seconds.")
     for name in binding.get("json_inputs", ()):
         if schema.get(name, {}).get("type") != "object":
             raise ConfigError("Swarm JSON command inputs must be declared objects.")
@@ -133,7 +136,7 @@ def register(registry, services):
     registry.executor("swarm.exec", "docker_socket", validate, execute)
     registry.executor("swarm.update", "docker_socket", validate_update, update)
 
-    workflows = {"tasks.list", "tasks.inspect", "services.containers", "stacks.resources", "overview", "networks.inspect", "stacks.list", "stacks.inspect", "stacks.save",
+    workflows = {"tasks.list", "tasks.inspect", "services.containers", "services.rollout", "stacks.resources", "overview", "networks.inspect", "stacks.list", "stacks.inspect", "stacks.save",
                  "stacks.credentials", "stacks.preview", "stacks.validate", "stacks.deploy", "stacks.remove", "stacks.volumes",
                  *(f"{kind}.{action}" for kind in ("configs", "secrets") for action in ("list", "inspect", "create", "remove"))}
 

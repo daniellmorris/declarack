@@ -8,3 +8,12 @@ pages:
       target: $target
     group: Host
     icon: server
+  ssh_systemd:
+    title: Failed services
+    group: Host
+    icon: server
+    blocks:
+    - id: main
+      type: view
+      view: ssh_systemd
+      target: $target

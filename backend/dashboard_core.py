@@ -377,8 +377,9 @@ class Dashboard:
             raise OperationError(
                 "This adapter does not provide a connection test.", 409
             )
-        probe(state)
-        return {"ok": True}
+        result = probe(state)
+        message = result.get("message") if isinstance(result, dict) else None
+        return {"ok": True, **({"message": message} if isinstance(message, str) else {})}
 
     def run(self, target_id, operation, params):
         from backend.auth.authorization import current_authorization

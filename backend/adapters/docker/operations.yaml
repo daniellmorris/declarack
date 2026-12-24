@@ -1094,3 +1094,47 @@ operations:
           options:
             type: object
             default: {}
+  images.node.list:
+    bindings:
+      docker_swarm:
+        executor: swarm.exec
+        mount_profile: docker_socket
+        output: agent_json
+        all_nodes: true
+        write: false
+        command: [python, -m, backend.adapters.docker.node_agent, images]
+        inputs:
+          node_id:
+            type: string
+  images.node.pull:
+    bindings:
+      docker_swarm:
+        executor: swarm.exec
+        mount_profile: docker_socket
+        output: agent_json
+        write: true
+        timeout: 120
+        command: [python, -m, backend.adapters.docker.node_agent, image-pull, '{reference}']
+        inputs:
+          node_id: *id004
+          reference:
+            type: string
+            pattern: '[A-Za-z0-9][A-Za-z0-9._:/@-]{0,254}'
+  docker.cleanup.list:
+    bindings:
+      docker_standalone:
+        executor: docker.cleanup
+        action: list
+  docker.cleanup.remove:
+    on_demand: true
+    bindings:
+      docker_standalone:
+        executor: docker.cleanup
+        action: remove
+        inputs:
+          id:
+            type: string
+            pattern: '(sha256:)?[a-f0-9]{64}'
+          kind:
+            type: choice
+            choices: [container, image]

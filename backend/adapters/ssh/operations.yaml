@@ -81,3 +81,26 @@ operations:
         operation: close
         inputs:
           session: *id001
+  ssh.systemd.failed:
+    bindings:
+      ssh:
+        executor: ssh.systemd
+        action: failed
+  ssh.systemd.journal:
+    on_demand: true
+    bindings:
+      ssh:
+        executor: ssh.systemd
+        action: journal
+        inputs:
+          unit: &systemd_unit
+            type: string
+            pattern: '[A-Za-z0-9_.@:\\-]{1,240}\.service'
+  ssh.systemd.status:
+    on_demand: true
+    bindings:
+      ssh:
+        executor: ssh.systemd
+        action: status
+        inputs:
+          unit: *systemd_unit

@@ -14,6 +14,7 @@ def task_rows(tasks, nodes, services=None):
              'node_id': task.get('NodeID'), 'node': names.get(task.get('NodeID'), task.get('NodeID') or 'Unassigned'),
              'slot': task.get('Slot'), 'state': task.get('Status', {}).get('State'),
              'desired': task.get('DesiredState'), 'error': task.get('Status', {}).get('Err'),
+             'updated': task.get('Status', {}).get('Timestamp'),
              'image': task.get('Spec', {}).get('ContainerSpec', {}).get('Image')}
             for task in tasks]
 
@@ -21,7 +22,8 @@ def task_rows(tasks, nodes, services=None):
 def service_containers(call, identifier):
     query = quote(json.dumps({'service': [identifier]}), safe='')
     tasks = [task for task in call('/tasks?filters=' + query) if task.get('ServiceID') == identifier]
-    return {'items': task_rows(tasks, call('/nodes'))}
+    rows = task_rows(tasks, call('/nodes'))
+    return {'items': sorted(rows, key=lambda row: row['updated'] or '', reverse=True)}
 
 
 def stack_resources(call, name):
