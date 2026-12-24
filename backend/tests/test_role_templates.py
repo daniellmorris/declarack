@@ -47,7 +47,9 @@ class RoleTemplates(unittest.TestCase):
 
     def test_discovery_compatibility_review_save_and_independence(self):
         catalog = self.service.catalog()
-        self.assertEqual(len(catalog["templates"]), 6)
+        templates = {template["id"]: template for template in catalog["templates"]}
+        self.assertIn("ssh.systemd_reader", templates)
+        self.assertEqual(templates["ssh.systemd_reader"]["targets"], [])
         observer = next(t for t in catalog["templates"] if t["id"] == "docker.observer")
         self.assertEqual(observer["targets"][0]["id"], "engine")
         self.assertEqual(

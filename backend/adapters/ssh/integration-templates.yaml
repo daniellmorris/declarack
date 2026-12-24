@@ -29,4 +29,5 @@ integration_templates:
           port: '{{port}}'
           pages:
           - host_metrics
+          - ssh_systemd
           credential: '{{ssh_credential}}'

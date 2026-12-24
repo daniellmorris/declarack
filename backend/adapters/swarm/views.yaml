@@ -24,6 +24,14 @@ views:
       fields:
       - label: Service
         value: Spec.Name
+      - label: Deployed image
+        value: Spec.TaskTemplate.ContainerSpec.Image
+      - label: Running / desired
+        value: '$exists(ServiceStatus) ? $string(ServiceStatus.RunningTasks) & "/" & $string(ServiceStatus.DesiredTasks) : "See service inventory"'
+      - label: Rollout state
+        value: 'UpdateStatus.State ? UpdateStatus.State : "No update reported"'
+      - label: Rollout message
+        value: UpdateStatus.Message
       - label: Mode
         value: Spec.Mode
       - label: Published ports
@@ -103,9 +111,9 @@ views:
       icon: restart
       help: Restore the previous Docker service specification using its current version.
     children:
-      expand_label: Show containers
+      expand_label: Show rollout tasks
       identity: Spec.Name
-      title: Containers / tasks
+      title: Rollout tasks
       operation: swarm.services.containers
       inputs:
         id: ID
@@ -126,6 +134,11 @@ views:
         value: state
       - label: Desired
         value: desired
+      - label: Task image
+        value: image
+        truncate: true
+      - label: Last update
+        value: updated
       - label: Error
         value: error
         truncate: true
@@ -619,6 +632,15 @@ views:
       - label: Context lookup warnings
         value: ContextWarnings
     actions:
+    - label: Load task logs
+      operation: swarm.tasks.logs
+      icon: logs
+      row:
+        id: ID
+      enabled_when: $boolean(Status.ContainerStatus.ContainerID)
+      immediate: true
+      output: logs
+      detail: true
     - label: Inspect JSON
       presentation:
         placement: row

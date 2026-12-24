@@ -2569,6 +2569,63 @@
         }
       ]
     },
+    "images.node.list": {
+      "docker_swarm": [
+        {
+          "key": "input_node_id",
+          "label": "Node id",
+          "section": "probe",
+          "required": true,
+          "type": "text"
+        }
+      ]
+    },
+    "images.node.pull": {
+      "docker_swarm": [
+        {
+          "key": "input_node_id",
+          "label": "Node id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
+        },
+        {
+          "key": "input_reference",
+          "label": "Reference",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[A-Za-z0-9][A-Za-z0-9._:/@-]{0,254}"
+        }
+      ]
+    },
+    "docker.cleanup.list": {
+      "docker_standalone": []
+    },
+    "docker.cleanup.remove": {
+      "docker_standalone": [
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "(sha256:)?[a-f0-9]{64}"
+        },
+        {
+          "key": "input_kind",
+          "label": "Kind",
+          "section": "probe",
+          "required": true,
+          "type": "select",
+          "choices": {
+            "container": "container",
+            "image": "image"
+          }
+        }
+      ]
+    },
     "compose.list": {
       "docker_standalone": []
     },
@@ -2974,6 +3031,33 @@
         }
       ]
     },
+    "ssh.systemd.failed": {
+      "ssh": []
+    },
+    "ssh.systemd.journal": {
+      "ssh": [
+        {
+          "key": "input_unit",
+          "label": "Unit",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[A-Za-z0-9_.@:\\\\-]{1,240}\\.service"
+        }
+      ]
+    },
+    "ssh.systemd.status": {
+      "ssh": [
+        {
+          "key": "input_unit",
+          "label": "Unit",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[A-Za-z0-9_.@:\\\\-]{1,240}\\.service"
+        }
+      ]
+    },
     "swarm.services.list": {
       "docker_swarm": []
     },
@@ -3359,6 +3443,18 @@
           "section": "probe",
           "required": true,
           "type": "text"
+        }
+      ]
+    },
+    "swarm.tasks.logs": {
+      "docker_swarm": [
+        {
+          "key": "input_id",
+          "label": "Id",
+          "section": "probe",
+          "required": true,
+          "type": "text",
+          "pattern": "[a-z0-9]{12,64}"
         }
       ]
     },
@@ -4529,8 +4625,7 @@
           "operation": "containers.node.logs",
           "immediate": true,
           "presentation": {
-            "placement": "row",
-            "viewer": "text"
+            "placement": "row"
           },
           "row": {
             "id": "Id",
@@ -4545,8 +4640,7 @@
           "operation": "containers.node.logs",
           "immediate": true,
           "presentation": {
-            "placement": "page",
-            "viewer": "text"
+            "placement": "page"
           },
           "row": {
             "id": "Id",
@@ -6119,6 +6213,127 @@
       },
       "selection_key": "_selection_key"
     },
+    "swarm_images": {
+      "title": "Node images",
+      "icon": "layers",
+      "operation": "images.node.list",
+      "rows": "nodes ? nodes.result.items : items",
+      "selector": {
+        "operation": "swarm.nodes.list",
+        "input": "node_id",
+        "label": "Node",
+        "rows": "$",
+        "value": "ID",
+        "text": "Description.Hostname ? Description.Hostname : ID",
+        "all": {
+          "value": "all",
+          "label": "All nodes"
+        }
+      },
+      "collection_status": {
+        "rows": "nodes",
+        "label": "node_name",
+        "error": "error",
+        "title": "nodes"
+      },
+      "columns": [
+        {
+          "label": "Node",
+          "value": "node_name"
+        },
+        {
+          "label": "Tags",
+          "value": "$count(RepoTags) ? $join(RepoTags, \", \") : \"Untagged\"",
+          "truncate": true
+        },
+        {
+          "label": "Image ID",
+          "value": "Id",
+          "truncate": true
+        },
+        {
+          "label": "Repository digests",
+          "value": "$join(RepoDigests, \", \")",
+          "truncate": true
+        }
+      ],
+      "workflow": {
+        "create_only": true,
+        "create_label": "Pull to node",
+        "fields": [
+          {
+            "key": "node_id",
+            "label": "Node",
+            "type": "select",
+            "required": true,
+            "options_from": {
+              "operation": "swarm.nodes.list",
+              "rows": "$",
+              "value": "ID",
+              "label": "Description.Hostname ? Description.Hostname : ID"
+            }
+          },
+          {
+            "key": "reference",
+            "label": "Public image reference",
+            "required": true,
+            "description": "Use a tag or digest. This action uses anonymous registry access."
+          }
+        ],
+        "actions": [
+          {
+            "label": "Pull to node",
+            "operation": "images.node.pull",
+            "bind": {
+              "node_id": "form.node_id",
+              "reference": "form.reference"
+            },
+            "confirmation": "Pull the displayed image reference to the selected node?",
+            "validate": true,
+            "primary": true,
+            "back": true
+          }
+        ]
+      }
+    },
+    "docker_cleanup": {
+      "title": "Disk cleanup",
+      "icon": "trash",
+      "operation": "docker.cleanup.list",
+      "description": "Select dangling images or stopped standalone containers. Estimates exclude shared layers. Removing a container deletes its writable layer and retains its volumes.",
+      "rows": "$",
+      "selection_key": "id",
+      "columns": [
+        {
+          "label": "Resource",
+          "value": "name",
+          "truncate": true
+        },
+        {
+          "label": "Type",
+          "value": "kind"
+        },
+        {
+          "label": "Estimated reclaimable",
+          "value": "$type(bytes) = \"number\" ? (bytes >= 0 ? $string(bytes) & \" bytes\" : \"Unavailable\") : \"Unavailable\"",
+          "sort_value": "bytes"
+        }
+      ],
+      "actions": [
+        {
+          "label": "Remove selected resources",
+          "operation": "docker.cleanup.remove",
+          "row": {
+            "id": "id",
+            "kind": "kind"
+          },
+          "confirmation": "Remove the selected resources and their writable data? Attached and anonymous volumes are retained.",
+          "variant": "destructive",
+          "icon": "trash",
+          "bulk": true
+        }
+      ]
+    },
     "compose": {
       "icon": "layers",
       "title": "Compose projects",
@@ -6762,6 +6977,52 @@
         }
       ]
     },
+    "ssh_systemd": {
+      "title": "Failed services",
+      "icon": "server",
+      "operation": "ssh.systemd.failed",
+      "rows": "$",
+      "description": "Failed systemd services on this host. Open a unit journal to see recent exits and errors.",
+      "columns": [
+        {
+          "label": "Unit",
+          "value": "unit"
+        },
+        {
+          "label": "State",
+          "value": "state"
+        },
+        {
+          "label": "Description",
+          "value": "description"
+        }
+      ],
+      "actions": [
+        {
+          "label": "Inspect unit status",
+          "operation": "ssh.systemd.status",
+          "row": {
+            "unit": "unit"
+          },
+          "immediate": true,
+          "output": "$",
+          "presentation": {
+            "viewer": "structured"
+          },
+          "icon": "checklist"
+        },
+        {
+          "label": "Load unit journal",
+          "operation": "ssh.systemd.journal",
+          "row": {
+            "unit": "unit"
+          },
+          "immediate": true,
+          "output": "text",
+          "icon": "logs"
+        }
+      ]
+    },
     "services": {
       "icon": "layers",
       "title": "Services",
@@ -6794,6 +7055,22 @@
           {
             "label": "Service",
             "value": "Spec.Name"
+          },
+          {
+            "label": "Deployed image",
+            "value": "Spec.TaskTemplate.ContainerSpec.Image"
+          },
+          {
+            "label": "Running / desired",
+            "value": "$exists(ServiceStatus) ? $string(ServiceStatus.RunningTasks) & \"/\" & $string(ServiceStatus.DesiredTasks) : \"See service inventory\""
+          },
+          {
+            "label": "Rollout state",
+            "value": "UpdateStatus.State ? UpdateStatus.State : \"No update reported\""
+          },
+          {
+            "label": "Rollout message",
+            "value": "UpdateStatus.Message"
           },
           {
             "label": "Mode",
@@ -6907,9 +7184,9 @@
         }
       ],
       "children": {
-        "expand_label": "Show containers",
+        "expand_label": "Show rollout tasks",
         "identity": "Spec.Name",
-        "title": "Containers / tasks",
+        "title": "Rollout tasks",
         "operation": "swarm.services.containers",
         "inputs": {
           "id": "ID"
@@ -6939,6 +7216,15 @@
           {
             "label": "Desired",
             "value": "desired"
+          },
+          {
+            "label": "Task image",
+            "value": "image",
+            "truncate": true
+          },
+          {
+            "label": "Last update",
+            "value": "updated"
           },
           {
             "label": "Error",
@@ -7679,6 +7965,18 @@
         ]
       },
       "actions": [
+        {
+          "label": "Load task logs",
+          "operation": "swarm.tasks.logs",
+          "icon": "logs",
+          "row": {
+            "id": "ID"
+          },
+          "enabled_when": "$boolean(Status.ContainerStatus.ContainerID)",
+          "immediate": true,
+          "output": "logs",
+          "detail": true
+        },
         {
           "label": "Inspect JSON",
           "presentation": {
@@ -9070,6 +9368,32 @@
       "group": "Workspace",
       "icon": "layers"
     },
+    "swarm_images": {
+      "title": "Node images",
+      "group": "Swarm",
+      "icon": "layers",
+      "blocks": [
+        {
+          "id": "main",
+          "type": "view",
+          "view": "swarm_images",
+          "target": "$target"
+        }
+      ]
+    },
+    "docker_cleanup": {
+      "title": "Disk cleanup",
+      "group": "Engine",
+      "icon": "trash",
+      "blocks": [
+        {
+          "id": "main",
+          "type": "view",
+          "view": "docker_cleanup",
+          "target": "$target"
+        }
+      ]
+    },
     "ssh_commands": {
       "title": "Commands",
       "blocks": [
@@ -9082,6 +9406,19 @@
       ],
       "group": "Host",
       "icon": "server"
+    },
+    "ssh_systemd": {
+      "title": "Failed services",
+      "group": "Host",
+      "icon": "server",
+      "blocks": [
+        {
+          "id": "main",
+          "type": "view",
+          "view": "ssh_systemd",
+          "target": "$target"
+        }
+      ]
     },
     "services": {
       "title": "Services",
@@ -11024,6 +11361,86 @@
         }
       }
     },
+    "images.node.list": {
+      "bindings": {
+        "docker_swarm": {
+          "executor": "swarm.exec",
+          "mount_profile": "docker_socket",
+          "output": "agent_json",
+          "all_nodes": true,
+          "write": false,
+          "command": [
+            "python",
+            "-m",
+            "backend.adapters.docker.node_agent",
+            "images"
+          ],
+          "inputs": {
+            "node_id": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "images.node.pull": {
+      "bindings": {
+        "docker_swarm": {
+          "executor": "swarm.exec",
+          "mount_profile": "docker_socket",
+          "output": "agent_json",
+          "write": true,
+          "timeout": 120,
+          "command": [
+            "python",
+            "-m",
+            "backend.adapters.docker.node_agent",
+            "image-pull",
+            "{reference}"
+          ],
+          "inputs": {
+            "node_id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
+            },
+            "reference": {
+              "type": "string",
+              "pattern": "[A-Za-z0-9][A-Za-z0-9._:/@-]{0,254}"
+            }
+          }
+        }
+      }
+    },
+    "docker.cleanup.list": {
+      "bindings": {
+        "docker_standalone": {
+          "executor": "docker.cleanup",
+          "action": "list"
+        }
+      }
+    },
+    "docker.cleanup.remove": {
+      "on_demand": true,
+      "bindings": {
+        "docker_standalone": {
+          "executor": "docker.cleanup",
+          "action": "remove",
+          "inputs": {
+            "id": {
+              "type": "string",
+              "pattern": "(sha256:)?[a-f0-9]{64}"
+            },
+            "kind": {
+              "type": "choice",
+              "choices": [
+                "container",
+                "image"
+              ]
+            }
+          }
+        }
+      }
+    },
     "compose.list": {
       "bindings": {
         "docker_standalone": {
@@ -11502,6 +11919,44 @@
         }
       }
     },
+    "ssh.systemd.failed": {
+      "bindings": {
+        "ssh": {
+          "executor": "ssh.systemd",
+          "action": "failed"
+        }
+      }
+    },
+    "ssh.systemd.journal": {
+      "on_demand": true,
+      "bindings": {
+        "ssh": {
+          "executor": "ssh.systemd",
+          "action": "journal",
+          "inputs": {
+            "unit": {
+              "type": "string",
+              "pattern": "[A-Za-z0-9_.@:\\\\-]{1,240}\\.service"
+            }
+          }
+        }
+      }
+    },
+    "ssh.systemd.status": {
+      "on_demand": true,
+      "bindings": {
+        "ssh": {
+          "executor": "ssh.systemd",
+          "action": "status",
+          "inputs": {
+            "unit": {
+              "type": "string",
+              "pattern": "[A-Za-z0-9_.@:\\\\-]{1,240}\\.service"
+            }
+          }
+        }
+      }
+    },
     "swarm.services.list": {
       "bindings": {
         "docker_swarm": {
@@ -11938,6 +12393,28 @@
           "inputs": {
             "session": {
               "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "swarm.tasks.logs": {
+      "on_demand": true,
+      "bindings": {
+        "docker_swarm": {
+          "executor": "docker.request",
+          "path": "/tasks/{id}/logs",
+          "output": "docker_logs",
+          "query": {
+            "stdout": "true",
+            "stderr": "true",
+            "timestamps": "true",
+            "tail": 100
+          },
+          "inputs": {
+            "id": {
+              "type": "string",
+              "pattern": "[a-z0-9]{12,64}"
             }
           }
         }
@@ -12567,20 +13044,14 @@
     "swarm.services.edit_info": {
       "bindings": {
         "docker_swarm": {
-          "executor": "docker.request",
-          "path": "/services/{id}",
+          "executor": "swarm.workflow",
+          "handler": "services.rollout",
           "inputs": {
             "id": {
               "type": "string",
               "pattern": "[a-z0-9]{12,64}"
             }
-          },
-          "fields": [
-            "ID",
-            "Version",
-            "Spec",
-            "PreviousSpec"
-          ]
+          }
         }
       }
     },

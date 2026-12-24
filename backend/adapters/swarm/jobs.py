@@ -199,9 +199,9 @@ class NodeJobs:
             "Mode": {"ReplicatedJob": {"MaxConcurrent": 1, "TotalCompletions": 1}},
         }
 
-    def await_worker(self, job_id, call=None, output="agent_json"):
+    def await_worker(self, job_id, call=None, output="agent_json", timeout=45):
         call = call or self.client.request
-        deadline = time.monotonic() + 45
+        deadline = time.monotonic() + timeout
         query = quote(json.dumps({"service": [job_id]}), safe="")
         while time.monotonic() < deadline:
             tasks = call("/tasks?filters=" + query)
@@ -302,7 +302,8 @@ class NodeJobs:
             )
             job_id = call("/services/create", "POST", spec)["ID"]
             return self.await_worker(
-                job_id, call, binding.get("output", "json") if binding else "agent_json"
+                job_id, call, binding.get("output", "json") if binding else "agent_json",
+                timeout=binding.get("timeout", 45) if binding else 45,
             )
         except (ApiError, OperationError) as error:
             write = (

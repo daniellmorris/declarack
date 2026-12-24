@@ -75,6 +75,13 @@ export default function useResourceActions({
           operation: action.operation,
           state: "loading",
           request,
+          refresh:
+            presentation.viewer === "logs"
+              ? () =>
+                  run(action.operation, params).then((value) =>
+                    outputValue(action, value),
+                  )
+              : undefined,
         },
       });
     if (action.output) setPending(null);

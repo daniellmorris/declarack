@@ -2,6 +2,7 @@ import shlex
 from pathlib import Path
 
 from backend import host_metrics
+from backend.adapters.ssh import diagnostics
 from backend.adapters_support import (
     command_arguments,
     decode_output,
@@ -31,8 +32,9 @@ def execute(target, binding, inputs):
 
 
 def register(registry, services):
-    registry.connection("ssh", ssh_arguments, lambda target: "ssh", lambda target: run_command([*target, "true"]))
+    registry.connection("ssh", ssh_arguments, lambda target: "ssh", diagnostics.probe)
     registry.executor("ssh.exec", "ssh", validate, execute)
+    registry.executor("ssh.systemd", "ssh", diagnostics.validate, diagnostics.execute)
     from backend.dashboard_core import CURRENT_TARGET
     from backend.terminal_sessions import terminals
     def validate_terminal(binding, schema):

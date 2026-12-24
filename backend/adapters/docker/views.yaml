@@ -452,7 +452,6 @@ views:
       immediate: true
       presentation:
         placement: row
-        viewer: text
       row:
         id: Id
         node_id: node_id
@@ -464,7 +463,6 @@ views:
       immediate: true
       presentation:
         placement: page
-        viewer: text
       row:
         id: Id
         node_id: node_id
@@ -1633,3 +1631,88 @@ views:
         icon: plus
         help: Create volume
     selection_key: _selection_key
+  swarm_images:
+    title: Node images
+    icon: layers
+    operation: images.node.list
+    rows: 'nodes ? nodes.result.items : items'
+    selector:
+      operation: swarm.nodes.list
+      input: node_id
+      label: Node
+      rows: $
+      value: ID
+      text: 'Description.Hostname ? Description.Hostname : ID'
+      all:
+        value: all
+        label: All nodes
+    collection_status:
+      rows: nodes
+      label: node_name
+      error: error
+      title: nodes
+    columns:
+    - label: Node
+      value: node_name
+    - label: Tags
+      value: '$count(RepoTags) ? $join(RepoTags, ", ") : "Untagged"'
+      truncate: true
+    - label: Image ID
+      value: Id
+      truncate: true
+    - label: Repository digests
+      value: '$join(RepoDigests, ", ")'
+      truncate: true
+    workflow:
+      create_only: true
+      create_label: Pull to node
+      fields:
+      - key: node_id
+        label: Node
+        type: select
+        required: true
+        options_from:
+          operation: swarm.nodes.list
+          rows: $
+          value: ID
+          label: 'Description.Hostname ? Description.Hostname : ID'
+      - key: reference
+        label: Public image reference
+        required: true
+        description: Use a tag or digest. This action uses anonymous registry access.
+      actions:
+      - label: Pull to node
+        operation: images.node.pull
+        bind:
+          node_id: form.node_id
+          reference: form.reference
+        confirmation: Pull the displayed image reference to the selected node?
+        validate: true
+        primary: true
+        back: true
+  docker_cleanup:
+    title: Disk cleanup
+    icon: trash
+    operation: docker.cleanup.list
+    description: Select dangling images or stopped standalone containers. Estimates exclude shared layers. Removing a container deletes its writable layer and retains its volumes.
+    rows: $
+    selection_key: id
+    columns:
+    - label: Resource
+      value: name
+      truncate: true
+    - label: Type
+      value: kind
+    - label: Estimated reclaimable
+      value: '$type(bytes) = "number" ? (bytes >= 0 ? $string(bytes) & " bytes" : "Unavailable") : "Unavailable"'
+      sort_value: bytes
+    actions:
+    - label: Remove selected resources
+      operation: docker.cleanup.remove
+      row:
+        id: id
+        kind: kind
+      confirmation: Remove the selected resources and their writable data? Attached and anonymous volumes are retained.
+      variant: destructive
+      icon: trash
+      bulk: true

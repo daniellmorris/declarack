@@ -275,6 +275,8 @@ export function operation(state, targetId, name, input) {
     return {
       text: "[SIMULATED] Demo host — no command was executed.\nLinux demo 6.12 x86_64\n",
     };
+  if (name === "ssh.systemd.failed") return [];
+  if (name === "docker.cleanup.list") return [];
   if (name.endsWith(".logs"))
     return {
       logs: "[SIMULATED] Application started\n[SIMULATED] Health check passed\n",
@@ -348,7 +350,8 @@ export function operation(state, targetId, name, input) {
   if (
     action === "list" &&
     rows &&
-    ["containers", "networks"].includes(kind) &&
+    (["containers", "networks"].includes(kind) ||
+      name === "images.node.list") &&
     target.provider === "docker_swarm"
   ) {
     return {
@@ -395,6 +398,9 @@ export function operation(state, targetId, name, input) {
           desired: t.DesiredState,
           slot: t.Slot,
           container_id: t.Status.ContainerStatus?.ContainerID,
+          image: t.Spec?.ContainerSpec?.Image,
+          updated: t.Status.Timestamp,
+          error: t.Status.Err,
         })),
       errors: [],
     };

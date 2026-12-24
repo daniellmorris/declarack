@@ -62,3 +62,21 @@ pages:
       target: $target
     group: Workspace
     icon: layers
+  swarm_images:
+    title: Node images
+    group: Swarm
+    icon: layers
+    blocks:
+    - id: main
+      type: view
+      view: swarm_images
+      target: $target
+  docker_cleanup:
+    title: Disk cleanup
+    group: Engine
+    icon: trash
+    blocks:
+    - id: main
+      type: view
+      view: docker_cleanup
+      target: $target

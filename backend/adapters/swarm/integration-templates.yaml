@@ -47,5 +47,6 @@ integration_templates:
           - secrets
           - networks
           - volumes
+          - swarm_images
           - host_metrics
           - containers

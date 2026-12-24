@@ -37,3 +37,33 @@ views:
     - label: Terminal close
       operation: ssh.terminal.close
       hidden: true
+  ssh_systemd:
+    title: Failed services
+    icon: server
+    operation: ssh.systemd.failed
+    rows: $
+    description: Failed systemd services on this host. Open a unit journal to see recent exits and errors.
+    columns:
+    - label: Unit
+      value: unit
+    - label: State
+      value: state
+    - label: Description
+      value: description
+    actions:
+    - label: Inspect unit status
+      operation: ssh.systemd.status
+      row:
+        unit: unit
+      immediate: true
+      output: $
+      presentation:
+        viewer: structured
+      icon: checklist
+    - label: Load unit journal
+      operation: ssh.systemd.journal
+      row:
+        unit: unit
+      immediate: true
+      output: text
+      icon: logs

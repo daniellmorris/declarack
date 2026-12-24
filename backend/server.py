@@ -382,8 +382,8 @@ def test_settings():
         result = {"id": target_id, "label": settings.get("label", target_id)}
         try:
             with isolated_tunnels():
-                preview.probe(target_id)
-            return {**result, "ok": True, "message": "Connection passed."}
+                diagnostic = preview.probe(target_id)
+            return {**result, "ok": True, "message": diagnostic.get("message", "Connection passed.")}
         except Exception as error:
             return {**result, "ok": False, "message": str(error) or "Connection failed."}
 

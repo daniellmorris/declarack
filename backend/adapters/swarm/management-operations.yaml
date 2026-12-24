@@ -148,17 +148,12 @@ operations:
   swarm.services.edit_info:
     bindings:
       docker_swarm:
-        executor: docker.request
-        path: /services/{id}
+        executor: swarm.workflow
+        handler: services.rollout
         inputs:
           id:
             type: string
             pattern: '[a-z0-9]{12,64}'
-        fields:
-        - ID
-        - Version
-        - Spec
-        - PreviousSpec
   swarm.nodes.edit_info:
     bindings:
       docker_swarm:

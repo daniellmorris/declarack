@@ -1,6 +1,8 @@
 """One-shot operations executed on a selected Swarm node."""
 
 import json
+import re
+import subprocess
 import sys
 import time
 from urllib.parse import quote, urlencode
@@ -173,6 +175,12 @@ def run(operation, name, docker):
         return {"items": items}
     if operation in ("container-inspect", "network-inspect"):
         return docker(("/containers/" if operation == "container-inspect" else "/networks/") + quote(name, safe="") + ("/json" if operation == "container-inspect" else ""))
+    if operation == "images":
+        fields = ("Id", "RepoTags", "RepoDigests", "Size", "Created")
+        return {"items": [
+            {key: image[key] for key in fields if key in image}
+            for image in docker("/images/json")
+        ]}
     if operation == "metrics":
         return metrics()
     if operation in ("volumes", "volume-sizes"):
@@ -199,6 +207,17 @@ def main():
         operation, *args = sys.argv[1:]
         if operation == "node-resource" and len(args) >= 3:
             result = node_resource(client, args[0], args[1], args[2:])
+        elif operation == "image-pull" and len(args) == 1:
+            reference = args[0]
+            if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:/@-]{0,254}", reference):
+                raise ValueError("Enter a valid image tag or digest.")
+            completed = subprocess.run(
+                ["docker", "image", "pull", reference],
+                capture_output=True, text=True, timeout=100, check=False,
+            )
+            if completed.returncode:
+                raise ApiError("Node image pull failed: " + completed.stderr.strip()[-1000:], 502)
+            result = {"reference": reference, "pulled": True}
         elif operation in ("stack-volumes", "stack-volumes-remove") and len(args) == 1:
             result = stack_volumes(docker, json.loads(args[0]), remove=operation.endswith("-remove"))
         else:
@@ -211,7 +230,7 @@ def main():
             raise ValueError("Agent result exceeds 256 KiB.")
     except ApiError as error:
         payload = json.dumps({"error": error.message, "status": error.status})
-    except (OSError, ValueError, KeyError, IndexError) as error:
+    except (OSError, ValueError, KeyError, IndexError, subprocess.TimeoutExpired) as error:
         payload = json.dumps({"error": str(error), "status": 502})
     print(PREFIX + payload, flush=True)
 

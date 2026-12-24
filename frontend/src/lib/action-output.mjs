@@ -14,7 +14,11 @@ export function outputPresentation(action) {
     placement: action.presentation?.placement || "page",
     viewer:
       action.presentation?.viewer ||
-      (action.output === "json" ? "json" : "text"),
+      (action.output === "logs"
+        ? "logs"
+        : action.output === "json"
+          ? "json"
+          : "text"),
   };
 }
 

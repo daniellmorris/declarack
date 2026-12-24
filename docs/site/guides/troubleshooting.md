@@ -69,3 +69,16 @@ and [current coverage](../docs/PORTAINER_PARITY.md).
 - **Volume browsing requests an agent image:** set the Docker target's `agent_image`
   to the controller's compatible, pullable image reference. A mounted Docker socket
   alone does not provide the short-lived file-browser helper.
+
+## SSH connection and host diagnostics
+
+Run **Test connection** on the target or **Test all connections** in Settings.
+For SSH targets, the result distinguishes name resolution, transport, host-key,
+and authentication failures. Verify a host's fingerprint before updating the
+known-hosts credential. A successful connection can report missing optional tools
+such as Python, systemctl, or journalctl.
+
+Add `ssh_systemd` to an existing SSH target's `pages` to show **Host → Failed
+services** on a Linux host running systemd. Open **Inspect unit status** for the
+last exit and result, or **Load unit journal** for up to 100 recent lines. Journal visibility depends on the configured
+SSH user's permissions. The view uses read-only host commands.

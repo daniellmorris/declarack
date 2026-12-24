@@ -33,12 +33,14 @@ export function EnvironmentCard({
   async function testConnection() {
     setConnectionTest({ busy: true });
     try {
-      await api(
+      const result = await api(
         "v1/settings/connections/" + encodeURIComponent(target.id) + "/test",
         "POST",
         {},
       );
-      setConnectionTest({ message: "Active connection passed." });
+      setConnectionTest({
+        message: result.message || "Active connection passed.",
+      });
     } catch (error) {
       setConnectionTest({ message: error.message, failed: true });
     }

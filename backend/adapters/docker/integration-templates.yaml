@@ -25,6 +25,7 @@ integration_templates:
           - networks
           - volumes
           - disk_usage
+          - docker_cleanup
   docker.ssh:
     title: Docker through SSH
     description: Reach a standalone engine using a managed SSH tunnel to its socket.
